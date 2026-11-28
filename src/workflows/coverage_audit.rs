@@ -4,6 +4,7 @@
 //! Read-only, source-grounded replay count audit. Counts are diagnostics, not
 //! a claim of semantic correctness or completeness of the published JSON.
 
+use crate::utils::stringutils::overlapping_match_offsets;
 use serde::Serialize;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -135,6 +136,19 @@ pub(super) struct MissingLocatorDetail {
     reason: &'static str,
     unique_quote_byte_offset_in_window: Option<usize>,
     quote_at_source_byte_offset: Option<bool>,
+    quote_evidence: LocatorQuoteEvidence,
+    statement_matches_quote_ignoring_whitespace: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum LocatorQuoteEvidence {
+    SourceWindowUnavailable,
+    QuoteMissing,
+    QuoteAbsentFromWindow,
+    QuoteAtRecordedOffset,
+    UniqueQuoteWithoutValidOffset,
+    RepeatedQuoteWithoutValidOffset,
 }
 
 /// Enumerate missing statement locators without inferring a replacement position.
@@ -155,34 +169,46 @@ pub(super) fn missing_locator_details(
                 if fact.statement.is_empty() {
                     0
                 } else {
-                    source.matches(&fact.statement).count()
+                    overlapping_match_offsets(source, &fact.statement).count()
                 }
             });
-            let quote_hits = window.and_then(|source| {
-                fact.evidence_quote.as_ref().map(|quote| {
-                    if quote.is_empty() {
-                        0
-                    } else {
-                        source.matches(quote).count()
+            let quote = fact
+                .evidence_quote
+                .as_deref()
+                .filter(|quote| !quote.trim().is_empty());
+            let (quote_hits, unique_quote_offset) = match (window, &fact.evidence_quote) {
+                (Some(source), Some(_)) => match quote {
+                    Some(quote) => {
+                        let mut matches = overlapping_match_offsets(source, quote);
+                        let first = matches.next();
+                        let hits = usize::from(first.is_some()) + matches.count();
+                        (Some(hits), first.filter(|_| hits == 1))
                     }
-                })
-            });
-            // A unique quote is a source anchor, not proof that the statement is true.
-            let unique_quote_offset = window.and_then(|source| {
-                let quote = fact.evidence_quote.as_deref()?;
-                if quote.is_empty() {
-                    return None;
-                }
-                let mut matches = source.match_indices(quote);
-                let first = matches.next()?.0;
-                matches.next().is_none().then_some(first)
-            });
+                    None => (Some(0), None),
+                },
+                _ => (None, None),
+            };
             let quote_at_source_offset = window.and_then(|source| {
                 let offset = fact.source_byte_offset?;
-                let quote = fact.evidence_quote.as_deref()?;
+                let quote = quote?;
                 let end = offset.checked_add(quote.len())?;
                 Some(source.get(offset..end) == Some(quote))
             });
+            let quote_evidence = match (window, quote, quote_hits, quote_at_source_offset) {
+                (None, _, _, _) => LocatorQuoteEvidence::SourceWindowUnavailable,
+                (_, None, _, _) => LocatorQuoteEvidence::QuoteMissing,
+                (_, _, _, Some(true)) => LocatorQuoteEvidence::QuoteAtRecordedOffset,
+                (_, _, Some(1), _) => LocatorQuoteEvidence::UniqueQuoteWithoutValidOffset,
+                (_, _, Some(2..), _) => LocatorQuoteEvidence::RepeatedQuoteWithoutValidOffset,
+                _ => LocatorQuoteEvidence::QuoteAbsentFromWindow,
+            };
+            let statement_matches_quote_ignoring_whitespace = quote
+                .filter(|_| quote_at_source_offset == Some(true))
+                .map(|quote| {
+                    fact.statement
+                        .split_whitespace()
+                        .eq(quote.split_whitespace())
+                });
             let reason = if window.is_none() {
                 "source_window_unavailable"
             } else if fact.source_locator_ambiguous {
@@ -212,6 +238,8 @@ pub(super) fn missing_locator_details(
                 reason,
                 unique_quote_byte_offset_in_window: unique_quote_offset,
                 quote_at_source_byte_offset: quote_at_source_offset,
+                quote_evidence,
+                statement_matches_quote_ignoring_whitespace,
             });
         }
     }
@@ -274,8 +302,8 @@ pub(super) fn evidence_coverage_report(
                 (window.get(start..end) == Some(quote)).then_some((start, end))
             });
             let anchor = verified.or_else(|| {
-                let mut hits = window.match_indices(quote);
-                let start = hits.next()?.0;
+                let mut hits = overlapping_match_offsets(window, quote);
+                let start = hits.next()?;
                 hits.next()
                     .is_none()
                     .then_some((start, start + quote.len()))
@@ -394,8 +422,8 @@ pub(super) fn evidence_coverage_report_global(
                     (window.get(start..end) == Some(quote)).then_some((start, end))
                 })
                 .or_else(|| {
-                    let mut hits = window.match_indices(quote);
-                    let start = hits.next()?.0;
+                    let mut hits = overlapping_match_offsets(window, quote);
+                    let start = hits.next()?;
                     hits.next()
                         .is_none()
                         .then_some((start, start + quote.len()))
@@ -694,8 +722,8 @@ pub(super) fn semantic_review_plan(
             let source_context = source.and_then(|source| {
                 let (start, end) = verified.or_else(|| {
                     let quote = quote?;
-                    let mut hits = source.match_indices(quote);
-                    let start = hits.next()?.0;
+                    let mut hits = overlapping_match_offsets(source, quote);
+                    let start = hits.next()?;
                     hits.next()
                         .is_none()
                         .then_some((start, start + quote.len()))
@@ -1286,8 +1314,8 @@ pub(super) fn resolve_assertion_context<'a>(
     }
     let statement = statement.trim();
     if !statement.is_empty() {
-        let mut matches = window.match_indices(statement);
-        if let Some((position, _)) = matches.next() {
+        let mut matches = overlapping_match_offsets(window, statement);
+        if let Some(position) = matches.next() {
             if matches.next().is_none() {
                 let (start, context) = assertion_context(window, position, statement.len());
                 return (start, context, "unique_window_statement_match");

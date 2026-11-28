@@ -48,9 +48,9 @@ Use `-m` for additional literal task instructions; place it before `-a/--args`, 
 
 ## Experimental protocol extraction
 
-G8 introduces a diagnostic `TableRoleHypothesis` contract in `llm_structure`: table roles and identifier columns are proposed independently of header spelling, with exact cell evidence validated against supplied rows. By default, the workflow classifies normalized lexer tables in a bounded classification pass (two attempts, first 12 rows, 24000-byte prompt limit). The report is `<AIFIX_COVERAGE_AUDIT_JSON>.table-roles.json` (default `coverage-audit.json.table-roles.json`). Agreed, source-mapped enum and parameter-definition inventories are active when enabled, without legacy fallback; message ownership and some parameter assertion heuristics remain legacy. Responses use the shared string utilities to remove code fences before strict JSON parsing. Rejections distinguish JSON/schema errors from invalid source evidence or roles. Calls are capped at 1024 output tokens; a required call failure preserves a partial report and aborts the workflow. The report includes the returned call error, cache_hits, llm_calls, failed_calls and explicit statuses for skipped tables. Column roles also include timestamp, duration, quantity and status. With `AIFIX_ASSERTION_CACHE_MODEL` set, validated attempts are cached individually in `<AIFIX_COVERAGE_AUDIT_JSON>.table-role-cache` using exact prompt and model keys and revalidated on read. No semantic verification is performed.
+G8 introduces a diagnostic `TableRoleHypothesis` contract in `llm_structure`: table roles and identifier columns are proposed independently of header spelling, with exact cell evidence validated against supplied rows. By default, the workflow classifies normalized lexer tables in a bounded classification pass (two attempts, first 12 rows, 24000-byte prompt limit). The report is `<AIFIX_COVERAGE_AUDIT_JSON>.table-roles.json` (default `coverage-audit.json.table-roles.json`). Agreed, source-mapped enum and parameter-definition inventories are active when enabled, without legacy fallback; message ownership and some parameter assertion heuristics remain legacy. Responses use the shared string utilities to remove code fences before strict JSON parsing. Rejections distinguish JSON/schema errors from invalid source evidence or roles. Calls are capped at 1024 output tokens; a required call failure aborts the workflow and attempts to write a partial report with `diagnostic_only: true` and `parameter_inventory_source: "incomplete"`. The partial parameter count describes the evidence collected before the failure. The report includes the returned call error, cache_hits, llm_calls, failed_calls and explicit statuses for skipped tables. Column roles also include timestamp, duration, quantity and status. With `AIFIX_ASSERTION_CACHE_MODEL` set, validated attempts are cached individually in `<AIFIX_COVERAGE_AUDIT_JSON>.table-role-cache` using exact prompt and model keys and revalidated on read. No semantic verification is performed.
 
-Table-role hypotheses additionally distinguish entity kind, row structure and scope independently of the primary role. These optional fields preserve compatibility with older responses; their labels are validated, but their semantic correctness is not established. Table hypotheses now allow identifier columns for enumerations and properties, multiple non-exclusive functions, and optional per-column roles with exact sampled-cell evidence. The legacy primary role remains for compatibility. The accepted enum rows and parameter columns are mapped back to original source evidence; logical row reconstruction and semantic verification remain outstanding.
+Table-role hypotheses additionally distinguish entity kind, row structure and scope independently of the primary role. These optional fields preserve compatibility with older responses; their labels are validated, but their semantic correctness is not established. Table hypotheses now allow identifier columns for enumerations and properties, multiple non-exclusive functions, and optional per-column roles with exact sampled-cell evidence. The legacy primary role remains for compatibility. The accepted enum rows and parameter columns are mapped back to original source evidence. Classified parameter definitions retain the literal identifier cell, original row bytes and a column-hypothesis marker. Logical row reconstruction and semantic verification remain open.
 
 `extract_message_tables` stages source-attributed facts from overlapping document windows. The current P4 implementation keeps unresolved facts and separates uppercase/lowercase protocol identities. It does **not** guarantee semantic correctness or completeness.
 
@@ -62,7 +62,7 @@ AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 
 The replay is diagnostic only. Its identity resolver still depends on local source-window signals; generic document-wide definition ownership remains work in progress. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
 
-The independent parameter inventory retains source-backed assertions even when message ownership is unresolved. Coverage audit schema 2 separates inventory counts from unresolved-message coverage. Enum definitions are retained structurally, but assertion linking remains incomplete. See the current status for measured limitations.
+The independent parameter inventory retains source-backed assertions even when message ownership is unresolved. Enum values keep their case and leading zeros when the inventory checks for duplicate values. Coverage audit schema 2 separates inventory counts from unresolved-message coverage. Enum definitions are retained structurally, but assertion linking remains incomplete. See the current status for measured limitations.
 
 ## Architecture
 
@@ -116,8 +116,7 @@ flowchart TD
 ```
 
 Completed extraction checkpoints can be replayed without repeating extraction.
-Optional LLM verification and structure analysis are separate opt-ins. The
-default replay remains diagnostic and does not publish new canonical facts.
+The diagnostic replay does not publish new canonical facts. Model-backed stages are disabled by default during replay and can be enabled explicitly.
 
 | Layer | Responsibility | Main implementation |
 | --- | --- | --- |
@@ -187,7 +186,7 @@ response budget. They are separate opt-ins.
 | `AIFIX_ASSERTION_VERIFY` | Assertion correctness verification (default on) |
 | `AIFIX_SEMANTIC_VERIFY_LIMIT` | Per-verifier task limit, default 12, maximum 200 |
 
-Table classification, voted structure analysis, semantic coverage verification, assertion verification and relation extraction are enabled by default. Set their respective `AIFIX_LLM_TABLE_ROLES`, `AIFIX_LLM_STRUCTURE`, `AIFIX_SEMANTIC_VERIFY`, `AIFIX_ASSERTION_VERIFY` or `AIFIX_RELATION_EXTRACT` flag to `0` or `false` to disable. Replay-only flags `AIFIX_IDENTITY_REPLAY`, `AIFIX_EXPORT_PARAMETER_INVENTORY` and `AIFIX_STRUCTURE_LLM_REPLAY` remain opt-in. All eight flags accept `1`/`true` and `0`/`false`; other values are errors. Audit reports default to `coverage-audit.json` in the working directory; override with `AIFIX_COVERAGE_AUDIT_JSON`. Existing per-stage budgets remain unchanged.
+Table classification, voted structure analysis, semantic coverage verification, assertion verification and relation extraction are enabled by default on extraction runs and disabled by default on identity replay. Set their respective `AIFIX_LLM_TABLE_ROLES`, `AIFIX_LLM_STRUCTURE`, `AIFIX_SEMANTIC_VERIFY`, `AIFIX_ASSERTION_VERIFY` or `AIFIX_RELATION_EXTRACT` flag to `0` or `false` to disable, or to `1` or `true` to enable. Replay-only flags `AIFIX_IDENTITY_REPLAY`, `AIFIX_EXPORT_PARAMETER_INVENTORY` and `AIFIX_STRUCTURE_LLM_REPLAY` remain opt-in. All eight flags accept `1`/`true` and `0`/`false`; other values are errors. Audit reports default to `coverage-audit.json` in the working directory; override with `AIFIX_COVERAGE_AUDIT_JSON`. Existing per-stage budgets remain unchanged.
 Assertion tasks require a nonempty exact quote at the recorded window-relative
 UTF-8 offset and a nonambiguous locator. The initial implementation checks the
 first eligible tasks in checkpoint order. Verdicts are supported, contradicted,
@@ -556,3 +555,14 @@ Explicit workflow errors and LLM request failures terminate the agent loop; fail
 The current feature branch is a stabilization candidate, not a verified extraction release. The registry, reference-gap diagnostics and candidate-equivalence reports retain ambiguity and provenance; no automatic semantic promotion is performed. Table-role consensus exposes `message_declaration_column_candidate` only when at least two valid attempts agree on independent message declarations and the identifier column. This remains diagnostic: neither header cells nor arbitrary rows become identities. Explicit extraction identifiers are validated directly against source declarations rather than inferred from filenames. Legacy Type/Description, section and example heuristics remain active in other paths. G8 is incomplete.
 
 See [merge readiness and measured status](docs/current_status.md), [architecture](docs/architecture_diagrams.md) and [TODO](TODO.md). A fresh schema-17 extraction and controlled baseline comparison are required before claiming regression-free behavior. Do not migrate checkpoints.
+
+### Automated model-backed regression
+
+After `just build-release`, use `just rcleantest BUILD_DIR DOCUMENT` for a fresh
+extraction and `just rreplay BUILD_DIR DOCUMENT` for model-backed diagnostics on
+an existing completed checkpoint beside the source or in the clean workspace. Both use the binary's managed inference server mode (`-r default -t ...`). See
+[AGENTS.md](AGENTS.md#model-backed-document-regression-tests) for workspace and
+server requirements.
+
+Both targets accept optional `BUILD_DIR/replayenv.json` for document-specific
+AIFIX_* overrides; see `scripts/replayenv.example.json` and AGENTS.md.

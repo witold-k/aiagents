@@ -16,63 +16,99 @@ use fsscanner::{pathfilter::Pathfilter, pathutils::normalize_path};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::{Arc, Mutex};
+use std::io::{BufRead, Write};
+use std::net::{TcpStream, ToSocketAddrs};
+use std::process::Child;
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::time::{Duration, Instant};
 
-pub fn run_service(config: &Config, name: &Option<String>) {
-    let Some(name) = name else {
-        return;
-    };
-
-    let Some(provider) = config.get_provider(name) else {
-        eprintln!("Provider '{}' not found, available provider:", name);
-        for provider in &config.providerlist {
-            eprintln!("{}", provider.name);
-        }
-        return;
-    };
-
-    let model = provider.llmmodeldir.join(&provider.model);
-
-    let child = match Command::new(&provider.llmbin)
-        .arg("-m")
-        .arg(model)
-        .args(&provider.llmparam)
-        .spawn()
-    {
-        Ok(child) => Arc::new(Mutex::new(Some(child))),
-        Err(err) => {
-            eprintln!("Failed to start provider '{}': {}", provider.name, err);
-            return;
-        }
-    };
-
-    #[cfg(feature = "signal-handling")]
-    let child_handler = Arc::clone(&child);
-
-    #[cfg(feature = "signal-handling")]
-    if let Err(err) = ctrlc::set_handler(move || match child_handler.lock() {
-        Ok(mut guard) => {
-            if let Some(mut child) = guard.take() {
-                let _ = child.kill();
-                let _ = child.wait();
-            }
-        }
-        Err(err) => {
-            eprintln!("warning: failed to lock child process: {err}");
-        }
-    }) {
-        eprintln!("warning: failed to install Ctrl-C handler: {err}");
+struct ManagedChild(Child);
+impl Drop for ManagedChild {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
     }
+}
 
-    match child.lock() {
-        Ok(mut guard) => {
-            if let Some(child) = guard.as_mut() {
-                let _ = child.wait();
-            }
+fn health_address(endpoint: &str) -> Result<&str, String> {
+    let authority = endpoint.strip_prefix("http://")
+        .and_then(|rest| rest.split('/').next())
+        .filter(|value| !value.is_empty())
+        .ok_or("Managed server requires a plain HTTP endpoint")?;
+    Ok(authority)
+}
+
+fn health_ready(authority: &str) -> bool {
+    let address = if authority.contains(':') { authority.to_owned() } else { format!("{authority}:80") };
+    let Ok(addresses) = address.to_socket_addrs() else { return false; };
+    for addr in addresses {
+        let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(1)) else { continue; };
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
+        if write!(stream, "GET /health HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\n\r\n").is_err() { continue; }
+        let mut response = String::new();
+        if std::io::BufReader::new(stream).read_line(&mut response).is_ok()
+            && response.split_whitespace().nth(1) == Some("200") { return true; }
+    }
+    false
+}
+
+fn run_service(config: &Config, name: &str, task: bool) -> Result<u8, String> {
+    let provider = config.get_provider(name).ok_or_else(|| format!("Unknown provider '{name}'"))?;
+    let interrupted = Arc::new(AtomicBool::new(false));
+    #[cfg(feature = "signal-handling")]
+    {
+        let flag = Arc::clone(&interrupted);
+        ctrlc::set_handler(move || flag.store(true, Ordering::SeqCst))
+            .map_err(|err| err.to_string())?;
+    }
+    let authority = if task { Some(health_address(&provider.endpoint)?) } else { None };
+    if let Some(authority) = authority
+        && health_ready(authority) {
+        return Err(format!("Inference endpoint already ready: {authority}"));
+    }
+    let mut server = ManagedChild(Command::new(&provider.llmbin)
+        .arg("-m").arg(provider.llmmodeldir.join(&provider.model))
+        .args(&provider.llmparam).spawn().map_err(|err| err.to_string())?);
+    let status_code = |status: std::process::ExitStatus| status.code().and_then(|code| u8::try_from(code).ok()).unwrap_or(1);
+    if !task {
+        loop {
+            if interrupted.load(Ordering::SeqCst) { return Ok(130); }
+            if let Some(status) = server.0.try_wait().map_err(|err| err.to_string())? { return Ok(status_code(status)); }
+            std::thread::sleep(Duration::from_millis(100));
         }
-        Err(err) => {
-            eprintln!("warning: failed to lock child process: {err}");
+    }
+    let deadline = Instant::now() + Duration::from_secs(300);
+    loop {
+        if interrupted.load(Ordering::SeqCst) { return Ok(130); }
+        if let Some(status) = server.0.try_wait().map_err(|err| err.to_string())? { return Err(format!("Inference server exited before readiness: {status}")); }
+        if health_ready(authority.expect("task endpoint")) { break; }
+        if Instant::now() >= deadline { return Err("Inference server readiness timed out".into()); }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    // Run the normal CLI in a child so even its explicit process::exit paths
+    // cannot bypass the owning process's server cleanup.
+    let mut args = std::env::args_os().skip(1);
+    let mut forwarded = Vec::new();
+    while let Some(arg) = args.next() {
+        if arg == "-a" || arg == "--args" {
+            forwarded.push(arg);
+            forwarded.extend(args);
+            break;
         }
+        if arg == "-r" || arg == "--run" || arg == "-p" || arg == "--provider" {
+            let _ = args.next();
+        } else {
+            forwarded.push(arg);
+        }
+    }
+    let mut workflow = ManagedChild(Command::new(std::env::current_exe().map_err(|err| err.to_string())?)
+        .args(["-p", name]).args(forwarded).spawn().map_err(|err| err.to_string())?);
+    loop {
+        if interrupted.load(Ordering::SeqCst) { return Ok(130); }
+        if let Some(status) = workflow.0.try_wait().map_err(|err| err.to_string())? { return Ok(status_code(status)); }
+        if let Some(status) = server.0.try_wait().map_err(|err| err.to_string())? { return Err(format!("Inference server exited during workflow: {status}")); }
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -103,9 +139,12 @@ pub fn main() {
         }
     };
 
-    if args.start_service.is_some() {
-        run_service(&config, &args.start_service);
-        return;
+    if let Some(name) = &args.start_service {
+        let code = match run_service(&config, name, !args.task.is_empty()) {
+            Ok(code) => code,
+            Err(err) => { eprintln!("FAIL: {err}"); 1 }
+        };
+        std::process::exit(i32::from(code));
     }
 
     let filter_paths: Vec<PathBuf> = if args.pathfilter.is_empty() {

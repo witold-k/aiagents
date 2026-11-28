@@ -12,6 +12,12 @@ pub struct TestRepository {
     path: PathBuf,
 }
 
+impl Default for TestRepository {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TestRepository {
     pub fn new() -> Self {
         let unique = SystemTime::now()

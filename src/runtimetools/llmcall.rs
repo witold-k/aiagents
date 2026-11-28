@@ -738,7 +738,12 @@ impl<'a> LlmCall<'a> {
             .filter(|content| !content.is_empty())
             .map(str::to_string);
 
-        content.ok_or(LlmCallResult::RetryFailed)
+        content.ok_or_else(|| {
+            LlmCallResult::RequestError(Box::new(AIRequestResult::DecodeFailed(
+                air,
+                "Text response is missing nonempty choices[0].message.content".into(),
+            )))
+        })
     }
 
     pub fn run_until_done(&self, request: &str) -> LlmCallResult {

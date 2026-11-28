@@ -72,7 +72,8 @@ mod checkpoint_review_tests {
     #[test]
     fn incompatible_checkpoint_is_rejected_without_modification() {
         let path = std::env::temp_dir().join(format!(
-            "aiagents-incompatible-checkpoint-{}.json", std::process::id()
+            "aiagents-incompatible-checkpoint-{}.json",
+            std::process::id()
         ));
         let old = r#"{"version":16,"source_fingerprint":"test","next_chunk":0,"files":{},"unresolved_findings":false,"fact_audit_version":7}"#;
         fs::write(&path, old).unwrap();

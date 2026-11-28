@@ -35,7 +35,7 @@ fn exports_distinct_assertions_without_overwriting() {
         serde_json::to_vec_pretty(&facts)
             .unwrap()
             .into_iter()
-            .chain([b'\n'])
+            .chain(*b"\n")
             .collect::<Vec<_>>()
     );
     fs::remove_dir_all(dir).unwrap();

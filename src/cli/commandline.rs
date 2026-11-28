@@ -121,7 +121,7 @@ GENERAL OPTIONS
   -w, --workspace DIR          Use a workspace containing files and task description
   -p, --provider NAME          Select configured LLM provider
   -k, --tokens COUNT           Maximum LLM output tokens (default: 30000)
-  -r, --run NAME               Start configured provider server
+  -r, --run NAME               Start provider server; with -t, run task and stop server
   -d, --debug                  Enable debug output
 
 AVAILABLE TASKS
@@ -271,10 +271,10 @@ pub fn parse_args_from(arguments: impl IntoIterator<Item = String>) -> Result<Ar
     }
 
     // help, start_serice bypasses validation
-    if help || start_service.is_some() {
+    if help || (start_service.is_some() && task.is_none()) {
         return Ok(Args {
             language: None,
-            task: "fix_code".into(),
+            task: if help { "fix_code".into() } else { String::new() },
             taskdata,
             subtask,
             message,

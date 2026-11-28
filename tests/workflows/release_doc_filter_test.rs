@@ -7,9 +7,11 @@ use std::path::Path;
 
 #[test]
 fn release_doc_uses_both_scanner_filters() {
-    let mut config = Config::default();
-    config.scanendfilter = vec![".rs".into(), ".cpp".into()];
-    config.scanfullfilter = vec!["Cargo.toml".into(), "Makefile".into()];
+    let config = Config {
+        scanendfilter: vec![".rs".into(), ".cpp".into()],
+        scanfullfilter: vec!["Cargo.toml".into(), "Makefile".into()],
+        ..Default::default()
+    };
     assert!(release_doc_path_allowed(Path::new("src/main.rs"), &config));
     assert!(release_doc_path_allowed(
         Path::new("nested/Cargo.toml"),

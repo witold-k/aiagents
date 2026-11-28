@@ -61,3 +61,48 @@ The G8 cleanup must audit and remove remaining OpenAMIP-derived assumptions in m
 
 - Audit source integrity before semantic interpretation. Distinguish pre-existing source anomalies from transformation-induced damage using mapped source evidence. Never silently repair ambiguous syntax or treat advisory findings as proven corruption.
 - Infrastructure failures must not masquerade as semantic uncertainty or successful completion. Preserve checkpoints and allow genuinely offline replay; propagate fatal required LLM failures to the caller.
+
+## Model-backed document regression tests
+
+Build the current revision first with `just build-release` (no pull or install).
+Run from the repository root, passing the document workspace and its Markdown
+filename (or an absolute source path):
+
+```sh
+just rcleantest /path/to/build-directory OpenAMIP-Standard-Version-1-17-Revision-F.md
+just rreplay /path/to/build-directory OpenAMIP-Standard-Version-1-17-Revision-F.md
+```
+
+The targets use the current repository's release binary, not an installed binary.
+They create a dedicated `<document-stem>.aifix-test` workspace inside BUILD_DIR.
+Clean runs archive any previous workspace and copy the source into a fresh one;
+replay prefers an existing checkpoint beside the supplied source, otherwise uses
+that workspace and requires an identical source file and completed checkpoint.
+The binary validates checkpoint compatibility; no migration is performed.
+Replay explicitly enables the five model-backed diagnostic stages without repeating
+extraction or publishing output. Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
+the inference server, waits for HTTP /health readiness (300 seconds), executes
+the task and stops its child server on exit. The server and workflow share the
+test log. Do not run concurrent tests against the same endpoint. Codex should
+use these targets for model-backed regression checks when the model and document
+are available, record exit status and compare audit reports; never claim a test
+passed if the server or input is unavailable. For offline checks use explicit
+identity replay without model stages. Do not migrate checkpoints or delete archives.
+
+Optional configuration: place `replayenv.json` in BUILD_DIR (not the isolated
+workspace). Both targets load its AIFIX_* environment overrides after defaults;
+values may be strings, numbers or booleans. The target always controls
+AIFIX_IDENTITY_REPLAY. Relative paths are resolved in the actual workflow
+workspace. An explicit AIFIX_COVERAGE_AUDIT_JSON overrides the per-run audit
+path, enabling reuse of stable audit-associated caches; it may overwrite earlier
+reports. The test log remains unique. Invalid JSON or keys fail before workspace
+preparation or server startup. Requires jq. Example: see
+`scripts/replayenv.example.json`; copy and adapt it to the document directory.
+
+### Codex regression configuration workflow
+
+- Before running a document regression, inspect BUILD_DIR/replayenv.json and any existing replay.sh for document-specific AIFIX_* settings.
+- If replayenv.json is missing, create it from the existing document settings or scripts/replayenv.example.json, adapting the model/cache identifier to the actual configured provider. Do not assume the example model is installed.
+- When a test requires different AIFIX_* settings, update replayenv.json directly in BUILD_DIR. Preserve unrelated keys and record the changed values and reason. Do not execute replay.sh merely to import its environment.
+- Keep the configuration identical across baseline and candidate comparisons unless the setting itself is under test. Record intentional differences. Do not modify Justfile or the wrapper for document-specific settings.
+- Use just rreplay for compatible completed checkpoints and just rcleantest for fresh extraction. The target controls AIFIX_IDENTITY_REPLAY; never migrate checkpoints. Preserve baseline reports before reusing an explicit audit path.

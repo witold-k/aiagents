@@ -135,7 +135,7 @@ fn release_notes_file_output_writes_exact_content() {
     .unwrap();
     assert!(stdout.is_empty());
     assert_eq!(
-        std::fs::read_to_string(&tmp.join("custom.md")).unwrap(),
+        std::fs::read_to_string(tmp.join("custom.md")).unwrap(),
         "# Changelog\n"
     );
 }

@@ -77,7 +77,7 @@ Tests should cover a message spanning windows, two messages in one window, a cle
 
 ## Checkpoints and resume
 
-The current code uses `CHECKPOINT_VERSION = 16` in `src/workflows/chunked_transform.rs`. The checkpoint filename is managed separately by `checkpoint_path()` and currently ends in `.v10.checkpoint.json`. This is **not** the schema version; the stored version is 16.
+The current code uses `CHECKPOINT_VERSION = 17` in `src/workflows/chunked_transform.rs`. The checkpoint filename is managed separately by `checkpoint_path()` and currently ends in `.v10.checkpoint.json`. This is **not** the schema version; the stored version is 17.
 
 A completed checkpoint can be inspected without rerunning the model:
 
@@ -85,7 +85,7 @@ A completed checkpoint can be inspected without rerunning the model:
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
-Replay is diagnostic: it does not publish output or establish verified identities. Leave `AIFIX_SEMANTIC_VERIFY` unset to avoid optional LLM verification calls. A normal run can also resume a completed checkpoint and report diagnostic counters before detecting an already published destination.
+Replay writes diagnostic reports and preserves the checkpoint and any published output. Model-backed stages require explicit opt-in during replay. A normal run rejects an existing output directory before resuming extraction. Conflicting source locator fields and malformed sibling entries are rejected during parsing. Matching legacy `source_anchor` and `segment_id` values preserve the same source evidence in both records and deferred candidates.
 
 ## Provenance and structure diagnostics
 
@@ -98,6 +98,11 @@ The current workflow reports:
 - `P4 UNRESOLVED DIAGNOSTICS`, structural triage and parameter inventory.
 
 These counters describe *source locations and classification behavior*, not semantic correctness. In particular, `different_segment` in the locator inventory means different byte offsets; it does not prove different table rows or different messages. A shared section does not establish shared message identity. Diagnostic parameter assertions are not automatically published as typed parameters.
+
+Delimiter continuations compare unmerged cells in the same logical grid column
+of adjacent body rows. The graph records normalized byte spans, physical cell
+indices and original byte spans where the original bytes can be mapped
+exactly. These edges remain advisory and independent of model votes.
 
 ## Global evidence coverage and semantic review
 
@@ -124,6 +129,17 @@ The runtime reports source-backed parameter assertions separately from message i
 A source-tree shadow model records sections, blocks, tables and transitions. The diagnostics distinguish exact lexical anchors, proposed relations, structural headings, and reserved boundaries. Even when all unresolved occurrences have a structural disposition, message ownership and field semantics may remain unknown.
 
 The recent the reference protocol replay retained 25 candidates and 238 source-attributed facts, with 78 distinct source-backed parameter assertions. These are **one checkpoint's diagnostic figures**, not general benchmarks; earlier measurements in this document's history used different checkpoints and must not be compared as equivalent runs.
+
+For each enum member with a unique rendered counterpart,
+`normalized_quote_coverage` counts quote occurrences that overlap its row
+before original-source mapping and how many of those occurrences have no
+original mapping. The member's original-span counters and assertion contexts
+remain separate. Position alone establishes evidence coverage.
+
+Classified parameter rows use explicit, unmerged grid columns and original
+row byte spans. Their `identifier_evidence` marks the claimed column role
+as a hypothesis, while the parameter text is the literal cell content.
+The text may still represent a declaration expression or other cell content.
 
 ## JSON output and verification boundary
 
@@ -164,6 +180,6 @@ The earlier `table_repair_hypotheses` output was **removed**: its bare-column pa
 
 ### Interpreting locator diagnostics
 
-The latest supplied checkpoint has 238 facts, 124 exact statement locators and 114 missing exact statement locators. A missing **verbatim statement** may still have an exact source quotation: extracted statements can paraphrase or normalize source wording. Investigate `coverage-audit.json.missing-locators.json` and the evidence quote before calling a fact unsupported. Exact text presence is not semantic truth.
+The latest supplied checkpoint has 238 facts, 124 exact statement locators and 114 missing exact statement locators. A missing **verbatim statement** may still have an exact source quotation. Each entry in `coverage-audit.json.missing-locators.json` has a statement-level `reason` and a separate `quote_evidence` status. The report distinguishes absent quotes, quotes at the recorded offset and unique or repeated matches at unconfirmed offsets, including overlapping matches. `statement_matches_quote_ignoring_whitespace` compares whole strings when the recorded quote matches exactly. Paraphrase and semantic support still require independent review.
 
 The checkpoint was **resumed**, not freshly re-extracted with the latest branch. LLM-voted relations (3/3 valid attempts in that replay) are structural proposals, not independent verification. For a dated, denominator-aware snapshot, see [current status](current_status.md).

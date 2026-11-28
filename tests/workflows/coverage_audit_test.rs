@@ -545,7 +545,6 @@ fn normalized_hypotheses_preserve_case_context_and_evidence() {
     assert_eq!(merged["occurrences"][1]["evidence_quote"], "second");
 }
 
-
 #[test]
 fn independent_parameter_inventory_does_not_require_equal_unresolved_coverage() {
     let audit = CoverageAudit::new(
@@ -565,4 +564,96 @@ fn independent_parameter_inventory_cannot_exceed_candidate_occurrences() {
         291, 289, 2, 15, 251, 291, 93, 198, 93, 0, 292, 102, 78, 6, 18,
     );
     assert!(!audit.passed());
+}
+
+#[test]
+fn missing_locator_audit_distinguishes_quote_evidence_from_statement_spelling() {
+    use super::super::message_identity::{CandidateFact, MessageCandidate};
+
+    let source = "écran\n  éteint, bleu bleu";
+    let candidate = MessageCandidate {
+        id: "window-0-candidate-0".into(),
+        proposed_name: "fixture".into(),
+        facts: [
+            ("écran éteint", Some("écran\n  éteint"), Some(0)),
+            ("screen is off", Some("écran\n  éteint"), Some(0)),
+            ("écran actif", Some("écran actif"), Some(0)),
+            ("empty", Some(" "), Some(0)),
+            ("status", Some("éteint"), Some(1)),
+            ("color", Some("bleu"), None),
+            ("no quote", None, None),
+        ]
+        .into_iter()
+        .map(|(statement, quote, offset)| CandidateFact {
+            statement: statement.into(),
+            segment_id: "S1".into(),
+            evidence_quote: quote.map(str::to_owned),
+            source_byte_offset: offset,
+            source_locator_ambiguous: false,
+            statement_byte_offset: None,
+        })
+        .collect(),
+    };
+    let details = missing_locator_details(std::slice::from_ref(&candidate), &[source]);
+    let report = serde_json::to_value(details).unwrap();
+    assert_eq!(report[0]["quote_evidence"], "quote_at_recorded_offset");
+    assert_eq!(
+        report[0]["statement_matches_quote_ignoring_whitespace"],
+        true
+    );
+    assert_eq!(report[1]["quote_evidence"], "quote_at_recorded_offset");
+    assert_eq!(
+        report[1]["statement_matches_quote_ignoring_whitespace"],
+        false
+    );
+    assert_eq!(report[2]["quote_evidence"], "quote_absent_from_window");
+    assert_eq!(report[3]["quote_evidence"], "quote_missing");
+    assert_eq!(
+        report[4]["quote_evidence"],
+        "unique_quote_without_valid_offset"
+    );
+    assert_eq!(
+        report[5]["quote_evidence"],
+        "repeated_quote_without_valid_offset"
+    );
+    assert_eq!(report[6]["quote_evidence"], "quote_missing");
+    for row in 2..7 {
+        assert!(report[row]["statement_matches_quote_ignoring_whitespace"].is_null());
+    }
+
+    let details = missing_locator_details(&[candidate], &[]);
+    let report = serde_json::to_value(details).unwrap();
+    assert_eq!(report[0]["quote_evidence"], "source_window_unavailable");
+}
+
+#[test]
+fn overlapping_quotes_without_offsets_remain_ambiguous() {
+    use super::super::message_identity::{CandidateFact, MessageCandidate};
+
+    let source = "ababa";
+    let candidate = MessageCandidate {
+        id: "window-0-candidate-0".into(),
+        proposed_name: "fixture".into(),
+        facts: vec![CandidateFact {
+            statement: "aba".into(),
+            segment_id: "S1".into(),
+            evidence_quote: Some("aba".into()),
+            source_byte_offset: None,
+            source_locator_ambiguous: false,
+            statement_byte_offset: None,
+        }],
+    };
+    let details = missing_locator_details(std::slice::from_ref(&candidate), &[source]);
+    let report = serde_json::to_value(&details[0]).unwrap();
+    assert_eq!(report["reason"], "repeated_statement_in_window");
+    assert_eq!(
+        report["quote_evidence"],
+        "repeated_quote_without_valid_offset"
+    );
+    assert_eq!(report["exact_quote_occurrences_in_window"], 2);
+    assert!(report["unique_quote_byte_offset_in_window"].is_null());
+
+    let coverage = evidence_coverage_report(&[candidate], &[source]);
+    assert_eq!(coverage.unanchored_facts, 1);
+    assert_eq!(coverage.source_lines_with_evidence, 0);
 }

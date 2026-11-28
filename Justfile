@@ -83,3 +83,10 @@ rpi:
     cargo build --target aarch64-unknown-linux-gnu
 
 
+
+# Model-backed regression tests; BUILD_DIR is the document workspace.
+rreplay build_dir document:
+    bash "{{current_dir}}/scripts/document-regression.sh" replay {{quote(build_dir)}} {{quote(document)}} "{{target_dir}}/release/aifix"
+
+rcleantest build_dir document:
+    bash "{{current_dir}}/scripts/document-regression.sh" clean {{quote(build_dir)}} {{quote(document)}} "{{target_dir}}/release/aifix"

@@ -469,6 +469,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
             assertion_contexts: vec![],
             overlapping_mapped_assertions: 0,
             contained_mapped_assertions: 0,
+            normalized_quote_coverage: None,
         }],
     }];
     let groups = [LogicalEnumGroup {
@@ -646,7 +647,6 @@ fn registry_preserves_duplicate_anchors_and_group_order_independence() {
     assert_eq!(registry.entries[2].id, registry.entries[3].id);
 }
 
-
 #[test]
 fn candidate_equivalence_preserves_evidence_and_isolates_unknowns() {
     use serde_json::json;
@@ -683,12 +683,14 @@ fn candidate_equivalence_preserves_evidence_and_isolates_unknowns() {
     assert_eq!(report["group_count"], 6);
     assert_eq!(report["identity_verified"], false);
     let groups = report["groups"].as_array().unwrap();
-    let merged = groups.iter().find(|g| g["members"].as_array().unwrap().len() == 2).unwrap();
+    let merged = groups
+        .iter()
+        .find(|g| g["members"].as_array().unwrap().len() == 2)
+        .unwrap();
     assert_eq!(merged["members"][0], input["groups"][0]);
     assert_eq!(merged["members"][1], input["groups"][1]);
     assert_eq!(report, candidate_equivalence_groups(&input));
 }
-
 
 #[test]
 fn candidate_equivalence_isolates_missing_and_blank_names() {
@@ -709,7 +711,12 @@ fn candidate_equivalence_isolates_missing_and_blank_names() {
         let entry = group(name);
         let report = candidate_equivalence_groups(&json!({"groups": [entry.clone(), entry]}));
         assert_eq!(report["group_count"], 2);
-        assert!(report["groups"].as_array().unwrap().iter()
-            .all(|group| group["candidate_equivalence"] == false));
+        assert!(
+            report["groups"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|group| group["candidate_equivalence"] == false)
+        );
     }
 }

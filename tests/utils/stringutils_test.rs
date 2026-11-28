@@ -372,8 +372,14 @@ fn entity_view_and_continuation_keep_source_evidence() {
     let (decoded, spans) = decoded_entity_view("ä&lt;x&gt;");
     assert_eq!(decoded, "ä<x>");
     assert_eq!(spans, vec![(0, 2), (2, 6), (6, 7), (7, 11)]);
-    assert_eq!(encoded_angle_continuation("key=&lt;number", "units>"), Some("<number units>".into()));
-    assert_eq!(encoded_angle_continuation("&lt;number", "units&gt;"), Some("<number units>".into()));
+    assert_eq!(
+        encoded_angle_continuation("key=&lt;number", "units>"),
+        Some("<number units>".into())
+    );
+    assert_eq!(
+        encoded_angle_continuation("&lt;number", "units&gt;"),
+        Some("<number units>".into())
+    );
     assert_eq!(encoded_angle_continuation("&lt;number&gt;", "units>"), None);
     assert_eq!(encoded_angle_continuation("&lt;number", "<other>"), None);
     assert_eq!(encoded_angle_continuation("&lt;number", "unclosed"), None);
@@ -393,3 +399,14 @@ fn optional_boolean_configuration_is_strict() {
     }
 }
 
+#[test]
+fn overlapping_offsets_use_utf8_byte_positions() {
+    use aiagents::utils::stringutils::overlapping_match_offsets;
+
+    assert_eq!(
+        overlapping_match_offsets("xééé", "éé").collect::<Vec<_>>(),
+        [1, 3]
+    );
+    assert_eq!(overlapping_match_offsets("ééé", "").next(), None);
+    assert_eq!(overlapping_match_offsets("ééé", "ee").next(), None);
+}

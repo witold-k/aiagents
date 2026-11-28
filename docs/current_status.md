@@ -83,3 +83,72 @@ Keep historical results distinct from current measurements. Label Rust validatio
 ### 2026-11-28: active classified inventories
 
 With `AIFIX_LLM_TABLE_ROLES=1`, the resumed OpenAMIP replay reports 2 classified enum tables / 31 members and 57 classified parameter definitions, both without legacy fallback. The preceding shadow comparisons matched complete legacy inventories. After activation, 291 candidate facts, 201 parameter assertions, 78 linked assertions and 44 literal properties remain unchanged. This is checkpoint regression evidence, not a fresh extraction or independent-document validation. Enum assertion overlap remains zero; message ownership, fragmented rows and residual parameter assertion/property heuristics remain open. No additional LLM calls are required for inventory projection.
+
+## Local verification on `feature/table-role-failure-regression`
+
+Baseline `5ecf3a6` from `origin/master`, Rust and Clippy 1.100.0.
+The Cargo commands used the same locally generated lockfile for both revisions.
+
+| Check | Master baseline | Feature branch |
+| --- | --- | --- |
+| Debug and release builds | Pass | Pass |
+| `cargo test --all-targets` | 520 passed | 521 passed |
+| `cargo clippy --all-targets` | Failed with eight lint errors in tests | Pass |
+| `cargo fmt --check` | Existing formatting differences | Existing formatting differences |
+| Release tests and release Clippy | — | Pass, 521 tests |
+| `just rbuild` | — | Dry run only. The recipe rebases from remote `github` and installs to `~/bin`. Build, tests and Clippy ran directly through Cargo. |
+
+A loopback HTTP fixture fails the second table-role request with HTTP 500.
+The CLI exits with status 1, writes a diagnostic partial report with the returned error,
+records the later table as skipped and keeps the completed extraction checkpoint
+byte-identical. The workflow returns before activating the classified inventories.
+
+A matched offline replay used isolated copies of the supplied schema-17 OpenAMIP
+checkpoint (23 extraction and 23 coverage chunks), the same Markdown bytes and
+the model stages disabled. Both revisions exited successfully and produced 12
+byte-identical audit reports. The original files and checkpoint copies retained
+their hashes. This comparison covers the deterministic replay path. A matched
+fresh model-backed extraction remains open. The supplied table-role cache
+contains 25 validated entries for 30 attempts in the historical report.
+
+## Follow-up on `feature/table-role-failure-regression`
+
+Identity replay now defaults to zero model calls. Explicit stage flags can
+still enable model-backed diagnostics. Transport failures and invalid text
+response envelopes stop required text steps. The CLI fixture covers HTTP 500,
+a malformed HTTP 200 response, and replay after the endpoint is unavailable.
+Both failure cases preserve a diagnostic partial report and the completed
+checkpoint. Matching locator aliases and valid sibling entries now survive
+deferred candidate staging.
+
+The supplied OpenAMIP checkpoint contains 253 candidate facts. Its 168
+missing statement locators include 159 statements absent verbatim, eight
+repeated statements and one unique statement without a recorded locator.
+All 168 have an exact quote at the recorded offset. None of those statements
+equals its full quote after whitespace normalization.
+
+With table classification explicitly enabled, the comparison against
+`5ecf3a6` replayed 25 validated cache hits and five previously recorded
+responses served over loopback on both revisions. Each revision retained
+31 enum members, 78 parameter assertion links and 44 literal properties.
+The classified parameter inventory changes from 57 definitions to 60
+literal identifier-cell candidates. The three added cells come from original
+rows and can include declaration syntax. Their column role remains a
+hypothesis. All 31 enum members have a rendered row counterpart, and none
+overlaps a recorded normalized quote or mapped original assertion. This
+checkpoint provides no positive enum linking evidence. The next fresh
+comparison should capture accepted and rejected extraction responses so
+missing assertions can be traced to the stage that loses them.
+
+With model stages disabled by default, the supplied OpenAMIP replay also
+succeeded and confirmed one delimiter-continuation candidate with exact
+original cell spans. OpenBMIP produced syntax diagnostics and stopped at
+the completed-checkpoint requirement. Source files and original checkpoints
+retained their hashes. The standard local inference endpoint on port 8080
+was unavailable and no fresh model-backed extraction ran.
+
+The follow-up passed 535 tests in both debug and release with
+`cargo test --all-targets`, Clippy for all targets in both profiles,
+`cargo fmt --check` and `just build-release`. The combined `just rbuild`
+recipe remains a dry run because its pull and installation steps change
+state outside the verification run.

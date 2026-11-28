@@ -4,6 +4,7 @@
 //! P4 staging model: collect names and facts without equating names with identity.
 //! Consolidation must use document-wide source evidence, not string similarity.
 
+use crate::utils::stringutils::overlapping_match_offsets;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,7 +103,7 @@ fn unique_statement_in_parent(
         return None;
     }
     let parent_start = parent_start?;
-    let mut matches = source.match_indices(statement).map(|(at, _)| at);
+    let mut matches = overlapping_match_offsets(source, statement);
     let at = matches.next()?;
     matches
         .next()
@@ -128,14 +129,16 @@ pub(super) fn parse_candidates_in_parent(
     let parent_start = if source == parent_source {
         Some(0)
     } else {
-        let mut positions = parent_source.match_indices(source);
+        let mut positions = overlapping_match_offsets(parent_source, source);
         match (positions.next(), positions.next()) {
-            (Some((at, _)), None) => Some(at),
+            (Some(at), None) => Some(at),
             _ => None,
         }
     };
     let normalized = crate::utils::stringutils::strip_code_fences(response.trim());
-    let Ok(parsed) = serde_json::from_str::<super::SegmentedWindow>(normalized.trim()) else {
+    let Ok(parsed) =
+        serde_json::from_str::<super::SegmentedWindow<serde_json::Value>>(normalized.trim())
+    else {
         return Vec::new();
     };
     let segments = super::evidence_segments(source);
@@ -144,13 +147,21 @@ pub(super) fn parse_candidates_in_parent(
         .into_iter()
         .enumerate()
         .filter_map(|(index, file)| {
+            // Apply the same file schema as the recoverable record parser.
+            // A malformed sibling cannot erase this file's source evidence.
+            let file = serde_json::from_value::<super::SegmentedFile>(file).ok()?;
             // A proposed identifier is a candidate label, never ownership evidence.
             let proposed_name = match file.identifier.as_deref() {
                 Some(identifier) => super::explicit_message_destination(&file.path, identifier)?,
                 None if super::valid_spec_path(&file.path) => file.path.clone(),
                 None => {
                     let name = file.path.strip_prefix("messages/")?.strip_suffix(".md")?;
-                    if name.is_empty() || name.starts_with("id_") || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+                    if name.is_empty()
+                        || name.starts_with("id_")
+                        || !name
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+                    {
                         return None;
                     }
                     super::encoded_message_path(name)
@@ -223,7 +234,10 @@ pub(super) fn declared_candidate_type(candidate: &MessageCandidate) -> Option<St
         else {
             continue;
         };
-        if declared.as_ref().is_some_and(|previous| previous != &letter) {
+        if declared
+            .as_ref()
+            .is_some_and(|previous| previous != &letter)
+        {
             return None;
         }
         declared = Some(letter);
@@ -600,7 +614,7 @@ impl SourceStructure {
                         (!text.is_empty()
                             && text != "Type"
                             && text.chars().all(|ch| ch.is_alphanumeric() || ch == '_'))
-                            .then(|| text.to_owned())
+                        .then(|| text.to_owned())
                     });
                     if let Some(letter) = declared {
                         table_row_owners.push((row.span.start..row.span.end, letter));
@@ -873,8 +887,8 @@ fn resolve_fact_type(source: &str, fact: &CandidateFact) -> Result<String, Resol
         {
             segment.line_index
         } else {
-            let mut matches = source.match_indices(quote);
-            let (offset, _) = matches.next().ok_or(Failure::InvalidLocator)?;
+            let mut matches = overlapping_match_offsets(source, quote);
+            let offset = matches.next().ok_or(Failure::InvalidLocator)?;
             if matches.next().is_some() {
                 return Err(Failure::AmbiguousLocator);
             }
@@ -898,7 +912,10 @@ fn resolve_fact_type(source: &str, fact: &CandidateFact) -> Result<String, Resol
     ];
     let mut declared = None;
     for signal in signals.into_iter().flatten() {
-        if declared.as_ref().is_some_and(|previous| previous != &signal) {
+        if declared
+            .as_ref()
+            .is_some_and(|previous| previous != &signal)
+        {
             return Err(Failure::ConflictingType);
         }
         declared = Some(signal);
@@ -1388,6 +1405,17 @@ pub(super) struct EnumMember {
     pub assertion_contexts: Vec<EnumAssertionContext>,
     pub overlapping_mapped_assertions: usize,
     pub contained_mapped_assertions: usize,
+    pub normalized_quote_coverage: Option<NormalizedEnumQuoteCoverage>,
+}
+
+#[derive(Debug, Serialize)]
+pub(super) struct NormalizedEnumQuoteCoverage {
+    coordinate_space: &'static str,
+    row_start: usize,
+    row_end: usize,
+    overlapping_occurrences: usize,
+    contained_occurrences: usize,
+    overlapping_without_original_mapping: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -1397,6 +1425,22 @@ pub(super) struct EnumAssertionContext {
     pub statement: String,
     pub evidence_quote: String,
     pub exact_original_mapping: bool,
+}
+
+fn mark_duplicate_enum_members(members: &mut [EnumMember]) {
+    let mut values = std::collections::BTreeMap::<String, (usize, String, bool)>::new();
+    for member in &*members {
+        let entry = values
+            .entry(member.value.clone())
+            .or_insert_with(|| (0, member.description.clone(), false));
+        entry.0 += 1;
+        entry.2 |= entry.1 != member.description;
+    }
+    for member in members {
+        let (count, _, conflict) = &values[&member.value];
+        member.duplicate_value = *count > 1;
+        member.conflicting_description = *conflict;
+    }
 }
 
 fn enum_inventory(analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Vec<EnumTable> {
@@ -1434,23 +1478,10 @@ fn enum_inventory(analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Vec<E
                 assertion_contexts: Vec::new(),
                 overlapping_mapped_assertions: 0,
                 contained_mapped_assertions: 0,
+                normalized_quote_coverage: None,
             });
         }
-        let mut values = std::collections::BTreeMap::<String, (usize, String, bool)>::new();
-        for member in &members {
-            let key = member.value.trim_start_matches('0');
-            let entry = values
-                .entry(key.to_owned())
-                .or_insert_with(|| (0, member.description.clone(), false));
-            entry.0 += 1;
-            entry.2 |= entry.1 != member.description;
-        }
-        for member in &mut members {
-            if let Some((count, _, conflict)) = values.get(member.value.trim_start_matches('0')) {
-                member.duplicate_value = *count > 1;
-                member.conflicting_description = *conflict;
-            }
-        }
+        mark_duplicate_enum_members(&mut members);
         if !members.is_empty() {
             inventory.push(EnumTable {
                 header_offset: header.span.start,
@@ -1828,7 +1859,8 @@ pub(super) fn classified_enum_inventory(
                 header = Some(offset);
                 let (table, original) = analysis.source_row_at(start)?;
                 if table.rows.first()?.span.start != offset
-                    || original.span.start != start || original.span.end != end
+                    || original.span.start != start
+                    || original.span.end != end
                     || members.iter().any(|m: &EnumMember| m.row_start == start)
                 {
                     return None;
@@ -1836,40 +1868,46 @@ pub(super) fn classified_enum_inventory(
                 let value = row["value"].as_str()?.trim().to_owned();
                 let description = row["description"].as_str()?.trim().to_owned();
                 members.push(EnumMember {
-                    value, description, row_start: start, row_end: end,
-                    duplicate_value: false, conflicting_description: false,
+                    value,
+                    description,
+                    row_start: start,
+                    row_end: end,
+                    duplicate_value: false,
+                    conflicting_description: false,
                     assertion_contexts: Vec::new(),
-                    overlapping_mapped_assertions: 0, contained_mapped_assertions: 0,
+                    overlapping_mapped_assertions: 0,
+                    contained_mapped_assertions: 0,
+                    normalized_quote_coverage: None,
                 });
             }
-            Some(EnumTable { header_offset: header?, members })
+            Some(EnumTable {
+                header_offset: header?,
+                members,
+            })
         })();
         let Some(mut table) = mapped else {
-            eprintln!("## [CHUNKED] ENUM CLASSIFICATION: rejected original mapping for table {}", report["table_start"]);
+            eprintln!(
+                "## [CHUNKED] ENUM CLASSIFICATION: rejected original mapping for table {}",
+                report["table_start"]
+            );
             continue;
         };
         if contested.contains(&table.header_offset) {
             continue;
         }
-        if inventory.iter().any(|old| old.header_offset == table.header_offset) {
+        if inventory
+            .iter()
+            .any(|old| old.header_offset == table.header_offset)
+        {
             contested.insert(table.header_offset);
             inventory.retain(|old| old.header_offset != table.header_offset);
-            eprintln!("## [CHUNKED] ENUM CLASSIFICATION: conflicting table mapping at {}", table.header_offset);
+            eprintln!(
+                "## [CHUNKED] ENUM CLASSIFICATION: conflicting table mapping at {}",
+                table.header_offset
+            );
             continue;
         }
-        let mut values = std::collections::BTreeMap::<String, (usize, String, bool)>::new();
-        for member in &table.members {
-            let entry = values.entry(member.value.trim_start_matches('0').to_owned())
-                .or_insert_with(|| (0, member.description.clone(), false));
-            entry.0 += 1;
-            entry.2 |= entry.1 != member.description;
-        }
-        for member in &mut table.members {
-            if let Some((count, _, conflict)) = values.get(member.value.trim_start_matches('0')) {
-                member.duplicate_value = *count > 1;
-                member.conflicting_description = *conflict;
-            }
-        }
+        mark_duplicate_enum_members(&mut table.members);
         table.members.sort_by_key(|member| member.row_start);
         inventory.retain(|old| old.header_offset != table.header_offset);
         inventory.push(table);
@@ -1882,13 +1920,18 @@ pub(super) fn original_table_role_stats(
     candidates: &[MessageCandidate],
     sources: &[&str],
     starts: &[usize],
-    document: &str,
+    rendered: &simplelexer::tablelexer::DocumentAnalysis,
     normalized: &simplelexer::tablelexer::NormalizedTableText,
     analysis: &simplelexer::tablelexer::DocumentAnalysis,
     pre_normalized: &str,
 ) -> OriginalTableRoleStats {
     original_table_role_stats_with_inventory(
-        candidates, sources, starts, document, normalized, (analysis, pre_normalized),
+        candidates,
+        sources,
+        starts,
+        rendered,
+        normalized,
+        (analysis, pre_normalized),
         enum_inventory(analysis),
     )
 }
@@ -1897,12 +1940,14 @@ pub(super) fn original_table_role_stats_with_inventory(
     candidates: &[MessageCandidate],
     sources: &[&str],
     starts: &[usize],
-    document: &str,
+    rendered: &simplelexer::tablelexer::DocumentAnalysis,
     normalized: &simplelexer::tablelexer::NormalizedTableText,
     original: (&simplelexer::tablelexer::DocumentAnalysis, &str),
     enum_inventory: Vec<EnumTable>,
 ) -> OriginalTableRoleStats {
     let (analysis, pre_normalized) = original;
+    let document = rendered.source;
+    let mut normalized_anchors = Vec::new();
     let mut stats = OriginalTableRoleStats {
         enum_inventory,
         ..Default::default()
@@ -1929,24 +1974,26 @@ pub(super) fn original_table_role_stats_with_inventory(
                 }
                 Some((absolute, end, quote))
             })();
-            let Some((absolute, _rendered_end, quote)) = anchor else {
+            let Some((absolute, rendered_end, quote)) = anchor else {
                 stats.invalid_anchor += 1;
                 stats.unmapped += 1;
                 continue;
             };
-            let (begin, end, is_exact) =
-                match original_source_span(analysis, normalized, pre_normalized, absolute, quote) {
-                    Ok(span) => span,
-                    Err(error) => {
-                        match error {
-                            SourceMappingError::Missing => stats.missing_mapping += 1,
-                            SourceMappingError::Ambiguous => stats.ambiguous_mapping += 1,
-                            SourceMappingError::ChangedRow => stats.changed_source_row += 1,
-                        }
-                        stats.unmapped += 1;
-                        continue;
+            let mapped =
+                original_source_span(analysis, normalized, pre_normalized, absolute, quote);
+            normalized_anchors.push((absolute, rendered_end, mapped.is_ok()));
+            let (begin, end, is_exact) = match mapped {
+                Ok(span) => span,
+                Err(error) => {
+                    match error {
+                        SourceMappingError::Missing => stats.missing_mapping += 1,
+                        SourceMappingError::Ambiguous => stats.ambiguous_mapping += 1,
+                        SourceMappingError::ChangedRow => stats.changed_source_row += 1,
                     }
-                };
+                    stats.unmapped += 1;
+                    continue;
+                }
+            };
             if is_exact {
                 stats.exact_mapping += 1;
             } else {
@@ -1969,9 +2016,14 @@ pub(super) fn original_table_role_stats_with_inventory(
             }
             let headers: Vec<_> = header.cells.iter().map(|c| c.text.trim()).collect();
             let cells: Vec<_> = row.cells.iter().map(|c| c.text.trim()).collect();
-            let enum_row = stats.enum_inventory.iter().any(|table| table.members.iter().any(|member|
-                member.row_start == row.span.start && member.row_end == row.span.end));
-            let kind = if enum_row { "enum" } else {
+            let enum_row = stats.enum_inventory.iter().any(|table| {
+                table.members.iter().any(|member| {
+                    member.row_start == row.span.start && member.row_end == row.span.end
+                })
+            });
+            let kind = if enum_row {
+                "enum"
+            } else {
                 match table_context_kind(&headers, &cells) {
                     "enum" => "other",
                     kind => kind,
@@ -2008,7 +2060,11 @@ pub(super) fn original_table_role_stats_with_inventory(
     }
     // Diagnose missing links independently of table-role classification.
     // A mapped span is positional evidence only, not semantic support.
-    for member in stats.enum_inventory.iter_mut().flat_map(|table| &mut table.members) {
+    for member in stats
+        .enum_inventory
+        .iter_mut()
+        .flat_map(|table| &mut table.members)
+    {
         for &(begin, end, _) in stats.assertion_spans.values() {
             if begin < member.row_end && end > member.row_start {
                 member.overlapping_mapped_assertions += 1;
@@ -2018,80 +2074,114 @@ pub(super) fn original_table_role_stats_with_inventory(
             }
         }
     }
+    audit_normalized_enum_quote_coverage(
+        &mut stats.enum_inventory,
+        rendered,
+        analysis,
+        normalized,
+        pre_normalized,
+        &normalized_anchors,
+    );
     stats
 }
 
-#[cfg(test)]
-mod original_table_role_tests {
-    use super::*;
+/// Compare the quote footprint before and after original-source projection.
+/// An ambiguous or absent rendered counterpart leaves coverage unavailable.
+fn audit_normalized_enum_quote_coverage(
+    inventory: &mut [EnumTable],
+    rendered: &simplelexer::tablelexer::DocumentAnalysis,
+    original: &simplelexer::tablelexer::DocumentAnalysis,
+    normalized: &simplelexer::tablelexer::NormalizedTableText,
+    pre_normalized: &str,
+    anchors: &[(usize, usize, bool)],
+) {
+    use std::collections::{BTreeMap, btree_map::Entry};
 
-    #[test]
-    fn enum_inventory_keeps_tables_separate_and_flags_duplicates() {
-        let source = "| Code | Description |\n| --- | --- |\n| 1 | Busy |\n| 01 | Idle |\n\nText.\n\n| Code | Description |\n| --- | --- |\n| 1 | Ready |\n";
-        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
-        let inventory = enum_inventory(&analysis);
-        assert_eq!(inventory.len(), 2);
-        assert_eq!(inventory[0].members.len(), 2);
-        assert!(
-            inventory[0]
-                .members
-                .iter()
-                .all(|m| m.duplicate_value && m.conflicting_description)
-        );
-        assert!(!inventory[1].members[0].duplicate_value);
+    if inventory.is_empty() {
+        return;
     }
-
-    #[test]
-    fn classified_inventory_uses_arbitrary_headers_without_legacy_fallback() {
-        let source = "| Symbol | Meaning |\n| --- | --- |\n| X | Ready |\n\nText.\n\n| Code | Description |\n| --- | --- |\n| 1 | Busy |\n";
-        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
-        let (table, row) = analysis.source_row_at(source.find("| X |").unwrap()).unwrap();
-        let report = serde_json::json!({
-            "status": "completed",
-            "classified_enum_rows": {"members": [{
-                "value": "X", "description": "Ready",
-                "original_source": {
-                    "table_header_offset": table.rows[0].span.start,
-                    "row_start": row.span.start, "row_end": row.span.end
+    let targets: std::collections::BTreeSet<_> = inventory
+        .iter()
+        .flat_map(|table| &table.members)
+        .map(|member| (member.row_start, member.row_end))
+        .collect();
+    // HTML normalization can flatten a table into prose. Its row map
+    // remains available even when the rendered text has no table block.
+    let mut converted_rows = BTreeMap::new();
+    for mapping in &normalized.rows {
+        let key = (mapping.source.start, mapping.source.end);
+        if !targets.contains(&key)
+            || original.source.get(mapping.source.clone())
+                != pre_normalized.get(mapping.source.clone())
+            || rendered
+                .source
+                .get(mapping.rendered.clone())
+                .is_none_or(str::is_empty)
+        {
+            continue;
+        }
+        let span = Some((mapping.rendered.start, mapping.rendered.end));
+        let existing = converted_rows.entry(key).or_insert(span);
+        if *existing != span {
+            *existing = None;
+        }
+    }
+    let mut rendered_rows = BTreeMap::new();
+    for item in &rendered.tables {
+        let table = rendered.table(item);
+        for row in &table.rows {
+            let span = &row.span;
+            let quote = &rendered.source[span.start..span.end];
+            let Ok((begin, end, _)) =
+                original_source_span(original, normalized, pre_normalized, span.start, quote)
+            else {
+                continue;
+            };
+            let key = (begin, end);
+            if !targets.contains(&key) || converted_rows.contains_key(&key) {
+                continue;
+            }
+            match rendered_rows.entry(key) {
+                Entry::Vacant(entry) => {
+                    entry.insert(Some((span.start, span.end)));
                 }
-            }]}
-        });
-        assert_eq!(enum_inventory(&analysis).len(), 1);
-        assert!(classified_enum_inventory(&analysis, &[]).is_empty());
-        let inventory = classified_enum_inventory(&analysis, std::slice::from_ref(&report));
-        assert_eq!(inventory.len(), 1);
-        assert_eq!(inventory[0].members[0].value, "X");
-        assert!(classified_enum_inventory(&analysis, &[report.clone(), report]).is_empty());
+                Entry::Occupied(mut entry) => {
+                    entry.insert(None);
+                }
+            }
+        }
     }
-
-    #[test]
-    fn explicit_headers_distinguish_table_contexts() {
-        assert_eq!(
-            table_context_kind(&["Code", "Description"], &["17", "Busy"]),
-            "enum"
-        );
-        assert_eq!(
-            table_context_kind(&["Parameter", "Description"], &["speed", "Velocity"]),
-            "parameter"
-        );
-        assert_eq!(
-            table_context_kind(&["Key", "Value"], &["mode", "auto"]),
-            "key_value"
-        );
-        assert_eq!(
-            table_context_kind(&["Code", "Description"], &["", "Continuation"]),
-            "other"
-        );
-        assert_eq!(
-            table_context_kind(&["Code", "Code", "Description"], &["1", "2", "Busy"]),
-            "other"
-        );
-        assert_eq!(
-            table_context_kind(&["Code", "Description"], &["1"]),
-            "other"
-        );
+    for member in inventory.iter_mut().flat_map(|table| &mut table.members) {
+        let key = (member.row_start, member.row_end);
+        let Some(&(row_start, row_end)) = converted_rows
+            .get(&key)
+            .or_else(|| rendered_rows.get(&key))
+            .and_then(Option::as_ref)
+        else {
+            continue;
+        };
+        let mut coverage = NormalizedEnumQuoteCoverage {
+            coordinate_space: "normalized_masked_source",
+            row_start,
+            row_end,
+            overlapping_occurrences: 0,
+            contained_occurrences: 0,
+            overlapping_without_original_mapping: 0,
+        };
+        for &(start, end, mapped) in anchors {
+            if start < row_end && end > row_start {
+                coverage.overlapping_occurrences += 1;
+                coverage.contained_occurrences += usize::from(start >= row_start && end <= row_end);
+                coverage.overlapping_without_original_mapping += usize::from(!mapped);
+            }
+        }
+        member.normalized_quote_coverage = Some(coverage);
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_identity_original_table_role_tests.rs"]
+mod original_table_role_tests;
 
 /// Independent, source-backed parameter assertions. They are deliberately
 /// not assigned a message identity and are not yet publication-approved.
@@ -2142,8 +2232,14 @@ pub(super) fn parameter_facts_in_document(
                 continue;
             };
             if quote.trim().is_empty()
-                || offset.checked_add(quote.len()).and_then(|end| window.get(offset..end)) != Some(quote)
-                || absolute.checked_add(quote.len()).and_then(|end| document.get(absolute..end)) != Some(quote)
+                || offset
+                    .checked_add(quote.len())
+                    .and_then(|end| window.get(offset..end))
+                    != Some(quote)
+                || absolute
+                    .checked_add(quote.len())
+                    .and_then(|end| document.get(absolute..end))
+                    != Some(quote)
             {
                 continue;
             }
@@ -2215,6 +2311,14 @@ pub(super) struct ParameterDefinition {
     pub columns: Vec<String>,
     pub cells: Vec<String>,
     pub source_byte_offset: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    identifier_evidence: Option<ParameterIdentifierEvidence>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ParameterIdentifierEvidence {
+    ClassifiedColumnHypothesis,
 }
 
 /// Extract explicit definitions without requiring an LLM candidate or message identity.
@@ -2225,30 +2329,12 @@ pub(super) fn parameter_definitions(document: &str) -> Vec<ParameterDefinition> 
     parameter_definitions_from_analysis(&analysis)
 }
 
+#[cfg(test)]
+#[path = "../../tests/workflows/message_identity_classified_parameter_tests.rs"]
+mod classified_parameter_tests;
+
 pub(super) fn parameter_definitions_from_analysis(
     analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
-) -> Vec<ParameterDefinition> {
-    parameter_definitions_with_columns(analysis, None)
-}
-
-#[cfg(test)]
-#[test]
-fn classified_parameter_columns_are_independent_of_header_names_and_order() {
-    let source = "| Meaning | Symbol |\n| --- | --- |\n| Velocity | speed |\n\nText.\n\n| Parameter | Description |\n| --- | --- |\n| legacy | Old |\n";
-    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
-    let columns = std::collections::BTreeMap::from([(0, (1, 0))]);
-    let definitions = parameter_definitions_with_columns(&analysis, Some(&columns));
-    assert_eq!(definitions.len(), 1);
-    assert_eq!(definitions[0].parameter, "speed");
-    assert_eq!(definitions[0].description, "Velocity");
-    assert_eq!(definitions[0].row_line, 3);
-    assert!(parameter_definitions_with_columns(&analysis, Some(&std::collections::BTreeMap::new())).is_empty());
-    assert_eq!(parameter_definitions_from_analysis(&analysis)[0].parameter, "legacy");
-}
-
-pub(super) fn parameter_definitions_with_columns(
-    analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
-    classified: Option<&std::collections::BTreeMap<usize, (usize, usize)>>,
 ) -> Vec<ParameterDefinition> {
     let document = analysis.source;
     let tree = super::source_tree::SourceTree::from_analysis(analysis);
@@ -2276,12 +2362,11 @@ pub(super) fn parameter_definitions_with_columns(
             let (index, _) = matches.next()?;
             matches.next().is_none().then_some(index)
         };
-        let columns = if let Some(classified) = classified {
-            classified.get(&offsets[header.line]).copied()
-        } else {
+        let Some((name, description)) =
             unique_column("parameter").zip(unique_column("description"))
+        else {
+            continue;
         };
-        let Some((name, description)) = columns else { continue; };
         // Keep the conservative evidence policy. Do not interpret
         // escaped pipes or inline code containing pipes as verified columns.
         if lines[header.line].contains('\\') || lines[header.line].contains('`') {
@@ -2318,6 +2403,98 @@ pub(super) fn parameter_definitions_with_columns(
                 columns: header.cells.clone(),
                 cells: row.cells.clone(),
                 source_byte_offset: offsets[row.line],
+                identifier_evidence: None,
+            });
+        }
+    }
+    definitions
+}
+
+/// Project source-validated parameter columns without interpreting identifier spelling.
+pub(super) fn classified_parameter_definitions(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
+    classified: &std::collections::BTreeMap<usize, (usize, usize)>,
+) -> Vec<ParameterDefinition> {
+    use simplelexer::tablelexer::{GridSlot, RowKind};
+
+    let document = analysis.source;
+    let mut starts = vec![0];
+    starts.extend(document.match_indices('\n').map(|(offset, _)| offset + 1));
+    let line_number = |offset| starts.partition_point(|&start| start <= offset);
+    let mut definitions = Vec::new();
+    for item in &analysis.tables {
+        let table = analysis.table(item);
+        let Some(header) = table.rows.first() else {
+            continue;
+        };
+        let Some(&(name, description)) = classified.get(&header.span.start) else {
+            continue;
+        };
+        let grid = &item.grid;
+        // The classifier's indices refer to sampled cells. Use them as
+        // logical columns only when the header establishes that alignment.
+        let cells_in_row = |index: usize| -> Option<Vec<String>> {
+            let row = table.rows.get(index)?;
+            if row.cells.len() != grid.width {
+                return None;
+            }
+            (0..grid.width)
+                .map(|column| match grid.cell_at(index, column) {
+                    GridSlot::Origin(placement)
+                        if placement.rowspan == 1
+                            && placement.colspan == 1
+                            && placement.cell == column =>
+                    {
+                        Some(row.cells[column].text.trim().to_owned())
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        let Some(columns) = cells_in_row(0) else {
+            continue;
+        };
+        if name == description || name >= columns.len() || description >= columns.len() {
+            continue;
+        }
+        let section = item
+            .heading_indices
+            .last()
+            .map(|&index| {
+                let line = line_number(analysis.headings[index].span.start);
+                document[starts[line - 1]..]
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+            .unwrap_or_default();
+        let header_quote =
+            document[header.span.start..header.span.end].trim_end_matches(['\r', '\n']);
+        for (index, row) in table.rows.iter().enumerate().skip(1) {
+            if row.kind != RowKind::Body {
+                continue;
+            }
+            let Some(cells) = cells_in_row(index) else {
+                continue;
+            };
+            if cells[name].is_empty() || cells[description].is_empty() {
+                continue;
+            }
+            definitions.push(ParameterDefinition {
+                parameter: cells[name].clone(),
+                description: cells[description].clone(),
+                section: section.clone(),
+                header_line: line_number(header.span.start),
+                row_line: line_number(row.span.start),
+                header_quote: header_quote.to_owned(),
+                row_quote: document[row.span.start..row.span.end]
+                    .trim_end_matches(['\r', '\n'])
+                    .to_owned(),
+                columns: columns.clone(),
+                cells,
+                source_byte_offset: row.span.start,
+                identifier_evidence: Some(ParameterIdentifierEvidence::ClassifiedColumnHypothesis),
             });
         }
     }
@@ -2554,9 +2731,7 @@ fn audit_parameter_row_kind(cells: &[String]) -> &'static str {
         return "empty";
     }
     let tokens: Vec<_> = first.split_whitespace().collect();
-    if tokens.len() == 2
-        && tokens[1].eq_ignore_ascii_case("reserved")
-    {
+    if tokens.len() == 2 && tokens[1].eq_ignore_ascii_case("reserved") {
         return "reserved_marker_candidate";
     }
     // A named optional key can be explicitly repeated in the value cell.
@@ -2868,9 +3043,7 @@ pub(super) fn parameter_structure_audit(
             // heuristic parameter-shaped triage; never assign identity here.
             if let (Some(offset), Some(index)) = (absolute, line) {
                 if let Some(owner) = structure.table_row_type_at(offset) {
-                    result
-                        .explicit_message_row_lines
-                        .push((index + 1, owner));
+                    result.explicit_message_row_lines.push((index + 1, owner));
                 } else if structure.is_message_table_row_at(offset) {
                     result.untyped_message_row_lines.push(index + 1);
                 } else {
@@ -3488,7 +3661,7 @@ fn quote_anchor_audit(
     if quote.is_empty() || anchor > document.len() {
         return ("missing_quote_or_anchor", 0, None);
     }
-    let occurrences: Vec<usize> = document.match_indices(quote).map(|(at, _)| at).collect();
+    let occurrences: Vec<usize> = overlapping_match_offsets(document, quote).collect();
     let count = occurrences.len();
     if count == 0 {
         return ("quote_not_found", 0, None);
@@ -3530,10 +3703,7 @@ fn statement_anchor_audit(
     if statement.is_empty() || anchor > document.len() {
         return ("statement_missing", 0, 0);
     }
-    let matches: Vec<usize> = document
-        .match_indices(statement)
-        .map(|(at, _)| at)
-        .collect();
+    let matches: Vec<usize> = overlapping_match_offsets(document, statement).collect();
     let total = matches.len();
     let in_owner = matches.iter().filter(|&&at| belongs_to_owner(at)).count();
     let status = if matches.contains(&anchor) {
@@ -3568,10 +3738,8 @@ fn unique_statement_offset_in_owner(
     if statement.is_empty() {
         return None;
     }
-    let mut matches = document
-        .match_indices(statement)
-        .map(|(at, _)| at)
-        .filter(|&at| belongs_to_owner(at));
+    let mut matches =
+        overlapping_match_offsets(document, statement).filter(|&at| belongs_to_owner(at));
     let first = matches.next()?;
     matches.next().is_none().then_some(first)
 }
@@ -4072,7 +4240,6 @@ pub(super) fn original_source_span(
     }
     Ok((span.start, span.end, false))
 }
-
 
 fn explicit_identity_label(statement: &str) -> Option<String> {
     super::explicit_type_label(statement).map(str::to_owned)

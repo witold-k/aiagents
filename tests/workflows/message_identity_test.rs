@@ -116,7 +116,10 @@ fn flattened_history_never_claims_semantics_or_appendix() {
 fn flattened_table_detection_is_independent_of_section_number() {
     let document =
         "# Protocol\n## 7.8 Message Types, Sender (Device)\nType: Q | Query\nA continuation line\n";
-    assert_eq!(flattened_message_table_type(document, 3), Some("Q".to_owned()));
+    assert_eq!(
+        flattened_message_table_type(document, 3),
+        Some("Q".to_owned())
+    );
 }
 
 #[test]
@@ -266,7 +269,7 @@ fn diagnostics_and_projection_agree_on_ambiguous_legacy_quote() {
             statement_byte_offset: None,
         }],
     };
-    let (groups, unresolved) = resolved_source_facts(&[candidate.clone()], &[source]);
+    let (groups, unresolved) = resolved_source_facts(std::slice::from_ref(&candidate), &[source]);
     assert!(groups.is_empty());
     assert_eq!(unresolved, 1);
     let diagnostics = resolution_diagnostics(&[candidate], &[source]);
@@ -762,12 +765,21 @@ fn parameter_structure_audit_is_empty_without_tables() {
 
 #[test]
 fn multi_character_table_labels_preserve_case() {
-    let source = "Type: CONNECT | description\n| details |\nType: connect | description\n| details |";
-    assert_eq!(table_block_type_for_line(source, 1), Some("CONNECT".to_owned()));
-    assert_eq!(table_block_type_for_line(source, 3), Some("connect".to_owned()));
-    assert_ne!(canonical_type_path("CONNECT".to_owned()), canonical_type_path("connect".to_owned()));
+    let source =
+        "Type: CONNECT | description\n| details |\nType: connect | description\n| details |";
+    assert_eq!(
+        table_block_type_for_line(source, 1),
+        Some("CONNECT".to_owned())
+    );
+    assert_eq!(
+        table_block_type_for_line(source, 3),
+        Some("connect".to_owned())
+    );
+    assert_ne!(
+        canonical_type_path("CONNECT".to_owned()),
+        canonical_type_path("connect".to_owned())
+    );
 }
-
 
 #[test]
 fn stages_explicit_identifier_without_promoting_ownership() {
@@ -775,11 +787,17 @@ fn stages_explicit_identifier_without_promoting_ownership() {
     let response = r#"{"files":[{"path":"messages/","identifier":"StatusValue","facts":[{"statement":"Contains a status value","segment_id":"S1"}]},{"path":"messages/","identifier":"statusValue","facts":[{"statement":"Contains a status value","segment_id":"S1"}]}]}"#;
     let candidates = parse_candidates(response, source, 1, 0);
     assert_eq!(candidates.len(), 2);
-    assert_eq!(candidates[0].proposed_name, "messages/id_StatusValue_53746174757356616c7565.md");
+    assert_eq!(
+        candidates[0].proposed_name,
+        "messages/id_StatusValue_53746174757356616c7565.md"
+    );
     assert_ne!(candidates[0].proposed_name, candidates[1].proposed_name);
     for candidate in candidates {
         assert_eq!(candidate.facts[0].evidence_quote.as_deref(), Some(source));
-        assert_eq!(classify_candidate(&candidate), CandidateIdentity::Unresolved);
+        assert_eq!(
+            classify_candidate(&candidate),
+            CandidateIdentity::Unresolved
+        );
     }
 }
 
@@ -795,7 +813,6 @@ fn rejects_invalid_explicit_candidate_destinations() {
     }
 }
 
-
 #[test]
 fn redundant_destination_must_match_explicit_identifier() {
     let source = "Status information.";
@@ -810,7 +827,10 @@ fn redundant_destination_must_match_explicit_identifier() {
         let candidates = parse_candidates(&response.to_string(), source, 1, 0);
         assert_eq!(!candidates.is_empty(), accepted);
         if accepted {
-            assert_eq!(classify_candidate(&candidates[0]), CandidateIdentity::Unresolved);
+            assert_eq!(
+                classify_candidate(&candidates[0]),
+                CandidateIdentity::Unresolved
+            );
         }
     }
 }
@@ -820,5 +840,32 @@ fn mixed_case_legacy_path_is_retained_only_as_candidate() {
     let response = r#"{"files":[{"path":"messages/StatusValue.md","facts":[{"statement":"Status information","segment_id":"S1"}]}]}"#;
     let candidates = parse_candidates(response, "Status information.", 1, 0);
     assert_eq!(candidates.len(), 1);
-    assert_eq!(classify_candidate(&candidates[0]), CandidateIdentity::Unresolved);
+    assert_eq!(
+        classify_candidate(&candidates[0]),
+        CandidateIdentity::Unresolved
+    );
+}
+
+#[test]
+fn deferred_candidates_keep_valid_locator_aliases_and_skip_malformed_siblings() {
+    let source = "Délai maximal\nÉtat prêt\n";
+    let response = r#"{"files":[
+        {"path":"general.md","facts":[{"statement":"Malformed","segment_id":null,"source_anchor":"S1"}]},
+        {"path":"general.md","facts":[{"statement":"Conflicting","segment_id":"S1","source_anchor":"S2"}]},
+        {"path":"general.md","facts":[{"statement":"État prêt","segment_id":"S2","source_anchor":"S2"}]},
+        {"path":"infrastructure.md","facts":[{"statement":"Délai maximal","source_anchor":"S1"}]}
+    ]}"#;
+    let candidates = parse_candidates(response, source, 3, 7);
+    assert_eq!(candidates.len(), 2);
+    assert_eq!(candidates[0].id, "window-3-candidate-9");
+    assert_eq!(candidates[1].id, "window-3-candidate-10");
+    let fact = &candidates[0].facts[0];
+    let offset = source.find("État prêt").unwrap();
+    assert_eq!(fact.source_byte_offset, Some(offset));
+    assert_eq!(fact.statement_byte_offset, Some(offset));
+    assert_eq!(fact.evidence_quote.as_deref(), Some("État prêt\n"));
+    assert_eq!(
+        candidates[1].facts[0].evidence_quote.as_deref(),
+        Some("Délai maximal\n")
+    );
 }

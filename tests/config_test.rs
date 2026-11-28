@@ -41,9 +41,11 @@ fn config_filters_expand_home_and_project_fragments() {
     };
     let home = std::path::PathBuf::from(home).canonicalize().unwrap();
     let cwd = std::env::current_dir().unwrap().canonicalize().unwrap();
-    let mut config = aiagents::config::Config::default();
-    config.writefilter = vec!["{{home}}/.project".into()];
-    config.readfilter = vec!["{{projectdir}}/..".into()];
+    let config = aiagents::config::Config {
+        writefilter: vec!["{{home}}/.project".into()],
+        readfilter: vec!["{{projectdir}}/..".into()],
+        ..Default::default()
+    };
     let expanded = config.with_expanded_filters().unwrap();
     assert_eq!(
         expanded.writefilter[0],
@@ -54,8 +56,10 @@ fn config_filters_expand_home_and_project_fragments() {
 
 #[test]
 fn config_filters_reject_unknown_placeholders() {
-    let mut config = aiagents::config::Config::default();
-    config.readfilter = vec!["{{unknown}}".into()];
+    let config = aiagents::config::Config {
+        readfilter: vec!["{{unknown}}".into()],
+        ..Default::default()
+    };
     assert!(config.with_expanded_filters().is_err());
 }
 
@@ -96,8 +100,10 @@ fn merges_partial_overlays_in_sorted_filename_order() {
     use aiagents::config::Config;
     let dir = unique_config_dir("overlays");
     let main = dir.join("config.json");
-    let mut initial = Config::default();
-    initial.provider = "external".to_owned();
+    let initial = Config {
+        provider: "external".to_owned(),
+        ..Default::default()
+    };
     // The main config is intentionally invalid alone: the provider comes
     // from a sidecar, so validation must happen after merging.
     initial.save(&main).unwrap();

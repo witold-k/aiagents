@@ -35,3 +35,8 @@ fn ambiguous_missing_or_unplaced_statement_is_not_located() {
         None
     );
 }
+
+#[test]
+fn overlapping_repetitions_do_not_get_a_statement_locator() {
+    assert_eq!(unique_statement_in_parent("ééé", "éé", Some(10)), None);
+}

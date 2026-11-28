@@ -71,14 +71,16 @@ G8 domain independence (migration scope only):
 - [x] Explicit extraction identifier validation independent of output filenames.
 - [x] Diagnostic declaration-column consensus with exact cell evidence; no row-level promotion.
 - [x] Diagnostic table-role hypotheses with source-cell validation and bounded sampling.
-- [ ] Audit production code and generic prompts for remaining document-specific assumptions.
-- [ ] Replace fixed table headers and section-name/example heuristics with source-backed role evidence; preserve unresolved cases.
+- [ ] Audit production code and generic prompts for remaining document-specific assumptions. The grounding inventory now shares explicit label parsing and excludes fenced labels from declaration links.
+- [x] Project classified parameter rows from explicit grid columns and original byte spans with literal identifier cells. Mark column-role evidence as hypothetical.
+- [ ] Replace the remaining fixed table headers and section-name/example heuristics with source-backed role evidence. Audit classified parameter assertions and literal property extraction separately.
 - [ ] Retire remaining active single-letter legacy path and identity adapters; reject incompatible checkpoints without migration.
 - [ ] Validate case-sensitive arbitrary identifiers and unrelated document structures in synthetic tests and independent document runs.
 - [ ] Complete migration only after remaining active assumptions are removed and regression checks pass.
 
 G9 generic document reconstruction (separate from migration):
 - [x] Diagnostic delimiter integrity and continuation-graph evidence, separate from LLM votes.
+- [x] Use logical grid columns for adjacent delimiter fragments and attach exact original cell spans when available.
 - [ ] Integrate table roles, identifier boundaries and structural relation hypotheses.
 - [ ] Reconstruct logical rows with original-source provenance, conflict handling and multi-row chains.
 - [ ] Evaluate damaged conversion cases and expose validated units to semantic extraction.
@@ -87,15 +89,20 @@ Separate infrastructure and semantic work:
 - [x] Stop retries on explicit workflow errors and propagate failure exit status.
 - [x] Validate eight extraction workflow boolean flags before processing.
 - [x] Remove checkpoint identity migration and reject old checkpoint schemas (v17).
-- [ ] Verify table-role call failure propagation and audit remaining LLM call sites and boolean flags outside the extraction workflow.
+- [x] Verify table-role call failure through the CLI with a loopback HTTP fixture, including partial diagnostics, checkpoint preservation and nonzero exit.
+- [x] Audit text-step failure handling and workflow flags. Required text steps forward request errors, including an invalid response envelope. Release-document review steps keep a degraded review status.
+- [ ] Exercise required and optional text-step errors end to end in BLT and release-document workflows.
 - [x] Restore parameter assertion linking in the supplied replay (78 linked).
-- [ ] Investigate missing enum assertion coverage and linking in the next development cycle; retain structural inventory.
+- [x] Trace the 31 enum rows in the supplied checkpoint through normalized quote overlap and original mapping. None overlaps an anchored quote in either view. Preserve enum spellings when detecting duplicate values.
+- [ ] Run a fresh extraction to trace enum evidence through model responses, rejection, grounding and linking.
 - [x] Diagnostic reference-gap classification and conservative candidate equivalence grouping.
 - [ ] Complete reference-gap resolution and candidate equivalence verification before promoting a verified semantic IR.
 
 Next, in priority order:
-- [ ] Verify the current branch build, formatting, tests and clippy; record actual outcomes.
-- [ ] Classify missing locators into paraphrase/normalization, repeated statement, unsupported quote and genuine missing evidence.
+- [x] Record build, formatting, tests and Clippy on the master baseline and the table-role failure branch in [current status](docs/current_status.md).
+- [x] Restore repository-wide formatting.
+- [x] Make identity replay offline by default. Keep explicit stage opt-ins and verify completed-checkpoint replay with an unavailable endpoint.
+- [x] Diagnose missing statement locators separately from quote presence, offsets, repetition and whitespace equivalence. Semantic paraphrase assessment remains open.
 - [ ] Complete deterministic scope changes **within** a source window and across window boundaries, using only explicit source declarations.
 - [ ] Separate source-verified names, types, units, ranges, optionality and conditions from competing or incomplete evidence.
 - [ ] Resolve message/parameter ownership only from explicit source support; preserve unknowns and contradictions.
@@ -232,3 +239,5 @@ simple existing mechanisms rather than adding another tooling layer.
 - [ ] Integrate delimiter continuation evidence into the existing structural relation graph without counting deterministic observations as LLM votes. Validate logical column alignment, map both cells to original source, and test reconstruction across unrelated tables before promoting any candidates.
 
 - [ ] Extend the continuation graph projection to complete logical rows with original-source cell spans, multi-row chains and explicit conflict resolution; only then expose validated units to entity extraction.
+
+- Model-backed regression targets support optional BUILD_DIR/replayenv.json overrides; verify clean and replay with the same document configuration.

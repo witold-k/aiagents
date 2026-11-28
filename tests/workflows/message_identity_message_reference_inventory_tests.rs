@@ -59,7 +59,12 @@ fn recognizes_quoted_command_without_duplicate_mentions() {
 fn recognizes_opaque_identifiers_without_case_folding() {
     assert_eq!(
         explicit_message_mentions("'CONNECT', '0x03', 'getStatus', or 'connect' command"),
-        vec!["0x03".to_owned(), "CONNECT".to_owned(), "connect".to_owned(), "getStatus".to_owned()]
+        vec![
+            "0x03".to_owned(),
+            "CONNECT".to_owned(),
+            "connect".to_owned(),
+            "getStatus".to_owned()
+        ]
     );
     assert!(explicit_message_mentions("'0x03' value and 'CONNECT' setting").is_empty());
 }

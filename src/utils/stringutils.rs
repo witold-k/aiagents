@@ -78,6 +78,22 @@ pub fn strip_code_fences(input: &str) -> String {
     trimmed.to_string()
 }
 
+/// Exact UTF-8 byte positions, including overlapping occurrences.
+pub fn overlapping_match_offsets<'a>(
+    text: &'a str,
+    needle: &'a str,
+) -> impl Iterator<Item = usize> + 'a {
+    let mut start = 0;
+    std::iter::from_fn(move || {
+        if needle.is_empty() {
+            return None;
+        }
+        let offset = start + text.get(start..)?.find(needle)?;
+        start = offset + text[offset..].chars().next()?.len_utf8();
+        Some(offset)
+    })
+}
+
 /// Match a model quotation against the source without changing punctuation,
 /// case, or word content. Whitespace runs may differ; return original bytes.
 pub fn resolve_source_quote(source: &str, quote: &str) -> Option<String> {
@@ -362,11 +378,15 @@ pub fn encoded_angle_issues(source: &str) -> Vec<(usize, usize, &'static str)> {
             let boundary = end.min(next_open);
             let mixed = boundary == end && tail.as_bytes().get(end) == Some(&b'>');
             let stop = start + 4 + boundary + usize::from(mixed);
-            issues.push((offset + start, offset + stop, if mixed {
-                "mixed_angle_encoding"
-            } else {
-                "unmatched_encoded_open"
-            }));
+            issues.push((
+                offset + start,
+                offset + stop,
+                if mixed {
+                    "mixed_angle_encoding"
+                } else {
+                    "unmatched_encoded_open"
+                },
+            ));
         }
         offset += line.len();
     }
@@ -376,9 +396,15 @@ pub fn encoded_angle_issues(source: &str) -> Vec<(usize, usize, &'static str)> {
 /// Decode one character, recognizing the same entity subset as quote matching.
 fn decode_entity_char(tail: &str) -> (char, usize) {
     for (encoded, decoded) in [
-        ("&lt;", '<'), ("&gt;", '>'), ("&amp;", '&'),
-        ("&#60;", '<'), ("&#62;", '>'), ("&#38;", '&'),
-        ("&#x3c;", '<'), ("&#x3e;", '>'), ("&#x26;", '&'),
+        ("&lt;", '<'),
+        ("&gt;", '>'),
+        ("&amp;", '&'),
+        ("&#60;", '<'),
+        ("&#62;", '>'),
+        ("&#38;", '&'),
+        ("&#x3c;", '<'),
+        ("&#x3e;", '>'),
+        ("&#x26;", '&'),
     ] {
         if tail.starts_with(encoded) {
             return (decoded, encoded.len());
@@ -405,15 +431,20 @@ pub fn decoded_entity_view(source: &str) -> (String, Vec<(usize, usize)>) {
 /// Candidate only: an unmatched encoded opening delimiter at the end of
 /// one cell and its closing delimiter in the immediately following cell.
 pub fn encoded_angle_continuation(first: &str, second: &str) -> Option<String> {
-    let (start, _, _) = encoded_angle_issues(first).into_iter()
+    let (start, _, _) = encoded_angle_issues(first)
+        .into_iter()
         .rfind(|(_, _, kind)| *kind == "unmatched_encoded_open")?;
     let (left, _) = decoded_entity_view(&first[start..]);
     let (right, _) = decoded_entity_view(second);
     let left = left.trim_end();
     let right = right.trim();
     let body = left.strip_prefix('<')?;
-    if body.is_empty() || body.contains(['<', '>']) || !right.ends_with('>')
-        || right[..right.len()-1].contains(['<', '>']) || right == ">" {
+    if body.is_empty()
+        || body.contains(['<', '>'])
+        || !right.ends_with('>')
+        || right[..right.len() - 1].contains(['<', '>'])
+        || right == ">"
+    {
         return None;
     }
     Some(format!("{left} {right}"))
@@ -424,6 +455,8 @@ pub fn parse_optional_bool(value: Option<&str>) -> Result<bool, String> {
     match value {
         None | Some("0" | "false") => Ok(false),
         Some("1" | "true") => Ok(true),
-        Some(value) => Err(format!("Invalid boolean value {value:?}; expected 0, 1, false or true")),
+        Some(value) => Err(format!(
+            "Invalid boolean value {value:?}; expected 0, 1, false or true"
+        )),
     }
 }

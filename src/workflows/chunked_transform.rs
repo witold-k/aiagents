@@ -39,7 +39,9 @@ use std::{
 
 use crate::generated_tasks::Tasks;
 use crate::runtimetools::llmcall::LlmCall;
-use crate::utils::stringutils::{resolve_source_quote, strip_code_fences};
+use crate::utils::stringutils::{
+    overlapping_match_offsets, resolve_source_quote, strip_code_fences,
+};
 // Preserve the existing workflow API while the string processing lives in stringutils.
 pub use crate::utils::stringutils::{mask_embedded_data_uris, mask_opaque_lines};
 use crate::workflows::workflow::{Workflow, WorkflowResult};
@@ -340,9 +342,9 @@ fn preceding_extraction_context(source: &str, part: &Chunk, window: &str) -> Str
     let local_offset = if window == part.text {
         Some(0)
     } else {
-        let mut occurrences = part.text.match_indices(window);
+        let mut occurrences = overlapping_match_offsets(&part.text, window);
         match (occurrences.next(), occurrences.next()) {
-            (Some((offset, _)), None) => Some(offset),
+            (Some(offset), None) => Some(offset),
             _ => None,
         }
     };
@@ -374,18 +376,50 @@ fn segmented_source(source: &str) -> String {
 }
 
 #[derive(Debug, Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "SegmentedFactFields")]
 struct SegmentedFact {
     statement: String,
-    // Legacy model responses may use source_anchor for the locator.
-    // Only an actual local S-number resolves to evidence; arbitrary
-    // copied text never becomes an authoritative quote.
-    #[serde(alias = "source_anchor")]
     segment_id: String,
-    // Some models repeat the file identity inside each fact. Accept this
-    // specific misplaced field, but validate it against the source below.
-    #[serde(default)]
     identity_segment_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SegmentedFactFields {
+    statement: String,
+    #[serde(default, deserialize_with = "present_locator")]
+    segment_id: Option<String>,
+    #[serde(default, deserialize_with = "present_locator")]
+    source_anchor: Option<String>,
+    // Some models repeat the identity locator inside a fact.
+    identity_segment_id: Option<String>,
+}
+
+fn present_locator<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
+}
+
+impl TryFrom<SegmentedFactFields> for SegmentedFact {
+    type Error = &'static str;
+
+    fn try_from(fields: SegmentedFactFields) -> Result<Self, Self::Error> {
+        // Old responses may use source_anchor. Both names can coexist only
+        // when they refer to the same locator.
+        let segment_id = match (fields.segment_id, fields.source_anchor) {
+            (Some(id), Some(alias)) if id != alias => {
+                return Err("Conflicting source_anchor and segment_id");
+            }
+            (Some(id), _) | (_, Some(id)) => id,
+            (None, None) => return Err("missing field `segment_id`"),
+        };
+        Ok(Self {
+            statement: fields.statement,
+            segment_id,
+            identity_segment_id: fields.identity_segment_id,
+        })
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -401,30 +435,44 @@ struct SegmentedFile {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SegmentedWindow {
-    files: Vec<SegmentedFile>,
+struct SegmentedWindow<T = SegmentedFile> {
+    files: Vec<T>,
 }
 
 // Protocol identifiers are case-sensitive: an uppercase and lowercase
 // one-letter type can denote distinct messages in any source specification.
 // Encoded paths preserve case and avoid filesystem-dependent identifier syntax.
 fn encoded_message_path(identifier: &str) -> String {
-    let encoded: String = identifier.bytes().map(|byte| format!("{byte:02x}")).collect();
-    let name: String = identifier.chars().take(32).map(|ch| {
-        if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' { ch } else { '-' }
-    }).collect();
+    let encoded: String = identifier
+        .bytes()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let name: String = identifier
+        .chars()
+        .take(32)
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
     format!("messages/id_{name}_{encoded}.md")
 }
 
 fn encoded_message_identifier(path: &str) -> Option<String> {
     let slug = path.strip_prefix("messages/id_")?.strip_suffix(".md")?;
     let hex = slug.rsplit_once('_').map_or(slug, |(_, hex)| hex);
-    if hex.is_empty() || !hex.len().is_multiple_of(2) || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if hex.is_empty() || !hex.len().is_multiple_of(2) || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+    {
         return None;
     }
-    let bytes = (0..hex.len()).step_by(2)
+    let bytes = (0..hex.len())
+        .step_by(2)
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16))
-        .collect::<Result<Vec<_>, _>>().ok()?;
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
     let identifier = String::from_utf8(bytes).ok()?;
     // Accept historical hex-only paths, but require canonical spelling for new paths.
     if slug.contains('_') && encoded_message_path(&identifier) != path {
@@ -511,7 +559,9 @@ fn parse_segmented_window(response: &str, source: &str) -> Result<ExtractedRecor
 fn explicit_type_label(statement: &str) -> Option<&str> {
     let text = statement.trim_start().trim_start_matches('|').trim_start();
     let rest = text.strip_prefix("Type:")?.trim_start();
-    let token = rest.split(|c: char| !c.is_alphanumeric() && c != '_').next()?;
+    let token = rest
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .next()?;
     (!token.is_empty()).then_some(token)
 }
 
@@ -534,17 +584,21 @@ fn legacy_message_path_type(path: &str, identity_source: &str) -> Option<String>
     let lower = slug.as_bytes()[0];
     let upper_path = format!("messages/upper_{slug}.md");
     let has_upper = declared_message_identity(&upper_path, identity_source);
-    let has_lower = identity_source
-        .lines()
-        .any(|line| explicit_type_label(line.trim().trim_start_matches('#').trim()).is_some_and(|id| id.as_bytes() == [lower]));
+    let has_lower = identity_source.lines().any(|line| {
+        explicit_type_label(line.trim().trim_start_matches('#').trim())
+            .is_some_and(|id| id.as_bytes() == [lower])
+    });
     if has_upper && has_lower {
         None
     } else {
-        Some(char::from(if has_upper {
-            lower.to_ascii_uppercase()
-        } else {
-            lower
-        }).to_string())
+        Some(
+            char::from(if has_upper {
+                lower.to_ascii_uppercase()
+            } else {
+                lower
+            })
+            .to_string(),
+        )
     }
 }
 
@@ -567,9 +621,10 @@ fn fact_message_path(
     let lower = slug.as_bytes()[0];
     let upper_path = format!("messages/upper_{slug}.md");
     let has_upper = declared_message_identity(&upper_path, identity_source);
-    let has_lower = identity_source
-        .lines()
-        .any(|line| explicit_type_label(line.trim().trim_start_matches('#').trim()).is_some_and(|id| id.as_bytes() == [lower]));
+    let has_lower = identity_source.lines().any(|line| {
+        explicit_type_label(line.trim().trim_start_matches('#').trim())
+            .is_some_and(|id| id.as_bytes() == [lower])
+    });
     if has_upper && has_lower {
         return match fact_type {
             Some(letter) if letter.as_bytes() == [lower] => Ok(path.to_owned()),
@@ -644,37 +699,9 @@ fn parse_segmented_window_with_identity(
     source: &str,
     identity_source: &str,
 ) -> Result<ExtractedRecords, String> {
-    // Models occasionally emit both the legacy source_anchor and segment_id
-    // for the same fact. Serde treats these aliases as a duplicate field.
-    // Accept only an identical pair; conflicting locators remain invalid.
-    let mut value: serde_json::Value =
+    let parsed: SegmentedWindow =
         serde_json::from_str(strip_code_fences(response.trim()).trim())
             .map_err(|err| format!("Invalid segmented extraction JSON: {err}"))?;
-    if let Some(files) = value
-        .get_mut("files")
-        .and_then(serde_json::Value::as_array_mut)
-    {
-        for file in files {
-            if let Some(facts) = file
-                .get_mut("facts")
-                .and_then(serde_json::Value::as_array_mut)
-            {
-                for fact in facts {
-                    if let Some(fields) = fact.as_object_mut()
-                        && let (Some(anchor), Some(segment)) =
-                            (fields.get("source_anchor"), fields.get("segment_id"))
-                    {
-                        if anchor != segment {
-                            return Err("Conflicting source_anchor and segment_id".into());
-                        }
-                        fields.remove("source_anchor");
-                    }
-                }
-            }
-        }
-    }
-    let parsed: SegmentedWindow = serde_json::from_value(value)
-        .map_err(|err| format!("Invalid segmented extraction JSON: {err}"))?;
     let segments = evidence_segments(source);
     let mut result: ExtractedRecords = Vec::new();
     for file in parsed.files {
@@ -717,16 +744,18 @@ fn parse_segmented_window_with_identity(
                 file.path
             ));
         }
-        let expected_identity = file.identifier.clone().or_else(|| message_path_type(&path, identity_source));
+        let expected_identity = file
+            .identifier
+            .clone()
+            .or_else(|| message_path_type(&path, identity_source));
         for fact in file.facts {
             let statement = fact.statement.trim();
             if statement.is_empty() || statement.chars().count() > 4_000 {
                 return Err("Empty or oversized extracted fact".into());
             }
-            if let (Some(actual), Some(expected)) = (
-                explicit_type_label(statement),
-                expected_identity.as_deref(),
-            ) && actual != expected
+            if let (Some(actual), Some(expected)) =
+                (explicit_type_label(statement), expected_identity.as_deref())
+                && actual != expected
             {
                 return Err(format!(
                     "Fact declares Type: {} but destination {} requires Type: {}",
@@ -768,10 +797,7 @@ fn parse_segmented_window_with_identity(
             if let (Some(a), Some(b)) = (statement_type, evidence_type)
                 && a != b
             {
-                return Err(format!(
-                    "Fact Type: {} contradicts evidence Type: {}",
-                    a, b
-                ));
+                return Err(format!("Fact Type: {} contradicts evidence Type: {}", a, b));
             }
             let destination = if file.identifier.is_some() {
                 path.clone()
@@ -916,7 +942,7 @@ fn parse_structured_window(response: &str, source: &str) -> Result<ExtractedReco
                 .source_anchor
                 .as_deref()
                 .and_then(|anchor| resolve_source_quote(source, anchor))
-                .filter(|matched| source.match_indices(matched).nth(1).is_none())
+                .filter(|matched| overlapping_match_offsets(source, matched).nth(1).is_none())
                 .or_else(|| {
                     fact.evidence_quote
                         .as_deref()
@@ -1639,8 +1665,11 @@ fn explicit_message_destination(path: &str, identifier: &str) -> Option<String> 
         return None;
     }
     let encoded = encoded_message_path(identifier);
-    let raw_matches = !identifier.contains(['/', '\\']) &&
-        path.strip_prefix("messages/").and_then(|s| s.strip_suffix(".md")) == Some(identifier);
+    let raw_matches = !identifier.contains(['/', '\\'])
+        && path
+            .strip_prefix("messages/")
+            .and_then(|s| s.strip_suffix(".md"))
+            == Some(identifier);
     (path == "messages/" || path == encoded || raw_matches).then_some(encoded)
 }
 
@@ -1840,35 +1869,41 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", true) {
+        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", !aifix_identity_replay)
+        {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_assertion_verify = match read_flag("AIFIX_ASSERTION_VERIFY", true) {
+        let aifix_assertion_verify =
+            match read_flag("AIFIX_ASSERTION_VERIFY", !aifix_identity_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_relation_extract =
+            match read_flag("AIFIX_RELATION_EXTRACT", !aifix_identity_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", !aifix_identity_replay)
+        {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_relation_extract = match read_flag("AIFIX_RELATION_EXTRACT", true) {
+        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", !aifix_identity_replay) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", true) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
-        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", true) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
-        let aifix_export_parameter_inventory = match read_flag("AIFIX_EXPORT_PARAMETER_INVENTORY", false) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
+        let aifix_export_parameter_inventory =
+            match read_flag("AIFIX_EXPORT_PARAMETER_INVENTORY", false) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
         let aifix_structure_llm_replay = match read_flag("AIFIX_STRUCTURE_LLM_REPLAY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let audit_output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON").unwrap_or_else(|_| "coverage-audit.json".to_owned());
+        let audit_output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON")
+            .unwrap_or_else(|_| "coverage-audit.json".to_owned());
         let (input, output) = match self.paths() {
             Ok(paths) => paths,
             Err(err) => return WorkflowResult::Error(err),
@@ -1907,52 +1942,47 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             println!("## [CHUNKED] DOCUMENT INTEGRITY: stage={stage} findings={} (advisory)", issues.len());
             serde_json::json!({"coordinate_space": stage, "issues": issues})
         }).collect();
-        { let path = &audit_output;
+        {
+            let path = &audit_output;
             let report = serde_json::json!({
                 "schema_version": 1, "diagnostic_only": true, "stages": integrity_stages
             });
-            if let Err(err) = fs::write(format!("{path}.document-integrity.json"), report.to_string()) {
-                return WorkflowResult::Error(format!("Cannot write document integrity report: {err}"));
+            if let Err(err) = fs::write(
+                format!("{path}.document-integrity.json"),
+                report.to_string(),
+            ) {
+                return WorkflowResult::Error(format!(
+                    "Cannot write document integrity report: {err}"
+                ));
             }
         }
         // The normalized view is retained for legacy evidence and checkpoints.
         // Its byte spans are NOT interchangeable with source_analysis spans.
         let table_analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&masked_source);
-        // Compare only consecutive physical rows within one lexer table.
-        let mut continuation_candidates = Vec::new();
-        for block in &table_analysis.blocks {
-            let simplelexer::tablelexer::DocumentChunk::Table(table) = block else { continue; };
-            for pair in table.rows.windows(2) {
-                let (first, second) = (&pair[0], &pair[1]);
-                for (column, (left, right)) in first.cells.iter().zip(second.cells.iter()).enumerate() {
-                    if let Some(fragment) = crate::utils::stringutils::encoded_angle_continuation(
-                        left.text, right.text,
-                    ) {
-                        continuation_candidates.push(serde_json::json!({
-                            "table_start": table.span.start,
-                            "earlier_row": first.span.start,
-                            "later_row": second.span.start,
-                            "column": column,
-                            "earlier_cell": left.text.to_string(),
-                            "later_cell": right.text.to_string(),
-                            "relation": "text_continuation",
-                            "evidence_kind": "encoded_angle_delimiter",
-                            "decoded_fragment": fragment,
-                            "semantic_verified": false
-                        }));
-                    }
-                }
-            }
-        }
-        println!("## [CHUNKED] DELIMITER CONTINUATIONS: candidates={} (advisory)", continuation_candidates.len());
-        { let path = &audit_output;
+        let continuation_candidates = table_context::delimiter_continuation_candidates(
+            &table_analysis,
+            &source_analysis,
+            &normalized_tables,
+            &pre_normalized,
+        );
+        println!(
+            "## [CHUNKED] DELIMITER CONTINUATIONS: candidates={} (advisory)",
+            continuation_candidates.len()
+        );
+        {
+            let path = &audit_output;
             let report = serde_json::json!({
                 "schema_version": 1, "diagnostic_only": true,
                 "coordinate_space": "normalized_masked_source",
                 "candidates": continuation_candidates
             });
-            if let Err(err) = fs::write(format!("{path}.delimiter-continuations.json"), report.to_string()) {
-                return WorkflowResult::Error(format!("Cannot write delimiter continuation report: {err}"));
+            if let Err(err) = fs::write(
+                format!("{path}.delimiter-continuations.json"),
+                report.to_string(),
+            ) {
+                return WorkflowResult::Error(format!(
+                    "Cannot write delimiter continuation report: {err}"
+                ));
             }
         }
         let identity_context = message_identity::DocumentIdentityContext {
@@ -2114,9 +2144,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 let window_offset = if window == part.text {
                     Some(part.start_byte)
                 } else {
-                    let mut matches = part.text.match_indices(&window);
+                    let mut matches = overlapping_match_offsets(&part.text, &window);
                     match (matches.next(), matches.next()) {
-                        (Some((offset, _)), None) => Some(part.start_byte + offset),
+                        (Some(offset), None) => Some(part.start_byte + offset),
                         _ => None,
                     }
                 };
@@ -2634,7 +2664,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             "## [CHUNKED] STRUCTURAL ROLES: example={} declaration_context={} unknown={} invalid_evidence={} (candidate fact occurrences; assertion semantics unverified)",
             roles.example, roles.declaration_context, roles.unknown, roles.invalid_evidence,
         );
-        // Opt-in table classification: one bounded table sample per call.
+        // Table classification: one bounded table sample per call.
         let mut classified_inventory = None;
         let mut classified_parameter_definitions = None;
         if aifix_llm_table_roles {
@@ -2644,34 +2674,47 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             let mut cache_hits = 0usize;
             let mut llm_calls = 0usize;
             let mut failed_calls = 0usize;
-            let mut stopped = false;
             let mut fatal_call_error = None;
             let output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON")
                 .unwrap_or_else(|_| "coverage-audit.json".to_owned());
             let cache_dir = std::path::PathBuf::from(format!("{output}.table-role-cache"));
-            let cache_model = std::env::var("AIFIX_ASSERTION_CACHE_MODEL").ok()
+            let cache_model = std::env::var("AIFIX_ASSERTION_CACHE_MODEL")
+                .ok()
                 .filter(|model| !model.trim().is_empty());
             for block in &table_analysis.blocks {
                 let simplelexer::tablelexer::DocumentChunk::Table(table) = block else {
                     continue;
                 };
-                if stopped {
+                if fatal_call_error.is_some() {
                     reports.push(serde_json::json!({"table_start": table.span.start, "status": "skipped_after_call_failure"}));
                     continue;
                 }
-                let rows: Vec<_> = table.rows.iter().take(12).map(|row| llm_structure::RowEvidence {
-                    line: crate::utils::stringutils::line_index_at_byte_offset(&masked_source, row.span.start).unwrap_or(0) + 1,
-                    start: row.span.start,
-                    previous: None,
-                    next: None,
-                    cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
-                }).collect();
+                let rows: Vec<_> = table
+                    .rows
+                    .iter()
+                    .take(12)
+                    .map(|row| llm_structure::RowEvidence {
+                        line: crate::utils::stringutils::line_index_at_byte_offset(
+                            &masked_source,
+                            row.span.start,
+                        )
+                        .unwrap_or(0)
+                            + 1,
+                        start: row.span.start,
+                        previous: None,
+                        next: None,
+                        cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
+                    })
+                    .collect();
                 if rows.is_empty() {
                     reports.push(serde_json::json!({"table_start": table.span.start, "status": "empty_table"}));
                     continue;
                 }
-                let context = masked_source[..table.span.start].lines().rev()
-                    .find(|line| line.trim_start().starts_with('#')).unwrap_or("");
+                let context = masked_source[..table.span.start]
+                    .lines()
+                    .rev()
+                    .find(|line| line.trim_start().starts_with('#'))
+                    .unwrap_or("");
                 let prompt = llm_structure::table_role_prompt(table.span.start, context, &rows);
                 if prompt.len() > 24000 {
                     reports.push(serde_json::json!({"table_start": table.span.start, "status": "sample_too_large"}));
@@ -2681,10 +2724,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 let mut call_failed = false;
                 let mut call_error = None;
                 for attempt in 0..2 {
-                    let cache_key = cache_model.as_ref().map(|model| serde_json::json!({
-                        "version": 1, "model": model, "prompt": prompt, "attempt": attempt,
-                        "temperature": 0.2, "max_tokens": self.llm_call.max_tokens().min(1024)
-                    }));
+                    let cache_key = cache_model.as_ref().map(|model| {
+                        serde_json::json!({
+                            "version": 1, "model": model, "prompt": prompt, "attempt": attempt,
+                            "temperature": 0.2, "max_tokens": self.llm_call.max_tokens().min(1024)
+                        })
+                    });
                     let cache_path = cache_dir.join(format!("{}-{attempt}.json", table.span.start));
                     if let Some(key) = &cache_key
                         && let Ok(bytes) = fs::read(&cache_path)
@@ -2692,8 +2737,15 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         && entry["key"] == *key
                         && let Some(response) = entry["response"].as_str()
                     {
-                        let check = llm_structure::table_role_report(table.span.start, &rows, &[response.to_owned()]);
-                        if check["accepted"].as_array().is_some_and(|items| !items.is_empty()) {
+                        let check = llm_structure::table_role_report(
+                            table.span.start,
+                            &rows,
+                            &[response.to_owned()],
+                        );
+                        if check["accepted"]
+                            .as_array()
+                            .is_some_and(|items| !items.is_empty())
+                        {
                             cache_hits += 1;
                             responses.push(response.to_owned());
                             continue;
@@ -2701,13 +2753,21 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     }
                     llm_calls += 1;
                     match self.llm_call.run_text_step_limited_with_temperature(
-                        &prompt, "Return only the requested JSON object.",
-                        self.llm_call.max_tokens().min(1024), 0.2,
+                        &prompt,
+                        "Return only the requested JSON object.",
+                        self.llm_call.max_tokens().min(1024),
+                        0.2,
                     ) {
                         Ok(response) => {
-                            let check = llm_structure::table_role_report(table.span.start, &rows, std::slice::from_ref(&response));
+                            let check = llm_structure::table_role_report(
+                                table.span.start,
+                                &rows,
+                                std::slice::from_ref(&response),
+                            );
                             if let Some(key) = cache_key
-                                && check["accepted"].as_array().is_some_and(|items| !items.is_empty())
+                                && check["accepted"]
+                                    .as_array()
+                                    .is_some_and(|items| !items.is_empty())
                             {
                                 let entry = serde_json::json!({"key": key, "response": response});
                                 let temp = cache_path.with_extension("tmp");
@@ -2719,7 +2779,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                                 }
                             }
                             responses.push(response);
-                        },
+                        }
                         Err(err) => {
                             call_failed = true;
                             failed_calls += 1;
@@ -2731,21 +2791,39 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         }
                     }
                 }
-                let mut report = llm_structure::table_role_report(table.span.start, &rows, &responses);
-                report["message_declaration_column_candidate"] = serde_json::json!(
-                    llm_structure::agreed_message_declaration_column(table.span.start, &rows, &responses)
-                );
-                let all_rows: Vec<_> = table.rows.iter().map(|row| llm_structure::RowEvidence {
-                    line: crate::utils::stringutils::line_index_at_byte_offset(&masked_source, row.span.start).unwrap_or(0) + 1,
-                    start: row.span.start,
-                    previous: None,
-                    next: None,
-                    cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
-                }).collect();
+                let mut report =
+                    llm_structure::table_role_report(table.span.start, &rows, &responses);
+                report["message_declaration_column_candidate"] =
+                    serde_json::json!(llm_structure::agreed_message_declaration_column(
+                        table.span.start,
+                        &rows,
+                        &responses
+                    ));
+                let all_rows: Vec<_> = table
+                    .rows
+                    .iter()
+                    .map(|row| llm_structure::RowEvidence {
+                        line: crate::utils::stringutils::line_index_at_byte_offset(
+                            &masked_source,
+                            row.span.start,
+                        )
+                        .unwrap_or(0)
+                            + 1,
+                        start: row.span.start,
+                        previous: None,
+                        next: None,
+                        cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
+                    })
+                    .collect();
                 report["classified_enum_rows"] = llm_structure::classified_enum_rows(
-                    table.span.start, &rows, &all_rows, &responses,
-                ).unwrap_or(serde_json::Value::Null);
-                if let Some(members) = report.get_mut("classified_enum_rows")
+                    table.span.start,
+                    &rows,
+                    &all_rows,
+                    &responses,
+                )
+                .unwrap_or(serde_json::Value::Null);
+                if let Some(members) = report
+                    .get_mut("classified_enum_rows")
                     .and_then(|classified| classified.get_mut("members"))
                     .and_then(serde_json::Value::as_array_mut)
                 {
@@ -2754,16 +2832,28 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                             let start = usize::try_from(member["row_start"].as_u64()?).ok()?;
                             let mut rows = table.rows.iter().filter(|row| row.span.start == start);
                             let row = rows.next()?;
-                            if rows.next().is_some() { return None; }
+                            if rows.next().is_some() {
+                                return None;
+                            }
                             let quote = masked_source.get(row.span.start..row.span.end)?;
                             let (begin, end, _) = message_identity::original_source_span(
-                                &source_analysis, &normalized_tables, &pre_normalized, start, quote,
-                            ).ok()?;
-                            let (original_table, original_row) = source_analysis.source_row_at(begin)?;
+                                &source_analysis,
+                                &normalized_tables,
+                                &pre_normalized,
+                                start,
+                                quote,
+                            )
+                            .ok()?;
+                            let (original_table, original_row) =
+                                source_analysis.source_row_at(begin)?;
                             if original_row.span.start != begin || original_row.span.end != end {
                                 return None;
                             }
-                            let cells: Vec<_> = original_row.cells.iter().map(|cell| cell.text.to_string()).collect();
+                            let cells: Vec<_> = original_row
+                                .cells
+                                .iter()
+                                .map(|cell| cell.text.to_string())
+                                .collect();
                             if serde_json::json!(cells) != member["cells"] {
                                 return None;
                             }
@@ -2779,34 +2869,60 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 }
                 // Require both validated votes to agree on parameter columns.
                 let columns = (|| {
-                    if call_failed { return None; }
+                    if call_failed {
+                        return None;
+                    }
                     let accepted = report["accepted"].as_array()?;
-                    if accepted.len() != 2 { return None; }
+                    if accepted.len() != 2 {
+                        return None;
+                    }
                     let mut agreed = None;
                     for vote in accepted {
                         let h = &vote["hypothesis"];
                         if h["entity_kind"].as_str() != Some("parameter")
                             || h["row_structure"].as_str() != Some("independent")
-                            || !matches!(h["role"].as_str(), Some("entity_declarations" | "properties"))
-                        { return None; }
+                            || !matches!(
+                                h["role"].as_str(),
+                                Some("entity_declarations" | "properties")
+                            )
+                        {
+                            return None;
+                        }
                         let unique = |role: &str| {
-                            let mut cols = h["columns"].as_array()?.iter().filter(|c| c["role"].as_str() == Some(role));
+                            let mut cols = h["columns"]
+                                .as_array()?
+                                .iter()
+                                .filter(|c| c["role"].as_str() == Some(role));
                             let index = usize::try_from(cols.next()?["index"].as_u64()?).ok()?;
                             cols.next().is_none().then_some(index)
                         };
                         let pair = (unique("identifier")?, unique("description")?);
-                        if pair.0 == pair.1 || agreed.is_some_and(|old| old != pair) { return None; }
+                        if pair.0 == pair.1 || agreed.is_some_and(|old| old != pair) {
+                            return None;
+                        }
                         agreed = Some(pair);
                     }
                     let header = table.rows.first()?;
                     let quote = masked_source.get(header.span.start..header.span.end)?;
                     let (begin, end, _) = message_identity::original_source_span(
-                        &source_analysis, &normalized_tables, &pre_normalized, header.span.start, quote,
-                    ).ok()?;
+                        &source_analysis,
+                        &normalized_tables,
+                        &pre_normalized,
+                        header.span.start,
+                        quote,
+                    )
+                    .ok()?;
                     let (original_table, original_row) = source_analysis.source_row_at(begin)?;
-                    if original_table.rows.first()?.span.start != begin || original_row.span.end != end
-                        || !original_row.cells.iter().map(|c| c.text).eq(header.cells.iter().map(|c| c.text))
-                    { return None; }
+                    if original_table.rows.first()?.span.start != begin
+                        || original_row.span.end != end
+                        || !original_row
+                            .cells
+                            .iter()
+                            .map(|c| c.text)
+                            .eq(header.cells.iter().map(|c| c.text))
+                    {
+                        return None;
+                    }
                     Some((begin, agreed?))
                 })();
                 if let Some((header, pair)) = columns
@@ -2819,44 +2935,72 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 report["classified_parameter_columns"] = serde_json::json!(columns);
                 report["call_failed"] = serde_json::json!(call_failed);
                 report["call_error"] = serde_json::json!(call_error);
-                report["status"] = serde_json::json!(if call_failed { "call_failed" } else { "completed" });
+                report["status"] = serde_json::json!(if call_failed {
+                    "call_failed"
+                } else {
+                    "completed"
+                });
                 reports.push(report);
-                if call_failed { stopped = true; }
             }
-            let inventory = message_identity::classified_enum_inventory(&source_analysis, &reports);
-            println!("## [CHUNKED] ENUM INVENTORY SOURCE: classified tables={} members={} (no legacy fallback)",
-                inventory.len(), inventory.iter().map(|table| table.members.len()).sum::<usize>());
-            classified_inventory = Some(inventory);
-            let classified_parameters = message_identity::parameter_definitions_with_columns(&source_analysis, Some(&parameter_columns));
-            println!("## [CHUNKED] PARAMETER INVENTORY SOURCE: classified definitions={} (no legacy fallback)", classified_parameters.len());
+            let classified_parameters = message_identity::classified_parameter_definitions(
+                &source_analysis,
+                &parameter_columns,
+            );
             let path = format!("{output}.table-roles.json");
-            let report = serde_json::json!({"schema_version": 1, "diagnostic_only": false,
-                "parameter_inventory_source": "classified",
+            let complete = fatal_call_error.is_none();
+            let report = serde_json::json!({"schema_version": 1, "diagnostic_only": !complete,
+                "parameter_inventory_source": if complete { "classified" } else { "incomplete" },
                 "parameter_definition_count": classified_parameters.len(),
                 "coordinate_space": "normalized_masked_source", "sample_row_limit": 12,
                 "cache_hits": cache_hits, "llm_calls": llm_calls, "failed_calls": failed_calls,
                 "tables": reports});
-            classified_parameter_definitions = Some(classified_parameters);
-            if let Err(err) = fs::write(&path, serde_json::to_vec_pretty(&report).expect("serialize table roles")) {
-                eprintln!("## [CHUNKED] TABLE ROLES: {err}");
+            if let Err(err) = fs::write(
+                &path,
+                serde_json::to_vec_pretty(&report).expect("serialize table roles"),
+            ) {
+                eprintln!("## [CHUNKED] TABLE ROLES: cannot write {path:?}: {err}");
             } else {
-                println!("## [CHUNKED] TABLE ROLES: wrote {path:?} (enum and parameter inventories active)");
+                println!("## [CHUNKED] TABLE ROLES: wrote {path:?} (complete={complete})");
             }
             if let Some(err) = fatal_call_error {
                 return WorkflowResult::LlmCallResult(err);
             }
+            let inventory = message_identity::classified_enum_inventory(&source_analysis, &reports);
+            println!(
+                "## [CHUNKED] ENUM INVENTORY SOURCE: classified tables={} members={} (no legacy fallback)",
+                inventory.len(),
+                inventory
+                    .iter()
+                    .map(|table| table.members.len())
+                    .sum::<usize>()
+            );
+            classified_inventory = Some(inventory);
+            println!(
+                "## [CHUNKED] PARAMETER INVENTORY SOURCE: classified definitions={} (no legacy fallback)",
+                classified_parameters.len()
+            );
+            classified_parameter_definitions = Some(classified_parameters);
         }
         let table_roles = if let Some(inventory) = classified_inventory {
             message_identity::original_table_role_stats_with_inventory(
-                &checkpoint.candidates, &source_windows, &source_starts,
-                &masked_source, &normalized_tables, (&source_analysis, &pre_normalized),
+                &checkpoint.candidates,
+                &source_windows,
+                &source_starts,
+                &table_analysis,
+                &normalized_tables,
+                (&source_analysis, &pre_normalized),
                 inventory,
             )
         } else {
             println!("## [CHUNKED] ENUM INVENTORY SOURCE: legacy (table classification disabled)");
             message_identity::original_table_role_stats(
-                &checkpoint.candidates, &source_windows, &source_starts,
-                &masked_source, &normalized_tables, &source_analysis, &pre_normalized,
+                &checkpoint.candidates,
+                &source_windows,
+                &source_starts,
+                &table_analysis,
+                &normalized_tables,
+                &source_analysis,
+                &pre_normalized,
             )
         };
         println!(
@@ -2904,12 +3048,25 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .filter(|member| member.assertion_contexts.is_empty())
                 .count(),
         );
-        let enum_members = table_roles.enum_inventory.iter().flat_map(|table| &table.members);
+        let enum_members = table_roles
+            .enum_inventory
+            .iter()
+            .flat_map(|table| &table.members);
         println!(
             "## [CHUNKED] ENUM COVERAGE: no_mapped_overlap={} overlap_without_containment={} contained_without_link={} (positional evidence only)",
-            enum_members.clone().filter(|member| member.overlapping_mapped_assertions == 0).count(),
-            enum_members.clone().filter(|member| member.overlapping_mapped_assertions > 0 && member.contained_mapped_assertions == 0).count(),
-            enum_members.filter(|member| member.contained_mapped_assertions > 0 && member.assertion_contexts.is_empty()).count(),
+            enum_members
+                .clone()
+                .filter(|member| member.overlapping_mapped_assertions == 0)
+                .count(),
+            enum_members
+                .clone()
+                .filter(|member| member.overlapping_mapped_assertions > 0
+                    && member.contained_mapped_assertions == 0)
+                .count(),
+            enum_members
+                .filter(|member| member.contained_mapped_assertions > 0
+                    && member.assertion_contexts.is_empty())
+                .count(),
         );
         let html_grids = message_identity::html_grid_inventory(&source_analysis);
         let mut states = std::collections::BTreeMap::<String, usize>::new();
@@ -2934,7 +3091,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             grid_rows,
             states
         );
-        { let output = audit_output.clone();
+        {
+            let output = audit_output.clone();
             let path = format!("{output}.html-grids.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -2960,7 +3118,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             continuation_rows,
             logical_rows.len() - continuation_rows,
         );
-        { let output = audit_output.clone();
+        {
+            let output = audit_output.clone();
             let path = format!("{output}.logical-rows.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -2987,7 +3146,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .filter(|group| group.physical_header_offsets.len() > 1)
                 .count(),
         );
-        { let output = audit_output.clone();
+        {
+            let output = audit_output.clone();
             let path = format!("{output}.enum-inventory.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -3045,7 +3205,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             parameter_inventory.len()
         );
         let parameter_definitions = classified_parameter_definitions.unwrap_or_else(|| {
-            println!("## [CHUNKED] PARAMETER INVENTORY SOURCE: legacy (table classification disabled)");
+            println!(
+                "## [CHUNKED] PARAMETER INVENTORY SOURCE: legacy (table classification disabled)"
+            );
             message_identity::parameter_definitions_from_analysis(&source_analysis)
         });
         println!(
@@ -3103,7 +3265,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         }
         // Read-only JSON summary; never modifies canonical facts or checkpoint.
         // AIFIX_COVERAGE_AUDIT_JSON overrides the default output filename.
-        { let output = audit_output.clone();
+        {
+            let output = audit_output.clone();
             let summary = coverage_audit::CoverageAudit::new(
                 candidate_facts,
                 distinct_candidate_facts,
@@ -3684,8 +3847,10 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             audit.outside_message_row_lines,
         );
         println!(
-            "## [CHUNKED] REMAINING LEXER TABLE ROWS: in_table={:?} outside={:?} (17 unresolved occurrences; headers only, no ownership inferred)",
-            audit.remaining_lexer_table_rows, audit.remaining_outside_lexer_tables,
+            "## [CHUNKED] REMAINING LEXER TABLE ROWS: in_table={:?} outside={:?} (unresolved occurrences={}; headers only, no ownership inferred)",
+            audit.remaining_lexer_table_rows,
+            audit.remaining_outside_lexer_tables,
+            audit.remaining_lexer_table_rows.len() + audit.remaining_outside_lexer_tables.len(),
         );
         for (line, start, end, cells) in &audit.remaining_lexer_row_cells {
             println!(
@@ -3727,11 +3892,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .map(|neighbor| neighbor.row_start)
                 .collect();
             for candidate in &continuation_candidates {
-                for field in ["earlier_row", "later_row"] {
-                    if let Some(start) = candidate[field].as_u64().and_then(|n| usize::try_from(n).ok()) {
-                        targets.insert(start);
-                    }
-                }
+                targets.extend([candidate.earlier_row, candidate.later_row]);
             }
             let mut rows = std::collections::BTreeMap::new();
             for block in &table_analysis.blocks {
@@ -3807,10 +3968,15 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 );
                 let graph =
                     llm_structure::source_graph(&rows, &ranked, valid, &coverage.unmatched_rows);
-                let continuation_report = llm_structure::continuation_graph_report(&graph, &continuation_candidates);
-                if let Err(err) = fs::write(format!("{audit_output}.continuation-graph.json"), continuation_report.to_string())
-                {
-                    return WorkflowResult::Error(format!("Cannot write continuation graph: {err}"));
+                let continuation_report =
+                    llm_structure::continuation_graph_report(&graph, &continuation_candidates);
+                if let Err(err) = fs::write(
+                    format!("{audit_output}.continuation-graph.json"),
+                    continuation_report.to_string(),
+                ) {
+                    return WorkflowResult::Error(format!(
+                        "Cannot write continuation graph: {err}"
+                    ));
                 }
                 let units = llm_structure::semantic_units(&graph);
                 println!(
@@ -3844,7 +4010,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 }
                 // Enrich the diagnostic JSON only after the opt-in structure
                 // analysis has produced voted relations. This never changes facts.
-                { let output = audit_output.clone();
+                {
+                    let output = audit_output.clone();
                     let model = protocol_model::stage(
                         &checkpoint.candidates,
                         &source_windows,
@@ -4672,7 +4839,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     // Reuse original source bytes without another model call
                     // when the fact itself is a verbatim, unique source span.
                     let local_quote = resolve_source_quote(source, &fact.statement)
-                        .filter(|quote| source.match_indices(quote).nth(1).is_none());
+                        .filter(|quote| overlapping_match_offsets(source, quote).nth(1).is_none());
                     if let Some(quote) = local_quote {
                         let current =
                             &mut checkpoint.facts.get_mut(path).expect("fact path exists")[*index];

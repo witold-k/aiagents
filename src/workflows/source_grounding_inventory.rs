@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Witold Kaminski
 
 //! Read-only source-grounded triage. Never changes message identity or published facts.
-use super::message_identity::{CandidateIdentity, MessageCandidate, classify_candidate};
+use super::message_identity::{
+    CandidateIdentity, MessageCandidate, classify_candidate, source_window_index,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -56,7 +58,8 @@ fn source_relations(
 ) -> Value {
     let line = document[..offset].bytes().filter(|&b| b == b'\n').count();
     let mut links = Vec::new();
-    if let Some(context) = tree.context_at_line(line) {
+    let context = tree.context_at_line(line);
+    if let Some(context) = &context {
         for &index in &context.section_path {
             let heading = tree.sections[index].heading_line;
             if let Some(source) = lines.get(heading) {
@@ -84,25 +87,20 @@ fn source_relations(
     }
     // A declaration is a candidate only when the source itself contains it.
     // Nearby prose, another table row, and proposed filenames are not evidence.
-    if let Some(source) = lines.get(line) {
-        let trimmed = source.trim();
-        if let Some(rest) = trimmed.strip_prefix("Type:") {
-            let token = rest
-                .trim_start()
-                .split(|c: char| c.is_whitespace() || c == '|')
-                .next()
-                .unwrap_or("");
-            if token.len() == 1 && token.bytes().all(|b| b.is_ascii_alphanumeric()) {
-                links.push(json!({
-                    "relation": "explicit_type_on_evidence_line",
-                    "target_line": line + 1,
-                    "source_quote": source,
-                    "declared_type": token,
-                    "status": "source_declaration_candidate",
-                    "message_ownership_verified": false
-                }));
-            }
-        }
+    if !context
+        .is_some_and(|context| context.block == Some(super::source_tree::BlockKind::FencedCode))
+        && let Some(source) = lines.get(line)
+        && let Some(token) =
+            super::explicit_type_label(source.trim().trim_start_matches('#').trim())
+    {
+        links.push(json!({
+            "relation": "explicit_type_on_evidence_line",
+            "target_line": line + 1,
+            "source_quote": source,
+            "declared_type": token,
+            "status": "source_declaration_candidate",
+            "message_ownership_verified": false
+        }));
     }
     json!({
         "links": links,
@@ -130,13 +128,7 @@ pub(super) fn build_inventory(
         if !unresolved {
             continue;
         }
-        let window_id = candidate
-            .id
-            .strip_prefix("coverage-")
-            .unwrap_or(&candidate.id)
-            .strip_prefix("window-")
-            .and_then(|rest| rest.split_once("-candidate-"))
-            .and_then(|(id, _)| id.parse::<usize>().ok());
+        let window_id = source_window_index(&candidate.id);
         for fact in &candidate.facts {
             let window = window_id.and_then(|i| windows.get(i).zip(starts.get(i)));
             let evidence = fact.evidence_quote.as_deref().unwrap_or("");
@@ -242,163 +234,5 @@ pub(super) fn build_inventory(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::super::message_identity::CandidateFact;
-    use super::*;
-
-    #[test]
-    fn source_relations_record_section_and_row_without_assigning_ownership() {
-        let document =
-            "# Messages\n## Types\n| Key | Description |\n| --- | --- |\n| A | a fact |\n";
-        let relations = source_relations(
-            document,
-            &super::super::source_tree::SourceTree::parse(document),
-            &document.lines().collect::<Vec<_>>(),
-            document.find("a fact").unwrap(),
-        );
-        assert_eq!(relations["ownership_decision"], "unresolved");
-        let links = relations["links"].as_array().unwrap();
-        assert!(
-            links
-                .iter()
-                .any(|link| link["relation"] == "within_section")
-        );
-        assert!(
-            links
-                .iter()
-                .any(|link| link["relation"] == "within_table_row")
-        );
-        assert!(
-            links
-                .iter()
-                .all(|link| link["message_ownership_verified"] == false)
-        );
-    }
-
-    #[test]
-    fn source_relations_preserve_case_of_explicit_type_without_claiming_owner() {
-        let document = "Type: q | lower\nType: Q | upper\n";
-        let lower = source_relations(
-            document,
-            &super::super::source_tree::SourceTree::parse(document),
-            &document.lines().collect::<Vec<_>>(),
-            document.find("Type: q").unwrap(),
-        );
-        let upper = source_relations(
-            document,
-            &super::super::source_tree::SourceTree::parse(document),
-            &document.lines().collect::<Vec<_>>(),
-            document.find("Type: Q").unwrap(),
-        );
-        assert!(
-            lower["links"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|link| link["declared_type"] == "q")
-        );
-        assert!(
-            upper["links"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|link| link["declared_type"] == "Q")
-        );
-        assert_eq!(lower["ownership_decision"], "unresolved");
-        assert_eq!(upper["ownership_decision"], "unresolved");
-    }
-
-    #[test]
-    fn anchored_paraphrase_is_located_by_evidence_not_statement() {
-        let document = "## Rules\n| parameter | description |\n";
-        let candidate = MessageCandidate {
-            id: "window-0-candidate-0".to_owned(),
-            proposed_name: "unknown".to_owned(),
-            facts: vec![CandidateFact {
-                statement: "A paraphrase absent from source".to_owned(),
-                segment_id: "S1".to_owned(),
-                evidence_quote: Some("parameter".to_owned()),
-                source_byte_offset: Some(11),
-                source_locator_ambiguous: false,
-                statement_byte_offset: None,
-            }],
-        };
-        let result = build_inventory(&[candidate], &[document], &[0], document);
-        assert_eq!(result["located_exact_evidence"], 1);
-        assert_eq!(result["items"][0]["semantic_category_verified"], false);
-    }
-
-    #[test]
-    fn row_context_does_not_infer_ownership() {
-        let source = "| A | first |\n| | continuation |\n| B | next |\n";
-        let offset = source.find("continuation").unwrap();
-        let context = row_context(source, offset);
-        assert_eq!(context["table_like"], true);
-        assert_eq!(context["previous_table_like"], true);
-        assert_eq!(context["next_table_like"], true);
-        assert_eq!(context["possible_continuation"], true);
-        assert_eq!(context["relationship_verified"], false);
-        assert_eq!(context["parameter_identity_verified"], false);
-    }
-
-    #[test]
-    fn window_relative_zero_offset_maps_to_absolute_document_position() {
-        let document = "prefix\nparameter\n";
-        let window = "parameter\n";
-        let candidate = MessageCandidate {
-            id: "window-0-candidate-0".to_owned(),
-            proposed_name: "unknown".to_owned(),
-            facts: vec![CandidateFact {
-                statement: "unresolved declaration".to_owned(),
-                segment_id: "S1".to_owned(),
-                evidence_quote: Some("parameter".to_owned()),
-                source_byte_offset: Some(0),
-                source_locator_ambiguous: false,
-                statement_byte_offset: None,
-            }],
-        };
-        let report = build_inventory(&[candidate], &[window], &[7], document);
-        assert_eq!(report["located_exact_evidence"], 1);
-        assert_eq!(report["items"][0]["normalized_source_span"]["start"], 7);
-        assert_eq!(report["items"][0]["normalized_source_line"], 2);
-    }
-
-    #[test]
-    fn mismatched_absolute_window_position_is_not_reported_as_exact() {
-        let document = "prefix\nparameter\n";
-        let candidate = MessageCandidate {
-            id: "window-0-candidate-0".to_owned(),
-            proposed_name: "unknown".to_owned(),
-            facts: vec![CandidateFact {
-                statement: "unresolved declaration".to_owned(),
-                segment_id: "S1".to_owned(),
-                evidence_quote: Some("parameter".to_owned()),
-                source_byte_offset: Some(0),
-                source_locator_ambiguous: false,
-                statement_byte_offset: None,
-            }],
-        };
-        let report = build_inventory(&[candidate], &["parameter\n"], &[0], document);
-        assert_eq!(report["located_exact_evidence"], 0);
-        assert_eq!(report["unlocated_or_ambiguous"], 1);
-    }
-
-    #[test]
-    fn ambiguous_source_does_not_gain_an_anchor() {
-        let document = "Type: G\nType: G\n";
-        let candidate = MessageCandidate {
-            id: "window-0-candidate-0".to_owned(),
-            proposed_name: "unknown".to_owned(),
-            facts: vec![CandidateFact {
-                statement: "anything".to_owned(),
-                segment_id: "S1".to_owned(),
-                evidence_quote: Some("Type: G".to_owned()),
-                source_byte_offset: Some(0),
-                source_locator_ambiguous: true,
-                statement_byte_offset: None,
-            }],
-        };
-        let result = build_inventory(&[candidate], &[document], &[0], document);
-        assert_eq!(result["located_exact_evidence"], 0);
-    }
-}
+#[path = "../../tests/workflows/source_grounding_inventory_test.rs"]
+mod tests;

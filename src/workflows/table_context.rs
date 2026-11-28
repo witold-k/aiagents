@@ -90,6 +90,106 @@ pub(super) fn table_context(analysis: &DocumentAnalysis<'_>, start: usize, end: 
     )
 }
 
+#[derive(Debug, serde::Serialize)]
+pub(super) struct DelimiterContinuation<'a> {
+    table_start: usize,
+    pub(super) earlier_row: usize,
+    pub(super) later_row: usize,
+    pub(super) column: usize,
+    pub(super) earlier_cell_index: usize,
+    pub(super) later_cell_index: usize,
+    pub(super) earlier_cell: &'a str,
+    pub(super) later_cell: &'a str,
+    earlier_normalized_span: [usize; 2],
+    later_normalized_span: [usize; 2],
+    earlier_original_span: Option<[usize; 2]>,
+    later_original_span: Option<[usize; 2]>,
+    relation: &'static str,
+    evidence_kind: &'static str,
+    pub(super) decoded_fragment: String,
+    semantic_verified: bool,
+}
+
+/// Find delimiter fragments only in unmerged origins in the same logical
+/// column of adjacent body rows. Original coordinates require exact mapping.
+pub(super) fn delimiter_continuation_candidates<'a>(
+    analysis: &DocumentAnalysis<'a>,
+    original: &DocumentAnalysis<'_>,
+    normalized: &simplelexer::tablelexer::NormalizedTableText,
+    pre_normalized: &str,
+) -> Vec<DelimiterContinuation<'a>> {
+    use simplelexer::tablelexer::GridSlot;
+
+    let original_span = |span: [usize; 2]| {
+        let quote = analysis.source.get(span[0]..span[1])?;
+        if normalized.text.get(span[0]..span[1]) != Some(quote) {
+            return None;
+        }
+        let (begin, end, exact) = super::message_identity::original_source_span(
+            original,
+            normalized,
+            pre_normalized,
+            span[0],
+            quote,
+        )
+        .ok()?;
+        exact.then_some([begin, end])
+    };
+    let mut candidates = Vec::new();
+    for item in &analysis.tables {
+        let table = analysis.table(item);
+        let grid = &item.grid;
+        for (index, pair) in table.rows.windows(2).enumerate() {
+            let (earlier, later) = (&pair[0], &pair[1]);
+            if earlier.kind != RowKind::Body || later.kind != RowKind::Body {
+                continue;
+            }
+            for column in 0..grid.width {
+                let (GridSlot::Origin(left), GridSlot::Origin(right)) =
+                    (grid.cell_at(index, column), grid.cell_at(index + 1, column))
+                else {
+                    continue;
+                };
+                if left.rowspan != 1
+                    || left.colspan != 1
+                    || right.rowspan != 1
+                    || right.colspan != 1
+                {
+                    continue;
+                }
+                let a = &earlier.cells[left.cell];
+                let b = &later.cells[right.cell];
+                let Some(fragment) =
+                    crate::utils::stringutils::encoded_angle_continuation(a.text, b.text)
+                else {
+                    continue;
+                };
+                let earlier_span = [a.span.start, a.span.end];
+                let later_span = [b.span.start, b.span.end];
+                candidates.push(DelimiterContinuation {
+                    table_start: table.span.start,
+                    earlier_row: earlier.span.start,
+                    later_row: later.span.start,
+                    column,
+                    earlier_cell_index: left.cell,
+                    later_cell_index: right.cell,
+                    earlier_cell: a.text,
+                    later_cell: b.text,
+                    earlier_normalized_span: earlier_span,
+                    later_normalized_span: later_span,
+                    earlier_original_span: original_span(earlier_span),
+                    later_original_span: original_span(later_span),
+                    relation: "text_continuation",
+                    evidence_kind: "encoded_angle_delimiter",
+                    decoded_fragment: fragment,
+                    semantic_verified: false,
+                });
+            }
+        }
+    }
+    candidates
+}
+
 #[cfg(test)]
 #[path = "../../tests/workflows/table_context_test.rs"]
 mod tests;

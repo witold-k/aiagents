@@ -63,19 +63,22 @@ struct LiteralEnumMapping<'a> {
 fn literal_enum_mappings(
     tables: &[super::message_identity::EnumTable],
 ) -> Vec<LiteralEnumMapping<'_>> {
-    tables.iter().flat_map(|table| {
-        table.members.iter().map(move |member| LiteralEnumMapping {
-            member_id: format!("enum_member:{}:{}", table.header_offset, member.row_start),
-            table_header_offset: table.header_offset,
-            row_start: member.row_start,
-            row_end: member.row_end,
-            value: &member.value,
-            description: &member.description,
-            duplicate_value: member.duplicate_value,
-            conflicting_description: member.conflicting_description,
-            status: "literal_source_mapping",
+    tables
+        .iter()
+        .flat_map(|table| {
+            table.members.iter().map(move |member| LiteralEnumMapping {
+                member_id: format!("enum_member:{}:{}", table.header_offset, member.row_start),
+                table_header_offset: table.header_offset,
+                row_start: member.row_start,
+                row_end: member.row_end,
+                value: &member.value,
+                description: &member.description,
+                duplicate_value: member.duplicate_value,
+                conflicting_description: member.conflicting_description,
+                status: "literal_source_mapping",
+            })
         })
-    }).collect()
+        .collect()
 }
 
 #[derive(Serialize)]
@@ -1574,7 +1577,6 @@ mod generic_identifier_tests {
     }
 }
 
-
 /** Group matching candidate-bound relations without asserting entity identity.
  * Unresolved, ambiguous, behavioral and instance hypotheses remain separate.
  */
@@ -1596,7 +1598,9 @@ pub(super) fn candidate_equivalence_groups(referenced: &serde_json::Value) -> se
                     };
                     if !matches!(field, "subject" | "object")
                         || bindings.contains_key(field)
-                        || term["name"].as_str().is_none_or(|name| name.trim().is_empty())
+                        || term["name"]
+                            .as_str()
+                            .is_none_or(|name| name.trim().is_empty())
                         || hypothesis[field].as_str() != term["name"].as_str()
                     {
                         eligible = false;
@@ -1606,8 +1610,9 @@ pub(super) fn candidate_equivalence_groups(referenced: &serde_json::Value) -> se
                         Some("literal") => json!(["literal", term["term_kind"], term["name"]]),
                         Some("unique_candidate") => {
                             match term["candidates"].as_array().map(Vec::as_slice) {
-                                Some([candidate]) if candidate["id"].as_str().is_some()
-                                    && candidate["entry_index"].as_u64().is_some() =>
+                                Some([candidate])
+                                    if candidate["id"].as_str().is_some()
+                                        && candidate["entry_index"].as_u64().is_some() =>
                                 {
                                     json!(["candidate", candidate["id"], candidate["entry_index"]])
                                 }
@@ -1671,23 +1676,31 @@ pub(super) fn candidate_equivalence_groups(referenced: &serde_json::Value) -> se
             fields.remove("subject");
             fields.remove("object");
         }
-        let key = json!([hypothesis, subject["candidates"][0]["id"],
-            subject["candidates"][0]["entry_index"], object["term_kind"]]).to_string();
+        let key = json!([
+            hypothesis,
+            subject["candidates"][0]["id"],
+            subject["candidates"][0]["entry_index"],
+            object["term_kind"]
+        ])
+        .to_string();
         variants.entry(key).or_default().push(index);
     }
-    let potential_conflicts: Vec<Value> = variants.into_values()
+    let potential_conflicts: Vec<Value> = variants
+        .into_values()
         .filter(|indices| indices.len() > 1)
         .map(|indices| json!({"kind": "candidate_default_variants", "group_indices": indices}))
         .collect();
-    let input_count: usize = groups.iter().map(|g| g["members"].as_array().map_or(0, Vec::len)).sum();
+    let input_count: usize = groups
+        .iter()
+        .map(|g| g["members"].as_array().map_or(0, Vec::len))
+        .sum();
     json!({"schema_version": 1, "diagnostic_only": true, "identity_verified": false,
         "input_group_count": input_count, "group_count": groups.len(),
         "groups": groups, "potential_conflicts": potential_conflicts, "source_issues": referenced["issues"],
         "source_potential_conflicts": referenced["potential_conflicts"]})
 }
 
-
- // Classifications are observations about the registry, not semantic diagnoses.
+// Classifications are observations about the registry, not semantic diagnoses.
 fn classify_reference_gaps(report: &mut serde_json::Value, registry: &EntityRegistry) {
     use serde_json::json;
     let mut counts = std::collections::BTreeMap::new();
@@ -1695,15 +1708,37 @@ fn classify_reference_gaps(report: &mut serde_json::Value, registry: &EntityRegi
         for reference in references {
             let name = reference["name"].as_str().unwrap_or("").trim();
             let reason = match reference["status"].as_str() {
-                Some("unresolved") if registry.entries.iter().any(|entry|
-                    entry.name.as_deref() == Some(name)) => "exact_name_in_other_registry_kind",
-                Some("unresolved") if registry.entries.iter().any(|entry|
-                    entry.name.as_deref().is_some_and(|label| label.eq_ignore_ascii_case(name))) =>
-                    "case_variant_in_registry",
+                Some("unresolved")
+                    if registry
+                        .entries
+                        .iter()
+                        .any(|entry| entry.name.as_deref() == Some(name)) =>
+                {
+                    "exact_name_in_other_registry_kind"
+                }
+                Some("unresolved")
+                    if registry.entries.iter().any(|entry| {
+                        entry
+                            .name
+                            .as_deref()
+                            .is_some_and(|label| label.eq_ignore_ascii_case(name))
+                    }) =>
+                {
+                    "case_variant_in_registry"
+                }
                 Some("unresolved") => "no_exact_registry_name",
-                Some("ambiguous") if reference["candidates"].as_array().is_some_and(|items|
-                    items.iter().any(|item| registry.ambiguous_ids.iter().any(|id|
-                        item["id"].as_str() == Some(id.as_str())))) => "ambiguous_registry_id",
+                Some("ambiguous")
+                    if reference["candidates"].as_array().is_some_and(|items| {
+                        items.iter().any(|item| {
+                            registry
+                                .ambiguous_ids
+                                .iter()
+                                .any(|id| item["id"].as_str() == Some(id.as_str()))
+                        })
+                    }) =>
+                {
+                    "ambiguous_registry_id"
+                }
                 Some("ambiguous") => "multiple_candidates",
                 _ => continue,
             };

@@ -447,14 +447,23 @@ fn uncertainty_is_valid_but_does_not_imply_ownership() {
 #[test]
 fn table_role_hypothesis_requires_exact_source_cell() {
     let rows = vec![RowEvidence {
-        line: 1, start: 20, previous: None, next: None,
+        line: 1,
+        start: 20,
+        previous: None,
+        next: None,
         cells: vec!["Meaning".into(), "Opcode".into()],
     }];
     let mut proposal = TableRoleHypothesis {
-        table_start: 10, role: "entity_declarations".into(),
-        functions: vec![], columns: vec![],
-        entity_kind: Some("message".into()), row_structure: Some("independent".into()), scope: Some("unknown".into()),
-        identifier_column: Some(1), evidence_row: 20, evidence_column: 1,
+        table_start: 10,
+        role: "entity_declarations".into(),
+        functions: vec![],
+        columns: vec![],
+        entity_kind: Some("message".into()),
+        row_structure: Some("independent".into()),
+        scope: Some("unknown".into()),
+        identifier_column: Some(1),
+        evidence_row: 20,
+        evidence_column: 1,
         evidence_text: "Opcode".into(),
     };
     assert!(validate_table_role(&proposal, 10, &rows));
@@ -477,11 +486,22 @@ fn table_role_hypothesis_requires_exact_source_cell() {
 #[test]
 fn table_role_report_preserves_competing_hypotheses() {
     let rows = rows();
-    let proposal = |role: &str| serde_json::json!({
-        "table_start": 10, "role": role, "identifier_column": null,
-        "evidence_row": 10, "evidence_column": 0, "evidence_text": "first"
-    }).to_string();
-    let report = table_role_report(10, &rows, &[proposal("properties"), proposal("enumeration"), "invalid".into()]);
+    let proposal = |role: &str| {
+        serde_json::json!({
+            "table_start": 10, "role": role, "identifier_column": null,
+            "evidence_row": 10, "evidence_column": 0, "evidence_text": "first"
+        })
+        .to_string()
+    };
+    let report = table_role_report(
+        10,
+        &rows,
+        &[
+            proposal("properties"),
+            proposal("enumeration"),
+            "invalid".into(),
+        ],
+    );
     assert_eq!(report["accepted"].as_array().unwrap().len(), 2);
     assert_eq!(report["rejected"].as_array().unwrap().len(), 1);
     assert_eq!(report["semantic_verified"], false);
@@ -490,26 +510,36 @@ fn table_role_report_preserves_competing_hypotheses() {
 #[test]
 fn table_role_report_handles_fences_and_distinguishes_rejections() {
     let rows = vec![RowEvidence {
-        line: 1, start: 20, previous: None, next: None,
+        line: 1,
+        start: 20,
+        previous: None,
+        next: None,
         cells: vec!["Opcode".into()],
     }];
     let response = serde_json::json!({
         "table_start": 10, "role": "entity_declarations",
         "identifier_column": 0, "evidence_row": 20,
         "evidence_column": 0, "evidence_text": "Opcode"
-    }).to_string();
+    })
+    .to_string();
     let fenced = format!("\x60\x60\x60json\n{response}\n\x60\x60\x60");
     let bad = response.replace("Opcode", "Invented");
     let report = table_role_report(10, &rows, &[fenced, bad, "invalid".into()]);
     assert_eq!(report["accepted"].as_array().unwrap().len(), 1);
-    assert_eq!(report["rejected"][0]["reason"], "invalid_source_evidence_or_role");
+    assert_eq!(
+        report["rejected"][0]["reason"],
+        "invalid_source_evidence_or_role"
+    );
     assert_eq!(report["rejected"][1]["reason"], "invalid_json_or_schema");
 }
 
 #[test]
 fn enumeration_and_multiple_functions_require_grounded_columns() {
     let rows = vec![RowEvidence {
-        line: 1, start: 20, previous: None, next: None,
+        line: 1,
+        start: 20,
+        previous: None,
+        next: None,
         cells: vec!["Symbol".into(), "Meaning".into()],
     }];
     let mut proposal: TableRoleHypothesis = serde_json::from_value(serde_json::json!({
@@ -520,7 +550,8 @@ fn enumeration_and_multiple_functions_require_grounded_columns() {
             {"index": 0, "role": "identifier", "evidence_row": 20, "evidence_text": "Symbol"},
             {"index": 1, "role": "description", "evidence_row": 20, "evidence_text": "Meaning"}
         ]
-    })).unwrap();
+    }))
+    .unwrap();
     assert!(validate_table_role(&proposal, 10, &rows));
     proposal.columns[1].evidence_row = 999;
     assert!(!validate_table_role(&proposal, 10, &rows));
@@ -537,31 +568,65 @@ fn enumeration_and_multiple_functions_require_grounded_columns() {
 
 #[test]
 fn delimiter_graph_preserves_syntax_and_competing_votes() {
-    let rows = vec![
-        RowEvidence { line: 1, start: 10, previous: None, next: Some(20), cells: vec!["&lt;number".into()] },
-        RowEvidence { line: 2, start: 20, previous: Some(10), next: None, cells: vec!["units>".into()] },
+    let source = "| Key | Value |\n| --- | --- |\n| A | &lt;number |\n| B | units> |\n";
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    let original = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&normalized.text);
+    let evidence = super::super::table_context::delimiter_continuation_candidates(
+        &analysis,
+        &original,
+        &normalized,
+        source,
+    );
+    assert_eq!(evidence.len(), 1);
+    let earlier = evidence[0].earlier_row;
+    let later = evidence[0].later_row;
+    let mut rows = vec![
+        RowEvidence {
+            line: 3,
+            start: earlier,
+            previous: None,
+            next: Some(later),
+            cells: vec!["A".into(), "&lt;number".into()],
+        },
+        RowEvidence {
+            line: 4,
+            start: later,
+            previous: Some(earlier),
+            next: None,
+            cells: vec!["B".into(), "units>".into()],
+        },
     ];
-    let evidence = serde_json::json!({"earlier_row":10,"later_row":20,"column":0,
-        "earlier_cell":"&lt;number","later_cell":"units>"});
     let graph = source_graph(&rows, &[], 0, &[]);
-    let report = continuation_graph_report(&graph, std::slice::from_ref(&evidence));
-    assert_eq!(report["candidates"][0]["decoded_fragment"], "<number units>");
+    let report = continuation_graph_report(&graph, &evidence);
+    assert_eq!(
+        report["candidates"][0]["decoded_fragment"],
+        "<number units>"
+    );
     assert_eq!(report["candidates"][0]["status"], "proposed");
-    assert_eq!(report["candidates"][0]["llm_relations"], serde_json::json!([]));
-    let graph = source_graph(&rows, &[(10,20,"independent".into(),2)], 3, &[]);
-    let report = continuation_graph_report(&graph, std::slice::from_ref(&evidence));
+    assert_eq!(
+        report["candidates"][0]["llm_relations"],
+        serde_json::json!([])
+    );
+    let graph = source_graph(&rows, &[(earlier, later, "independent".into(), 2)], 3, &[]);
+    let report = continuation_graph_report(&graph, &evidence);
     assert_eq!(report["candidates"][0]["status"], "contested");
     assert_eq!(report["candidates"][0]["llm_relations"][0]["votes"], 2);
-    let mut invalid = evidence;
-    invalid["later_cell"] = serde_json::json!("wrong");
-    assert_eq!(continuation_graph_report(&graph, &[invalid])["candidates"], serde_json::json!([]));
+    rows[1].cells[1] = "wrong".into();
+    let graph = source_graph(&rows, &[], 0, &[]);
+    assert_eq!(
+        continuation_graph_report(&graph, &evidence)["candidates"],
+        serde_json::json!([])
+    );
 }
-
 
 #[test]
 fn declaration_column_requires_agreement_and_exact_evidence() {
     let rows = vec![RowEvidence {
-        line: 1, start: 100, previous: None, next: None,
+        line: 1,
+        start: 100,
+        previous: None,
+        next: None,
         cells: vec!["Opcode".into(), "Meaning".into()],
     }];
     let proposal = serde_json::json!({
@@ -571,8 +636,14 @@ fn declaration_column_requires_agreement_and_exact_evidence() {
         "evidence_column": 0, "evidence_text": "Opcode"
     });
     let valid = proposal.to_string();
-    assert_eq!(agreed_message_declaration_column(100, &rows, &[valid.clone(), valid.clone()]), Some(0));
-    assert_eq!(agreed_message_declaration_column(100, &rows, std::slice::from_ref(&valid)), None);
+    assert_eq!(
+        agreed_message_declaration_column(100, &rows, &[valid.clone(), valid.clone()]),
+        Some(0)
+    );
+    assert_eq!(
+        agreed_message_declaration_column(100, &rows, std::slice::from_ref(&valid)),
+        None
+    );
     for (field, value) in [
         ("entity_kind", serde_json::json!("parameter")),
         ("row_structure", serde_json::json!("mixed")),
@@ -580,15 +651,20 @@ fn declaration_column_requires_agreement_and_exact_evidence() {
     ] {
         let mut other = proposal.clone();
         other[field] = value;
-        assert_eq!(agreed_message_declaration_column(100, &rows, &[valid.clone(), other.to_string()]), None);
+        assert_eq!(
+            agreed_message_declaration_column(100, &rows, &[valid.clone(), other.to_string()]),
+            None
+        );
     }
     let mut other = proposal.clone();
     other["identifier_column"] = serde_json::json!(1);
     other["evidence_column"] = serde_json::json!(1);
     other["evidence_text"] = serde_json::json!("Meaning");
-    assert_eq!(agreed_message_declaration_column(100, &rows, &[valid, other.to_string()]), None);
+    assert_eq!(
+        agreed_message_declaration_column(100, &rows, &[valid, other.to_string()]),
+        None
+    );
 }
-
 
 #[test]
 fn classified_enum_rows_use_roles_not_headers_and_preserve_unsampled_rows() {
@@ -627,6 +703,13 @@ fn classified_enum_rows_use_roles_not_headers_and_preserve_unsampled_rows() {
     assert!(classified_enum_rows(10, &rows[..3], &rows, &responses[..1]).is_none());
     let mut conflicting = response.clone();
     conflicting["role"] = serde_json::json!("properties");
-    assert!(classified_enum_rows(10, &rows[..3], &rows,
-        &[response.to_string(), conflicting.to_string()]).is_none());
+    assert!(
+        classified_enum_rows(
+            10,
+            &rows[..3],
+            &rows,
+            &[response.to_string(), conflicting.to_string()]
+        )
+        .is_none()
+    );
 }

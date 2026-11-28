@@ -54,6 +54,9 @@ fn row_classification_reports_lexical_patterns() {
 fn numeric_codes_and_names_have_no_inferred_entity_type() {
     assert_eq!(kind("17", "Failure"), "single_token_first_cell");
     assert_eq!(kind("0x03", "Read"), "single_token_first_cell");
-    assert_eq!(kind("CONNECT", "Reserved for future use"), "single_token_first_cell");
+    assert_eq!(
+        kind("CONNECT", "Reserved for future use"),
+        "single_token_first_cell"
+    );
     assert_eq!(kind("0x03 Reserved", ""), "reserved_marker_candidate");
 }

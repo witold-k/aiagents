@@ -44,7 +44,10 @@ fn normalized_rows_keep_original_case_and_table_free_fallback() {
         .with_original_table_rows(original, original, &original_analysis, &spans);
     for (letter, evidence) in [(b'B', "upper evidence"), (b'b', "lower evidence")] {
         let offset = normalized.find(evidence).unwrap();
-        assert_eq!(structure.table_row_type_at(offset), Some(char::from(letter).to_string()));
+        assert_eq!(
+            structure.table_row_type_at(offset),
+            Some(char::from(letter).to_string())
+        );
     }
     assert_eq!(
         structure.table_row_type_at(normalized.find("plain paragraph").unwrap()),
@@ -251,9 +254,22 @@ fn explicit_html_rows_preserve_long_and_numeric_identifiers() {
         "<tr><td>not an id</td><td>prose evidence</td></tr></table>"
     );
     let structure = SourceStructure::from_document(document);
-    for (label, evidence) in [("CONNECT", "upper evidence"), ("connect", "lower evidence"), ("0x03", "numeric evidence")] {
-        assert_eq!(structure.table_row_type_at(document.find(evidence).unwrap()), Some(label.to_owned()));
+    for (label, evidence) in [
+        ("CONNECT", "upper evidence"),
+        ("connect", "lower evidence"),
+        ("0x03", "numeric evidence"),
+    ] {
+        assert_eq!(
+            structure.table_row_type_at(document.find(evidence).unwrap()),
+            Some(label.to_owned())
+        );
     }
-    assert_eq!(structure.table_row_type_at(document.find("prose evidence").unwrap()), None);
-    assert_eq!(structure.table_row_type_at(document.find("Description").unwrap()), None);
+    assert_eq!(
+        structure.table_row_type_at(document.find("prose evidence").unwrap()),
+        None
+    );
+    assert_eq!(
+        structure.table_row_type_at(document.find("Description").unwrap()),
+        None
+    );
 }
