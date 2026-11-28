@@ -52,6 +52,15 @@ G8 introduces a diagnostic `TableRoleHypothesis` contract in `llm_structure`: ta
 
 Table-role hypotheses additionally distinguish entity kind, row structure and scope independently of the primary role. These optional fields preserve compatibility with older responses; their labels are validated, but their semantic correctness is not established. Table hypotheses now allow identifier columns for enumerations and properties, multiple non-exclusive functions, and optional per-column roles with exact sampled-cell evidence. The legacy primary role remains for compatibility. The accepted enum rows and parameter columns are mapped back to original source evidence. Classified parameter definitions retain the literal identifier cell, original row bytes and a column-hypothesis marker. Logical row reconstruction and semantic verification remain open.
 
+Each classified enum member in the enum inventory and protocol model carries
+`declaration_evidence` with its exact original row quote and the selected value
+and description cell quotes, column indices and UTF-8 byte ranges. The physical
+table and row offsets identify the occurrence through the existing entity
+registry. This evidence records a classified literal declaration independently
+of `assertion_contexts`. Message ownership and semantic verification require
+additional evidence. The normalized quote audit lists the one-based primary
+source windows that fully contain each mapped row.
+
 `extract_message_tables` stages source-attributed facts from overlapping document windows. The current P4 implementation keeps unresolved facts and separates uppercase/lowercase protocol identities. It does **not** guarantee semantic correctness or completeness.
 
 To inspect a **completed** extraction checkpoint without another model call, checkpoint write or publication:

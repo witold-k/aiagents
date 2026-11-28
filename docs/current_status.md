@@ -152,3 +152,156 @@ The follow-up passed 535 tests in both debug and release with
 `cargo fmt --check` and `just build-release`. The combined `just rbuild`
 recipe remains a dry run because its pull and installation steps change
 state outside the verification run.
+
+## Enum declaration evidence
+
+The supplied schema-17 checkpoint completes 23 primary extraction windows and
+23 coverage windows. All 31 enum rows have normalized counterparts and fit in
+primary window 18. Fourteen also fit in window 19. Those two windows have no
+saved candidates or publication fact occurrences. No saved candidate quote
+overlaps any enum row, and no original mapping overlaps one. This establishes
+that the saved enum evidence gap predates the linker. The primary extraction
+prompt can emit shared facts through `general.md`, and a synthetic test
+demonstrates that an enum fact there can reach positional linking. The coverage
+prompt only requests missing messages. The supplied artifacts retain classifier
+responses and staged facts. Raw extraction and coverage responses and per-window
+rejection logs for this checkpoint were unavailable, so the original loss
+cannot be attributed specifically to omission, invalid evidence or rejection.
+
+The classified inventory now validates the agreed columns against the original
+body row and projects the literal row and cells into `declaration_evidence`.
+Physical-table offsets distinguish scopes and row offsets retain repeated
+occurrences and conflicting literals within a table. The evidence is diagnostic
+and makes no ownership or semantic verification decision. Existing positional
+assertion context rules and extraction prompts were kept to preserve checkpoint
+compatibility and isolate the structural change.
+
+The matched OpenAMIP replay used release binaries built from `67029f6` and
+the feature branch, separate direct workspace copies with identical Markdown
+and completed checkpoint bytes, and identical copies of the supplied table-role
+cache. A loopback fixture returned five recorded rejected classifier responses
+for the cache misses. Other model stages were disabled for this comparison.
+Source SHA-256 was
+`03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81`.
+Checkpoint SHA-256 was
+`ed12839215d3996f7f54f04bdcf64d63d046e1bc301a4c2b0256422658a76742`.
+Hashes matched after both runs. Local reports and the replay driver are under
+`target/enum-coverage/`.
+
+| Recorded replay measure | Master | Feature |
+| --- | ---: | ---: |
+| Source tables / classified enum tables | 18 / 2 | 18 / 2 |
+| Enum members, same table and row identities | 31 | 31 |
+| Explicit declaration records with exact row and cell bytes | 0 | 31 |
+| Linked enum assertion contexts / members without a context | 0 / 31 | 0 / 31 |
+| Overlapping normalized quotes / overlapping original assertion spans | 0 / 0 | 0 / 0 |
+| Duplicate or conflicting enum rows | 0 | 0 |
+| Classified parameter definitions / linked assertions / literal properties | 60 / 78 / 44 | 60 / 78 / 44 |
+| Unresolved parameter assertions | 25 | 25 |
+| Candidate fact occurrences / distinct statement-evidence pairs | 253 / 246 | 253 / 246 |
+| Exact statement locators | 85 | 85 |
+| Exact / structural / missing assertion mappings | 194 / 54 / 5 | 194 / 54 / 5 |
+| Classifier cache hits / recorded HTTP responses / live inference calls | 25 / 5 / 0 | 25 / 5 / 0 |
+| Rejected classifier responses / rejected extraction entries | 5 / unavailable | 5 / unavailable |
+| Wall time, including loopback setup and shutdown | 1.124 s | 1.108 s |
+| Publication / verification | read-only / unverified | read-only / unverified |
+
+The first physical table contains values `0` through `22`, and the second
+contains `23` through `30`. For example, member `enum_member:129665:129702`
+has original row bytes `129702..129753`, value `0` at `129704..129705` and
+description “Modem May Transmit - No problems detected.” at `129708..129750`.
+Member `18` preserves the complete blockage-warning text, including the
+key-value qualification, at description bytes `131475..131686`. The source
+contains references to this enumeration from more than one message context.
+Message-to-enum ownership remains unresolved. Only the enum inventory and
+protocol-model reports differed. Removing the two additive fields restored
+exact equality of the parsed protocol models, including parameter and message
+records.
+
+The corpus was available in the supplied workspace mirror under
+`datasheets_txt/satcom/`. Its replay script was inspected and a copy of the
+matching example `replayenv.json` was used in isolated managed workspaces.
+The initial managed attempts exited 1 at server startup because the wrapper
+directory was missing from PATH.
+
+### Live managed replay
+
+After adding `/opt/cide/native/wrapper/bin` to PATH, the feature passed
+`just rreplay` and master passed the same regression recipe using its saved
+release binary. The sequential runs used the same Devstral Small 2 24B
+Q4_K_XL model and settings, started with empty table-role caches, and used the
+same completed checkpoint and Markdown bytes. Both managed servers exited
+after their respective runs. Source and checkpoint hashes matched the
+recorded replay.
+
+| Live replay measure | Master | Feature |
+| --- | ---: | ---: |
+| Classified enum tables / members with the same identities | 2 / 31 | 2 / 31 |
+| Exact declaration records / linked enum assertion contexts | 0 / 0 | 31 / 0 |
+| Parameter definitions / linked assertions / literal properties | 60 / 78 / 44 | 57 / 78 / 44 |
+| Unresolved parameter assertions | 25 | 25 |
+| Table-role calls / rejected role responses | 30 / 5 | 30 / 6 |
+| Structure calls / valid responses | 3 / 3 | 3 / 1 |
+| Other model calls / extraction calls | 0 / 0 | 0 / 0 |
+| Wall time, including managed server startup | 3m 51s | about 4m 19s |
+
+The live table-role responses varied at the unchanged temperature of 0.2.
+At normalized table byte `114005`, the cache keys match across both builds.
+Both master votes selected identifier column 1. One feature-run vote omitted
+it, so the feature run withheld the three original identifier cells at bytes
+`118007`, `118443` and `118701`. The controlled recorded-response replay
+retained all three. The live message records were identical, and both runs
+left message-to-enum ownership unresolved. Both runs were read-only and left
+the declaration semantics unverified.
+
+### Fresh extraction trace
+
+A clean run of the declaration-evidence commit used the same source and
+Devstral model, with raw requests and responses captured by the managed CLI
+debug flag. The run disabled shadow structure inference and seeded a separate
+copy of the validated table-role cache. All 17 primary extraction requests
+returned valid empty `files` arrays. The requests for windows 18 and 19
+included 31 and 14 complete enum rows respectively. Both coverage
+responses for those windows were also empty. This directly shows model-side
+omission for the enum rows in this fresh run. The raw responses for the
+earlier supplied checkpoint remain unavailable.
+
+The request trace exposed conflicting exchange instructions. The shared
+task description requested verbatim `source_anchor` strings and
+`messages/<lowercase-slug>.md`, while the active stage requested numbered
+segment IDs and explicit case-sensitive message identifiers. Elsewhere in the
+fresh baseline, 20 coverage requests produced 73 staged facts in total and
+125 rejected entries. The run had 63 exact statement locators, original
+assertion mappings of 21 exact, 51 structural and one missing, 57 parameter
+definitions, zero linked and 11 unresolved parameter assertions, and 44
+literal parameter properties. All 31 enum members retained exact declaration
+evidence and zero assertion contexts. The run made 44 model calls in 5m 13s
+and published diagnostic `-unverified` output.
+
+An isolated prompt experiment removed the obsolete exchange instructions and
+asked for enumeration semantics with `general.md` as the destination when
+ownership was unknown. Window 18 returned 31 row-citing facts under an
+invented message destination. Publication validation rejected all 31 for
+missing source-declared identity, while deferred staging retained the
+proposals and their locators. The statement for member `18` also omitted
+the key-value qualifier present in the row. Window 19 returned 14 row-citing
+facts under `general.md`, including the complete qualification for member
+`18`. The experiment recorded 156 rejected extraction entries overall
+through window 19. It was interrupted at window 20 after 5m 38s to stay
+within the investigation budget. The managed server terminated and the
+experimental checkpoint was preserved separately. Coverage and publication
+did not run for the experiment.
+
+The prompt experiment was reverted. An increase in positional enum matches
+could count facts that the existing publication path rejected, and the
+partial run cannot establish a controlled end-to-end improvement. The next
+experiment should retain ownerless enum semantics in the active numbered
+exchange, trace staged versus rejected evidence, and complete matched fresh
+runs before changing the production prompt.
+
+The focused enum test suite, `cargo test --all-targets`,
+`cargo clippy --all-targets` and `just build-release` passed.
+`cargo fmt --check` reported inherited formatting in `src/bin/aifix.rs` and
+`src/cli/commandline.rs`. Changed Rust files pass rustfmt.
+`just rbuild` was checked with a dry run because it pulls and rebases from a
+missing `github` remote and installs into the user's bin directory.

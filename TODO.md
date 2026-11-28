@@ -94,7 +94,9 @@ Separate infrastructure and semantic work:
 - [ ] Exercise required and optional text-step errors end to end in BLT and release-document workflows.
 - [x] Restore parameter assertion linking in the supplied replay (78 linked).
 - [x] Trace the 31 enum rows in the supplied checkpoint through normalized quote overlap and original mapping. None overlaps an anchored quote in either view. Preserve enum spellings when detecting duplicate values.
-- [ ] Run a fresh extraction to trace enum evidence through model responses, rejection, grounding and linking.
+- [x] Project exact original row and cell evidence for agreed enum declarations independently of semantic assertions. Record the primary extraction windows that contain each mapped row.
+- [x] Capture a fresh baseline with raw responses and identify enum-window omission before validation. The partial prompt experiment also reproduced a wrong message destination for valid row citations.
+- [ ] Test a single numbered exchange format that retains ownerless enum semantics and distinguishes deferred proposals from accepted evidence. Complete matched fresh runs and inspect assertion qualifiers and ownership before claiming improved semantic coverage.
 - [x] Diagnostic reference-gap classification and conservative candidate equivalence grouping.
 - [ ] Complete reference-gap resolution and candidate equivalence verification before promoting a verified semantic IR.
 

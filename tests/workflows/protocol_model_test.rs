@@ -464,6 +464,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
             description: "Ready".into(),
             row_start: 120,
             row_end: 130,
+            declaration_evidence: None,
             duplicate_value: false,
             conflicting_description: false,
             assertion_contexts: vec![],

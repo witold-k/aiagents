@@ -25,7 +25,7 @@ fn classified_inventory_uses_arbitrary_headers_without_legacy_fallback() {
         .unwrap();
     let report = serde_json::json!({
         "status": "completed",
-        "classified_enum_rows": {"members": [{
+        "classified_enum_rows": {"value_column": 0, "description_column": 1, "members": [{
             "value": "X", "description": "Ready",
             "original_source": {
                 "table_header_offset": table.rows[0].span.start,
@@ -38,6 +38,16 @@ fn classified_inventory_uses_arbitrary_headers_without_legacy_fallback() {
     let inventory = classified_enum_inventory(&analysis, std::slice::from_ref(&report));
     assert_eq!(inventory.len(), 1);
     assert_eq!(inventory[0].members[0].value, "X");
+    let mut invalid_value = report.clone();
+    invalid_value["classified_enum_rows"]["members"][0]["value"] = serde_json::json!("x");
+    assert!(classified_enum_inventory(&analysis, &[invalid_value]).is_empty());
+    let mut invalid_span = report.clone();
+    invalid_span["classified_enum_rows"]["members"][0]["original_source"]["row_end"] =
+        serde_json::json!(row.span.end - 1);
+    assert!(classified_enum_inventory(&analysis, &[invalid_span]).is_empty());
+    let mut missing_column = report.clone();
+    missing_column["classified_enum_rows"]["value_column"] = serde_json::Value::Null;
+    assert!(classified_enum_inventory(&analysis, &[missing_column]).is_empty());
     assert!(classified_enum_inventory(&analysis, &[report.clone(), report]).is_empty());
 }
 
@@ -101,8 +111,10 @@ fn classified_enums_preserve_spelling_and_flag_only_exact_duplicates() {
             })
         })
         .collect();
-    let report =
-        serde_json::json!({"status": "completed", "classified_enum_rows": {"members": rows}});
+    let report = serde_json::json!({
+        "status": "completed",
+        "classified_enum_rows": {"value_column": 0, "description_column": 1, "members": rows}
+    });
     let inventory = classified_enum_inventory(&analysis, &[report]);
     let members = &inventory[0].members;
     let flags: Vec<_> = members
@@ -127,6 +139,166 @@ fn classified_enums_preserve_spelling_and_flag_only_exact_duplicates() {
             ("x", true, false)
         ]
     );
+    for member in &members[2..] {
+        let evidence = member.declaration_evidence.as_ref().unwrap();
+        assert_eq!(evidence.row_quote, source[member.row_start..member.row_end]);
+    }
+    assert_ne!(members[5].row_start, members[6].row_start);
+}
+
+#[test]
+fn classified_declarations_keep_exact_bytes_and_physical_scope_without_owners() {
+    let source = concat!(
+        "Résumé\n\n",
+        "| Explanation | Ignored | Form |\r\n",
+        "| --- | --- | --- |\r\n",
+        "| Attente | x | Ready_Mode |\r\n",
+        "| En cours | x | ready_Mode |\r\n\r\n",
+        "Another context\n\n",
+        "| Explanation | Ignored | Form |\n",
+        "| --- | --- | --- |\n",
+        "| Exécution | y | Ready_Mode |\n",
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let reports: Vec<_> = analysis
+        .tables
+        .iter()
+        .map(|entry| {
+            let table = analysis.table(entry);
+            let rows: Vec<_> = table.rows.iter().skip(2).map(|row| {
+                serde_json::json!({
+                    "value": row.cells[2].text,
+                    "description": row.cells[0].text,
+                    "original_source": {
+                        "table_header_offset": table.rows[0].span.start,
+                        "row_start": row.span.start,
+                        "row_end": row.span.end
+                    }
+                })
+            }).collect();
+            serde_json::json!({
+                "status": "completed",
+                "classified_enum_rows": {"value_column": 2, "description_column": 0, "members": rows}
+            })
+        })
+        .collect();
+    let inventory = classified_enum_inventory(&analysis, &reports);
+    let reversed: Vec<_> = reports.iter().rev().cloned().collect();
+    assert_eq!(
+        serde_json::to_vec(&inventory).unwrap(),
+        serde_json::to_vec(&classified_enum_inventory(&analysis, &reversed)).unwrap()
+    );
+    assert_eq!(inventory.len(), 2);
+    assert_ne!(inventory[0].header_offset, inventory[1].header_offset);
+    let members: Vec<_> = inventory.iter().flat_map(|table| &table.members).collect();
+    assert_eq!(
+        members
+            .iter()
+            .map(|member| member.value.as_str())
+            .collect::<Vec<_>>(),
+        ["Ready_Mode", "ready_Mode", "Ready_Mode"]
+    );
+    for member in members {
+        assert!(!member.duplicate_value && !member.conflicting_description);
+        assert!(member.assertion_contexts.is_empty());
+        let evidence = member.declaration_evidence.as_ref().unwrap();
+        assert_eq!(evidence.status, "classified_literal_declaration");
+        assert_eq!(evidence.row_quote, source[member.row_start..member.row_end]);
+        for (cell, expected, column) in [
+            (&evidence.value_cell, &member.value, 2),
+            (&evidence.description_cell, &member.description, 0),
+        ] {
+            assert_eq!(cell.column, column);
+            assert_eq!(cell.quote, source[cell.start..cell.end]);
+            assert_eq!(&cell.quote, expected);
+        }
+    }
+}
+
+#[test]
+fn classified_row_accepts_a_source_attributed_assertion_without_a_message_owner() {
+    let source = concat!(
+        "Type: ReadTemperature\n",
+        "Type: ReadTemperature is a message.\n\n",
+        "| Parameter | Description |\n",
+        "| --- | --- |\n",
+        "| sampleCount | Number of readings |\n\n",
+        "| Interpretation | Token |\n",
+        "| --- | --- |\n",
+        "| Waiting for a sensor | WaitSensor |\n",
+    );
+    let original = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    let rendered = simplelexer::tablelexer::DocumentAnalysis::parse(&normalized.text);
+    let segments = super::super::evidence_segments(&normalized.text);
+    let segment_id = |text| {
+        &segments
+            .iter()
+            .find(|segment| segment.text.contains(text))
+            .unwrap()
+            .id
+    };
+    let response = serde_json::json!({"files": [
+        {"path": "messages/", "identifier": "ReadTemperature",
+            "identity_segment_id": segment_id("Type: ReadTemperature\n"),
+            "facts": [{"statement": "Type: ReadTemperature is a message.",
+                "segment_id": segment_id("is a message")}]},
+        {"path": "general.md", "facts": [
+            {"statement": "sampleCount is the number of readings.", "segment_id": segment_id("sampleCount")},
+            {"statement": "WaitSensor denotes waiting for a sensor.", "segment_id": segment_id("WaitSensor")},
+            {"statement": "WaitSensor denotes failure.", "segment_id": "S999"}
+        ]}
+    ]}).to_string();
+    let (records, rejected) =
+        super::super::parse_segmented_window_recoverable(&response, &normalized.text, source)
+            .unwrap();
+    // Publication staging can retain an unlocated fact for later review.
+    // The source-attributed inventory must exclude it immediately.
+    assert_eq!(rejected, 0);
+    assert!(
+        records
+            .iter()
+            .flat_map(|(_, facts)| facts)
+            .any(
+                |(statement, quote)| statement == "WaitSensor denotes failure." && quote.is_none()
+            )
+    );
+    let candidates = parse_candidates(&response, &normalized.text, 0, 0);
+    assert_eq!(candidates.len(), 2);
+    assert_eq!(candidates[0].facts.len(), 1);
+    assert_eq!(candidates[1].proposed_name, "general.md");
+    assert_eq!(candidates[1].facts.len(), 2);
+    let (table, row) = original
+        .source_row_at(source.find("| Waiting").unwrap())
+        .unwrap();
+    let report = serde_json::json!({
+        "status": "completed",
+        "classified_enum_rows": {"value_column": 1, "description_column": 0, "members": [{
+            "value": "WaitSensor", "description": "Waiting for a sensor",
+            "original_source": {
+                "table_header_offset": table.rows[0].span.start,
+                "row_start": row.span.start, "row_end": row.span.end
+            }
+        }]}
+    });
+    let stats = original_table_role_stats_with_inventory(
+        &candidates,
+        &[&normalized.text],
+        &[0],
+        &rendered,
+        &normalized,
+        (&original, source),
+        classified_enum_inventory(&original, &[report]),
+    );
+    assert_eq!(stats.exact_mapping, 3);
+    assert_eq!(stats.outside_table, 1);
+    assert_eq!(stats.parameter_row, 1);
+    let member = &stats.enum_inventory[0].members[0];
+    assert!(member.declaration_evidence.is_some());
+    assert_eq!(member.assertion_contexts.len(), 1);
+    assert_eq!(member.assertion_contexts[0].candidate_id, candidates[1].id);
+    assert_eq!(member.assertion_contexts[0].evidence_quote, row.text);
+    assert!(member.assertion_contexts[0].exact_original_mapping);
 }
 
 #[test]
@@ -166,6 +338,7 @@ fn zero_padded_enum_member_can_keep_its_own_positional_assertion_context() {
     let coverage = members[1].normalized_quote_coverage.as_ref().unwrap();
     assert_eq!(coverage.overlapping_occurrences, 1);
     assert_eq!(coverage.contained_occurrences, 1);
+    assert_eq!(coverage.containing_source_windows, [1]);
     assert_eq!(coverage.overlapping_without_original_mapping, 0);
 }
 

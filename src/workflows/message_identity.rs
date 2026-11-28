@@ -1400,6 +1400,8 @@ pub(super) struct EnumMember {
     pub description: String,
     pub row_start: usize,
     pub row_end: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declaration_evidence: Option<EnumDeclarationEvidence>,
     pub duplicate_value: bool,
     pub conflicting_description: bool,
     pub assertion_contexts: Vec<EnumAssertionContext>,
@@ -1408,11 +1410,31 @@ pub(super) struct EnumMember {
     pub normalized_quote_coverage: Option<NormalizedEnumQuoteCoverage>,
 }
 
+/// Exact original bytes selected by the agreed column hypotheses.
+/// The physical table supplies scope for this occurrence. Message ownership
+/// and the semantics of the selected cells require independent evidence.
+#[derive(Debug, Serialize)]
+pub(super) struct EnumDeclarationEvidence {
+    row_quote: String,
+    value_cell: EnumDeclarationCell,
+    description_cell: EnumDeclarationCell,
+    status: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct EnumDeclarationCell {
+    column: usize,
+    start: usize,
+    end: usize,
+    quote: String,
+}
+
 #[derive(Debug, Serialize)]
 pub(super) struct NormalizedEnumQuoteCoverage {
     coordinate_space: &'static str,
     row_start: usize,
     row_end: usize,
+    containing_source_windows: Vec<usize>,
     overlapping_occurrences: usize,
     contained_occurrences: usize,
     overlapping_without_original_mapping: usize,
@@ -1473,6 +1495,7 @@ fn enum_inventory(analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Vec<E
                 description: cells[description].to_owned(),
                 row_start: row.span.start,
                 row_end: row.span.end,
+                declaration_evidence: None,
                 duplicate_value: false,
                 conflicting_description: false,
                 assertion_contexts: Vec::new(),
@@ -1842,9 +1865,18 @@ pub(super) fn classified_enum_inventory(
         if report["status"].as_str() != Some("completed") {
             continue;
         }
-        let Some(rows) = report["classified_enum_rows"]["members"].as_array() else {
+        let classification = &report["classified_enum_rows"];
+        let column = |key| usize::try_from(classification[key].as_u64()?).ok();
+        let (Some(value_column), Some(description_column), Some(rows)) = (
+            column("value_column"),
+            column("description_column"),
+            classification["members"].as_array(),
+        ) else {
             continue;
         };
+        if value_column == description_column {
+            continue;
+        }
         let mapped = (|| {
             let mut members = Vec::new();
             let mut header = None;
@@ -1861,17 +1893,44 @@ pub(super) fn classified_enum_inventory(
                 if table.rows.first()?.span.start != offset
                     || original.span.start != start
                     || original.span.end != end
+                    || original.kind != simplelexer::tablelexer::RowKind::Body
                     || members.iter().any(|m: &EnumMember| m.row_start == start)
                 {
                     return None;
                 }
-                let value = row["value"].as_str()?.trim().to_owned();
-                let description = row["description"].as_str()?.trim().to_owned();
+                let evidence_cell = |column: usize, classified: &serde_json::Value| {
+                    let cell = original.cells.get(column)?;
+                    let quote = analysis.source.get(cell.span.start..cell.span.end)?;
+                    if classified.as_str()? != cell.text
+                        || quote.trim() != cell.text.trim()
+                        || quote.trim().is_empty()
+                        || cell.span.start < start
+                        || cell.span.end > end
+                        || cell.rowspan != 1
+                        || cell.colspan != 1
+                    {
+                        return None;
+                    }
+                    Some(EnumDeclarationCell {
+                        column,
+                        start: cell.span.start,
+                        end: cell.span.end,
+                        quote: quote.to_owned(),
+                    })
+                };
+                let value_cell = evidence_cell(value_column, &row["value"])?;
+                let description_cell = evidence_cell(description_column, &row["description"])?;
                 members.push(EnumMember {
-                    value,
-                    description,
+                    value: value_cell.quote.trim().to_owned(),
+                    description: description_cell.quote.trim().to_owned(),
                     row_start: start,
                     row_end: end,
+                    declaration_evidence: Some(EnumDeclarationEvidence {
+                        row_quote: analysis.source.get(start..end)?.to_owned(),
+                        value_cell,
+                        description_cell,
+                        status: "classified_literal_declaration",
+                    }),
                     duplicate_value: false,
                     conflicting_description: false,
                     assertion_contexts: Vec::new(),
@@ -2081,6 +2140,7 @@ pub(super) fn original_table_role_stats_with_inventory(
         normalized,
         pre_normalized,
         &normalized_anchors,
+        (starts, sources),
     );
     stats
 }
@@ -2094,6 +2154,7 @@ fn audit_normalized_enum_quote_coverage(
     normalized: &simplelexer::tablelexer::NormalizedTableText,
     pre_normalized: &str,
     anchors: &[(usize, usize, bool)],
+    windows: (&[usize], &[&str]),
 ) {
     use std::collections::{BTreeMap, btree_map::Entry};
 
@@ -2164,6 +2225,16 @@ fn audit_normalized_enum_quote_coverage(
             coordinate_space: "normalized_masked_source",
             row_start,
             row_end,
+            containing_source_windows: windows
+                .0
+                .iter()
+                .zip(windows.1)
+                .enumerate()
+                .filter_map(|(index, (&start, source))| {
+                    (start <= row_start && start.saturating_add(source.len()) >= row_end)
+                        .then_some(index + 1)
+                })
+                .collect(),
             overlapping_occurrences: 0,
             contained_occurrences: 0,
             overlapping_without_original_mapping: 0,
