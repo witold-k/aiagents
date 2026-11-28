@@ -1386,6 +1386,8 @@ pub(super) struct EnumMember {
     pub duplicate_value: bool,
     pub conflicting_description: bool,
     pub assertion_contexts: Vec<EnumAssertionContext>,
+    pub overlapping_mapped_assertions: usize,
+    pub contained_mapped_assertions: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -1430,6 +1432,8 @@ fn enum_inventory(analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Vec<E
                 duplicate_value: false,
                 conflicting_description: false,
                 assertion_contexts: Vec::new(),
+                overlapping_mapped_assertions: 0,
+                contained_mapped_assertions: 0,
             });
         }
         let mut values = std::collections::BTreeMap::<String, (usize, String, bool)>::new();
@@ -1795,6 +1799,85 @@ fn table_context_kind(headers: &[&str], cells: &[&str]) -> &'static str {
     "other"
 }
 
+/// Build the active inventory exclusively from source-mapped classifications.
+/// Missing or conflicting classifications never fall back to lexical headers.
+pub(super) fn classified_enum_inventory(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis,
+    reports: &[serde_json::Value],
+) -> Vec<EnumTable> {
+    let mut inventory = Vec::<EnumTable>::new();
+    let mut contested = std::collections::BTreeSet::new();
+    for report in reports {
+        if report["status"].as_str() != Some("completed") {
+            continue;
+        }
+        let Some(rows) = report["classified_enum_rows"]["members"].as_array() else {
+            continue;
+        };
+        let mapped = (|| {
+            let mut members = Vec::new();
+            let mut header = None;
+            for row in rows {
+                let source = &row["original_source"];
+                let offset = usize::try_from(source["table_header_offset"].as_u64()?).ok()?;
+                let start = usize::try_from(source["row_start"].as_u64()?).ok()?;
+                let end = usize::try_from(source["row_end"].as_u64()?).ok()?;
+                if header.is_some_and(|previous| previous != offset) {
+                    return None;
+                }
+                header = Some(offset);
+                let (table, original) = analysis.source_row_at(start)?;
+                if table.rows.first()?.span.start != offset
+                    || original.span.start != start || original.span.end != end
+                    || members.iter().any(|m: &EnumMember| m.row_start == start)
+                {
+                    return None;
+                }
+                let value = row["value"].as_str()?.trim().to_owned();
+                let description = row["description"].as_str()?.trim().to_owned();
+                members.push(EnumMember {
+                    value, description, row_start: start, row_end: end,
+                    duplicate_value: false, conflicting_description: false,
+                    assertion_contexts: Vec::new(),
+                    overlapping_mapped_assertions: 0, contained_mapped_assertions: 0,
+                });
+            }
+            Some(EnumTable { header_offset: header?, members })
+        })();
+        let Some(mut table) = mapped else {
+            eprintln!("## [CHUNKED] ENUM CLASSIFICATION: rejected original mapping for table {}", report["table_start"]);
+            continue;
+        };
+        if contested.contains(&table.header_offset) {
+            continue;
+        }
+        if inventory.iter().any(|old| old.header_offset == table.header_offset) {
+            contested.insert(table.header_offset);
+            inventory.retain(|old| old.header_offset != table.header_offset);
+            eprintln!("## [CHUNKED] ENUM CLASSIFICATION: conflicting table mapping at {}", table.header_offset);
+            continue;
+        }
+        let mut values = std::collections::BTreeMap::<String, (usize, String, bool)>::new();
+        for member in &table.members {
+            let entry = values.entry(member.value.trim_start_matches('0').to_owned())
+                .or_insert_with(|| (0, member.description.clone(), false));
+            entry.0 += 1;
+            entry.2 |= entry.1 != member.description;
+        }
+        for member in &mut table.members {
+            if let Some((count, _, conflict)) = values.get(member.value.trim_start_matches('0')) {
+                member.duplicate_value = *count > 1;
+                member.conflicting_description = *conflict;
+            }
+        }
+        table.members.sort_by_key(|member| member.row_start);
+        inventory.retain(|old| old.header_offset != table.header_offset);
+        inventory.push(table);
+    }
+    inventory.sort_by_key(|table| table.header_offset);
+    inventory
+}
+
 pub(super) fn original_table_role_stats(
     candidates: &[MessageCandidate],
     sources: &[&str],
@@ -1804,8 +1887,24 @@ pub(super) fn original_table_role_stats(
     analysis: &simplelexer::tablelexer::DocumentAnalysis,
     pre_normalized: &str,
 ) -> OriginalTableRoleStats {
+    original_table_role_stats_with_inventory(
+        candidates, sources, starts, document, normalized, (analysis, pre_normalized),
+        enum_inventory(analysis),
+    )
+}
+
+pub(super) fn original_table_role_stats_with_inventory(
+    candidates: &[MessageCandidate],
+    sources: &[&str],
+    starts: &[usize],
+    document: &str,
+    normalized: &simplelexer::tablelexer::NormalizedTableText,
+    original: (&simplelexer::tablelexer::DocumentAnalysis, &str),
+    enum_inventory: Vec<EnumTable>,
+) -> OriginalTableRoleStats {
+    let (analysis, pre_normalized) = original;
     let mut stats = OriginalTableRoleStats {
-        enum_inventory: enum_inventory(analysis),
+        enum_inventory,
         ..Default::default()
     };
     for candidate in candidates {
@@ -1870,7 +1969,15 @@ pub(super) fn original_table_role_stats(
             }
             let headers: Vec<_> = header.cells.iter().map(|c| c.text.trim()).collect();
             let cells: Vec<_> = row.cells.iter().map(|c| c.text.trim()).collect();
-            match table_context_kind(&headers, &cells) {
+            let enum_row = stats.enum_inventory.iter().any(|table| table.members.iter().any(|member|
+                member.row_start == row.span.start && member.row_end == row.span.end));
+            let kind = if enum_row { "enum" } else {
+                match table_context_kind(&headers, &cells) {
+                    "enum" => "other",
+                    kind => kind,
+                }
+            };
+            match kind {
                 "parameter" => stats.parameter_row += 1,
                 "enum" => {
                     stats.enum_member_candidate += 1;
@@ -1899,6 +2006,18 @@ pub(super) fn original_table_role_stats(
             }
         }
     }
+    // Diagnose missing links independently of table-role classification.
+    // A mapped span is positional evidence only, not semantic support.
+    for member in stats.enum_inventory.iter_mut().flat_map(|table| &mut table.members) {
+        for &(begin, end, _) in stats.assertion_spans.values() {
+            if begin < member.row_end && end > member.row_start {
+                member.overlapping_mapped_assertions += 1;
+                if begin >= member.row_start && end <= member.row_end {
+                    member.contained_mapped_assertions += 1;
+                }
+            }
+        }
+    }
     stats
 }
 
@@ -1920,6 +2039,29 @@ mod original_table_role_tests {
                 .all(|m| m.duplicate_value && m.conflicting_description)
         );
         assert!(!inventory[1].members[0].duplicate_value);
+    }
+
+    #[test]
+    fn classified_inventory_uses_arbitrary_headers_without_legacy_fallback() {
+        let source = "| Symbol | Meaning |\n| --- | --- |\n| X | Ready |\n\nText.\n\n| Code | Description |\n| --- | --- |\n| 1 | Busy |\n";
+        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+        let (table, row) = analysis.source_row_at(source.find("| X |").unwrap()).unwrap();
+        let report = serde_json::json!({
+            "status": "completed",
+            "classified_enum_rows": {"members": [{
+                "value": "X", "description": "Ready",
+                "original_source": {
+                    "table_header_offset": table.rows[0].span.start,
+                    "row_start": row.span.start, "row_end": row.span.end
+                }
+            }]}
+        });
+        assert_eq!(enum_inventory(&analysis).len(), 1);
+        assert!(classified_enum_inventory(&analysis, &[]).is_empty());
+        let inventory = classified_enum_inventory(&analysis, std::slice::from_ref(&report));
+        assert_eq!(inventory.len(), 1);
+        assert_eq!(inventory[0].members[0].value, "X");
+        assert!(classified_enum_inventory(&analysis, &[report.clone(), report]).is_empty());
     }
 
     #[test]
@@ -2086,6 +2228,28 @@ pub(super) fn parameter_definitions(document: &str) -> Vec<ParameterDefinition> 
 pub(super) fn parameter_definitions_from_analysis(
     analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
 ) -> Vec<ParameterDefinition> {
+    parameter_definitions_with_columns(analysis, None)
+}
+
+#[cfg(test)]
+#[test]
+fn classified_parameter_columns_are_independent_of_header_names_and_order() {
+    let source = "| Meaning | Symbol |\n| --- | --- |\n| Velocity | speed |\n\nText.\n\n| Parameter | Description |\n| --- | --- |\n| legacy | Old |\n";
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let columns = std::collections::BTreeMap::from([(0, (1, 0))]);
+    let definitions = parameter_definitions_with_columns(&analysis, Some(&columns));
+    assert_eq!(definitions.len(), 1);
+    assert_eq!(definitions[0].parameter, "speed");
+    assert_eq!(definitions[0].description, "Velocity");
+    assert_eq!(definitions[0].row_line, 3);
+    assert!(parameter_definitions_with_columns(&analysis, Some(&std::collections::BTreeMap::new())).is_empty());
+    assert_eq!(parameter_definitions_from_analysis(&analysis)[0].parameter, "legacy");
+}
+
+pub(super) fn parameter_definitions_with_columns(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
+    classified: Option<&std::collections::BTreeMap<usize, (usize, usize)>>,
+) -> Vec<ParameterDefinition> {
     let document = analysis.source;
     let tree = super::source_tree::SourceTree::from_analysis(analysis);
     let lines: Vec<_> = document.lines().collect();
@@ -2112,11 +2276,12 @@ pub(super) fn parameter_definitions_from_analysis(
             let (index, _) = matches.next()?;
             matches.next().is_none().then_some(index)
         };
-        let (Some(name), Some(description)) =
-            (unique_column("parameter"), unique_column("description"))
-        else {
-            continue;
+        let columns = if let Some(classified) = classified {
+            classified.get(&offsets[header.line]).copied()
+        } else {
+            unique_column("parameter").zip(unique_column("description"))
         };
+        let Some((name, description)) = columns else { continue; };
         // Keep the conservative evidence policy. Do not interpret
         // escaped pipes or inline code containing pipes as verified columns.
         if lines[header.line].contains('\\') || lines[header.line].contains('`') {

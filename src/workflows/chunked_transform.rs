@@ -1828,46 +1828,47 @@ impl<'a> ChunkedTransformWorkflow<'a> {
 
 impl Workflow for ChunkedTransformWorkflow<'_> {
     fn execute(&self) -> WorkflowResult {
-        let read_flag = |name: &str| -> Result<bool, String> {
+        let read_flag = |name: &str, default: bool| -> Result<bool, String> {
             let result = match std::env::var(name) {
                 Ok(value) => crate::utils::stringutils::parse_optional_bool(Some(&value)),
-                Err(std::env::VarError::NotPresent) => Ok(false),
+                Err(std::env::VarError::NotPresent) => Ok(default),
                 Err(err) => Err(err.to_string()),
             };
             result.map_err(|err| format!("{name}: {err}"))
         };
-        let aifix_identity_replay = match read_flag("AIFIX_IDENTITY_REPLAY") {
+        let aifix_identity_replay = match read_flag("AIFIX_IDENTITY_REPLAY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY") {
+        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", true) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_assertion_verify = match read_flag("AIFIX_ASSERTION_VERIFY") {
+        let aifix_assertion_verify = match read_flag("AIFIX_ASSERTION_VERIFY", true) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_relation_extract = match read_flag("AIFIX_RELATION_EXTRACT") {
+        let aifix_relation_extract = match read_flag("AIFIX_RELATION_EXTRACT", true) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES") {
+        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", true) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE") {
+        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", true) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_export_parameter_inventory = match read_flag("AIFIX_EXPORT_PARAMETER_INVENTORY") {
+        let aifix_export_parameter_inventory = match read_flag("AIFIX_EXPORT_PARAMETER_INVENTORY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_structure_llm_replay = match read_flag("AIFIX_STRUCTURE_LLM_REPLAY") {
+        let aifix_structure_llm_replay = match read_flag("AIFIX_STRUCTURE_LLM_REPLAY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
+        let audit_output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON").unwrap_or_else(|_| "coverage-audit.json".to_owned());
         let (input, output) = match self.paths() {
             Ok(paths) => paths,
             Err(err) => return WorkflowResult::Error(err),
@@ -1906,7 +1907,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             println!("## [CHUNKED] DOCUMENT INTEGRITY: stage={stage} findings={} (advisory)", issues.len());
             serde_json::json!({"coordinate_space": stage, "issues": issues})
         }).collect();
-        if let Ok(path) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        { let path = &audit_output;
             let report = serde_json::json!({
                 "schema_version": 1, "diagnostic_only": true, "stages": integrity_stages
             });
@@ -1944,7 +1945,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             }
         }
         println!("## [CHUNKED] DELIMITER CONTINUATIONS: candidates={} (advisory)", continuation_candidates.len());
-        if let Ok(path) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        { let path = &audit_output;
             let report = serde_json::json!({
                 "schema_version": 1, "diagnostic_only": true,
                 "coordinate_space": "normalized_masked_source",
@@ -2633,15 +2634,231 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             "## [CHUNKED] STRUCTURAL ROLES: example={} declaration_context={} unknown={} invalid_evidence={} (candidate fact occurrences; assertion semantics unverified)",
             roles.example, roles.declaration_context, roles.unknown, roles.invalid_evidence,
         );
-        let table_roles = message_identity::original_table_role_stats(
-            &checkpoint.candidates,
-            &source_windows,
-            &source_starts,
-            &masked_source,
-            &normalized_tables,
-            &source_analysis,
-            &pre_normalized,
-        );
+        // Opt-in table classification: one bounded table sample per call.
+        let mut classified_inventory = None;
+        let mut classified_parameter_definitions = None;
+        if aifix_llm_table_roles {
+            let mut reports = Vec::new();
+            let mut parameter_columns = std::collections::BTreeMap::new();
+            let mut contested_parameter_headers = std::collections::BTreeSet::new();
+            let mut cache_hits = 0usize;
+            let mut llm_calls = 0usize;
+            let mut failed_calls = 0usize;
+            let mut stopped = false;
+            let mut fatal_call_error = None;
+            let output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON")
+                .unwrap_or_else(|_| "coverage-audit.json".to_owned());
+            let cache_dir = std::path::PathBuf::from(format!("{output}.table-role-cache"));
+            let cache_model = std::env::var("AIFIX_ASSERTION_CACHE_MODEL").ok()
+                .filter(|model| !model.trim().is_empty());
+            for block in &table_analysis.blocks {
+                let simplelexer::tablelexer::DocumentChunk::Table(table) = block else {
+                    continue;
+                };
+                if stopped {
+                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "skipped_after_call_failure"}));
+                    continue;
+                }
+                let rows: Vec<_> = table.rows.iter().take(12).map(|row| llm_structure::RowEvidence {
+                    line: crate::utils::stringutils::line_index_at_byte_offset(&masked_source, row.span.start).unwrap_or(0) + 1,
+                    start: row.span.start,
+                    previous: None,
+                    next: None,
+                    cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
+                }).collect();
+                if rows.is_empty() {
+                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "empty_table"}));
+                    continue;
+                }
+                let context = masked_source[..table.span.start].lines().rev()
+                    .find(|line| line.trim_start().starts_with('#')).unwrap_or("");
+                let prompt = llm_structure::table_role_prompt(table.span.start, context, &rows);
+                if prompt.len() > 24000 {
+                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "sample_too_large"}));
+                    continue;
+                }
+                let mut responses = Vec::new();
+                let mut call_failed = false;
+                let mut call_error = None;
+                for attempt in 0..2 {
+                    let cache_key = cache_model.as_ref().map(|model| serde_json::json!({
+                        "version": 1, "model": model, "prompt": prompt, "attempt": attempt,
+                        "temperature": 0.2, "max_tokens": self.llm_call.max_tokens().min(1024)
+                    }));
+                    let cache_path = cache_dir.join(format!("{}-{attempt}.json", table.span.start));
+                    if let Some(key) = &cache_key
+                        && let Ok(bytes) = fs::read(&cache_path)
+                        && let Ok(entry) = serde_json::from_slice::<serde_json::Value>(&bytes)
+                        && entry["key"] == *key
+                        && let Some(response) = entry["response"].as_str()
+                    {
+                        let check = llm_structure::table_role_report(table.span.start, &rows, &[response.to_owned()]);
+                        if check["accepted"].as_array().is_some_and(|items| !items.is_empty()) {
+                            cache_hits += 1;
+                            responses.push(response.to_owned());
+                            continue;
+                        }
+                    }
+                    llm_calls += 1;
+                    match self.llm_call.run_text_step_limited_with_temperature(
+                        &prompt, "Return only the requested JSON object.",
+                        self.llm_call.max_tokens().min(1024), 0.2,
+                    ) {
+                        Ok(response) => {
+                            let check = llm_structure::table_role_report(table.span.start, &rows, std::slice::from_ref(&response));
+                            if let Some(key) = cache_key
+                                && check["accepted"].as_array().is_some_and(|items| !items.is_empty())
+                            {
+                                let entry = serde_json::json!({"key": key, "response": response});
+                                let temp = cache_path.with_extension("tmp");
+                                if let Err(err) = fs::create_dir_all(&cache_dir)
+                                    .and_then(|_| fs::write(&temp, entry.to_string()))
+                                    .and_then(|_| fs::rename(&temp, &cache_path))
+                                {
+                                    eprintln!("## [CHUNKED] TABLE ROLE CACHE: {err}");
+                                }
+                            }
+                            responses.push(response);
+                        },
+                        Err(err) => {
+                            call_failed = true;
+                            failed_calls += 1;
+                            let detail = err.to_string();
+                            eprintln!("## [CHUNKED] TABLE ROLES: LLM call failed: {detail}");
+                            fatal_call_error = Some(err);
+                            call_error = Some(detail);
+                            break;
+                        }
+                    }
+                }
+                let mut report = llm_structure::table_role_report(table.span.start, &rows, &responses);
+                report["message_declaration_column_candidate"] = serde_json::json!(
+                    llm_structure::agreed_message_declaration_column(table.span.start, &rows, &responses)
+                );
+                let all_rows: Vec<_> = table.rows.iter().map(|row| llm_structure::RowEvidence {
+                    line: crate::utils::stringutils::line_index_at_byte_offset(&masked_source, row.span.start).unwrap_or(0) + 1,
+                    start: row.span.start,
+                    previous: None,
+                    next: None,
+                    cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
+                }).collect();
+                report["classified_enum_rows"] = llm_structure::classified_enum_rows(
+                    table.span.start, &rows, &all_rows, &responses,
+                ).unwrap_or(serde_json::Value::Null);
+                if let Some(members) = report.get_mut("classified_enum_rows")
+                    .and_then(|classified| classified.get_mut("members"))
+                    .and_then(serde_json::Value::as_array_mut)
+                {
+                    for member in members {
+                        let mapped = (|| {
+                            let start = usize::try_from(member["row_start"].as_u64()?).ok()?;
+                            let mut rows = table.rows.iter().filter(|row| row.span.start == start);
+                            let row = rows.next()?;
+                            if rows.next().is_some() { return None; }
+                            let quote = masked_source.get(row.span.start..row.span.end)?;
+                            let (begin, end, _) = message_identity::original_source_span(
+                                &source_analysis, &normalized_tables, &pre_normalized, start, quote,
+                            ).ok()?;
+                            let (original_table, original_row) = source_analysis.source_row_at(begin)?;
+                            if original_row.span.start != begin || original_row.span.end != end {
+                                return None;
+                            }
+                            let cells: Vec<_> = original_row.cells.iter().map(|cell| cell.text.to_string()).collect();
+                            if serde_json::json!(cells) != member["cells"] {
+                                return None;
+                            }
+                            let header = original_table.rows.first()?.span.start;
+                            Some(serde_json::json!({
+                                "table_header_offset": header, "row_start": begin, "row_end": end,
+                                "member_id": format!("enum_member:{header}:{begin}"),
+                                "coordinate_space": "original_source_utf8_bytes"
+                            }))
+                        })();
+                        member["original_source"] = mapped.unwrap_or(serde_json::Value::Null);
+                    }
+                }
+                // Require both validated votes to agree on parameter columns.
+                let columns = (|| {
+                    if call_failed { return None; }
+                    let accepted = report["accepted"].as_array()?;
+                    if accepted.len() != 2 { return None; }
+                    let mut agreed = None;
+                    for vote in accepted {
+                        let h = &vote["hypothesis"];
+                        if h["entity_kind"].as_str() != Some("parameter")
+                            || h["row_structure"].as_str() != Some("independent")
+                            || !matches!(h["role"].as_str(), Some("entity_declarations" | "properties"))
+                        { return None; }
+                        let unique = |role: &str| {
+                            let mut cols = h["columns"].as_array()?.iter().filter(|c| c["role"].as_str() == Some(role));
+                            let index = usize::try_from(cols.next()?["index"].as_u64()?).ok()?;
+                            cols.next().is_none().then_some(index)
+                        };
+                        let pair = (unique("identifier")?, unique("description")?);
+                        if pair.0 == pair.1 || agreed.is_some_and(|old| old != pair) { return None; }
+                        agreed = Some(pair);
+                    }
+                    let header = table.rows.first()?;
+                    let quote = masked_source.get(header.span.start..header.span.end)?;
+                    let (begin, end, _) = message_identity::original_source_span(
+                        &source_analysis, &normalized_tables, &pre_normalized, header.span.start, quote,
+                    ).ok()?;
+                    let (original_table, original_row) = source_analysis.source_row_at(begin)?;
+                    if original_table.rows.first()?.span.start != begin || original_row.span.end != end
+                        || !original_row.cells.iter().map(|c| c.text).eq(header.cells.iter().map(|c| c.text))
+                    { return None; }
+                    Some((begin, agreed?))
+                })();
+                if let Some((header, pair)) = columns
+                    && !contested_parameter_headers.contains(&header)
+                    && parameter_columns.insert(header, pair).is_some()
+                {
+                    parameter_columns.remove(&header);
+                    contested_parameter_headers.insert(header);
+                }
+                report["classified_parameter_columns"] = serde_json::json!(columns);
+                report["call_failed"] = serde_json::json!(call_failed);
+                report["call_error"] = serde_json::json!(call_error);
+                report["status"] = serde_json::json!(if call_failed { "call_failed" } else { "completed" });
+                reports.push(report);
+                if call_failed { stopped = true; }
+            }
+            let inventory = message_identity::classified_enum_inventory(&source_analysis, &reports);
+            println!("## [CHUNKED] ENUM INVENTORY SOURCE: classified tables={} members={} (no legacy fallback)",
+                inventory.len(), inventory.iter().map(|table| table.members.len()).sum::<usize>());
+            classified_inventory = Some(inventory);
+            let classified_parameters = message_identity::parameter_definitions_with_columns(&source_analysis, Some(&parameter_columns));
+            println!("## [CHUNKED] PARAMETER INVENTORY SOURCE: classified definitions={} (no legacy fallback)", classified_parameters.len());
+            let path = format!("{output}.table-roles.json");
+            let report = serde_json::json!({"schema_version": 1, "diagnostic_only": false,
+                "parameter_inventory_source": "classified",
+                "parameter_definition_count": classified_parameters.len(),
+                "coordinate_space": "normalized_masked_source", "sample_row_limit": 12,
+                "cache_hits": cache_hits, "llm_calls": llm_calls, "failed_calls": failed_calls,
+                "tables": reports});
+            classified_parameter_definitions = Some(classified_parameters);
+            if let Err(err) = fs::write(&path, serde_json::to_vec_pretty(&report).expect("serialize table roles")) {
+                eprintln!("## [CHUNKED] TABLE ROLES: {err}");
+            } else {
+                println!("## [CHUNKED] TABLE ROLES: wrote {path:?} (enum and parameter inventories active)");
+            }
+            if let Some(err) = fatal_call_error {
+                return WorkflowResult::LlmCallResult(err);
+            }
+        }
+        let table_roles = if let Some(inventory) = classified_inventory {
+            message_identity::original_table_role_stats_with_inventory(
+                &checkpoint.candidates, &source_windows, &source_starts,
+                &masked_source, &normalized_tables, (&source_analysis, &pre_normalized),
+                inventory,
+            )
+        } else {
+            println!("## [CHUNKED] ENUM INVENTORY SOURCE: legacy (table classification disabled)");
+            message_identity::original_table_role_stats(
+                &checkpoint.candidates, &source_windows, &source_starts,
+                &masked_source, &normalized_tables, &source_analysis, &pre_normalized,
+            )
+        };
         println!(
             "## [CHUNKED] ORIGINAL TABLE ROLES: parameter_row={} enum_member_candidate={} key_value_row={} other_table_row={} outside_table={} unmapped={} (candidate fact occurrences; context only)",
             table_roles.parameter_row,
@@ -2687,6 +2904,13 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .filter(|member| member.assertion_contexts.is_empty())
                 .count(),
         );
+        let enum_members = table_roles.enum_inventory.iter().flat_map(|table| &table.members);
+        println!(
+            "## [CHUNKED] ENUM COVERAGE: no_mapped_overlap={} overlap_without_containment={} contained_without_link={} (positional evidence only)",
+            enum_members.clone().filter(|member| member.overlapping_mapped_assertions == 0).count(),
+            enum_members.clone().filter(|member| member.overlapping_mapped_assertions > 0 && member.contained_mapped_assertions == 0).count(),
+            enum_members.filter(|member| member.contained_mapped_assertions > 0 && member.assertion_contexts.is_empty()).count(),
+        );
         let html_grids = message_identity::html_grid_inventory(&source_analysis);
         let mut states = std::collections::BTreeMap::<String, usize>::new();
         let mut grid_rows = 0;
@@ -2710,7 +2934,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             grid_rows,
             states
         );
-        if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        { let output = audit_output.clone();
             let path = format!("{output}.html-grids.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -2736,7 +2960,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             continuation_rows,
             logical_rows.len() - continuation_rows,
         );
-        if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        { let output = audit_output.clone();
             let path = format!("{output}.logical-rows.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -2763,7 +2987,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .filter(|group| group.physical_header_offsets.len() > 1)
                 .count(),
         );
-        if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        { let output = audit_output.clone();
             let path = format!("{output}.enum-inventory.json");
             let report = serde_json::json!({
                 "read_only": true,
@@ -2820,8 +3044,10 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             "## [CHUNKED] P4 PARAMETER INVENTORY: {} distinct source-backed parameter assertions; separate from message identity, not published",
             parameter_inventory.len()
         );
-        let parameter_definitions =
-            message_identity::parameter_definitions_from_analysis(&source_analysis);
+        let parameter_definitions = classified_parameter_definitions.unwrap_or_else(|| {
+            println!("## [CHUNKED] PARAMETER INVENTORY SOURCE: legacy (table classification disabled)");
+            message_identity::parameter_definitions_from_analysis(&source_analysis)
+        });
         println!(
             "## [CHUNKED] PARAMETER DEFINITIONS: {} explicit original-source table rows (no message ownership inferred)",
             parameter_definitions.len()
@@ -2875,9 +3101,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "## [CHUNKED] PARAMETER UNCOVERED ROW: line={line} row_byte={row_start} kind={kind} (no ownership inferred)",
             );
         }
-        // Optional, read-only JSON summary; never modifies canonical facts or checkpoint.
-        // Set AIFIX_COVERAGE_AUDIT_JSON to an explicit output filename.
-        if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+        // Read-only JSON summary; never modifies canonical facts or checkpoint.
+        // AIFIX_COVERAGE_AUDIT_JSON overrides the default output filename.
+        { let output = audit_output.clone();
             let summary = coverage_audit::CoverageAudit::new(
                 candidate_facts,
                 distinct_candidate_facts,
@@ -2970,7 +3196,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 ),
             }
 
-            // Explicit opt-in, bounded, diagnostic-only LLM verification.
+            // Bounded, diagnostic-only LLM verification.
             if aifix_semantic_verify {
                 let limit = std::env::var("AIFIX_SEMANTIC_VERIFY_LIMIT")
                     .ok()
@@ -3490,123 +3716,6 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 line,
             );
         }
-        // Independent opt-in diagnostic: one bounded table sample per call.
-        if aifix_llm_table_roles {
-            let mut reports = Vec::new();
-            let mut cache_hits = 0usize;
-            let mut llm_calls = 0usize;
-            let mut failed_calls = 0usize;
-            let mut stopped = false;
-            let mut fatal_call_error = None;
-            let output = std::env::var("AIFIX_COVERAGE_AUDIT_JSON")
-                .unwrap_or_else(|_| "coverage-audit.json".to_owned());
-            let cache_dir = std::path::PathBuf::from(format!("{output}.table-role-cache"));
-            let cache_model = std::env::var("AIFIX_ASSERTION_CACHE_MODEL").ok()
-                .filter(|model| !model.trim().is_empty());
-            for block in &table_analysis.blocks {
-                let simplelexer::tablelexer::DocumentChunk::Table(table) = block else {
-                    continue;
-                };
-                if stopped {
-                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "skipped_after_call_failure"}));
-                    continue;
-                }
-                let rows: Vec<_> = table.rows.iter().take(12).map(|row| llm_structure::RowEvidence {
-                    line: crate::utils::stringutils::line_index_at_byte_offset(&masked_source, row.span.start).unwrap_or(0) + 1,
-                    start: row.span.start,
-                    previous: None,
-                    next: None,
-                    cells: row.cells.iter().map(|cell| cell.text.to_string()).collect(),
-                }).collect();
-                if rows.is_empty() {
-                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "empty_table"}));
-                    continue;
-                }
-                let context = masked_source[..table.span.start].lines().rev()
-                    .find(|line| line.trim_start().starts_with('#')).unwrap_or("");
-                let prompt = llm_structure::table_role_prompt(table.span.start, context, &rows);
-                if prompt.len() > 24000 {
-                    reports.push(serde_json::json!({"table_start": table.span.start, "status": "sample_too_large"}));
-                    continue;
-                }
-                let mut responses = Vec::new();
-                let mut call_failed = false;
-                let mut call_error = None;
-                for attempt in 0..2 {
-                    let cache_key = cache_model.as_ref().map(|model| serde_json::json!({
-                        "version": 1, "model": model, "prompt": prompt, "attempt": attempt,
-                        "temperature": 0.2, "max_tokens": self.llm_call.max_tokens().min(1024)
-                    }));
-                    let cache_path = cache_dir.join(format!("{}-{attempt}.json", table.span.start));
-                    if let Some(key) = &cache_key
-                        && let Ok(bytes) = fs::read(&cache_path)
-                        && let Ok(entry) = serde_json::from_slice::<serde_json::Value>(&bytes)
-                        && entry["key"] == *key
-                        && let Some(response) = entry["response"].as_str()
-                    {
-                        let check = llm_structure::table_role_report(table.span.start, &rows, &[response.to_owned()]);
-                        if check["accepted"].as_array().is_some_and(|items| !items.is_empty()) {
-                            cache_hits += 1;
-                            responses.push(response.to_owned());
-                            continue;
-                        }
-                    }
-                    llm_calls += 1;
-                    match self.llm_call.run_text_step_limited_with_temperature(
-                        &prompt, "Return only the requested JSON object.",
-                        self.llm_call.max_tokens().min(1024), 0.2,
-                    ) {
-                        Ok(response) => {
-                            let check = llm_structure::table_role_report(table.span.start, &rows, std::slice::from_ref(&response));
-                            if let Some(key) = cache_key
-                                && check["accepted"].as_array().is_some_and(|items| !items.is_empty())
-                            {
-                                let entry = serde_json::json!({"key": key, "response": response});
-                                let temp = cache_path.with_extension("tmp");
-                                if let Err(err) = fs::create_dir_all(&cache_dir)
-                                    .and_then(|_| fs::write(&temp, entry.to_string()))
-                                    .and_then(|_| fs::rename(&temp, &cache_path))
-                                {
-                                    eprintln!("## [CHUNKED] TABLE ROLE CACHE: {err}");
-                                }
-                            }
-                            responses.push(response);
-                        },
-                        Err(err) => {
-                            call_failed = true;
-                            failed_calls += 1;
-                            let detail = err.to_string();
-                            eprintln!("## [CHUNKED] TABLE ROLES: LLM call failed: {detail}");
-                            fatal_call_error = Some(err);
-                            call_error = Some(detail);
-                            break;
-                        }
-                    }
-                }
-                let mut report = llm_structure::table_role_report(table.span.start, &rows, &responses);
-                report["message_declaration_column_candidate"] = serde_json::json!(
-                    llm_structure::agreed_message_declaration_column(table.span.start, &rows, &responses)
-                );
-                report["call_failed"] = serde_json::json!(call_failed);
-                report["call_error"] = serde_json::json!(call_error);
-                report["status"] = serde_json::json!(if call_failed { "call_failed" } else { "completed" });
-                reports.push(report);
-                if call_failed { stopped = true; }
-            }
-            let path = format!("{output}.table-roles.json");
-            let report = serde_json::json!({"schema_version": 1, "diagnostic_only": true,
-                "coordinate_space": "normalized_masked_source", "sample_row_limit": 12,
-                "cache_hits": cache_hits, "llm_calls": llm_calls, "failed_calls": failed_calls,
-                "tables": reports});
-            if let Err(err) = fs::write(&path, serde_json::to_vec_pretty(&report).expect("serialize table roles")) {
-                eprintln!("## [CHUNKED] TABLE ROLES: {err}");
-            } else {
-                println!("## [CHUNKED] TABLE ROLES: wrote {path:?} (diagnostic only)");
-            }
-            if let Some(err) = fatal_call_error {
-                return WorkflowResult::LlmCallResult(err);
-            }
-        }
         // Opt-in shadow analysis: never changes the checkpoint, facts or identity projection.
         let llm_structure_enabled = aifix_llm_structure;
         if llm_structure_enabled || !continuation_candidates.is_empty() {
@@ -3699,8 +3808,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 let graph =
                     llm_structure::source_graph(&rows, &ranked, valid, &coverage.unmatched_rows);
                 let continuation_report = llm_structure::continuation_graph_report(&graph, &continuation_candidates);
-                if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON")
-                    && let Err(err) = fs::write(format!("{output}.continuation-graph.json"), continuation_report.to_string())
+                if let Err(err) = fs::write(format!("{audit_output}.continuation-graph.json"), continuation_report.to_string())
                 {
                     return WorkflowResult::Error(format!("Cannot write continuation graph: {err}"));
                 }
@@ -3736,7 +3844,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 }
                 // Enrich the diagnostic JSON only after the opt-in structure
                 // analysis has produced voted relations. This never changes facts.
-                if let Ok(output) = std::env::var("AIFIX_COVERAGE_AUDIT_JSON") {
+                { let output = audit_output.clone();
                     let model = protocol_model::stage(
                         &checkpoint.candidates,
                         &source_windows,
