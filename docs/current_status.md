@@ -1,10 +1,440 @@
-# Current project status — 2026-11-28
+# Current project status — 2026-11-29
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
+## Semantic stabilization
+
+The feature branch continues from `155596e` with master base `9d61e24`.
+Checkpoint schema 25 stores typed assertion groups before publication and
+rejects older schemas. A model judges the content role and applicability of
+each reviewable shared prose excerpt. The shared projection retains the
+exact original line and its evidence. Every structured review stores a
+half-open original byte range and a one-based line in
+`scope_review.original_span`. Resume checks that span against the cited
+excerpt before publication. The extracted assertion remains staged when
+it differs from that line. Sections are identified by original heading
+occurrence. Rules may remain local even when they describe behavior shared
+by several entities. Explicit multi-entity bindings remain open.
+
+`AIFIX_ANALYSIS_ONLY=1` runs the same stages through typed review and retains
+the checkpoint without a protocol publication directory.
+
+The primary prompt no longer gives `Type:` or the first table cell a
+privileged context role. Fences are observed by Simplelexer. Code inside
+them supplies material for interpretation and cannot establish an owner.
+When table classification is enabled, reproduced literal rows and parameter
+properties use agreed column roles and exact physical coordinates. Classified
+parameter links require a unique original row that contains the cited bytes.
+
+The earlier schema-19 live probe produced an OpenBMIP draft with 243
+section excerpts supported by paraphrase review. Inspection found cases
+where the returned quotation did not support the whole claim, including
+command details cited to an example caption and a list of response codes
+cited to one bullet. That experiment prompted the full original literal
+projection and a separate structured applicability judgment.
+
+Schema 21 moved shared review to verbatim excerpts. It reduced the OpenBMIP
+draft to 112 items and retained the full timeout paragraph. The reviewer
+withheld the sampled calibration examples. It still approved some navigation
+and support text and returned an invalid enum value for the empty-frame rule.
+Schema 22 uses corroborated heading references to withhold individual
+navigation entries, gives administrative content explicit priority, and
+retries malformed scope replies once. The long response contract still
+caused Qwen3 to copy excerpts into the citation field or choose a scope that
+was different from the proposed target. Its OpenBMIP run stopped without a
+draft. Schema 24 asks for content role and a Boolean applicability decision
+for one excerpt. Rust binds the decision to that excerpt.
+
+On 14 targeted examples, the shorter contract accepted the two framing
+rules and two independent policy rules. It withheld nine of ten negative
+samples. A trademark notice remained incorrectly classified. Additional
+confirmation prompts either rejected valid rules or admitted the notice and
+were left out. A follow-up 25-excerpt ablation of short editorial-role
+descriptions still admitted the trademark notice in every variant. A
+separate 21-case relevance vote with heading, sibling text and a supplied
+subject withheld the editorial samples but rejected the valid empty-frame
+rule. It also produced one false positive in a deliberately mixed section.
+Neither refinement changed production.
+
+Enum declaration rows and rendered overlap remain available when a claim
+names a competing value. Positional enum linking withholds that context and
+preserves its quotation and competing literals in the diagnostic report.
+The comparison is case-sensitive and respects physical table boundaries.
+
+### Matched Qwen3 runs
+
+The cycle used the same original source bytes, isolated workspaces, the native
+`llama-server` wrapper, Qwen3-4B-Instruct-2507-Q4_K_M, a 28,000-token context,
+a 4,096-token CLI cap and disabled optional model diagnostics for all six
+fresh runs. Configured Devstral weights remained incomplete and the usual
+model mount was absent. The recorded Devstral role votes were exercised
+separately.
+
+| Document | Revision | Primary / coverage staged | Rejected entries | Calls | Tokens | Runtime | Draft / supported |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OpenAMIP | Master `9d61e24` | 80 / 0 | 425 | 90 | 364,120 | 9m 28s | 73 / 66 |
+| OpenAMIP | Starting feature `155596e` | 283 / 89 | 0 | 181 | 233,911 | 3m 45s | 147 / 121 |
+| OpenAMIP | Source proofs `81099ca` | 329 / 57 | 0 | 218 | 249,373 | 4m 08s | 174 / 150 |
+| OpenBMIP | Master `9d61e24` | 66 / 0 | 1,058 | 181 | 677,939 | 14m 19s | 80 / 55 |
+| OpenBMIP | Starting feature `155596e` | 837 / 211 | 0 | 101 | 426,243 | 10m 13s | No draft |
+| OpenBMIP | Source proofs `81099ca` | 634 / 158 | 0 | 279 | 362,195 | 7m 09s | 117 / 117 |
+
+Supported is the stored review status. All three successful baseline drafts
+and both schema-25 drafts remain unverified artifacts; the starting OpenBMIP
+feature run stopped before draft publication. Both feature OpenBMIP runs
+reported one incomplete coverage subwindow after malformed JSON. Entry
+rejection counts exclude this recovery failure. All 229 original spans
+stored in the two schema-25 corpus checkpoints match the input bytes and
+line numbers. Both fresh reruns reproduced the schema-24 staged assertions
+and review decisions, with the original span added to each structured
+scope review.
+
+The OpenBMIP draft contains the original timeout paragraph, including the
+five-second response timeout, file-transfer case and vendor exception, and
+the separate empty-frame rule that applies when no prior characters were
+received. Administrative navigation, revision history and the sampled
+calibration examples were withheld. The draft still admits trademark,
+warranty and support-eligibility prose under section applicability. The
+exact quotation check cannot establish relevance to the technical subject.
+A dense wattage row places `97` beside `97W` and `AD` beside `113W`.
+The earlier incorrect association is absent from the draft, and the final
+run still has no classification-backed reconstruction of that grid.
+
+The recorded-role replay retained 31 exact enum members and 57 exact
+parameter definitions. It withheld six conflicting positional enum links,
+retaining 45 links and their original citation evidence. The description
+for value 18 retains its key-value communication qualifier. Agreed column
+roles yielded 57 literal parameter properties, compared with 44 in the
+compatibility inventory, on the same staged assertions. These are source
+correspondences, with independent semantic entailment still open. The OpenAMIP draft still has entity-review debt. For
+example, a staged claim about D appears unresolved under E, and one
+supported G assertion cites only the beginning of the response rule. An
+exact quote within the cited segment cannot prove every part of that
+paraphrase. These cases require occurrence-based ownership and multi-span
+entailment before a verified model can be published.
+
+Both checked-in policy fixtures also completed fresh publication with Qwen3.
+The ceramic draft keeps the distinct `β` and `Β` headings and preserves a
+glove-rule exception and a bench-local rule. A historical statement and an
+illustration remain in the checkpoint with distinct roles. The observatory
+draft retains two section rules and their conditions. Its document-root
+rule remains staged without a reviewed document-wide target. A mirrored
+recorded-response test covers explicit document applicability. The
+observatory analysis-only run retains its typed groups and source
+assertions without publishing.
+
+Read-only replay of both final corpus checkpoints preserved the original
+source, checkpoint, facts and manifest hashes. Schema 24 refusal was
+verified on a copied corpus checkpoint. The release build, 516 tests in
+each profile, Clippy in both profiles, changed-file rustfmt and
+`git diff --check` passed. Full rustfmt still flags two unchanged baseline
+CLI files. The `rbuild` recipe was checked with a dry run because it pulls
+and rebases from a remote and installs a binary outside this workspace.
+
+### Remaining production assumptions
+
+| Area | Production use |
+| --- | --- |
+| `Type:` labels, token grammar, message-table headings and `Type` / `Description` columns | The legacy message resolver still uses them in `resolve_fact_type_with_flattened_tables` and original HTML row ownership. These paths affect message publication. Schema 23 withholds grouping for repeated isolated declarations in the original source. Table and flattened contexts still need declaration-occurrence identities. |
+| `Code` / `Description`, `Parameter` / `Description`, `reserved` and English property headers | Compatibility inventories when table classification is disabled. Some structural triage and reconstruction reports continue to use their labels as hints. |
+| Single-letter commands, whitespace, `#` and continuation patterns | The old fenced-example parser supplies optional diagnostic inventories and replay. The active resolver uses lexer fences as exclusion boundaries and does not use the parser as identity evidence. |
+| ASCII assignment keys and `name=<type>` | `protocol_model::stage` and `assemble_unit` use these for lexical protocol diagnostics. They supply neither canonical message ownership nor shared-scope review. |
+| Case-sensitive encoded message paths | The protocol output adapter derives filesystem-safe names after the typed review. |
+| Section and content decisions | Section headings supply original coordinates. A model distinguishes current content from history, illustration, administrative text and ambiguous fragments. A live model can still misclassify content or miss requirements expressed across source lines. |
+
+## Earlier numbered semantic assertion exchange
+
+Branch `feature/semantic-extraction-contract` starts at master `9d61e24`.
+Commit `7beb6ef` replaces both file-shaped model exchanges with one
+assertion-and-locator contract. It keeps message ownership deferred, retains
+scope proposals separately from source locations, and uses the existing
+projection and review path for publication. Coverage compares each window
+with its own primary assertions. Exact recovery ranges preserve positions
+when the same text occurs in multiple subwindows. Commit `0b1e2c2` drops
+exact coverage repeats, preserves distinct source occurrences and scope
+proposals, and records review quotes separately from the numbered
+source anchor.
+
+Schema 18 requires fresh extraction. An offline attempt to load the
+schema-17 OpenAMIP copy returned exit 1 with a version-specific message and
+left both the source and checkpoint byte-identical. A compatible schema-18
+loopback fixture completed extraction and replay, with the replay leaving the
+checkpoint unchanged. An interrupted recovery experiment resumed at
+parent-window byte 526 after a loopback HTTP 500. The two identical source
+assertions retained their separate offsets at bytes 0 and 832. Offline replay
+completed without changing that checkpoint.
+
+A recorded-response comparison isolated the format change using the 31
+row-citing assertions from OpenAMIP window 18 and the recorded table-role
+responses and cache. Both builds received 17 primary requests and 17
+coverage requests. Only the recorded enum window received nonempty
+extraction content.
+
+| Recorded metric | Master | Candidate |
+| --- | ---: | ---: |
+| Exact enum declarations | 31 | 31 |
+| Staged assertions with enum row contexts | 31 | 31 |
+| Extraction rejections | 31 | 0 |
+| Published directories | 0 | 0 |
+
+Both builds retained the enum assertions diagnostically and exited 1
+without a publishable destination. The candidate removes the invented
+destination from the exchange. The assertion for enum value `18` still omits
+the source's key-value communication qualifier because the comparison used
+identical statement text. That result measures staging and publication
+behavior.
+
+### Fresh Qwen2.5 checks
+
+The configured Devstral weights were absent. The wrapper started correctly,
+but the 14.5 GB transfer was too slow for the cycle. The isolated fallback
+runs used checksum-verified Qwen2.5-3B-Instruct Q4_K_M. On OpenAMIP, master
+returned an empty response at window 7. The candidate ran to window 8,
+where a generation exceeding 14,000 tokens was interrupted. Four paired
+single-window requests covering the enum rows used a 4,096-token cap.
+Neither build produced valid extraction JSON for those requests or for a
+separate 413-character excerpt containing four original enum rows.
+
+A fresh 602-character parcel-sorter fixture used identical bytes, model
+settings and a 1,600-token cap. Optional model diagnostics were disabled.
+Master returned invalid primary JSON twice and exited 1 after 3.2 seconds.
+The candidate staged seven primary assertions, all with exact original
+source mappings. It made one primary, two coverage and one publication
+review call, and wrote an unverified draft after 7.9 seconds. Coverage
+remained incomplete after two malformed responses. The draft contained
+three assertions across two case-sensitive destinations, with two marked
+supported and one unresolved. Four additional assertions stayed staged.
+
+The ownerless `Hold` and `Skip` states retained their conditions. A
+`Type: ScanReady` assertion citing a lowercase `scanReady` section
+remained unresolved. The candidate also changed *sensor* to *scanner*
+in a retry-delay condition, which the fact review marked unresolved.
+The primary model therefore showed both correct qualifier retention and
+a concrete semantic error.
+
+A direct `just rcleantest` using the default output cap exceeded a two-minute
+limit on the same fixture. The capped comparison used the same regression
+script with CLI token and debug flags. `just rreplay` with table-role inference
+enabled succeeded on a copy of the capped run's complete checkpoint. It made
+two classifier calls and the source and checkpoint hashes stayed unchanged.
+
+### Fresh Qwen3 enum-window comparison
+
+Both builds queried Qwen3-4B-Instruct-2507 Q4_K_M (SHA-256 prefix
+`3605803b982c`) at temperature 0 with a 4,096-token cap. The two primary
+windows contained 31 and 14 complete enum rows, respectively, and
+overlapped. Master emitted literal anchors in the first window and
+numbered locators under a proposed message destination in the second.
+The candidate emitted numbered assertions without scope proposals.
+
+| Two-window measure | Master | Candidate |
+| --- | ---: | ---: |
+| Proposed assertions | 84 | 45 |
+| Distinct enum rows cited by a numbered locator | 14 | 30 |
+| Prompt tokens | 12,876 | 11,282 |
+| Completion tokens | 4,816 | 1,853 |
+
+A deterministic replay of those fresh responses through both CLI builds
+used the same recorded classifier responses and cache. Both retained 31
+exact enum declaration records. Master staged zero enum assertion contexts
+and rejected 31 entries. The candidate staged 45 assertions with 43
+positional contexts across 30 enum members and zero parser rejections.
+The replay held other windows empty and stubbed publication review
+responses. Its output status measures the fixture.
+
+The candidate's first-window assertion for value `18` retained the
+ephemeris, blockage-zone, time, modem, and key-value qualifications. The
+second-window paraphrase retained the key-value qualifier and omitted
+the recipient. For value `24`, both candidate responses gave the right
+description but cited row `25`. The positional context is therefore
+insufficient as semantic evidence. Neither targeted candidate response
+established message ownership.
+
+### Full Qwen3 extraction and citation-bound publication
+
+Fresh runs used the same source SHA-256 (`03391fd81c1b…`), Qwen3
+weights, 4,096-token limit, and isolated empty caches. The document
+regression script used separate binary wrappers with `-d -k 4096` to
+capture raw requests and responses. Master rejected 272 entries on an
+unestablished destination identity and 153 on ambiguous case. It also
+rejected 17 envelopes that combined literal anchors with segment IDs.
+The first numbered candidate completed extraction and coverage, then
+stopped on a whitespace-only publication review response. The branch
+now retries whitespace-only completions once and records an unresolved
+review if the retry is also blank.
+
+| Full-run measure | Master | Final candidate |
+| --- | ---: | ---: |
+| Primary / coverage stage calls | 23 / 20 | 17 / 17 |
+| Primary / coverage assertions staged | 66 / 0 | 283 / 89 |
+| Parser rejections | 449 | 0 |
+| Original mappings exact / structural / missing / changed row | 60 / 0 / 6 / 0 | 233 / 103 / 34 / 2 |
+| Model calls across all stages | 118 | 211 |
+| Prompt + completion tokens | 406,523 | 280,471 |
+| Elapsed time | 10m 25s | 5m 16s |
+| Publication | Unverified draft | Unverified draft |
+
+Master's published draft contained 80 statements in the shared and
+infrastructure buckets, including administrative text and revision history.
+The candidate projected 147 statements across 23 resolved message
+destinations. Scope proposals were absent in the candidate, so shared
+technical statements remained staged. These measurements describe one
+matched run per revision on this fallback model.
+
+Both live runs lacked table-role consensus for enum and parameter
+declarations. Replaying both completed extraction checkpoints with the
+same recorded table-role responses preserved the literal enum and
+parameter inventories. The recorded replay measurements are below.
+
+A synthetic fixture reproduced a misleading reviewed publication under
+the old window-wide audit. The selected message's citation described a
+powered condition, while an exact sentence elsewhere described a cooled
+condition and supplied the review quote. The citation-bound audit rejected
+that quote and wrote an unverified draft. A separate fixture reproduced
+a verbatim prefix dropping an exception. The new shortcut requires the
+entire cited segment. Where a second staged occurrence supplies the whole
+statement under the same resolved destination, review can select it while
+retaining both original citations.
+
+### Window-local coverage and full-citation proofs
+
+The coverage prompt originally let unnumbered preceding text compete with
+the available citations. Removing that prefix eliminated 17 uses of a
+caption as evidence for rows that preceded the window. The final
+candidate staged 283 primary and 89 coverage assertions and suppressed
+188 exact primary repeats. Its 211 calls comprised 17 primary, 17
+coverage, 30 table-role and 147 publication-review requests. Compared with
+the earlier full-citation checkpoint, the original HTML guard left these
+OpenAMIP extraction and projection counts unchanged.
+
+Review selected a specific staged occurrence for each of its 121
+supported assertions. An independent check confirmed that all 121
+supporting quotes appear inside those occurrences. Review left another
+26 projected assertions unresolved. The draft remained unverified, with
+221 additional staged occurrences lacking publishable ownership. One
+coverage claim recovered the ten-millisecond response deadline and its
+regulatory context. One primary claim read a minimum parameter count of
+four as a minimum binary status value. The reviewer accepted that
+claim using a quote that shows the binary values only. Quote containment
+provides an auditable location, while table interpretation still needs
+independent review.
+
+In a sampled optional LLM verification of the earlier targeted enum
+assertions, the reviewer marked the correctly cited value `18` supported.
+It returned `contradicted` for values `24` and `25` against their
+incorrectly cited rows. All three returned quotations were within their
+citations. These judgments apply to the cited excerpts.
+
+A recorded table-role replay of the full-citation checkpoint preserved
+31 exact enum rows and 62 exact value and description cells. It exposed
+58 positional contexts across all 31 enum members, compared with zero
+contexts on master. Each member had at least one staged statement
+citing its row and repeating both its code
+and complete literal description, including the conditions for code
+`18`. These enum assertions were retained without publication ownership.
+Both revisions retained 57 parameter definitions. Master linked 46
+assertions. The candidate linked 53 and left 48 associations unresolved
+after the row-link ambiguity guard. The earlier association
+code gave that checkpoint 64 links and 37 unresolved associations.
+One withheld claim quoted `antPN` while its locator pointed to
+`antSN`. Both original declarations remained available.
+
+### Original HTML ownership
+
+A fresh Qwen3 calibration-chamber fixture used case-distinct commands,
+Unicode state symbols, and an ordinary HTML table. Normalization
+rendered the `Symbol` header as `Type: Symbol`. The earlier resolver
+accepted this generated label and emitted a false message destination
+with four supported claims. Original HTML rows now use the source
+grid for ownership. The fresh `just rcleantest` rerun retained the
+same seven staged assertions and produced only the two case-sensitive
+command destinations. Each command retained its conditions and had a
+supporting quotation inside its citation. The three distinct symbol
+values and the shared counter rule remained staged. The proposed
+type name inside the symbol assertion text is still an unverified model
+claim. Mirrored tests exercise generic headers, genuine message tables,
+conflicting case-sensitive declarations, and fabricated partial mappings.
+
+### Second document and dense tables
+
+The OpenBMIP comparison used the same Qwen3 weights and output cap on
+both revisions. Optional diagnostics were disabled for both runs.
+The original source contained 1,365,177 bytes with SHA-256 prefix
+`39ce8c614b13`. Master hit the 620-second limit in late coverage.
+Its resume used a copy of the partial checkpoint. The first candidate
+process raced a release rebuild and failed before extraction. The
+retry used a pinned copy of the final release binary.
+
+| OpenBMIP measure | Master, including resume | Candidate |
+| --- | ---: | ---: |
+| Primary / coverage assertions staged | 158 / 0 | 837 / 211 |
+| Parser rejections of entries or files | 1,137 | 0 |
+| Original mappings exact / structural / missing | 94 / 6 / 58 | 900 / 64 / 84 |
+| Model calls | 183 | 101 |
+| Reported tokens | 682,153 | 426,243 |
+| Elapsed workflow time | 13m 59s in two runs | 10m 13s |
+| Publication | Unverified draft, 79 assertions | Exit 1, no resolved scope |
+
+Master's timings sum the timed-out attempt and its resume. Its token
+count excludes the interrupted generation without a usage report.
+Both revisions had malformed or truncated provider content. The parser
+rejection row excludes responses recovered before individual entries
+were validated. One small candidate coverage window remained incomplete.
+Candidate offline replay returned 0 on a copy of its completed
+extraction checkpoint, with all 1,048 unresolved occurrences and both
+source and checkpoint hashes intact.
+
+The candidate staged a valid inter-character timeout rule and the
+instruction to ignore an empty frame terminator. It gave neither
+document-wide scope. Coverage recovered the exception for local
+oscillator frequencies. A different claim used a temperature row to cite
+a power detector settling time. In the dense wattage matrix it cited
+the right row while reading the value for 113 W as the code for
+97 W. The same primary window retained 242 distinct statements and
+required split recovery. These results motivate deterministic
+projection of literal table cells once the row and column roles are
+established.
+
+A deferred-scope probe reused eight staged claims with their existing
+cited excerpts and section titles in one Qwen3 request. Four matched
+the expected scope and quote checks, including both shared framing
+rules and a correctly cited calibration field. The model treated
+revision history as document-wide, promoted an illustrative example to
+entity scope, and missed the incorrect 97 W transcription. The probe
+did not change production behavior. A matched OpenBMIP publication
+regression remains a merge blocker.
+
+### Other experiments
+
+Two broader scope prompts produced plausible document-wide rules, but
+one window dropped from 43 assertions to 14 or 22. The model also proposed
+infrastructure scope for ordinary message definitions and document-wide
+scope for revision entries. Those prompt variants were left out.
+
+A table-role experiment issued two votes for each of six samples under
+three layouts. The existing debug rows, JSON-serialized rows, and
+request-local row IDs yielded 2, 1, and 6 syntactically valid responses
+out of 12, respectively. The row ID variants did not establish reliable
+enum and parameter consensus. The live classifier remains unchanged.
+
+### Local checks
+
+The implementation passed `cargo test --offline --all-targets` (507 tests), Clippy on
+all targets in debug and release, `just build-release`, and rustfmt on
+changed Rust files. The repository-wide formatting check reports inherited
+differences in `src/bin/aifix.rs` and `src/cli/commandline.rs`.
+`just rbuild` was dry-run only because it pulls and rebases and installs
+outside the workspace. The local release build ran build, test, and lint.
+
+Runs and raw traces are in the isolated `target/semantic-contract/`
+workspace. The recorded comparisons reused the same validated classifier
+cache and recorded rejected responses for both builds. Fresh comparisons
+used separate empty caches and the same source bytes. Source and saved
+checkpoint hashes were checked around replay.
+
 ## Semantic model and generic document understanding — foundation
 
-Stabilization candidate on `feature/semantic-reference-resolution`. The pre-documentation GitHub comparison against master (base `3fd463f`) showed 129 commits ahead, zero behind and 29 changed files. These are historical comparison counts, not the current branch size. No merge or PR is authorized by this status document.
+This foundation was previously stabilized on `feature/semantic-reference-resolution`. The pre-documentation GitHub comparison against master (base `3fd463f`) showed 129 commits ahead, zero behind and 29 changed files. These are historical comparison counts, not the current branch size. No merge or PR is authorized by this status document.
 
 ## Implemented foundations
 
@@ -12,8 +442,8 @@ Stabilization candidate on `feature/semantic-reference-resolution`. The pre-docu
 | --- | --- | --- |
 | Runtime | Terminal workflow errors and request failures stop retry loop; failure exit status | Audit remaining CLI and LLM failure paths |
 | Configuration | Eight strict extraction boolean switches | Other switches not audited |
-| Checkpoints | Schema 17; incompatible checkpoints rejected, no migration | Practical rejection and resume tests |
-| Identity | Case-sensitive strings; shared readable UTF-8 hex paths; explicit identifiers validated independently of paths | Legacy declaration, example and table heuristics remain |
+| Checkpoints | Schema 25 requires fresh extraction. Tests exercise schema 24 refusal and compatible read-only replay. | Keep source and workflow fingerprints aligned |
+| Identity | Case-sensitive strings, readable UTF-8 hex paths, source-based ownership resolution | Legacy declaration, example and table heuristics remain |
 | Source model | Original and normalized spans, parameter/enum inventories, document-scoped registry | Ownership and semantic truth not established |
 | References | Candidate bindings, gap reasons, conservative equivalence grouping | Verified references, conflict resolution and promotion |
 | Tables | Bounded table-role hypotheses and exact cell validation; agreed declaration-column candidate | Row-level declarations and ownership not inferred |
@@ -21,7 +451,7 @@ Stabilization candidate on `feature/semantic-reference-resolution`. The pre-docu
 
 All semantic and structural proposals remain diagnostic. A unique candidate, matching quotation or agreeing LLM attempts do not prove ownership or semantic correctness.
 
-## Latest checkpoint replay — 2026-11-28
+## Historical checkpoint replay — 2026-11-28
 
 Completed schema-17 checkpoint, resumed at chunk 24/23. Existing unverified output preserved. Coverage audit schema 2 completed without the inconsistent-count warning.
 
@@ -58,7 +488,7 @@ The later run also reported 106 rejected extraction entries and 219 rejected cov
 
 The earlier 25-candidate/238-fact snapshot (124 exact locators, 114 missing) is retained here for historical context. Denominators and coordinate spaces differ across reports.
 
-## Merge gates
+## Historical foundation merge gates
 
 - [x] Align reserved-marker classifier labels between identity and structural analysis.
 - [ ] Finish reviewing the full code diff, legacy paths, report behavior and error propagation.

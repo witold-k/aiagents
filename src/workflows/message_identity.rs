@@ -4,15 +4,37 @@
 //! P4 staging model: collect names and facts without equating names with identity.
 //! Consolidation must use document-wide source evidence, not string similarity.
 
-use crate::utils::stringutils::overlapping_match_offsets;
+use crate::utils::stringutils::{
+    contains_delimited_literal, contains_quoted_literal, overlapping_match_offsets,
+};
 use serde::{Deserialize, Serialize};
+
+/// Optional scope proposed by the extraction model. An omitted scope leaves
+/// ownership open for document-wide resolution.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum AssertionScope {
+    #[default]
+    Unspecified,
+    Document,
+    Infrastructure,
+}
+
+impl AssertionScope {
+    pub(super) fn is_unspecified(&self) -> bool {
+        *self == Self::Unspecified
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct MessageCandidate {
     /// Stable within a collection; never derived from a suggested filename.
     pub id: String,
     /// Original, potentially free-form model/source label; not an identity.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub proposed_name: String,
+    #[serde(default, skip_serializing_if = "AssertionScope::is_unspecified")]
+    pub scope: AssertionScope,
     /// Source-attributed assertions pending semantic review.
     pub facts: Vec<CandidateFact>,
 }
@@ -72,23 +94,10 @@ pub(super) fn collect_candidates(
         .map(|(index, (proposed_name, facts))| MessageCandidate {
             id: format!("window-{source_window}-candidate-{index}"),
             proposed_name,
+            scope: AssertionScope::Unspecified,
             facts,
         })
         .collect()
-}
-
-/// Parse source-backed facts independently of the model's proposed message
-/// identity. Unknown names are retained, but fabricated segment locators,
-/// contradictory explicit type labels and malformed paths are not accepted.
-/// This is staging only: candidates must not become canonical output yet.
-#[cfg(test)]
-pub(super) fn parse_candidates(
-    response: &str,
-    source: &str,
-    source_window: usize,
-    offset: usize,
-) -> Vec<MessageCandidate> {
-    parse_candidates_in_parent(response, source, source, source_window, offset)
 }
 
 /// Locate a statement exactly once in the model-visible window and convert
@@ -116,103 +125,93 @@ fn unique_statement_in_parent(
 #[path = "../../tests/workflows/message_identity_unique_statement_in_parent_tests.rs"]
 mod unique_statement_in_parent_tests;
 
-/// The model sees a possibly split recovery window, but checkpoint locators
-/// always refer to its original parent chunk. Ambiguous parent placements
-/// are deliberately left unresolved rather than guessed.
-pub(super) fn parse_candidates_in_parent(
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WindowAssertions<'a> {
+    #[serde(borrow)]
+    facts: Vec<&'a serde_json::value::RawValue>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WindowAssertion {
+    statement: String,
+    segment_id: String,
+    #[serde(default)]
+    scope: AssertionScope,
+}
+
+pub(super) type StagedAssertions = Result<(Vec<MessageCandidate>, usize), String>;
+
+/// Recover valid siblings from a complete envelope. Only evidence from the
+/// numbered window can enter staging. Scope neither supplies evidence nor
+/// influences whether a valid locator can be staged.
+pub(super) fn stage_window_assertions(
     response: &str,
-    source: &str,
-    parent_source: &str,
-    source_window: usize,
+    parent: &str,
+    range: std::ops::Range<usize>,
+    id_prefix: &str,
     offset: usize,
-) -> Vec<MessageCandidate> {
-    let parent_start = if source == parent_source {
-        Some(0)
-    } else {
-        let mut positions = overlapping_match_offsets(parent_source, source);
-        match (positions.next(), positions.next()) {
-            (Some(at), None) => Some(at),
-            _ => None,
-        }
-    };
-    let normalized = crate::utils::stringutils::strip_code_fences(response.trim());
-    let Ok(parsed) =
-        serde_json::from_str::<super::SegmentedWindow<serde_json::Value>>(normalized.trim())
-    else {
-        return Vec::new();
-    };
+) -> StagedAssertions {
+    let response = crate::utils::stringutils::strip_code_fences(response.trim());
+    let response = response.trim();
+    if !response.starts_with('{') {
+        return Err("Assertion response must be a JSON object".into());
+    }
+    let envelope: WindowAssertions<'_> = serde_json::from_str(response)
+        .map_err(|err| format!("Invalid assertion response: {err}"))?;
+    let source = &parent[range.clone()];
     let segments = super::evidence_segments(source);
-    parsed
-        .files
-        .into_iter()
-        .enumerate()
-        .filter_map(|(index, file)| {
-            // Apply the same file schema as the recoverable record parser.
-            // A malformed sibling cannot erase this file's source evidence.
-            let file = serde_json::from_value::<super::SegmentedFile>(file).ok()?;
-            // A proposed identifier is a candidate label, never ownership evidence.
-            let proposed_name = match file.identifier.as_deref() {
-                Some(identifier) => super::explicit_message_destination(&file.path, identifier)?,
-                None if super::valid_spec_path(&file.path) => file.path.clone(),
-                None => {
-                    let name = file.path.strip_prefix("messages/")?.strip_suffix(".md")?;
-                    if name.is_empty()
-                        || name.starts_with("id_")
-                        || !name
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-                    {
-                        return None;
-                    }
-                    super::encoded_message_path(name)
-                }
-            };
-            let facts: Vec<CandidateFact> = file
-                .facts
-                .into_iter()
-                .filter_map(|fact| {
-                    let statement = fact.statement.trim();
-                    if statement.is_empty() || statement.chars().count() > 4_000 {
-                        return None;
-                    }
-                    let segment = segments
-                        .iter()
-                        .find(|segment| segment.id == fact.segment_id)?;
-                    if segment.text.trim().is_empty() {
-                        return None;
-                    }
-                    let evidence_type = explicit_identity_label(&segment.text)
-                        .or_else(|| section_identity_label(source, segment.line_index));
-                    if let (Some(stated), Some(evidenced)) =
-                        (explicit_identity_label(statement), evidence_type)
-                        && stated != evidenced
-                    {
-                        return None;
-                    }
-                    Some(CandidateFact {
-                        statement: statement.to_owned(),
-                        segment_id: fact.segment_id,
-                        evidence_quote: Some(segment.text.clone()),
-                        source_byte_offset: parent_start.map(|start| start + segment.byte_offset),
-                        source_locator_ambiguous: parent_start.is_none(),
-                        statement_byte_offset: unique_statement_in_parent(
-                            source,
-                            statement,
-                            parent_start,
-                        ),
-                    })
-                })
-                .collect();
-            if facts.is_empty() {
-                return None;
+    let by_id: std::collections::HashMap<_, _> = segments
+        .iter()
+        .map(|segment| (segment.id.as_str(), segment))
+        .collect();
+    let mut candidates = Vec::new();
+    let mut rejected = 0;
+    for (index, value) in envelope.facts.into_iter().enumerate() {
+        let stage = || -> Result<_, String> {
+            if !value.get().starts_with('{') {
+                return Err("Assertion entry must be a JSON object".into());
             }
-            Some(MessageCandidate {
-                id: format!("window-{source_window}-candidate-{}", offset + index),
-                proposed_name,
-                facts,
+            let entry: WindowAssertion = serde_json::from_str(value.get())
+                .map_err(|err| format!("Invalid assertion fields: {err}"))?;
+            let statement = entry.statement.trim();
+            if statement.is_empty() || statement.chars().count() > 4_000 {
+                return Err("Empty or oversized assertion".into());
+            }
+            let segment = by_id
+                .get(entry.segment_id.as_str())
+                .ok_or_else(|| format!("Unknown segment locator {:?}", entry.segment_id))?;
+            Ok(MessageCandidate {
+                id: format!("{id_prefix}{}", offset + candidates.len()),
+                proposed_name: String::new(),
+                scope: entry.scope,
+                facts: vec![CandidateFact {
+                    statement: statement.to_owned(),
+                    segment_id: entry.segment_id,
+                    evidence_quote: Some(segment.text.clone()),
+                    source_byte_offset: Some(range.start + segment.byte_offset),
+                    source_locator_ambiguous: false,
+                    statement_byte_offset: unique_statement_in_parent(
+                        source,
+                        statement,
+                        Some(range.start),
+                    ),
+                }],
             })
-        })
-        .collect()
+        };
+        match stage() {
+            Ok(candidate) => candidates.push(candidate),
+            Err(reason) => {
+                rejected += 1;
+                println!(
+                    "## [CHUNKED] REJECT ASSERTION {id_prefix} byte {} entry {index}: {reason}",
+                    range.start
+                );
+            }
+        }
+    }
+    Ok((candidates, rejected))
 }
 
 /// Conservative document-wide classification. Only an explicit, consistent
@@ -247,7 +246,7 @@ pub(super) fn declared_candidate_type(candidate: &MessageCandidate) -> Option<St
 
 pub(super) fn classify_candidate(candidate: &MessageCandidate) -> CandidateIdentity {
     match declared_candidate_type(candidate) {
-        Some(letter) => CandidateIdentity::Resolved(canonical_type_path(letter)),
+        Some(identifier) => CandidateIdentity::Resolved(identifier),
         None => CandidateIdentity::Unresolved,
     }
 }
@@ -387,51 +386,6 @@ fn flattened_message_table_type(source: &str, line_index: usize) -> Option<Strin
 #[path = "../../tests/workflows/message_identity_structural_table_ownership_tests.rs"]
 mod structural_table_ownership_tests;
 
-/// A single-letter command is evidence only inside a fenced example under
-/// an explicit message-example section. Neither prose nor arbitrary code
-/// blocks establish message identity.
-fn message_example_type_for_line(document: &str, line_index: usize) -> Option<String> {
-    let mut heading_is_messages = false;
-    let mut in_fence = false;
-    let mut fence_is_example = false;
-    for (index, raw) in document.lines().enumerate() {
-        let line = raw.trim();
-        if line.starts_with('#') && !in_fence {
-            let heading = line.trim_start_matches('#').trim().to_ascii_lowercase();
-            heading_is_messages = heading.contains("messages from");
-        }
-        if line.starts_with("```") {
-            if in_fence {
-                in_fence = false;
-                fence_is_example = false;
-            } else {
-                in_fence = true;
-                fence_is_example = heading_is_messages
-                    && matches!(line.strip_prefix("```").unwrap_or(""), "txt" | "text" | "");
-            }
-            if index == line_index {
-                return None;
-            }
-            continue;
-        }
-        if index == line_index {
-            if !in_fence || !fence_is_example {
-                return None;
-            }
-            let bytes = line.as_bytes();
-            if bytes.len() < 3
-                || !bytes[0].is_ascii_alphabetic()
-                || !bytes[1].is_ascii_whitespace()
-                || !bytes[2..].contains(&b'#')
-            {
-                return None;
-            }
-            return Some(char::from(bytes[0]).to_string());
-        }
-    }
-    None
-}
-
 /// Structural nodes carry source positions, not inferred protocol identities.
 /// A table row may be perfectly located while its message owner remains unknown.
 #[derive(Debug)]
@@ -542,14 +496,15 @@ mod source_tree_tests;
 mod parameter_row_audit_tests;
 
 /// Source tree projected onto physical lines. Headings delimit sections;
-/// explicit table rows and fenced examples establish ownership within them.
+/// explicit table rows can supply ownership evidence within them.
 /// No ownership is inferred from candidate filenames or semantic keywords.
 struct SourceStructure {
     tree: SourceTree,
     table_owners: Vec<Option<String>>,
-    example_owners: Vec<Option<String>>,
+    fences: Vec<std::ops::Range<usize>>,
     explicit_table_owners: Vec<Option<String>>,
     table_row_owners: Vec<(std::ops::Range<usize>, String)>,
+    original_html_rows: Vec<(std::ops::Range<usize>, Option<String>)>,
     // Every observed message-table row, including rows without a declared type.
     // An untyped row is a boundary, not permission to use line-based fallback.
     table_row_ranges: Vec<std::ops::Range<usize>>,
@@ -564,15 +519,15 @@ impl SourceStructure {
     }
 
     fn from_analysis(document: &str, analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Self {
-        let mut owners = Vec::new();
         let mut table_owners = Vec::new();
         let mut in_message_table = false;
         let mut table_owner = None;
         let mut in_pipe_table = false;
-        let mut in_examples_section = false;
-        let mut in_fence = false;
-        let mut example_fence = false;
-        let mut previous_command: Option<String> = None;
+        let fences: Vec<_> = analysis
+            .fences
+            .iter()
+            .map(|span| span.start..span.end)
+            .collect();
 
         let lines: Vec<&str> = document.lines().collect();
         // Prefilter explicit tables once with simplelexer. Keep pipe-bearing
@@ -645,12 +600,31 @@ impl SourceStructure {
                 explicit_table_owners[line] = owner.clone();
             }
         }
-        for (index, raw) in lines.iter().enumerate() {
+        let mut offset = 0;
+        let mut fence_index = 0;
+        for (index, raw) in document.split_inclusive('\n').enumerate() {
+            let end = offset + raw.len();
+            while fences
+                .get(fence_index)
+                .is_some_and(|fence| fence.end <= offset)
+            {
+                fence_index += 1;
+            }
+            let fenced = fences
+                .get(fence_index)
+                .is_some_and(|fence| fence.start < end);
+            offset = end;
+            if fenced {
+                table_owner = None;
+                in_pipe_table = false;
+                table_owners.push(None);
+                continue;
+            }
             let line = raw.trim();
             if line.contains('|') {
                 potential_table_lines[index] = true;
             }
-            if line.starts_with('#') && !in_fence {
+            if line.starts_with('#') {
                 in_message_table = line
                     .trim_start_matches('#')
                     .trim()
@@ -658,32 +632,11 @@ impl SourceStructure {
                     .contains("message types");
                 table_owner = None;
                 in_pipe_table = false;
-                in_examples_section = line
-                    .trim_start_matches('#')
-                    .trim()
-                    .to_ascii_lowercase()
-                    .contains("messages from");
-            }
-            if line.starts_with("```") {
-                table_owner = None;
-                in_pipe_table = false;
-                table_owners.push(None);
-                if in_fence {
-                    in_fence = false;
-                    example_fence = false;
-                } else {
-                    in_fence = true;
-                    example_fence = in_examples_section
-                        && matches!(line.strip_prefix("```").unwrap_or(""), "txt" | "text" | "");
-                }
-                previous_command = None;
-                owners.push(None);
-                continue;
             }
             // A row is owned only inside a declared message-type table.
             // In converted/flattened tables blank lines can occur inside cells;
             // Markdown pipe tables instead end at their first non-row.
-            if !in_fence && in_message_table {
+            if in_message_table {
                 if is_table_caption(line) || line.starts_with("| Type") || line.starts_with("| ---")
                 {
                     table_owner = None;
@@ -699,54 +652,15 @@ impl SourceStructure {
             } else {
                 table_owners.push(None);
             }
-            if !in_fence || !example_fence {
-                owners.push(None);
-                continue;
-            }
-
-            let bytes = line.as_bytes();
-            let command = if bytes.len() >= 3
-                && bytes[0].is_ascii_alphabetic()
-                && bytes[1].is_ascii_whitespace()
-                && (bytes[2..].contains(&b'#')
-                    || lines.get(index + 1).is_some_and(|next| {
-                        let next = next.trim();
-                        next.contains('#')
-                            && next.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-                            && !next.as_bytes().get(1).is_some_and(u8::is_ascii_whitespace)
-                    })) {
-                Some(char::from(bytes[0]).to_string())
-            } else {
-                None
-            };
-
-            // Only a syntactic key=value parameter can continue a command.
-            // A comment or ordinary prose is not evidence of ownership.
-            let first_token = line.split_whitespace().next().unwrap_or("");
-            let parameter = first_token.split_once('=').is_some_and(|(key, value)| {
-                !key.is_empty()
-                    && !value.is_empty()
-                    && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-            });
-            let continuation = if command.is_none()
-                && previous_command.is_some()
-                && parameter
-                && line.contains('#')
-            {
-                previous_command.clone()
-            } else {
-                None
-            };
-            owners.push(command.clone().or(continuation));
-            previous_command = command;
         }
         Self {
             tree: SourceTree::from_analysis(analysis),
             table_owners,
-            example_owners: owners,
+            fences,
             potential_table_lines,
             explicit_table_owners,
             table_row_owners,
+            original_html_rows: Vec::new(),
             table_row_ranges,
             explicit_table_lines,
         }
@@ -765,33 +679,36 @@ impl SourceStructure {
         for mapping in row_spans {
             let source_span = &mapping.source;
             let normalized_span = &mapping.rendered;
-            // Masking can change offsets. Never apply an unverified mapping.
-            if original.get(source_span.clone()) != pre_normalized.get(source_span.clone()) {
-                continue;
-            }
-            // A mapping is valid only for an actual source row. Never promote
-            // adjacent prose or a partial HTML row into message-table evidence.
-            let Some((_, source_row)) = original_analysis.source_row_at(source_span.start) else {
+            // Normalization can synthesize labels such as `Type:` from
+            // arbitrary HTML headers. Resolve transformed rows using the
+            // original grid whenever the mapping names a source HTML row.
+            let Some((source_table, source_row)) =
+                original_analysis.source_row_at(source_span.start)
+            else {
                 continue;
             };
-            if source_row.span.start != source_span.start || source_row.span.end != source_span.end
-            {
+            let matched_row = source_row.span.start == source_span.start
+                && source_row.span.end == source_span.end
+                && original
+                    .get(source_span.clone())
+                    .is_some_and(|text| pre_normalized.get(source_span.clone()) == Some(text));
+            if !matched_row {
                 continue;
             }
-            if original_structure
-                .table_row_ranges
-                .iter()
-                .any(|range| range.start == source_span.start && range.end == source_span.end)
-            {
-                self.table_row_ranges.push(normalized_span.clone());
-            }
-            if let Some((_, owner)) = original_structure
+            let original_owner = original_structure
                 .table_row_owners
                 .iter()
-                .find(|(range, _)| range.start == source_span.start && range.end == source_span.end)
-            {
-                self.table_row_owners
-                    .push((normalized_span.clone(), owner.clone()));
+                .find(|(range, _)| range == source_span)
+                .map(|(_, owner)| owner.clone());
+            if source_table.table_type == simplelexer::tablelexer::TableType::Html {
+                self.original_html_rows
+                    .push((normalized_span.clone(), original_owner.clone()));
+            }
+            if original_structure.table_row_ranges.contains(source_span) {
+                self.table_row_ranges.push(normalized_span.clone());
+            }
+            if let Some(owner) = original_owner {
+                self.table_row_owners.push((normalized_span.clone(), owner));
             }
         }
         self
@@ -803,7 +720,19 @@ impl SourceStructure {
             .any(|range| range.contains(&byte_offset))
     }
 
+    /// Outer Some denotes a rendered original HTML row. The inner value
+    /// exists only when the original source established a message owner.
+    fn original_html_row_owner(&self, byte_offset: usize) -> Option<Option<&str>> {
+        self.original_html_rows
+            .iter()
+            .find(|(span, _)| span.contains(&byte_offset))
+            .map(|(_, owner)| owner.as_deref())
+    }
+
     fn table_row_type_at(&self, byte_offset: usize) -> Option<String> {
+        if let Some(owner) = self.original_html_row_owner(byte_offset) {
+            return owner.map(str::to_owned);
+        }
         self.table_row_owners
             .iter()
             .find(|(range, _)| range.contains(&byte_offset))
@@ -837,8 +766,10 @@ impl SourceStructure {
         self.table_owners.get(line_index).cloned().flatten()
     }
 
-    fn example_type(&self, line_index: usize) -> Option<String> {
-        self.example_owners.get(line_index).cloned().flatten()
+    fn overlaps_fence(&self, start: usize, end: usize) -> bool {
+        self.fences
+            .iter()
+            .any(|fence| start < fence.end && fence.start < end)
     }
 }
 
@@ -956,8 +887,7 @@ fn resolve_fact_type_with_flattened_tables(
         local,
         Err(ResolutionFailure::AmbiguousLocator
             | ResolutionFailure::MissingEvidence
-            | ResolutionFailure::InvalidLocator
-            | ResolutionFailure::ConflictingType)
+            | ResolutionFailure::InvalidLocator)
     ) {
         return local;
     }
@@ -976,6 +906,21 @@ fn resolve_fact_type_with_flattened_tables(
         .ok_or(ResolutionFailure::InvalidLocator)?;
     if document.get(absolute..end) != Some(quote) {
         return Err(ResolutionFailure::InvalidLocator);
+    }
+    // Code blocks can provide evidence for later interpretation. Syntax alone
+    // supplies no declaration or ownership for their contents.
+    if structure.overlaps_fence(absolute, end) {
+        return Err(ResolutionFailure::NoSourceType);
+    }
+    if let Some(owner) = structure.original_html_row_owner(absolute) {
+        let identifier = owner.ok_or(ResolutionFailure::NoSourceType)?;
+        if explicit_identity_label(&fact.statement).is_some_and(|stated| stated != identifier) {
+            return Err(ResolutionFailure::ConflictingType);
+        }
+        return Ok(identifier.to_owned());
+    }
+    if local == Err(ResolutionFailure::ConflictingType) {
+        return local;
     }
     // The HTML row is a stronger source locator than its physical line:
     // PDF conversions frequently put an entire multi-message table on one line.
@@ -1014,8 +959,6 @@ fn resolve_fact_type_with_flattened_tables(
         include_flattened_tables
             .then(|| structure.tree.flattened_table_owner(document, line))
             .flatten(),
-        message_example_type_for_line(document, line),
-        structure.example_type(line),
     ]
     .into_iter()
     .flatten()
@@ -1153,7 +1096,7 @@ pub(super) fn unresolved_history_samples(
 /// structural hints, not assertions of semantic ownership or irrelevance.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct UnresolvedTriage {
-    pub example_line: usize,
+    pub fenced_code: usize,
     pub parameter_table_row: usize,
     pub other: usize,
 }
@@ -1167,17 +1110,8 @@ fn unresolved_source_shape(document: &str, line_index: usize) -> &'static str {
         }
     }
     let line = lines.get(line_index).copied().unwrap_or("").trim();
-    if fenced
-        && line
-            .as_bytes()
-            .first()
-            .is_some_and(|c| c.is_ascii_alphabetic())
-        && line
-            .as_bytes()
-            .get(1)
-            .is_some_and(|c| c.is_ascii_whitespace())
-    {
-        return "example";
+    if fenced {
+        return "other";
     }
     if line.starts_with('|') {
         // Look for a column header in this uninterrupted Markdown table.
@@ -1231,10 +1165,12 @@ pub(super) fn unresolved_triage_in_document(
                 result.other += 1;
                 continue;
             };
-            match unresolved_source_shape(document, line) {
-                "example" => result.example_line += 1,
-                "parameter" => result.parameter_table_row += 1,
-                _ => result.other += 1,
+            if structure.overlaps_fence(absolute, absolute + 1) {
+                result.fenced_code += 1;
+            } else if unresolved_source_shape(document, line) == "parameter" {
+                result.parameter_table_row += 1;
+            } else {
+                result.other += 1;
             }
         }
     }
@@ -1244,7 +1180,7 @@ pub(super) fn unresolved_triage_in_document(
 /// Structural evidence roles, not verified semantics of model assertions.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct StructuralRoleStats {
-    pub example: usize,
+    pub fenced_code: usize,
     pub declaration_context: usize,
     pub unknown: usize,
     pub invalid_evidence: usize,
@@ -1265,8 +1201,8 @@ pub(super) fn original_context_roles(
             } else if let Some(line) =
                 crate::utils::stringutils::line_index_at_byte_offset(analysis.source, offset)
             {
-                if structure.example_type(line).is_some() {
-                    "example"
+                if structure.overlaps_fence(offset, offset + 1) {
+                    "fenced_code"
                 } else if structure.table_row_type_at(offset).is_some()
                     || structure.explicit_table_type(line).is_some()
                 {
@@ -1312,10 +1248,13 @@ pub(super) fn structural_role_stats(
                 }
                 let line =
                     crate::utils::stringutils::line_index_at_byte_offset(document, absolute)?;
+                let (last_character_at, _) = quote
+                    .trim_end_matches(['\r', '\n'])
+                    .char_indices()
+                    .next_back()?;
                 let last = crate::utils::stringutils::line_index_at_byte_offset(
                     document,
-                    absolute
-                        .checked_add(quote.trim_end_matches(['\r', '\n']).len().checked_sub(1)?)?,
+                    absolute.checked_add(last_character_at)?,
                 )?;
                 Some((absolute, line, last))
             })();
@@ -1325,8 +1264,8 @@ pub(super) fn structural_role_stats(
             };
             if line != last {
                 stats.unknown += 1;
-            } else if structure.example_type(line).is_some() {
-                stats.example += 1;
+            } else if structure.overlaps_fence(absolute, absolute + 1) {
+                stats.fenced_code += 1;
             } else if structure.table_row_type_at(absolute).is_some()
                 || structure.explicit_table_type(line).is_some()
             {
@@ -1405,6 +1344,8 @@ pub(super) struct EnumMember {
     pub duplicate_value: bool,
     pub conflicting_description: bool,
     pub assertion_contexts: Vec<EnumAssertionContext>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub withheld_assertion_contexts: Vec<WithheldEnumAssertionContext>,
     pub overlapping_mapped_assertions: usize,
     pub contained_mapped_assertions: usize,
     pub normalized_quote_coverage: Option<NormalizedEnumQuoteCoverage>,
@@ -1447,6 +1388,13 @@ pub(super) struct EnumAssertionContext {
     pub statement: String,
     pub evidence_quote: String,
     pub exact_original_mapping: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub(super) struct WithheldEnumAssertionContext {
+    #[serde(flatten)]
+    context: EnumAssertionContext,
+    competing_values: Vec<String>,
 }
 
 fn mark_duplicate_enum_members(members: &mut [EnumMember]) {
@@ -1499,6 +1447,7 @@ fn enum_inventory(analysis: &simplelexer::tablelexer::DocumentAnalysis) -> Vec<E
                 duplicate_value: false,
                 conflicting_description: false,
                 assertion_contexts: Vec::new(),
+                withheld_assertion_contexts: Vec::new(),
                 overlapping_mapped_assertions: 0,
                 contained_mapped_assertions: 0,
                 normalized_quote_coverage: None,
@@ -1934,6 +1883,7 @@ pub(super) fn classified_enum_inventory(
                     duplicate_value: false,
                     conflicting_description: false,
                     assertion_contexts: Vec::new(),
+                    withheld_assertion_contexts: Vec::new(),
                     overlapping_mapped_assertions: 0,
                     contained_mapped_assertions: 0,
                     normalized_quote_coverage: None,
@@ -2075,12 +2025,19 @@ pub(super) fn original_table_role_stats_with_inventory(
             }
             let headers: Vec<_> = header.cells.iter().map(|c| c.text.trim()).collect();
             let cells: Vec<_> = row.cells.iter().map(|c| c.text.trim()).collect();
-            let enum_row = stats.enum_inventory.iter().any(|table| {
-                table.members.iter().any(|member| {
+            let mut tables = stats
+                .enum_inventory
+                .iter_mut()
+                .filter(|item| item.header_offset == header.span.start);
+            let enum_table = tables.next().filter(|_| tables.next().is_none());
+            let declaration = enum_table.and_then(|table| {
+                let mut matches = table.members.iter().enumerate().filter(|(_, member)| {
                     member.row_start == row.span.start && member.row_end == row.span.end
-                })
+                });
+                let (index, _) = matches.next().filter(|_| matches.next().is_none())?;
+                Some((table, index))
             });
-            let kind = if enum_row {
+            let kind = if declaration.is_some() {
                 "enum"
             } else {
                 match table_context_kind(&headers, &cells) {
@@ -2092,24 +2049,47 @@ pub(super) fn original_table_role_stats_with_inventory(
                 "parameter" => stats.parameter_row += 1,
                 "enum" => {
                     stats.enum_member_candidate += 1;
-                    let mut matches = stats
-                        .enum_inventory
-                        .iter_mut()
-                        .flat_map(|table| table.members.iter_mut())
-                        .filter(|member| {
-                            member.row_start == row.span.start && member.row_end == row.span.end
-                        });
-                    if let Some(member) = matches.next()
-                        && matches.next().is_none()
-                        && !member.duplicate_value
+                    if let Some((table, index)) = declaration
+                        && !table.members[index].duplicate_value
                     {
-                        member.assertion_contexts.push(EnumAssertionContext {
+                        let member_value = &table.members[index].value;
+                        let competing_values =
+                            if contains_delimited_literal(&fact.statement, member_value) {
+                                Vec::new()
+                            } else {
+                                table
+                                    .members
+                                    .iter()
+                                    .filter(|member| {
+                                        member.value != *member_value
+                                            && contains_delimited_literal(
+                                                &fact.statement,
+                                                &member.value,
+                                            )
+                                    })
+                                    .map(|member| member.value.clone())
+                                    .collect::<std::collections::BTreeSet<_>>()
+                                    .into_iter()
+                                    .collect()
+                            };
+                        let context = EnumAssertionContext {
                             candidate_id: candidate.id.clone(),
                             fact_index,
                             statement: fact.statement.clone(),
                             evidence_quote: quote.to_owned(),
                             exact_original_mapping: is_exact,
-                        });
+                        };
+                        let member = &mut table.members[index];
+                        if competing_values.is_empty() {
+                            member.assertion_contexts.push(context);
+                        } else {
+                            member
+                                .withheld_assertion_contexts
+                                .push(WithheldEnumAssertionContext {
+                                    context,
+                                    competing_values,
+                                });
+                        }
                     }
                 }
                 "key_value" => stats.key_value_row += 1,
@@ -2265,8 +2245,8 @@ pub(super) struct ParameterFact {
     pub source_byte_offset: usize,
 }
 
-/// Inventory only: a Markdown parameter table header and an exact source
-/// locator are required. This does not reinterpret prose or damaged tables.
+/// Attach exact original citations to classified parameter rows. With table
+/// classification disabled, retain the protocol compatibility inventory.
 pub(super) fn parameter_facts_in_document(
     candidates: &[MessageCandidate],
     sources: &[&str],
@@ -2274,8 +2254,13 @@ pub(super) fn parameter_facts_in_document(
     document: &str,
     normalized: &simplelexer::tablelexer::NormalizedTableText,
     original: &str,
+    classified: Option<&[ParameterDefinition]>,
 ) -> Vec<ParameterFact> {
-    let lines: Vec<&str> = document.lines().collect();
+    let lines: Vec<&str> = if classified.is_none() {
+        document.lines().collect()
+    } else {
+        Vec::new()
+    };
     let mut inventory = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for candidate in candidates {
@@ -2322,42 +2307,62 @@ pub(super) fn parameter_facts_in_document(
             let Some(source_end) = source_offset.checked_add(quote.len()) else {
                 continue;
             };
-            if original.get(source_offset..source_end) != Some(quote) {
-                continue;
-            }
-            let Some(line_index) =
-                crate::utils::stringutils::line_index_at_byte_offset(document, absolute)
-            else {
-                continue;
-            };
-            if unresolved_source_shape(document, line_index) != "parameter" {
-                continue;
-            }
-            let Some(row) = lines.get(line_index) else {
-                continue;
-            };
-            let Some(parameter) = row.trim().trim_matches('|').split('|').next() else {
-                continue;
-            };
-            let parameter = parameter.trim();
-            if parameter.is_empty()
-                || !parameter
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            if original.get(source_offset..source_end) != Some(quote)
+                || !quote
+                    .char_indices()
+                    .all(|(i, _)| normalized.source_offset(absolute + i) == Some(source_offset + i))
             {
                 continue;
             }
-            let section = lines[..line_index]
-                .iter()
-                .rev()
-                .find(|line| line.trim_start().starts_with('#'))
-                .map(|line| line.trim().to_owned())
-                .unwrap_or_default();
+            let content_end = source_offset + quote.trim_end_matches(['\r', '\n']).len();
+            let (parameter, section) = if let Some(definitions) = classified {
+                let mut matches = definitions.iter().filter(|definition| {
+                    source_offset >= definition.source_byte_offset
+                        && content_end <= definition.source_byte_offset + definition.row_quote.len()
+                });
+                let Some(definition) = matches.next().filter(|_| matches.next().is_none()) else {
+                    continue;
+                };
+                (definition.parameter.as_str(), definition.section.as_str())
+            } else {
+                let Some(line_index) =
+                    crate::utils::stringutils::line_index_at_byte_offset(document, absolute)
+                else {
+                    continue;
+                };
+                if unresolved_source_shape(document, line_index) != "parameter" {
+                    continue;
+                }
+                let Some(row) = lines.get(line_index) else {
+                    continue;
+                };
+                let parameter = row
+                    .trim()
+                    .trim_matches('|')
+                    .split('|')
+                    .next()
+                    .unwrap_or_default()
+                    .trim();
+                if parameter.is_empty()
+                    || !parameter
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
+                    continue;
+                }
+                let section = lines[..line_index]
+                    .iter()
+                    .rev()
+                    .find(|line| line.trim_start().starts_with('#'))
+                    .map(|line| line.trim())
+                    .unwrap_or_default();
+                (parameter, section)
+            };
             if seen.insert((source_offset, fact.statement.clone(), quote.to_owned())) {
                 inventory.push(ParameterFact {
                     statement: fact.statement.clone(),
                     parameter: parameter.to_owned(),
-                    section,
+                    section: section.to_owned(),
                     evidence_quote: quote.to_owned(),
                     source_byte_offset: source_offset,
                 });
@@ -2375,6 +2380,8 @@ pub(super) struct ParameterDefinition {
     pub parameter: String,
     pub description: String,
     pub section: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table_header_byte_offset: Option<usize>,
     pub header_line: usize,
     pub row_line: usize,
     pub header_quote: String,
@@ -2467,6 +2474,7 @@ pub(super) fn parameter_definitions_from_analysis(
                     .section
                     .map(|index| lines[tree.sections[index].heading_line].to_owned())
                     .unwrap_or_default(),
+                table_header_byte_offset: None,
                 header_line: header.line + 1,
                 row_line: row.line + 1,
                 header_quote: lines[header.line].to_owned(),
@@ -2556,6 +2564,7 @@ pub(super) fn classified_parameter_definitions(
                 parameter: cells[name].clone(),
                 description: cells[description].clone(),
                 section: section.clone(),
+                table_header_byte_offset: Some(header.span.start),
                 header_line: line_number(header.span.start),
                 row_line: line_number(row.span.start),
                 header_quote: header_quote.to_owned(),
@@ -2589,30 +2598,67 @@ pub(super) struct ParameterProperty<'a> {
 }
 
 #[derive(Debug, Serialize)]
+pub(super) struct ParameterRowAmbiguity<'a> {
+    unresolved_assertion_index: usize,
+    table_header_byte_offset: usize,
+    anchored_parameter: &'a str,
+    other_delimited_parameters: Vec<&'a str>,
+}
+
+#[derive(Debug, Serialize)]
 pub(super) struct ParameterResolution<'a> {
     pub entities: Vec<ParameterEntity<'a>>,
     pub unresolved_assertions: Vec<&'a ParameterFact>,
+    pub ambiguous_row_assertions: Vec<ParameterRowAmbiguity<'a>>,
+}
+
+pub(super) struct ClassifiedParameterProperties {
+    pub columns: std::collections::BTreeMap<usize, String>,
+    pub rows: std::collections::BTreeSet<usize>,
 }
 
 pub(super) fn resolve_parameter_entities<'a>(
     document: &str,
     definitions: &'a [ParameterDefinition],
     assertions: &'a [ParameterFact],
+    classified_properties: &std::collections::BTreeMap<usize, ClassifiedParameterProperties>,
 ) -> ParameterResolution<'a> {
     let mut entities: Vec<_> = definitions
         .iter()
         .map(|definition| {
+            let roles = definition
+                .table_header_byte_offset
+                .and_then(|header| classified_properties.get(&header))
+                .filter(|table| table.rows.contains(&definition.source_byte_offset))
+                .map(|table| &table.columns);
             let properties = definition
                 .columns
                 .iter()
                 .enumerate()
                 .filter_map(|(index, header)| {
-                    let kind = match header.to_ascii_lowercase().as_str() {
-                        "type" | "data type" | "datatype" => "data_type",
-                        "unit" | "units" => "unit",
-                        "range" | "value range" => "value_range",
-                        "allowed values" | "valid values" => "allowed_values",
-                        _ => return None,
+                    let kind = if definition.identifier_evidence.is_some() {
+                        let role = roles?.get(&index)?.as_str();
+                        [
+                            "data_type",
+                            "unit",
+                            "constraints",
+                            "value",
+                            "quantity",
+                            "duration",
+                            "timestamp",
+                            "status",
+                        ]
+                        .into_iter()
+                        .find(|candidate| *candidate == role)?
+                    } else {
+                        // Protocol compatibility inventory when classification is disabled.
+                        match header.to_ascii_lowercase().as_str() {
+                            "type" | "data type" | "datatype" => "data_type",
+                            "unit" | "units" => "unit",
+                            "range" | "value range" => "value_range",
+                            "allowed values" | "valid values" => "allowed_values",
+                            _ => return None,
+                        }
                     };
                     let value = definition.cells.get(index)?.as_str();
                     if value.is_empty() {
@@ -2633,6 +2679,16 @@ pub(super) fn resolve_parameter_entities<'a>(
             }
         })
         .collect();
+    let mut names_by_table = std::collections::BTreeMap::<_, std::collections::BTreeSet<_>>::new();
+    for definition in definitions {
+        if let Some(header) = definition.table_header_byte_offset {
+            names_by_table
+                .entry(header)
+                .or_default()
+                .insert(definition.parameter.as_str());
+        }
+    }
+    let mut ambiguous_row_assertions = Vec::new();
     let mut unresolved_assertions = Vec::new();
     for assertion in assertions {
         let start = assertion.source_byte_offset;
@@ -2667,17 +2723,35 @@ pub(super) fn resolve_parameter_entities<'a>(
                             .saturating_add(definition.row_quote.len()),
                 ) == Some(definition.row_quote.as_str())
         });
-        if let Some((index, _)) = matches.next()
-            && matches.next().is_none()
-        {
-            entities[index].assertions.push(assertion);
-        } else {
+        let Some((index, definition)) = matches.next().filter(|_| matches.next().is_none()) else {
             unresolved_assertions.push(assertion);
+            continue;
+        };
+        if let Some(header) = definition.table_header_byte_offset
+            && !contains_quoted_literal(&assertion.statement, &definition.parameter)
+        {
+            let other_delimited_parameters: Vec<_> = names_by_table[&header]
+                .iter()
+                .copied()
+                .filter(|name| contains_quoted_literal(&assertion.statement, name))
+                .collect();
+            if !other_delimited_parameters.is_empty() {
+                ambiguous_row_assertions.push(ParameterRowAmbiguity {
+                    unresolved_assertion_index: unresolved_assertions.len(),
+                    table_header_byte_offset: header,
+                    anchored_parameter: &definition.parameter,
+                    other_delimited_parameters,
+                });
+                unresolved_assertions.push(assertion);
+                continue;
+            }
         }
+        entities[index].assertions.push(assertion);
     }
     ParameterResolution {
         entities,
         unresolved_assertions,
+        ambiguous_row_assertions,
     }
 }
 
@@ -2704,7 +2778,8 @@ mod parameter_resolution_tests {
             fact("rate", "Speed | m/s |\n| rate", offset),
             fact("rate", "Other", source.find("Other").unwrap()),
         ];
-        let result = resolve_parameter_entities(source, &definitions, &assertions);
+        let result =
+            resolve_parameter_entities(source, &definitions, &assertions, &Default::default());
         assert_eq!(result.entities.len(), 2);
         assert_eq!(result.entities[0].assertions.len(), 1);
         assert_eq!(result.entities[1].assertions.len(), 1);
@@ -2945,12 +3020,10 @@ pub(super) fn parameter_coverage_in_document(
     starts: &[usize],
     analysis: &simplelexer::tablelexer::DocumentAnalysis,
     normalized: &simplelexer::tablelexer::NormalizedTableText,
-    original: &str,
+    inventory: &[ParameterFact],
 ) -> ParameterCoverage {
     let document = analysis.source;
-    let verified =
-        parameter_facts_in_document(candidates, sources, starts, document, normalized, original);
-    let anchors: std::collections::BTreeSet<_> = verified
+    let anchors: std::collections::BTreeSet<_> = inventory
         .iter()
         .map(|fact| {
             (
@@ -3004,7 +3077,7 @@ pub(super) fn parameter_coverage_in_document(
                 .is_some_and(|(offset, quote)| {
                     anchors.contains(&(offset, fact.statement.as_str(), quote))
                 });
-            if is_parameter && matched {
+            if matched {
                 coverage.matched += 1;
                 counts.0 += 1;
             } else if is_parameter {
@@ -3059,12 +3132,10 @@ pub(super) fn parameter_structure_audit(
     starts: &[usize],
     analysis: &simplelexer::tablelexer::DocumentAnalysis,
     normalized: &simplelexer::tablelexer::NormalizedTableText,
-    original: &str,
+    inventory: &[ParameterFact],
 ) -> ParameterStructureAudit {
     let document = analysis.source;
-    let verified =
-        parameter_facts_in_document(candidates, sources, starts, document, normalized, original);
-    let anchors: std::collections::BTreeSet<_> = verified
+    let anchors: std::collections::BTreeSet<_> = inventory
         .iter()
         .map(|fact| {
             (
@@ -3076,12 +3147,12 @@ pub(super) fn parameter_structure_audit(
         .collect();
     let structure = SourceStructure::from_analysis(document, analysis);
     let mut result = ParameterStructureAudit {
-        distinct_parameters: verified
+        distinct_parameters: inventory
             .iter()
             .map(|fact| fact.parameter.as_str())
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
-        distinct_sections: verified
+        distinct_sections: inventory
             .iter()
             .map(|fact| fact.section.as_str())
             .collect::<std::collections::BTreeSet<_>>()
@@ -3121,16 +3192,6 @@ pub(super) fn parameter_structure_audit(
                     result.outside_message_row_lines.push(index + 1);
                 }
             }
-            if line.map(|index| unresolved_source_shape(document, index)) != Some("parameter") {
-                result.other_unresolved += 1;
-                if let (Some(offset), Some(index)) = (absolute, line) {
-                    record_remaining_lexer_row(analysis, offset, index + 1, &mut result);
-                }
-                if let Some(index) = line {
-                    result.other_unresolved_lines.push(index + 1);
-                }
-                continue;
-            }
             let verified_anchor = absolute
                 .and_then(|offset| normalized.source_offset(offset))
                 .zip(fact.evidence_quote.as_deref())
@@ -3139,6 +3200,16 @@ pub(super) fn parameter_structure_audit(
                 });
             if verified_anchor {
                 result.verified_parameter_assertions += 1;
+            } else if line.map(|index| unresolved_source_shape(document, index))
+                != Some("parameter")
+            {
+                result.other_unresolved += 1;
+                if let (Some(offset), Some(index)) = (absolute, line) {
+                    record_remaining_lexer_row(analysis, offset, index + 1, &mut result);
+                }
+                if let Some(index) = line {
+                    result.other_unresolved_lines.push(index + 1);
+                }
             } else {
                 result.parameter_shaped_without_verified_evidence += 1;
                 if let (Some(offset), Some(index)) = (absolute, line) {
@@ -3268,9 +3339,13 @@ pub(super) fn unresolved_fact_inventory_in_document(
                 })
                 .map(|heading| heading.trim())
                 .unwrap_or("[no heading]");
-            let shape = line_index
-                .map(|index| unresolved_source_shape(document, index))
-                .unwrap_or("unknown");
+            let shape = if absolute.is_some_and(|at| structure.overlaps_fence(at, at + 1)) {
+                "fenced_code"
+            } else {
+                line_index
+                    .map(|index| unresolved_source_shape(document, index))
+                    .unwrap_or("unknown")
+            };
             let line = line_index.map(|index| index + 1).unwrap_or(0);
             records.push((
                 line,
@@ -4138,13 +4213,49 @@ pub(super) fn flattened_gain_provenance_audit(
     audit.into_values().collect()
 }
 
-pub(super) fn resolved_source_facts_in_document(
+/// Resolved owner or a shared applicability claim eligible for separate review.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum AssertionTarget {
+    Entity(String),
+    DocumentClaim,
+    SupportingComponentClaim,
+    SectionClaim { heading_line: usize },
+}
+
+/// An existing lexical declaration is a source occurrence. Equal spelling of
+/// independent original declarations does not establish their equivalence.
+fn repeated_original_type_declarations<'a>(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'a>,
+) -> std::collections::BTreeSet<&'a str> {
+    let mut declared = std::collections::BTreeSet::new();
+    let mut repeated = std::collections::BTreeSet::new();
+    let mut start = 0;
+    for line in analysis.source.split_inclusive('\n') {
+        let end = start + line.len();
+        if let Some(label) = super::isolated_type_label(line)
+            && !analysis
+                .fences
+                .iter()
+                .any(|fence| start < fence.end && fence.start < end)
+            && analysis.source_row_at(start).is_none()
+            && !declared.insert(label)
+        {
+            repeated.insert(label);
+        }
+        start = end;
+    }
+    repeated
+}
+
+pub(super) fn resolve_assertion_targets(
     candidates: &[MessageCandidate],
     sources: &[&str],
     starts: &[usize],
     context: &DocumentIdentityContext<'_>,
+    prose_section: impl Fn(usize, &str) -> Option<Option<usize>>,
 ) -> (
-    std::collections::BTreeMap<String, Vec<(usize, CandidateFact)>>,
+    std::collections::BTreeMap<AssertionTarget, Vec<(usize, CandidateFact)>>,
     usize,
 ) {
     let document = context.document;
@@ -4155,7 +4266,12 @@ pub(super) fn resolved_source_facts_in_document(
             context.original_analysis,
             context.row_spans,
         );
+    let repeated = repeated_original_type_declarations(context.original_analysis);
+    if !repeated.is_empty() {
+        println!("## [CHUNKED] WITHHELD REPEATED ORIGINAL TYPE DECLARATIONS: {repeated:?}");
+    }
     let mut groups = std::collections::BTreeMap::new();
+    let mut shared = std::collections::BTreeMap::<_, Vec<_>>::new();
     let mut unresolved = 0;
     for candidate in candidates {
         let Some(window) = source_window_index(&candidate.id) else {
@@ -4167,15 +4283,74 @@ pub(super) fn resolved_source_facts_in_document(
             continue;
         };
         for fact in &candidate.facts {
-            match resolve_fact_type_with_flattened_tables(
+            let outcome = resolve_fact_type_with_flattened_tables(
                 source, *start, document, fact, true, &structure,
-            ) {
-                Ok(letter) => groups
-                    .entry(canonical_type_path(letter))
-                    .or_insert_with(Vec::new)
-                    .push((window, fact.clone())),
-                Err(_) => unresolved += 1,
+            );
+            match (outcome, candidate.scope) {
+                (Ok(identifier), AssertionScope::Unspecified)
+                    if !repeated.contains(identifier.as_str()) =>
+                {
+                    groups
+                        .entry(AssertionTarget::Entity(identifier))
+                        .or_insert_with(Vec::new)
+                        .push((window, fact.clone()));
+                }
+                (Err(ResolutionFailure::NoSourceType), scope)
+                    if explicit_identity_label(&fact.statement).is_none() =>
+                {
+                    if let Some((at, quote)) = fact
+                        .source_byte_offset
+                        .and_then(|offset| start.checked_add(offset))
+                        .zip(fact.evidence_quote.as_deref())
+                        && !structure.is_message_table_row_at(at)
+                        && let Some(heading_line) = prose_section(at, quote)
+                    {
+                        let target = match scope {
+                            AssertionScope::Document => Some(AssertionTarget::DocumentClaim),
+                            AssertionScope::Infrastructure => {
+                                Some(AssertionTarget::SupportingComponentClaim)
+                            }
+                            AssertionScope::Unspecified => heading_line
+                                .map(|heading_line| AssertionTarget::SectionClaim { heading_line }),
+                        };
+                        shared
+                            .entry((at, quote, fact.statement.as_str()))
+                            .or_default()
+                            .push((target, window, fact));
+                    } else {
+                        unresolved += 1;
+                    }
+                }
+                _ => unresolved += 1,
             }
+        }
+    }
+    for occurrences in shared.into_values() {
+        // An omitted proposal cannot override a more specific claim from
+        // another window. Different explicit claims remain unresolved.
+        let explicit = occurrences
+            .iter()
+            .filter_map(|(target, _, _)| match target {
+                Some(
+                    AssertionTarget::DocumentClaim | AssertionTarget::SupportingComponentClaim,
+                ) => target.as_ref(),
+                _ => None,
+            });
+        let mut targets = explicit.peekable();
+        let target = targets.peek().copied().or(occurrences[0].0.as_ref());
+        if let Some(target) = target
+            && targets.all(|other| other == target)
+        {
+            groups
+                .entry(target.clone())
+                .or_insert_with(Vec::new)
+                .extend(
+                    occurrences
+                        .into_iter()
+                        .map(|(_, window, fact)| (window, fact.clone())),
+                );
+        } else {
+            unresolved += occurrences.len();
         }
     }
     (groups, unresolved)
@@ -4186,6 +4361,7 @@ fn source_fact_type(source: &str, fact: &CandidateFact) -> Option<String> {
     resolve_fact_type(source, fact).ok()
 }
 
+#[cfg(test)]
 fn canonical_type_path(label: String) -> String {
     super::encoded_message_path(&label)
 }
@@ -4288,7 +4464,11 @@ pub(super) fn original_source_span(
     if let Some(begin) = normalized.source_offset(absolute)
         && let Some(finish) = begin.checked_add(quote.len())
         && analysis.source.get(begin..finish) == Some(quote)
-        && (0..quote.len()).all(|i| normalized.source_offset(absolute + i) == Some(begin + i))
+        // The lexer maps UTF-8 character boundaries. Exact byte equality
+        // above accounts for the continuation bytes within each character.
+        && quote
+            .char_indices()
+            .all(|(i, _)| normalized.source_offset(absolute + i) == Some(begin + i))
     {
         return Ok((begin, finish, true));
     }
@@ -4318,3 +4498,7 @@ fn explicit_identity_label(statement: &str) -> Option<String> {
 fn section_identity_label(source: &str, line: usize) -> Option<String> {
     super::section_type_for_line(source, line).map(str::to_owned)
 }
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_identity_assertion_exchange_test.rs"]
+mod assertion_exchange_tests;

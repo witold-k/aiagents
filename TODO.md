@@ -74,8 +74,12 @@ G8 domain independence (migration scope only):
 - [ ] Audit production code and generic prompts for remaining document-specific assumptions. The grounding inventory now shares explicit label parsing and excludes fenced labels from declaration links.
 - [x] Project classified parameter rows from explicit grid columns and original byte spans with literal identifier cells. Mark column-role evidence as hypothetical.
 - [ ] Replace the remaining fixed table headers and section-name/example heuristics with source-backed role evidence. Audit classified parameter assertions and literal property extraction separately.
-- [ ] Retire remaining active single-letter legacy path and identity adapters; reject incompatible checkpoints without migration.
-- [ ] Validate case-sensitive arbitrary identifiers and unrelated document structures in synthetic tests and independent document runs.
+- [x] Retire the unused legacy single-letter filename identity API.
+- [x] Exclude fenced content from ownership resolution using lexer spans.
+- [x] Withhold canonical grouping when independent original declarations share a label.
+- [ ] Replace the remaining production declaration and table ownership adapters with scoped declarations.
+- [x] Exercise case-distinct Unicode names, repeated section topics, conditional shared and section-local rules, history, fences and reordered table columns in synthetic tests.
+- [ ] Resolve case-sensitive arbitrary identities by declaration occurrence on unrelated documents.
 - [ ] Complete migration only after remaining active assumptions are removed and regression checks pass.
 
 G9 generic document reconstruction (separate from migration):
@@ -96,7 +100,15 @@ Separate infrastructure and semantic work:
 - [x] Trace the 31 enum rows in the supplied checkpoint through normalized quote overlap and original mapping. None overlaps an anchored quote in either view. Preserve enum spellings when detecting duplicate values.
 - [x] Project exact original row and cell evidence for agreed enum declarations independently of semantic assertions. Record the primary extraction windows that contain each mapped row.
 - [x] Capture a fresh baseline with raw responses and identify enum-window omission before validation. The partial prompt experiment also reproduced a wrong message destination for valid row citations.
-- [ ] Test a single numbered exchange format that retains ownerless enum semantics and distinguishes deferred proposals from accepted evidence. Complete matched fresh runs and inspect assertion qualifiers and ownership before claiming improved semantic coverage.
+- [x] Replace the file-shaped extraction and coverage exchanges with one numbered assertion contract. Retain ownerless evidence and compare coverage against a bounded window-local assertion inventory.
+- [ ] Evaluate assertion entailment and preservation of conditions on independently sampled source rows and prose. Validate coverage and cost with matched runs on the configured model and on unrelated documents.
+- [x] Bind publication review to a staged citation and report when optional diagnostic quotations fall outside the original citation.
+- [x] Limit coverage to numbered source and its local comparison inventory following observed citation leakage from preceding windows.
+- [x] Require original ownership evidence for normalized HTML rows and report ambiguous parameter links with competing quoted row names.
+- [x] Add typed assertion targets and source-backed section review with checkpoint schema 25. Preserve unresolved candidates and reject unsupported shared claims during publication.
+- [x] Record historical, illustrative, administrative, fragmentary and ambiguous scope-review outcomes separately. Project original prose for supported shared claims and bind reviews to verified original byte ranges.
+- [ ] Generalize source-backed ownership, document-wide and multi-entity applicability. Investigate multi-segment citations and section-boundary completeness.
+- [ ] Evaluate table-role input contracts against recorded consensus and unrelated formats. Track semantically useful agreement separately from syntactically valid proposals. Use the exact literal column projection to verify row and column associations in dense tables. Measure model calls after classified fields can bypass semantic transcription.
 - [x] Diagnostic reference-gap classification and conservative candidate equivalence grouping.
 - [ ] Complete reference-gap resolution and candidate equivalence verification before promoting a verified semantic IR.
 
@@ -111,7 +123,7 @@ Next, in priority order:
 - [ ] Benchmark table, prose, conditional and damaged-conversion cases from multiple unrelated documents.
 - [ ] Define a stable versioned **verified** schema, distinct from the current diagnostic `protocol-model.json`..
 
-Keep document-administration filtering lower priority unless it demonstrably changes semantic quality. Do not convert a vote or an exact quotation into a verified definition.
+Add a semantic relevance check for operative-looking editorial statements before approving publication. The OpenBMIP draft contains a trademark notice, warranty disclaimer and support policy. Preserve these source statements in diagnostic analysis. Require independent support before promoting a role vote or exact quotation to a verified definition.
 
 ---
 

@@ -94,6 +94,45 @@ pub fn overlapping_match_offsets<'a>(
     })
 }
 
+/// Match an exact literal surrounded by paired code ticks or quotation marks.
+pub fn contains_quoted_literal(statement: &str, identifier: &str) -> bool {
+    !identifier.is_empty()
+        && statement.match_indices(identifier).any(|(start, value)| {
+            let before = statement[..start].chars().next_back();
+            let after = statement[start + value.len()..].chars().next();
+            matches!(
+                (before, after),
+                (Some('`'), Some('`'))
+                    | (Some('\''), Some('\''))
+                    | (Some('"'), Some('"'))
+                    | (Some('‘'), Some('’'))
+                    | (Some('“'), Some('”'))
+            )
+        })
+}
+
+/// Match an exact literal bounded by source text separators. Operators and
+/// punctuation inside an opaque value can belong to the literal.
+pub fn contains_delimited_literal(text: &str, literal: &str) -> bool {
+    let separator = |ch: char| {
+        ch.is_whitespace()
+            || matches!(
+                ch,
+                '(' | ')' | '[' | ']' | '{' | '}' | '\'' | '"' | '`' | '‘' | '’' | '“' | '”' | '|'
+            )
+    };
+    overlapping_match_offsets(text, literal).any(|start| {
+        let before = text[..start].chars().next_back();
+        let mut rest = text[start + literal.len()..].chars();
+        before.is_none_or(separator)
+            && rest.next().is_none_or(|after| {
+                separator(after)
+                    || (matches!(after, '.' | ',' | ';' | ':' | '!' | '?')
+                        && rest.next().is_none_or(separator))
+            })
+    })
+}
+
 /// Match a model quotation against the source without changing punctuation,
 /// case, or word content. Whitespace runs may differ; return original bytes.
 pub fn resolve_source_quote(source: &str, quote: &str) -> Option<String> {

@@ -59,7 +59,7 @@ table and row offsets identify the occurrence through the existing entity
 registry. This evidence records a classified literal declaration independently
 of `assertion_contexts`. Message ownership and semantic verification require
 additional evidence. The normalized quote audit lists the one-based primary
-source windows that fully contain each mapped row.
+source windows that fully contain each mapped row. The table-role report also projects agreed columns from original physical rows. Each literal includes its original UTF-8 span and column-role hypothesis. Rows with ambiguous grid placement remain unresolved. Classified parameter assertions link by exact original row location, and parameter properties use agreed column roles.
 
 `extract_message_tables` stages source-attributed facts from overlapping document windows. The current P4 implementation keeps unresolved facts and separates uppercase/lowercase protocol identities. It does **not** guarantee semantic correctness or completeness.
 
@@ -555,15 +555,61 @@ The integrity audit also reports adjacent physical row continuation candidates i
 
 The continuation graph diagnostic (`<audit-path>.continuation-graph.json`) validates adjacent row and cell evidence against the existing source graph, preserving syntactic evidence separately from LLM votes. Competing non-continuation relations mark a candidate contested. It can run without LLM structure calls and does not promote reconstructed fragments to entities.
 
+### Source assertions and coverage
+
+The primary and coverage passes return one array of numbered assertions. A
+record contains its statement, a current-window segment ID, and an optional
+scope proposal for a document-wide rule or infrastructure contract. The
+workflow stages attached evidence even when it cannot resolve the owner.
+Coverage compares each window with up to 4,000 characters of primary
+assertions located there, including declarations, constraints, enumerations,
+and behavior. The numbered source and matching primary assertion inventory
+are its entire input context. Coverage can add a missing qualification on
+an already cited segment. Exact repeats at the same occurrence and scope
+are dropped.
+
+Rust resolves typed assertion targets before applying the protocol output layout.
+When an ownerless citation maps exactly to original prose beneath a heading,
+Rust can recover the complete original line for scope review. Supported shared
+records publish as `literal_source` excerpts with a content role and applicability
+verdict. Section outputs use `sections/line-<original-heading-line>.json`.
+Extracted paraphrases, historical content, examples and unresolved claims remain
+available in staging.
+
+For message assertions, `evidence_quote` retains the numbered segment at
+`source_byte_offset`. The review quotation must occur within the cited
+evidence occurrence. For shared excerpts, the proof is the complete source
+literal selected by Rust. `scope_review.original_span` gives a half-open byte
+range and a one-based line in the original source.
+`review_evidence_occurrence` indexes the supporting
+entry in `evidence_occurrences`.
+
+Set `AIFIX_ANALYSIS_ONLY=1` to run extraction and typed review while retaining
+the completed checkpoint for other consumers. This mode creates no protocol
+publication directory and can complete with unresolved assertions.
+
 ### Workflow failures and checkpoint compatibility
 
-Explicit workflow errors and LLM request failures terminate the agent loop; failed workflows return exit status 1. Extraction boolean flags accept unset/0/false or 1/true; invalid values fail before extraction. Checkpoint schema 17 rejects earlier schemas without migration or modification. New explicit extraction and deferred message identities use `messages/id_<readable-name>_<utf8-hex>.md`, including single-character identifiers. The readable name is limited to 32 characters and sanitized; the hex suffix preserves exact case and bytes. Existing output directories are not overwritten automatically.
+Explicit workflow errors and LLM request failures terminate the agent loop
+with exit status 1. Extraction boolean flags accept unset, 0, false, 1, or
+true. Invalid values fail before extraction. Checkpoint schema 25 rejects
+earlier schemas and requires fresh extraction in a separate workspace.
+Resolved message identities use
+`messages/id_<readable-name>_<utf8-hex>.md`, including single-character
+identifiers. The readable name is limited to 32 characters and sanitized.
+The hex suffix preserves exact case and bytes. Existing output directories
+are preserved.
 
 ### Foundation milestone: semantic reference resolution and generic document understanding
 
-The current feature branch is a stabilization candidate, not a verified extraction release. The registry, reference-gap diagnostics and candidate-equivalence reports retain ambiguity and provenance; no automatic semantic promotion is performed. Table-role consensus exposes `message_declaration_column_candidate` only when at least two valid attempts agree on independent message declarations and the identifier column. This remains diagnostic: neither header cells nor arbitrary rows become identities. Explicit extraction identifiers are validated directly against source declarations rather than inferred from filenames. Legacy Type/Description, section and example heuristics remain active in other paths. G8 is incomplete.
+The registry, reference-gap diagnostics, and candidate-equivalence reports
+retain ambiguity and provenance. Their findings remain diagnostic.
+Table-role consensus exposes `message_declaration_column_candidate` when
+at least two valid attempts agree on independent message declarations and
+the identifier column. The source resolver checks message ownership before
+assigning output filenames. Legacy Type declarations, message-table sections and Type/Description headers still affect message ownership. Independent original declarations with the same exact spelling remain unresolved. G8 is incomplete.
 
-See [merge readiness and measured status](docs/current_status.md), [architecture](docs/architecture_diagrams.md) and [TODO](TODO.md). A fresh schema-17 extraction and controlled baseline comparison are required before claiming regression-free behavior. Do not migrate checkpoints.
+See [merge readiness and measured status](docs/current_status.md), [architecture](docs/architecture_diagrams.md) and [TODO](TODO.md). Use fresh runs with matching source, provider and cache settings for comparisons across extraction schemas.
 
 ### Automated model-backed regression
 

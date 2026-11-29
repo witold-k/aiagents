@@ -9,6 +9,22 @@ mod tests {
     use aiagents::utils::stringutils::strip_outer_markdown_fence;
 
     #[test]
+    fn quoted_literal_matching_preserves_case_and_delimiter_pairs() {
+        use aiagents::utils::stringutils::contains_quoted_literal;
+
+        for quoted in ["`Temp-Δ`", "'Temp-Δ'", "\"Temp-Δ\"", "‘Temp-Δ’", "“Temp-Δ”"] {
+            assert!(contains_quoted_literal(
+                &format!("before {quoted} after"),
+                "Temp-Δ"
+            ));
+        }
+        for unquoted in ["temp-Δ", "`temp-Δ`", "'Temp-Δ-extra'", "“Temp-Δ’", "Temp-Δ"] {
+            assert!(!contains_quoted_literal(unquoted, "Temp-Δ"));
+        }
+        assert!(!contains_quoted_literal("``", ""));
+    }
+
+    #[test]
     fn iter_fenced_blocks_finds_single_block_without_language() {
         let input = "before\n```\nhello\n```\nafter";
 
@@ -409,4 +425,22 @@ fn overlapping_offsets_use_utf8_byte_positions() {
     );
     assert_eq!(overlapping_match_offsets("ééé", "").next(), None);
     assert_eq!(overlapping_match_offsets("ééé", "ee").next(), None);
+}
+
+#[test]
+fn delimited_literals_are_opaque_and_require_complete_boundaries() {
+    use aiagents::utils::stringutils::contains_delimited_literal;
+
+    assert!(contains_delimited_literal("State Ω-24 is active.", "Ω-24"));
+    assert!(contains_delimited_literal("The current state is “α”", "α"));
+    assert!(contains_delimited_literal("Choose route 24.", "24"));
+    assert!(contains_delimited_literal(
+        "Hold at 01, unless disabled.",
+        "01"
+    ));
+    assert!(!contains_delimited_literal("Route 24.5 is raised.", "24"));
+    assert!(!contains_delimited_literal("State Ω-24 is active.", "Ω"));
+    assert!(!contains_delimited_literal("Route 2024 is raised.", "24"));
+    assert!(!contains_delimited_literal("State Ω is active.", "ω"));
+    assert!(!contains_delimited_literal("Empty", ""));
 }

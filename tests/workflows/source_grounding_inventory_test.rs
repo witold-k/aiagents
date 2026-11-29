@@ -68,6 +68,7 @@ fn anchored_paraphrase_is_located_by_evidence_not_statement() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".to_owned(),
         proposed_name: "unknown".to_owned(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "A paraphrase absent from source".to_owned(),
             segment_id: "S1".to_owned(),
@@ -102,6 +103,7 @@ fn window_relative_zero_offset_maps_to_absolute_document_position() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".to_owned(),
         proposed_name: "unknown".to_owned(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "unresolved declaration".to_owned(),
             segment_id: "S1".to_owned(),
@@ -123,6 +125,7 @@ fn mismatched_absolute_window_position_is_not_reported_as_exact() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".to_owned(),
         proposed_name: "unknown".to_owned(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "unresolved declaration".to_owned(),
             segment_id: "S1".to_owned(),
@@ -143,6 +146,7 @@ fn ambiguous_source_does_not_gain_an_anchor() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".to_owned(),
         proposed_name: "unknown".to_owned(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "anything".to_owned(),
             segment_id: "S1".to_owned(),

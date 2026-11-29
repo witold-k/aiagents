@@ -5,6 +5,7 @@ fn counts_exact_missing_and_bad_positions_without_identity_changes() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/unknown.md".into(),
+        scope: Default::default(),
         facts: [("beta", Some(8)), ("alpha", None), ("beta", Some(2))]
             .into_iter()
             .map(|(statement, statement_byte_offset)| CandidateFact {

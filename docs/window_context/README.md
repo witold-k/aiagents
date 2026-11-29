@@ -20,7 +20,7 @@ Current constants in `src/workflows/chunked_transform.rs`:
 | `CHUNK_OVERLAP_CHARS` | 1,000 | Source characters repeated between adjacent primary windows |
 | `MIN_RECOVERY_CHARS` | 700 | Lower bound used when subdividing failed windows |
 | `MAX_RECOVERY_WINDOWS` | 32 | Recovery processing safety cap per primary window |
-| `MAX_MERGE_CHARS` | 20,000 | Bound for coverage-related context handling |
+| `MAX_COVERAGE_INVENTORY_CHARS` | 4,000 | Maximum characters in the primary assertion inventory for a coverage request |
 
 The `chunks()` function cuts on valid UTF-8 boundaries, **not** on paragraphs, headings, message declarations or table rows. It records `start_byte` in the **normalized** source and informational `start_line` / `end_line`. Adjacent line ranges may overlap. The final window can be shorter than 8,000 characters. For a window budget smaller than the overlap, the effective overlap is reduced to `limit - 1` to guarantee forward progress.
 
@@ -42,9 +42,7 @@ The first diagram shows character positions in the **normalized** source. Each s
 
 ![Proportional drawing of three overlapping 8,000-character source windows](windows.svg)
 
-**Scoped context prefix (partially implemented):** Before each source window is sent to the LLM, prepend a bounded, deterministic context describing the still-applicable document/section and active message definition. This context is **additional to** the 1,000-character source overlap shown above; it is not itself part of the 8,000-character source window. When the source structure clearly closes a message definition, its message-specific context must be discarded. A chunk boundary alone must not discard it. A window may also contain an internal message boundary. Any facts emitted for a window must still be supported by evidence in the **current** window, not merely by its context prefix.
-
-**Current behavior:** The implementation prepends both a source-derived deterministic context summary (explicit Markdown headings and `Type:` declarations) and up to 1,200 preceding source characters as a read-only hint. The summary carries, replaces and expires an explicit declaration at recognized heading boundaries. It does **not** yet understand every message-definition boundary or provide full structural scope resolution.
+**Primary context prefix:** The primary pass prepends the active heading path and, when available, the columns and last complete row of the preceding table. It also includes up to 4,000 preceding source characters. Only numbered segments in the current window can provide evidence. Coverage uses current numbered source and its local assertion inventory.
 
 The drawing uses a shared horizontal source-position axis. The highlighted 1,000-character regions occur in **both adjacent windows**. Unlike Mermaid Gantt or flowcharts, this SVG preserves the actual relative positions and widths. The graphic is embedded in Markdown and renders as an image on GitHub.
 
@@ -60,7 +58,7 @@ flowchart TB
 
     subgraph EXTRACT["2 · Extraction — Rust orchestration + LLM proposals"]
         direction TB
-        F["For each primary window:<br/>source-derived preceding tail (≤1,200 chars)<br/>+ current S-numbered evidence segments"]
+        F["For each primary window:<br/>source-derived preceding tail (≤4,000 chars)<br/>+ current S-numbered evidence segments"]
         G["LLM proposes candidates / facts"]
         H{"Response usable?"}
         F --> G --> H
@@ -82,8 +80,8 @@ flowchart TB
 
     subgraph COVER["5 · Coverage — Rust inventory + LLM proposals"]
         direction TB
-        M["Revisit primary windows<br/>with known-message inventory"]
-        N["Current S-segments + preceding source tail<br/>identify possible omissions"]
+        M["Revisit primary windows<br/>with located primary assertions"]
+        N["Current S-segments + local assertion inventory<br/>identify possible omissions"]
         M --> N
     end
 
@@ -128,23 +126,33 @@ This diagram is the **target state machine**. The current runtime implements a c
 
 ### Extraction
 
-For a primary extraction window, the request contains the task requirements, extraction prompt, source name, chunk number, line range and the window text. When the code builds the segmented request, `segmented_source()` assigns local IDs such as `[S1]` to source segments. `evidence_segments()` splits by source lines and further splits long lines into segments of up to approximately 320 Unicode characters, preferring a ` | ` table-cell boundary where available. Segment IDs restart for each supplied source window; they are **not** document-global IDs.
+A primary request contains the task requirements, the assertion exchange,
+table syntax hints, the normalized source location, and numbered source
+segments. `segmented_source()` assigns request-local IDs such as `S1`.
+`evidence_segments()` splits by source lines and further splits long lines
+into segments of up to 320 Unicode characters, preferring a table-cell
+boundary where available.
 
-The extraction prompt's segmented source is assembled directly (without a global string replacement), so source text matching a prompt header cannot accidentally replace header content.
-
-The extraction loop also computes `preceding_extraction_context(&masked_source, part, &window)`. This is up to **1,200 characters immediately preceding the current recovery/source window**, read directly from the normalized document, not from earlier model responses. It is labeled *read-only; not evidence*: emitted facts must cite a segment from the **current** source, never the preceding-context block. For a primary window, the preceding tail can include the source overlap already present in that window; this is not a separately maintained semantic state.
-
-The prompt warns that a heading, declaration, table boundary or unrelated section **may** terminate a type's applicability. This is an instruction to the model, **not a deterministic boundary detector**.
+`preceding_extraction_context()` supplies a structural summary and up to
+4,000 preceding source characters. The prefix helps interpret the window.
+Only numbered segments in the current window are eligible as evidence.
 
 ### Recovery
 
-If a model response is invalid or incomplete, the current source window may be subdivided. `recovery_chunks()` uses a smaller overlap: `min(limit / 4, 256)` characters. Recovery uses the same source-derived preceding-context mechanism and local evidence segment IDs. When a recovery substring occurs more than once inside its parent chunk, the current preceding-context lookup uses the first occurrence; the separate table metadata path avoids claiming an unambiguous offset in this case. Resolving repeated recovery windows with explicit source spans remains open work.
-
-Recovery progress and staged results can be checkpointed. Recovery does **not** introduce a durable, authoritative message-context state machine.
+`recovery_ranges()` subdivides the current source window on UTF-8
+boundaries. The overlap is `min(limit / 4, 256)` characters. Ranges carry
+their exact parent-relative byte positions, including when identical text
+occurs more than once. Primary recovery checkpoints store pending ranges
+and previously staged assertions together.
 
 ### Coverage
 
-After extraction, the workflow traverses the primary windows again. Each coverage request includes an inventory of known message paths (`=== KNOWN MESSAGES ===`), the current segmented source and preceding source context. The inventory is a discovery aid, not proof of identity or completeness. Coverage is intended to discover missing message definitions rather than overwrite existing specifications.
+After extraction, the workflow traverses the primary windows again. Each
+coverage request supplies a bounded inventory of located primary assertions
+with their current segment IDs and the numbered source. The model checks
+for missing declarations, properties, constraints, qualifications,
+relationships, and behavior. Both passes stage assertions
+through the same parser and defer ownership resolution.
 
 ### Identity and evidence
 
@@ -175,7 +183,7 @@ Proposed transitions:
 | A boundary is ambiguous | Keep uncertainty explicit; do not silently assign later facts to the prior message |
 | A document has no tables | Continue with the same linear source-processing behavior |
 
-The initial implementation scans complete source lines preceding the window, tracks explicit Markdown headings and `Type:` declarations, and adds a bounded read-only context prefix. A sibling/parent heading ends a heading-scoped declaration, and a new `Type:` replaces the old one. Bare `Type:` declarations remain active until a subsequent heading or declaration. This is deliberately conservative and does not yet model implicit endings, nested scope ownership, or ambiguity as an explicit state.\n\nContext must be reproducible from source positions and deterministic structure, including `simplelexer` output where available. Model-suggested Markdown or message boundaries may be hypotheses, but must not independently trigger irreversible context deletion. Do not add an HTML parser or independent table reconstruction in `aiagents`.
+The implemented prefix uses complete preceding lines and `simplelexer` structure to report headings and tables. An unnumbered declaration can be visible in the preceding source excerpt. Evidence and applicability decisions are made per assertion after extraction, using its cited location.
 
 **Important design consequence:** a single context prefix for an entire 8,000-character window may be insufficient when the window contains multiple messages. The implementation must either represent source-scoped context changes *within* the window or use a justified boundary-aware subdivision, without changing the requirement that `simplelexer` processes the complete document.
 
@@ -199,7 +207,7 @@ Required tests for the full context behavior (some initial unit tests have been 
 ## 5. Implementation pointers
 
 - `chunks()`: primary overlapping source windows.
-- `recovery_chunks()`: smaller recovery subdivisions.
+- `recovery_ranges()`: smaller recovery subdivisions with parent-relative byte positions.
 - `preceding_extraction_context()`: current source-tail hint, **not** semantic state.
 - `evidence_segments()` / `segmented_source()`: per-window evidence identifiers.
 - `ChunkedTransformWorkflow` extraction and coverage loops: prompt construction and checkpoint progress.

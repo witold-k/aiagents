@@ -51,6 +51,8 @@ pub enum LlmCallResult {
     RetryFailed,
     ToolResult(ToolOutput),
     RequestError(Box<AIRequestResult>),
+    /// An otherwise valid completion explicitly supplied whitespace-only text.
+    BlankTextCompletion,
     ToolError(ToolOutput),
 }
 
@@ -60,7 +62,7 @@ impl LlmCallResult {
     }
 
     pub fn is_request_error(&self) -> bool {
-        matches!(self, Self::RequestError(_))
+        matches!(self, Self::RequestError(_) | Self::BlankTextCompletion)
     }
 
     pub fn is_done(&self) -> bool {
@@ -76,6 +78,7 @@ impl fmt::Display for LlmCallResult {
             Self::RetryFailed => write!(f, "RetryFailed"),
             Self::ToolResult(result) => write!(f, "{result}"),
             Self::RequestError(result) => write!(f, "{result}"),
+            Self::BlankTextCompletion => write!(f, "Model returned a blank text completion"),
             Self::ToolError(result) => write!(f, "{result}"),
         }
     }
@@ -735,15 +738,17 @@ impl<'a> LlmCall<'a> {
             .and_then(|message| message.get("content"))
             .and_then(Value::as_str)
             .map(str::trim)
-            .filter(|content| !content.is_empty())
-            .map(str::to_string);
-
-        content.ok_or_else(|| {
-            LlmCallResult::RequestError(Box::new(AIRequestResult::DecodeFailed(
-                air,
-                "Text response is missing nonempty choices[0].message.content".into(),
-            )))
-        })
+            .ok_or_else(|| {
+                LlmCallResult::RequestError(Box::new(AIRequestResult::DecodeFailed(
+                    air,
+                    "Text response is missing nonempty choices[0].message.content".into(),
+                )))
+            })?;
+        if content.is_empty() {
+            Err(LlmCallResult::BlankTextCompletion)
+        } else {
+            Ok(content.to_owned())
+        }
     }
 
     pub fn run_until_done(&self, request: &str) -> LlmCallResult {

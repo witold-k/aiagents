@@ -5,7 +5,7 @@
 //! This is an inventory of hypotheses and source anchors, not a wire schema.
 
 use super::llm_structure::{SemanticUnit, SourceGraph};
-use super::message_identity::{MessageCandidate, source_window_index};
+use super::message_identity::{AssertionScope, MessageCandidate, source_window_index};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -327,15 +327,17 @@ fn entity_registry(
     use serde_json::json;
     let mut entries = Vec::new();
     for (index, message) in model.messages.iter().enumerate() {
-        entries.push(RegistryEntry {
-            id: format!("message_candidate:{}", message.candidate_id),
-            kind: "message_candidate",
-            name: Some(message.proposed_name.clone()),
-            locator: json!({"message_index": index, "candidate_id": message.candidate_id}),
-            status: message.identity_status,
-        });
-    }
-    for (index, message) in model.messages.iter().enumerate() {
+        if let Some(name) = message.declared_type.as_deref().or_else(|| {
+            (!message.proposed_name.is_empty()).then_some(message.proposed_name.as_str())
+        }) {
+            entries.push(RegistryEntry {
+                id: format!("message_candidate:{}", message.candidate_id),
+                kind: "message_candidate",
+                name: Some(name.to_owned()),
+                locator: json!({"message_index": index, "candidate_id": message.candidate_id}),
+                status: message.identity_status,
+            });
+        }
         if let Some(identifier) = message.declared_type.as_deref() {
             entries.push(RegistryEntry {
                 id: format!("message_identifier:{}", message.candidate_id),
@@ -722,6 +724,8 @@ struct MessageHypothesis {
     proposed_name: String,
     declared_type: Option<String>,
     identity_status: &'static str,
+    #[serde(skip_serializing_if = "AssertionScope::is_unspecified")]
+    scope_proposal: AssertionScope,
     assertions: Vec<Assertion>,
     parameter_hints: Vec<ParameterHint>,
 }
@@ -869,15 +873,22 @@ pub(super) fn stage(
                     });
                 }
             }
+            let declared_type = unique_declared_identifier(
+                assertions
+                    .iter()
+                    .filter_map(|a| a.evidence_quote.as_deref()),
+            );
+            let identity_status = if declared_type.is_none() && candidate.proposed_name.is_empty() {
+                "owner_unresolved"
+            } else {
+                "unverified_candidate"
+            };
             MessageHypothesis {
                 candidate_id: candidate.id.clone(),
                 proposed_name: candidate.proposed_name.clone(),
-                declared_type: unique_declared_identifier(
-                    assertions
-                        .iter()
-                        .filter_map(|a| a.evidence_quote.as_deref()),
-                ),
-                identity_status: "unverified_candidate",
+                declared_type,
+                identity_status,
+                scope_proposal: candidate.scope,
                 assertions,
                 parameter_hints,
             }
@@ -894,7 +905,7 @@ pub(super) fn stage(
         assembled_parameters: Vec::new(),
         unassembled_semantic_rows: Vec::new(),
         caveats: vec![
-            "Candidates are not canonical messages; repeated names do not imply identity.",
+            "The messages array includes unassigned source assertions for compatibility. Registry message candidates require a name proposal or declaration.",
             "Table evidence uses normalized-document byte offsets; original source mapping and message ownership are not asserted.",
             "Parameter hints distinguish lexical definition syntax from assignments; neither establishes verified fields or message ownership.",
             "Lexical type labels are not validated types; ranges, cardinality, constraints, defaults and protocol behavior are not inferred.",
@@ -1328,6 +1339,8 @@ fn source_context_kind(
     };
     if role == "example" {
         "example_context"
+    } else if role == "fenced_code" {
+        "fenced_code"
     } else if analysis.source_row_at(offset).is_some() {
         "table_row"
     } else {

@@ -6,6 +6,7 @@ fn missing_locator_reasons_preserve_source_evidence() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "unknown".into(),
+        scope: Default::default(),
         facts: [
             ("alpha", Some("alpha"), false),
             ("beta", Some("beta"), false),
@@ -39,6 +40,7 @@ fn coverage_window_ids_resolve_and_quotes_are_located() {
     let candidate = MessageCandidate {
         id: "coverage-window-0-candidate-2".into(),
         proposed_name: "messages/antenna.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "A paraphrased assertion".into(),
             segment_id: "S1".into(),
@@ -63,6 +65,7 @@ fn evidence_coverage_distinguishes_anchored_and_uncovered_lines() {
     let candidate = MessageCandidate {
         id: "coverage-window-0-candidate-0".into(),
         proposed_name: "test".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "alpha paraphrased".into(),
             segment_id: "S1".into(),
@@ -218,6 +221,7 @@ fn global_coverage_deduplicates_overlaps_and_unions_evidence() {
     let candidate = MessageCandidate {
         id: "window-1-candidate-0".into(),
         proposed_name: "test".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "status".into(),
             segment_id: "S1".into(),
@@ -574,6 +578,7 @@ fn missing_locator_audit_distinguishes_quote_evidence_from_statement_spelling() 
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "fixture".into(),
+        scope: Default::default(),
         facts: [
             ("écran éteint", Some("écran\n  éteint"), Some(0)),
             ("screen is off", Some("écran\n  éteint"), Some(0)),
@@ -634,6 +639,7 @@ fn overlapping_quotes_without_offsets_remain_ambiguous() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "fixture".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "aba".into(),
             segment_id: "S1".into(),
@@ -656,4 +662,67 @@ fn overlapping_quotes_without_offsets_remain_ambiguous() {
     let coverage = evidence_coverage_report(&[candidate], &[source]);
     assert_eq!(coverage.unanchored_facts, 1);
     assert_eq!(coverage.source_lines_with_evidence, 0);
+}
+
+#[test]
+fn line_terminated_anchor_does_not_absorb_the_next_row() {
+    use super::{assertion_context, resolve_assertion_context};
+    let source = "| λ | Warm |\n| δ | Cold |\n";
+    let first_row = source.find('\n').unwrap() + 1;
+    assert_eq!(assertion_context(source, 0, first_row), (0, "| λ | Warm |"));
+    assert_eq!(
+        resolve_assertion_context(source, 0, first_row, "| δ | Cold |"),
+        (first_row, "| δ | Cold |", "unique_window_statement_match")
+    );
+    assert_eq!(
+        assertion_context(source, 0, source.len()),
+        (0, "| λ | Warm |\n| δ | Cold |")
+    );
+}
+
+#[test]
+fn review_citations_distinguish_exact_overlap_relocation_and_repeats() {
+    use super::{AssertionReviewTask, CitationAlignment, review_citation};
+    let excerpt = "outside | α cited | next";
+    let quote = "α cited";
+    let cite_offset = 50 + excerpt.find(quote).unwrap();
+    let task = AssertionReviewTask {
+        candidate_id: "window-0-candidate-0",
+        fact_index: 0,
+        statement: "test assertion",
+        source_excerpt: excerpt,
+        anchor_quote: quote,
+        evidence_resolution: "anchor_only_unresolved",
+        context_byte_offset: 50,
+        window_index: 0,
+        window_byte_offset: cite_offset,
+        original_context: None,
+        relocated_original_context: None,
+    };
+    let exact = review_citation(&task, Some(quote));
+    assert_eq!(exact.alignment, CitationAlignment::WithinCitation);
+    assert_eq!(
+        exact.window_span,
+        Some([cite_offset, cite_offset + quote.len()])
+    );
+    assert_eq!(
+        review_citation(&task, Some("α cited |")).alignment,
+        CitationAlignment::OverlapsCitation
+    );
+    assert_eq!(
+        review_citation(&task, Some("outside")).alignment,
+        CitationAlignment::ElsewhereInWindow
+    );
+    assert_eq!(
+        review_citation(&task, Some("|")).alignment,
+        CitationAlignment::Ambiguous
+    );
+    assert_eq!(
+        review_citation(&task, Some("fabricated")).alignment,
+        CitationAlignment::Unlocated
+    );
+    assert_eq!(
+        review_citation(&task, None).alignment,
+        CitationAlignment::NoQuote
+    );
 }

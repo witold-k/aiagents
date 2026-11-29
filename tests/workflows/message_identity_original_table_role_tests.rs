@@ -238,36 +238,28 @@ fn classified_row_accepts_a_source_attributed_assertion_without_a_message_owner(
             .unwrap()
             .id
     };
-    let response = serde_json::json!({"files": [
-        {"path": "messages/", "identifier": "ReadTemperature",
-            "identity_segment_id": segment_id("Type: ReadTemperature\n"),
-            "facts": [{"statement": "Type: ReadTemperature is a message.",
-                "segment_id": segment_id("is a message")}]},
-        {"path": "general.md", "facts": [
-            {"statement": "sampleCount is the number of readings.", "segment_id": segment_id("sampleCount")},
-            {"statement": "WaitSensor denotes waiting for a sensor.", "segment_id": segment_id("WaitSensor")},
-            {"statement": "WaitSensor denotes failure.", "segment_id": "S999"}
-        ]}
+    let response = serde_json::json!({"facts": [
+        {"statement": "Type: ReadTemperature is a message.",
+            "segment_id": segment_id("is a message")},
+        {"statement": "sampleCount is the number of readings.", "segment_id": segment_id("sampleCount")},
+        {"statement": "WaitSensor denotes waiting for a sensor.", "segment_id": segment_id("WaitSensor")},
+        {"statement": "WaitSensor denotes failure.", "segment_id": "S999"}
     ]}).to_string();
-    let (records, rejected) =
-        super::super::parse_segmented_window_recoverable(&response, &normalized.text, source)
-            .unwrap();
-    // Publication staging can retain an unlocated fact for later review.
-    // The source-attributed inventory must exclude it immediately.
-    assert_eq!(rejected, 0);
+    let (candidates, rejected) = stage_window_assertions(
+        &response,
+        &normalized.text,
+        0..normalized.text.len(),
+        "window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(rejected, 1);
+    assert_eq!(candidates.len(), 3);
     assert!(
-        records
+        candidates
             .iter()
-            .flat_map(|(_, facts)| facts)
-            .any(
-                |(statement, quote)| statement == "WaitSensor denotes failure." && quote.is_none()
-            )
+            .all(|candidate| candidate.proposed_name.is_empty())
     );
-    let candidates = parse_candidates(&response, &normalized.text, 0, 0);
-    assert_eq!(candidates.len(), 2);
-    assert_eq!(candidates[0].facts.len(), 1);
-    assert_eq!(candidates[1].proposed_name, "general.md");
-    assert_eq!(candidates[1].facts.len(), 2);
     let (table, row) = original
         .source_row_at(source.find("| Waiting").unwrap())
         .unwrap();
@@ -296,7 +288,7 @@ fn classified_row_accepts_a_source_attributed_assertion_without_a_message_owner(
     let member = &stats.enum_inventory[0].members[0];
     assert!(member.declaration_evidence.is_some());
     assert_eq!(member.assertion_contexts.len(), 1);
-    assert_eq!(member.assertion_contexts[0].candidate_id, candidates[1].id);
+    assert_eq!(member.assertion_contexts[0].candidate_id, candidates[2].id);
     assert_eq!(member.assertion_contexts[0].evidence_quote, row.text);
     assert!(member.assertion_contexts[0].exact_original_mapping);
 }
@@ -311,6 +303,7 @@ fn zero_padded_enum_member_can_keep_its_own_positional_assertion_context() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "fixture".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "01 indicates standby".into(),
             segment_id: "S1".into(),
@@ -359,6 +352,7 @@ fn enum_coverage_reports_rendered_quotes_without_an_original_span() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "fixture".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "A table lists two states.".into(),
             segment_id: "S1".into(),
@@ -389,4 +383,67 @@ fn enum_coverage_reports_rendered_quotes_without_an_original_span() {
         assert_eq!(coverage.contained_occurrences, 0);
         assert_eq!(coverage.overlapping_without_original_mapping, 1);
     }
+}
+
+#[test]
+fn competing_value_literal_withholds_positional_enum_context() {
+    let source = concat!(
+        "| Result | Glyph |\n",
+        "| --- | --- |\n",
+        "| Begin | Ω-24 |\n",
+        "| Hold | Ω-25 |\n",
+    );
+    let original = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    let rendered = simplelexer::tablelexer::DocumentAnalysis::parse(&normalized.text);
+    let members: Vec<_> = [("Ω-24", "Begin"), ("Ω-25", "Hold")]
+        .into_iter()
+        .map(|(value, description)| {
+            let start = source.find(&format!("| {description} |")).unwrap();
+            let (table, row) = original.source_row_at(start).unwrap();
+            serde_json::json!({
+                "value": value, "description": description,
+                "original_source": {
+                    "table_header_offset": table.rows[0].span.start,
+                    "row_start": start, "row_end": row.span.end
+                }
+            })
+        })
+        .collect();
+    let report = serde_json::json!({
+        "status": "completed",
+        "classified_enum_rows": {"value_column": 1, "description_column": 0, "members": members}
+    });
+    let quote = "| Hold | Ω-25 |\n";
+    let at = normalized.text.find(quote).unwrap();
+    let (candidates, rejected) = stage_window_assertions(
+        r#"{"facts":[
+            {"statement":"The result Ω-24 means begin.","segment_id":"S1"},
+            {"statement":"The result Ω-25 means hold.","segment_id":"S1"},
+            {"statement":"Hold is a current result.","segment_id":"S1"}
+        ]}"#,
+        &normalized.text,
+        at..at + quote.len(),
+        "window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(rejected, 0);
+    let stats = original_table_role_stats_with_inventory(
+        &candidates,
+        &[&normalized.text],
+        &[0],
+        &rendered,
+        &normalized,
+        (&original, source),
+        classified_enum_inventory(&original, &[report]),
+    );
+    let row = &stats.enum_inventory[0].members[1];
+    assert_eq!(row.contained_mapped_assertions, 3);
+    assert_eq!(row.assertion_contexts.len(), 2);
+    assert_eq!(row.withheld_assertion_contexts.len(), 1);
+    let withheld = &row.withheld_assertion_contexts[0];
+    assert_eq!(withheld.competing_values, ["Ω-24"]);
+    assert_eq!(withheld.context.evidence_quote, quote);
+    assert_eq!(withheld.context.statement, "The result Ω-24 means begin.");
 }

@@ -8,6 +8,7 @@ fn exact_quote_is_not_treated_as_validated_schema() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "status".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "status code".into(),
             segment_id: "segment".into(),
@@ -31,6 +32,7 @@ fn ambiguous_anchor_is_not_counted() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "status".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "status code".into(),
             segment_id: "segment".into(),

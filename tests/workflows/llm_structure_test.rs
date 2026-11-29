@@ -713,3 +713,82 @@ fn classified_enum_rows_use_roles_not_headers_and_preserve_unsampled_rows() {
         .is_none()
     );
 }
+
+#[test]
+fn literal_columns_require_agreeing_roles_with_real_cell_evidence() {
+    let sample = [
+        RowEvidence {
+            start: 10,
+            line: 1,
+            previous: None,
+            next: None,
+            cells: vec!["Tinge".into(), "Batch".into(), "Vessel".into()],
+        },
+        RowEvidence {
+            start: 20,
+            line: 2,
+            previous: None,
+            next: None,
+            cells: vec!["Δ".into(), "27".into(), "ψ".into()],
+        },
+    ];
+    let make_vote = |last_role: &str, evidence: &str| {
+        serde_json::json!({
+            "table_start": 10, "role": "properties", "row_structure": "independent",
+            "identifier_column": 2, "evidence_row": 20, "evidence_column": 2,
+            "evidence_text": "ψ",
+            "columns": [
+                {"index": 2, "role": "identifier", "evidence_row": 20, "evidence_text": "ψ"},
+                {"index": 0, "role": "value", "evidence_row": 20, "evidence_text": "Δ"},
+                {"index": 1, "role": last_role, "evidence_row": 20, "evidence_text": evidence}
+            ]
+        })
+        .to_string()
+    };
+    let first = make_vote("quantity", "27");
+    let second = make_vote("reference", "27");
+    let agreed = agreed_literal_columns(10, &sample, &[first.clone(), second]).unwrap();
+    assert_eq!(
+        agreed,
+        BTreeMap::from([(0, "value".into()), (2, "identifier".into())])
+    );
+    let incorrect = make_vote("quantity", "72");
+    assert!(agreed_literal_columns(10, &sample, &[first, incorrect]).is_none());
+}
+
+#[test]
+fn literal_rows_keep_exact_reordered_cells_in_their_physical_rows() {
+    let source = concat!(
+        "<table><tr><th>Tinge</th><th>Batch</th><th>Vessel</th></tr>",
+        "<tr><td>Δ</td><td>27</td><td>ψ</td></tr>",
+        "<tr><td>Ω</td><td>72</td><td>κ</td></tr>",
+        "<tr><td colspan=\"2\">unresolved</td><td>λ</td></tr></table>"
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let table = analysis.table(&analysis.tables[0]);
+    let roles = BTreeMap::from([
+        (0, "value".into()),
+        (1, "quantity".into()),
+        (2, "identifier".into()),
+    ]);
+    let table_literals =
+        classified_literal_table(&analysis, table.rows[0].span.start, &roles).unwrap();
+    let report = serde_json::json!(table_literals);
+    let rows = report["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    for (row, literals) in rows.iter().zip([["Δ", "27", "ψ"], ["Ω", "72", "κ"]]) {
+        for (index, literal) in literals.into_iter().enumerate() {
+            let cell = &row["cells"][index];
+            let start = cell["span"]["start"].as_u64().unwrap() as usize;
+            let end = cell["span"]["end"].as_u64().unwrap() as usize;
+            assert_eq!(cell["column"], index);
+            assert_eq!(cell["quote"], literal);
+            assert_eq!(&source[start..end], literal);
+        }
+    }
+    assert_eq!(
+        report["withheld_row_starts"],
+        serde_json::json!([table.rows[3].span.start])
+    );
+    assert_eq!(report["semantic_verified"], false);
+}

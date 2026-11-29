@@ -15,7 +15,7 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 
 ## Domain independence
 
-- OpenAMIP is a regression input, not an architectural specification. Do not hard-code its names, commands, identifiers, table layouts, section headings or document-specific semantics in production code or generic prompts.
+- Use OpenAMIP and OpenBMIP as regression inputs. Derive the architecture from evidence and behavior that carry across document domains. Do not hard-code its names, commands, identifiers, table layouts, section headings or document-specific semantics in production code or generic prompts.
 - Do not disguise document-specific rules as generic heuristics. In particular, do not assume single-letter message identifiers, filename-derived identities, fixed English table headers, fixed column positions or reserved-marker syntax.
 - Identifiers are opaque, case-sensitive strings unless the source explicitly establishes other semantics. Names alone do not establish identity.
 - Protocol-specific semantics must be derived from source evidence or an explicitly selected domain adapter, not silently inferred from the regression corpus.
@@ -27,6 +27,7 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Separate source structure, semantic hypotheses, entity/reference resolution, and verification.
 - Prefer deterministic Rust for parsing, source mapping, validation, indexing and reproducible transformations. Use LLMs for semantic interpretation where deterministic evidence is insufficient.
 - Preserve original source spans, quotes, provenance and occurrence multiplicity. Never silently discard source-backed facts merely because identity or ownership is unresolved.
+- Keep applicability, ownership and output paths separate. A heading identifies structural context. Section applicability requires review of the cited assertion. Preserve historical, illustrative and unresolved evidence during projection.
 - Treat ambiguous or missing identities explicitly. A unique candidate is not a verified identity. Never merge entities or assertions on name similarity alone.
 - Equivalence grouping must preserve conditions, scope, modality, negation, conflicts and all evidence. Do not promote diagnostic hypotheses into verified facts.
 - Keep diagnostic reports separate from authoritative outputs. An LLM judgment is not a formal proof.
@@ -64,6 +65,18 @@ The G8 cleanup must audit and remove remaining OpenAMIP-derived assumptions in m
 
 ## Model-backed document regression tests
 
+In the Codex development environment, add the CIDE native wrapper directory
+to the inherited shell PATH before launching any model-backed regression.
+Run these commands in that shell.
+
+```sh
+export PATH="/opt/cide/native/wrapper/bin:$PATH"
+command -v llama-server
+```
+
+Use this environment for direct `aifix` invocations and for both regression
+targets so the inference server subprocess inherits it.
+
 Build the current revision first with `just build-release` (no pull or install).
 Run from the repository root, passing the document workspace and its Markdown
 filename (or an absolute source path):
@@ -78,7 +91,7 @@ They create a dedicated `<document-stem>.aifix-test` workspace inside BUILD_DIR.
 Clean runs archive any previous workspace and copy the source into a fresh one;
 replay prefers an existing checkpoint beside the supplied source, otherwise uses
 that workspace and requires an identical source file and completed checkpoint.
-The binary validates checkpoint compatibility; no migration is performed.
+Both modes validate checkpoint compatibility. Schema 25 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 24 or earlier.
 Replay explicitly enables the five model-backed diagnostic stages without repeating
 extraction or publishing output. Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
 the inference server, waits for HTTP /health readiness (300 seconds), executes
@@ -104,5 +117,5 @@ preparation or server startup. Requires jq. Example: see
 - Before running a document regression, inspect BUILD_DIR/replayenv.json and any existing replay.sh for document-specific AIFIX_* settings.
 - If replayenv.json is missing, create it from the existing document settings or scripts/replayenv.example.json, adapting the model/cache identifier to the actual configured provider. Do not assume the example model is installed.
 - When a test requires different AIFIX_* settings, update replayenv.json directly in BUILD_DIR. Preserve unrelated keys and record the changed values and reason. Do not execute replay.sh merely to import its environment.
-- Keep the configuration identical across baseline and candidate comparisons unless the setting itself is under test. Record intentional differences. Do not modify Justfile or the wrapper for document-specific settings.
+- Keep model weights, output caps and settings identical across baseline and candidate comparisons unless the setting itself is under test. Pin the release binaries and verify source and checkpoint hashes before and after read-only replay. Record intentional differences. Do not modify Justfile or the wrapper for document-specific settings.
 - Use just rreplay for compatible completed checkpoints and just rcleantest for fresh extraction. The target controls AIFIX_IDENTITY_REPLAY; never migrate checkpoints. Preserve baseline reports before reusing an explicit audit path.

@@ -961,6 +961,153 @@ pub(super) fn agreed_message_declaration_column(
     agreed
 }
 
+/// Keep only column roles independently backed by all validated attempts.
+pub(super) fn agreed_literal_columns(
+    table_start: usize,
+    sample: &[RowEvidence],
+    responses: &[String],
+) -> Option<BTreeMap<usize, String>> {
+    if responses.len() < 2 {
+        return None;
+    }
+    let mut agreed: Option<(String, BTreeMap<usize, String>)> = None;
+    for response in responses {
+        let proposal = parse_table_role(response, sample).ok()?;
+        if !validate_table_role(&proposal, table_start, sample)
+            || !matches!(
+                proposal.role.as_str(),
+                "entity_declarations" | "properties" | "enumeration"
+            )
+            || proposal.row_structure.as_deref() != Some("independent")
+            || proposal.entity_kind.as_deref() == Some("administrative_record")
+            || proposal
+                .functions
+                .iter()
+                .any(|role| matches!(role.as_str(), "history" | "example"))
+        {
+            return None;
+        }
+        let columns = proposal
+            .columns
+            .into_iter()
+            .filter(|column| !matches!(column.role.as_str(), "other" | "unknown"))
+            .map(|column| (column.index, column.role))
+            .collect::<BTreeMap<_, _>>();
+        if let Some((role, prior)) = &mut agreed {
+            if *role != proposal.role {
+                return None;
+            }
+            prior.retain(|index, label| columns.get(index) == Some(label));
+        } else {
+            agreed = Some((proposal.role, columns));
+        }
+    }
+    let (_, columns) = agreed?;
+    (!columns.is_empty()).then_some(columns)
+}
+
+#[derive(serde::Serialize)]
+struct LiteralCell<'a> {
+    column: usize,
+    role_hypothesis: &'a str,
+    span: std::ops::Range<usize>,
+    quote: &'a str,
+}
+
+#[derive(serde::Serialize)]
+struct LiteralRow<'a> {
+    span: std::ops::Range<usize>,
+    cells: Vec<LiteralCell<'a>>,
+}
+
+#[derive(serde::Serialize)]
+pub(super) struct LiteralTable<'a> {
+    coordinate_space: &'static str,
+    semantic_verified: bool,
+    header: LiteralRow<'a>,
+    rows: Vec<LiteralRow<'a>>,
+    withheld_row_starts: Vec<usize>,
+}
+
+impl LiteralTable<'_> {
+    pub(super) fn row_starts(&self) -> impl Iterator<Item = usize> + '_ {
+        self.rows.iter().map(|row| row.span.start)
+    }
+}
+
+/// Project the classified columns from original physical rows. Reject merged,
+/// shifted and incomplete rows rather than guessing the association.
+pub(super) fn classified_literal_table<'a>(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'a>,
+    header_start: usize,
+    columns: &'a BTreeMap<usize, String>,
+) -> Option<LiteralTable<'a>> {
+    use simplelexer::tablelexer::{GridSlot, RowKind};
+    let item = analysis.tables.iter().find(|item| {
+        analysis
+            .table(item)
+            .rows
+            .first()
+            .is_some_and(|row| row.span.start == header_start)
+    })?;
+    let table = analysis.table(item);
+    let read_row = |index: usize| {
+        let row = table.rows.get(index)?;
+        if row.cells.len() != item.grid.width {
+            return None;
+        }
+        let cells = columns
+            .iter()
+            .map(|(&column, role)| {
+                let GridSlot::Origin(placement) = item.grid.cell_at(index, column) else {
+                    return None;
+                };
+                if placement.cell != column || placement.rowspan != 1 || placement.colspan != 1 {
+                    return None;
+                }
+                let cell = row.cells.get(column)?;
+                let quote = analysis.source.get(cell.span.start..cell.span.end)?;
+                if cell.span.start < row.span.start
+                    || cell.span.end > row.span.end
+                    || quote.trim() != cell.text.trim()
+                {
+                    return None;
+                }
+                Some(LiteralCell {
+                    column,
+                    role_hypothesis: role,
+                    span: cell.span.start..cell.span.end,
+                    quote,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(LiteralRow {
+            span: row.span.start..row.span.end,
+            cells,
+        })
+    };
+    let header = read_row(0)?;
+    let mut rows = Vec::new();
+    let mut withheld_row_starts = Vec::new();
+    for (index, row) in table.rows.iter().enumerate().skip(1) {
+        if row.kind != RowKind::Body {
+            continue;
+        }
+        if let Some(literals) = read_row(index) {
+            rows.push(literals);
+        } else {
+            withheld_row_starts.push(row.span.start);
+        }
+    }
+    Some(LiteralTable {
+        coordinate_space: "original_source_utf8_bytes",
+        semantic_verified: false,
+        header,
+        rows,
+        withheld_row_starts,
+    })
+}
+
 /// Project a complete physical table only when all attempts agree on the
 /// enumeration columns and independent rows. Keep literal cells unchanged.
 pub(super) fn classified_enum_rows(

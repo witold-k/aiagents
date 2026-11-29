@@ -1116,6 +1116,62 @@ pub(super) struct AssertionReviewTask<'a> {
     pub relocated_original_context: Option<serde_json::Value>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum CitationAlignment {
+    NoQuote,
+    Unlocated,
+    Ambiguous,
+    WithinCitation,
+    OverlapsCitation,
+    ElsewhereInWindow,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub(super) struct ReviewCitation {
+    pub alignment: CitationAlignment,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub window_span: Option<[usize; 2]>,
+}
+
+/// Locate the review quotation within the excerpt actually shown to the model
+/// and compare it with the model's original citation. A relocated exact
+/// statement can have a real source match without supporting the cited span.
+pub(super) fn review_citation(
+    task: &AssertionReviewTask<'_>,
+    quote: Option<&str>,
+) -> ReviewCitation {
+    let unavailable = |alignment| ReviewCitation {
+        alignment,
+        window_span: None,
+    };
+    let Some(quote) = quote.filter(|text| !text.trim().is_empty()) else {
+        return unavailable(CitationAlignment::NoQuote);
+    };
+    let mut locations = overlapping_match_offsets(task.source_excerpt, quote);
+    let Some(at) = locations.next() else {
+        return unavailable(CitationAlignment::Unlocated);
+    };
+    if locations.next().is_some() {
+        return unavailable(CitationAlignment::Ambiguous);
+    }
+    let start = task.context_byte_offset + at;
+    let end = start + quote.len();
+    let cite_start = task.window_byte_offset;
+    let cite_end = cite_start + task.anchor_quote.len();
+    let alignment = if start >= cite_start && end <= cite_end {
+        CitationAlignment::WithinCitation
+    } else if start < cite_end && end > cite_start {
+        CitationAlignment::OverlapsCitation
+    } else {
+        CitationAlignment::ElsewhereInWindow
+    };
+    ReviewCitation {
+        alignment,
+        window_span: Some([start, end]),
+    }
+}
+
 pub(super) fn assertion_review_tasks<'a>(
     candidates: &'a [super::message_identity::MessageCandidate],
     windows: &[&'a str],
@@ -1297,7 +1353,11 @@ pub(super) fn original_anchor_context(
 pub(super) fn assertion_context(window: &str, offset: usize, len: usize) -> (usize, &str) {
     let end = offset + len;
     let start = window[..offset].rfind('\n').map_or(0, |i| i + 1);
-    let finish = window[end..].find('\n').map_or(window.len(), |i| end + i);
+    let finish = if window[offset..end].ends_with('\n') {
+        end - 1
+    } else {
+        window[end..].find('\n').map_or(window.len(), |i| end + i)
+    };
     (start, &window[start..finish])
 }
 

@@ -6,6 +6,7 @@ fn candidate(quote: &str, offset: Option<usize>, ambiguous: bool) -> MessageCand
     MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "unverified".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "candidate fact".into(),
             segment_id: "segment-0".into(),
@@ -456,7 +457,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
     let source = "| Parameter | Description |\n| --- | --- |\n| speed | Velocity |\n";
     let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
     let definitions = parameter_definitions_from_analysis(&analysis);
-    let parameters = resolve_parameter_entities(source, &definitions, &[]);
+    let parameters = resolve_parameter_entities(source, &definitions, &[], &Default::default());
     let tables = [EnumTable {
         header_offset: 100,
         members: vec![EnumMember {
@@ -468,6 +469,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
             duplicate_value: false,
             conflicting_description: false,
             assertion_contexts: vec![],
+            withheld_assertion_contexts: vec![],
             overlapping_mapped_assertions: 0,
             contained_mapped_assertions: 0,
             normalized_quote_coverage: None,
@@ -596,6 +598,7 @@ fn relationship_review_reports_missing_enum_anchor() {
     let parameters = ParameterResolution {
         entities: vec![],
         unresolved_assertions: vec![],
+        ambiguous_row_assertions: vec![],
     };
     let groups = [LogicalEnumGroup {
         caption: None,
@@ -616,6 +619,7 @@ fn registry_preserves_duplicate_anchors_and_group_order_independence() {
     let parameters = ParameterResolution {
         entities: vec![],
         unresolved_assertions: vec![],
+        ambiguous_row_assertions: vec![],
     };
     let tables = [
         EnumTable {
@@ -720,4 +724,32 @@ fn candidate_equivalence_isolates_missing_and_blank_names() {
                 .all(|group| group["candidate_equivalence"] == false)
         );
     }
+}
+
+#[test]
+fn located_ownerless_assertions_do_not_create_message_entities() {
+    let source = "The mixer cannot run dry.\n";
+    let (candidates, rejected) = super::super::message_identity::stage_window_assertions(
+        r#"{"facts":[{"statement":"The mixer cannot run dry.","segment_id":"S1","scope":"document"}]}"#,
+        source,
+        0..source.len(),
+        "window-0-candidate-",
+        0,
+    ).unwrap();
+    assert_eq!(rejected, 0);
+    let model = stage(
+        &candidates,
+        &[source],
+        &simplelexer::tablelexer::DocumentAnalysis::parse(source),
+    );
+    assert_eq!(model.messages[0].identity_status, "owner_unresolved");
+    assert_eq!(model.messages[0].scope_proposal, AssertionScope::Document);
+    assert_eq!(model.messages[0].assertions[0].source_quote_status, "exact");
+    let parameters = super::super::message_identity::ParameterResolution {
+        entities: vec![],
+        unresolved_assertions: vec![],
+        ambiguous_row_assertions: vec![],
+    };
+    let registry = entity_registry(&model, &parameters, &[], &[]);
+    assert!(registry.entries.is_empty());
 }

@@ -1,3 +1,4 @@
+mod chunked_transform_assertion_exchange_test;
 pub mod chunked_transform_structure_test;
 pub mod chunked_transform_table_role_failure_test;
 pub mod chunked_transform_test;

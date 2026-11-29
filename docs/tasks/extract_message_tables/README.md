@@ -40,7 +40,8 @@ The audit base name is `coverage-audit.json`. The workflow can also write:
 | `coverage-audit.json.missing-locators.json` | Missing or uncertain statement locations |
 | `coverage-audit.json.evidence-coverage.json` | Source-line evidence coverage, with overlapping windows deduplicated |
 | `coverage-audit.json.semantic-review.json` | Prioritized review tasks for uncovered source material; not a verified completeness score |
-| `coverage-audit.json.semantic-verification.json` | Optional LLM judgments when `AIFIX_SEMANTIC_VERIFY` is set; diagnostic only |
+| `coverage-audit.json.semantic-verification.json` | Diagnostic LLM judgments enabled by `AIFIX_SEMANTIC_VERIFY` |
+| `coverage-audit.json.assertion-verification.json` | Optional assertion review with exact quote alignment against the staged citation |
 | `coverage-audit.json.codegen-readiness.json` | Conservative inventory of source-anchored facts and **unestablished** code-generation prerequisites |
 | `coverage-audit.json.protocol-model.json` | Language-neutral diagnostic model with candidate assertions, exact source-quote status and lexical `key=value` parameter hints |
 
@@ -52,7 +53,10 @@ Semantic review uses a bounded, heuristic selection. A source line without extra
 
 The published JSON specification uses schema version 1, including `facts.json`, `manifest.json` and per-topic JSON files in `<input-stem>_messages-json` (or a diagnostic `-unverified` destination). Review status `supported` means source quotation support, **not** independent semantic correctness.
 
-The [task description](../../../task_descriptions/tasks/extract_message_tables.md) still refers to Markdown output and `source_anchor`. The active runtime extraction prompt instead uses segmented JSON facts with `segment_id`. Do not change the task description casually: it participates in checkpoint fingerprinting.
+The [task description](../../../task_descriptions/tasks/extract_message_tables.md)
+defines the semantic scope. Primary extraction and coverage share a flat
+`facts` response with `statement` and `segment_id`. An optional `scope` proposes
+document-wide applicability or a supporting-component contract. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
 
 ## Current limitations and next milestone
 

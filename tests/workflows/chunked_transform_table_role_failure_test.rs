@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-fn read_request(stream: &mut TcpStream) -> String {
+pub(super) fn read_request(stream: &mut TcpStream) -> String {
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
@@ -40,6 +40,11 @@ fn table_role_request_failure_preserves_diagnostics_and_stops_publication() {
     for (status, body, detail) in [
         ("500 Internal Server Error", "{}", "500"),
         ("200 OK", r#"{"choices":[]}"#, "missing nonempty choices"),
+        (
+            "200 OK",
+            r#"{"choices":[{"message":{"content":"\n\t"}}]}"#,
+            "blank text completion",
+        ),
     ] {
         assert_table_role_failure(status, body, detail);
     }
@@ -79,8 +84,8 @@ fn assert_table_role_failure(failure_status: &str, failure_body: &str, error_det
         let mut checkpoint_bytes = None;
         let deadline = Instant::now() + Duration::from_secs(10);
         for (index, marker) in [
-            "Extract concise atomic protocol facts",
-            "Independently discover missing protocol messages",
+            "Extract the relevant atomic assertions",
+            "Find relevant atomic assertions missing",
             "Interpret the supplied table",
             "Interpret the supplied table",
         ]
@@ -110,9 +115,9 @@ fn assert_table_role_failure(failure_status: &str, failure_body: &str, error_det
             } else {
                 let content = match index {
                     0 => {
-                        r#"{"files":[{"path":"general.md","facts":[{"statement":"Colors","segment_id":"S1","source_anchor":"S1"}]}]}"#
+                        r#"{"facts":[{"statement":"Colors","segment_id":"S1","scope":"document"}]}"#
                     }
-                    1 => r#"{"files":[]}"#,
+                    1 => r#"{"facts":[]}"#,
                     _ => "{}",
                 };
                 (

@@ -9,7 +9,7 @@ fn extraction_context_preserves_previous_type_and_excludes_current_evidence() {
         end_line: 3,
         text: "continued G parameters\n".to_owned(),
     };
-    let context = preceding_extraction_context(source, &part, &part.text);
+    let context = preceding_extraction_context(source, part.start_byte);
     assert!(context.contains("Type: G"));
     assert!(!context.contains("continued G parameters"));
     assert!(context.contains("not evidence"));
@@ -24,7 +24,7 @@ fn recovery_context_stops_at_subwindow_boundary() {
         end_line: 4,
         text: source.to_owned(),
     };
-    let context = preceding_extraction_context(source, &part, "second fact\n");
+    let context = preceding_extraction_context(source, part.text.find("second fact\n").unwrap());
     assert!(context.contains("Type: g"));
     assert!(!context.contains("second fact"));
 }
@@ -34,14 +34,14 @@ mod checkpoint_review_tests {
 
     #[test]
     fn checkpoint_requires_explicit_warning_status() {
-        let missing_status = r#"{"version":6,"source_fingerprint":"test","next_chunk":0,"files":{},"source_windows":{},"coverage_next_chunk":0,"audit":null}"#;
+        let missing_status = r#"{"version":6,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"audit":null}"#;
         assert!(serde_json::from_str::<ExtractionCheckpoint>(missing_status).is_err());
     }
 
     #[test]
     fn explicitly_clean_checkpoint_stays_clean() {
         let checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":5,"source_fingerprint":"test","next_chunk":0,"files":{},"source_windows":{},"coverage_next_chunk":0,"unresolved_findings":false,"audit":null}"#,
+            r#"{"version":5,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"audit":null}"#,
         )
         .unwrap();
         assert!(!checkpoint.unresolved_findings);
@@ -50,23 +50,25 @@ mod checkpoint_review_tests {
     #[test]
     fn recovery_state_survives_checkpoint_roundtrip() {
         let mut checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":6,"source_fingerprint":"test","next_chunk":23,"files":{},"unresolved_findings":false}"#,
+            r#"{"version":6,"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,
         )
         .unwrap();
         checkpoint.recovery_chunk = Some(23);
-        checkpoint.recovery_pending = vec!["next window".to_string()];
-        checkpoint.recovery_records = vec![(
-            "general.md".to_string(),
-            vec![(
-                "Previously verified.".to_string(),
-                Some("source quote here".to_string()),
-            )],
-        )];
+        checkpoint.recovery_pending = vec![2..13, 11..17];
+        checkpoint.recovery_candidates = message_identity::stage_window_assertions(
+            r#"{"facts":[{"statement":"Previously extracted.","segment_id":"S1"}]}"#,
+            "source quote here",
+            0..17,
+            "window-23-candidate-",
+            0,
+        )
+        .unwrap()
+        .0;
         let encoded = serde_json::to_string(&checkpoint).unwrap();
         let resumed: ExtractionCheckpoint = serde_json::from_str(&encoded).unwrap();
         assert_eq!(resumed.recovery_chunk, Some(23));
-        assert_eq!(resumed.recovery_pending, vec!["next window"]);
-        assert_eq!(resumed.recovery_records, checkpoint.recovery_records);
+        assert_eq!(resumed.recovery_pending, vec![2..13, 11..17]);
+        assert_eq!(resumed.recovery_candidates, checkpoint.recovery_candidates);
     }
 
     #[test]
@@ -75,12 +77,12 @@ mod checkpoint_review_tests {
             "aiagents-incompatible-checkpoint-{}.json",
             std::process::id()
         ));
-        let old = r#"{"version":16,"source_fingerprint":"test","next_chunk":0,"files":{},"unresolved_findings":false,"fact_audit_version":7}"#;
+        let old = r#"{"version":24,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"recovery_pending":["schema 24 recovery text"]}"#;
         fs::write(&path, old).unwrap();
         let result = load_checkpoint(&path, "test", 1);
         let preserved = fs::read_to_string(&path).unwrap();
         fs::remove_file(&path).unwrap();
-        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("schema 24; expected 25"));
         assert_eq!(preserved, old);
     }
 
@@ -93,216 +95,29 @@ mod checkpoint_review_tests {
     }
 }
 
-mod structured_extraction_tests {
-    use super::*;
-
-    #[test]
-    fn source_quotes_are_checked_before_accepting_json_facts() {
-        let source = "The command timeout is exactly thirty seconds.";
-        let good = r#"{"files":[{"path":"messages/a.md","facts":[{"statement":"Timeout is thirty seconds.","evidence_quote":"timeout is exactly thirty seconds"}]}]}"#;
-        let records = parse_structured_window(good, source).unwrap();
-        assert_eq!(records[0].0, "messages/a.md");
-        let mut facts = BTreeMap::new();
-        record_verified_facts(&mut facts, &records[0].0, records[0].1.clone(), 0, 1, 1);
-        assert_eq!(facts["messages/a.md"][0].review, FactReview::Supported);
-        let unsupported = parse_structured_window(
-            r#"{"files":[{"path":"messages/a.md","facts":[{"statement":"Invented","evidence_quote":"this is not in the source"}]}]}"#,
-            source
-        )
-        .unwrap();
-        assert_eq!(unsupported_quote_count(&unsupported), 1);
-        record_verified_facts(
-            &mut facts,
-            &unsupported[0].0,
-            unsupported[0].1.clone(),
-            0,
-            1,
-            1,
+fn record_for_test(
+    facts: &mut BTreeMap<String, Vec<SourceFact>>,
+    path: &str,
+    statements: &str,
+    chunk: usize,
+    start_line: usize,
+    end_line: usize,
+) {
+    let part = Chunk {
+        start_byte: 0,
+        start_line,
+        end_line,
+        text: statements.to_owned(),
+    };
+    for statement in statements.split("\n\n") {
+        record_positioned_candidate_fact(
+            facts.entry(path.to_owned()).or_default(),
+            statement.to_owned(),
+            statement.to_owned(),
+            chunk,
+            &part,
+            statements.find(statement),
         );
-        assert_eq!(facts["messages/a.md"][1].review, FactReview::Unresolved);
-        assert_eq!(facts["messages/a.md"][1].evidence_quote, None);
-        assert!(parse_structured_window(
-            r#"{"files":[{"path":"../bad.md","facts":[{"statement":"Invented","evidence_quote":"timeout is exactly thirty seconds"}]}]}"#,
-            source
-        ).is_err());
-        assert!(
-            parse_structured_window(r#"{"files":[]}"#, source)
-                .unwrap()
-                .is_empty()
-        );
-    }
-}
-
-mod coverage_json_tests {
-    use super::*;
-
-    #[test]
-    fn coverage_accepts_structured_message_facts() {
-        let source = "Message s reports antenna status to the modem.";
-        let response = r#"{"files":[{"path":"messages/s_message.md","facts":[{"statement":"Message s reports antenna status","source_anchor":"Message s reports antenna status"}]}]}"#;
-        let records = parse_structured_window(response, source).unwrap();
-        assert_eq!(records.len(), 1);
-        assert_eq!(unsupported_quote_count(&records), 0);
-        assert_eq!(
-            canonical_message_path(&records[0].0, &records[0].1[0].0).unwrap(),
-            "messages/s.md"
-        );
-    }
-
-    #[test]
-    fn arbitrary_descriptive_message_names_are_not_collapsed() {
-        assert_eq!(
-            canonical_message_path("messages/antenna_test_mode.md", "Antenna test mode").unwrap(),
-            "messages/antenna_test_mode.md"
-        );
-        assert_eq!(
-            canonical_message_path("messages/w_message.md", "Platform location").unwrap(),
-            "messages/w.md"
-        );
-    }
-}
-
-mod message_identity_tests {
-    use super::*;
-
-    #[test]
-    fn explicit_heading_conflict_is_rejected() {
-        assert!(canonical_message_path("messages/s_message.md", "# Message w").is_err());
-        assert!(canonical_message_path("messages/s.md", "# Message s\n# Command w").is_err());
-    }
-
-    #[test]
-    fn mentions_are_not_treated_as_identity_declarations() {
-        assert_eq!(
-            canonical_message_path(
-                "messages/s_message.md",
-                "Message w is mentioned in a status fact."
-            )
-            .unwrap(),
-            "messages/s.md"
-        );
-        assert_eq!(
-            canonical_message_path("messages/antenna_test_mode.md", "Message w is mentioned.")
-                .unwrap(),
-            "messages/antenna_test_mode.md"
-        );
-    }
-
-    #[test]
-    fn coverage_adds_new_facts_and_upgrades_existing_evidence() {
-        let mut facts = BTreeMap::new();
-        record_verified_facts(
-            &mut facts,
-            "messages/s.md",
-            vec![("Status is reported".into(), None)],
-            0,
-            1,
-            2,
-        );
-        record_verified_facts(
-            &mut facts,
-            "messages/s.md",
-            vec![
-                (
-                    "Status is reported".into(),
-                    Some("Status is reported by modem".into()),
-                ),
-                (
-                    "Additional field exists".into(),
-                    Some("Additional field is defined".into()),
-                ),
-            ],
-            1,
-            3,
-            4,
-        );
-        assert_eq!(facts["messages/s.md"].len(), 2);
-        assert_eq!(facts["messages/s.md"][0].review, FactReview::Supported);
-        assert_eq!(facts["messages/s.md"][0].source_chunk, 1);
-        assert_eq!(facts["messages/s.md"][0].start_line, 3);
-        assert_eq!(facts["messages/s.md"][0].end_line, 4);
-        assert_eq!(facts["messages/s.md"][1].source_chunk, 1);
-    }
-}
-
-mod partial_extraction_tests {
-    use super::*;
-
-    #[test]
-    fn malformed_ebnf_quote_does_not_discard_valid_fact() {
-        let source =
-            "The timeout is exactly thirty seconds.\n<msg> ::= <msg_body> | <comment_body>";
-        let response = r#"{"files":[{"path":"general.md","facts":[{"statement":"Timeout is thirty seconds","evidence_quote":"timeout is exactly thirty seconds"},{"statement":"Grammar contains message body and comment","evidence_quote":"<msg>::=<msg_body>|<comment_body>"}]}]}"#;
-        let records = parse_structured_window(response, source).unwrap();
-        assert_eq!(unsupported_quote_count(&records), 1);
-        let mut facts = BTreeMap::new();
-        record_verified_facts(
-            &mut facts,
-            &records[0].0,
-            records[0].1.clone(),
-            22,
-            159,
-            193,
-        );
-        assert_eq!(facts["general.md"].len(), 2);
-        assert_eq!(facts["general.md"][0].review, FactReview::Supported);
-        assert_eq!(facts["general.md"][1].review, FactReview::Unresolved);
-        assert_eq!(facts["general.md"][1].source_chunk, 22);
-        assert!(facts["general.md"][1].evidence_quote.is_none());
-    }
-
-    #[test]
-    fn source_anchor_copies_original_source_bytes() {
-        let source = "The modem sends <msg> ::= <body> | <comment> exactly.";
-        let response = r#"{"files":[{"path":"general.md","facts":[{"statement":"Message grammar is defined","source_anchor":"<msg> ::= <body> | <comment>"}]}]}"#;
-        let records = parse_structured_window(response, source).unwrap();
-        assert_eq!(
-            records[0].1[0].1.as_deref(),
-            Some("<msg> ::= <body> | <comment>")
-        );
-    }
-
-    #[test]
-    fn repeated_source_anchor_is_unresolved() {
-        let source = "Same source anchor text. Same source anchor text.";
-        let response = r#"{"files":[{"path":"general.md","facts":[{"statement":"An assertion","source_anchor":"Same source anchor text"}]}]}"#;
-        let records = parse_structured_window(response, source).unwrap();
-        assert_eq!(unsupported_quote_count(&records), 1);
-    }
-
-    #[test]
-    fn legacy_evidence_quote_still_works() {
-        let source = "The command timeout is exactly thirty seconds.";
-        let response = r#"{"files":[{"path":"general.md","facts":[{"statement":"Timeout is thirty seconds","evidence_quote":"timeout is exactly thirty seconds"}]}]}"#;
-        let records = parse_structured_window(response, source).unwrap();
-        assert_eq!(unsupported_quote_count(&records), 0);
-    }
-
-    #[test]
-    fn supported_retry_can_upgrade_unresolved_fact() {
-        let mut facts = BTreeMap::new();
-        record_verified_facts(
-            &mut facts,
-            "general.md",
-            vec![("Message grammar".to_owned(), None)],
-            22,
-            159,
-            193,
-        );
-        record_verified_facts(
-            &mut facts,
-            "general.md",
-            vec![(
-                "Message grammar".to_owned(),
-                Some("<msg> ::= <msg_body> | <comment_body>".to_owned()),
-            )],
-            22,
-            159,
-            193,
-        );
-        assert_eq!(facts["general.md"].len(), 1);
-        assert_eq!(facts["general.md"][0].review, FactReview::Supported);
-        assert!(facts["general.md"][0].evidence_quote.is_some());
     }
 }
 
@@ -323,8 +138,8 @@ mod json_output_tests {
         files.insert("general.md".to_owned(), "# General".to_owned());
         files.insert("messages/b.md".to_owned(), "# Message B".to_owned());
         let mut facts = BTreeMap::new();
-        record_source_facts(&mut facts, "general.md", "# General", 0, 1, 2);
-        record_source_facts(&mut facts, "messages/b.md", "# Message B", 1, 3, 4);
+        record_for_test(&mut facts, "general.md", "# General", 0, 1, 2);
+        record_for_test(&mut facts, "messages/b.md", "# Message B", 1, 3, 4);
         write_spec_directory(
             &output,
             &files,
@@ -368,8 +183,8 @@ mod structured_fact_tests {
     #[test]
     fn repeated_facts_are_deduplicated_with_first_source_retained() {
         let mut facts = BTreeMap::new();
-        record_source_facts(&mut facts, "general.md", "Rule A.\n\nRule B.", 2, 10, 15);
-        record_source_facts(&mut facts, "general.md", "Rule A.\n\nRule C.", 3, 14, 20);
+        record_for_test(&mut facts, "general.md", "Rule A.\n\nRule B.", 2, 10, 15);
+        record_for_test(&mut facts, "general.md", "Rule A.\n\nRule C.", 3, 14, 20);
         let entries = &facts["general.md"];
         assert_eq!(entries.len(), 3);
         assert_eq!(entries[0].source_chunk, 2);
@@ -377,27 +192,6 @@ mod structured_fact_tests {
         assert_eq!(
             render_source_facts(entries),
             "Rule A.\n\nRule B.\n\nRule C."
-        );
-    }
-
-    #[test]
-    fn canonical_identity_requires_explicit_command_heading() {
-        assert_eq!(
-            canonical_message_path("messages/keepalive.md", "# Command A\n\nDescription").unwrap(),
-            "messages/upper_a.md"
-        );
-        assert_eq!(
-            canonical_message_path("messages/beat_frequency.md", "# Message B\n\nDescription")
-                .unwrap(),
-            "messages/upper_b.md"
-        );
-        assert_eq!(
-            canonical_message_path("messages/keepalive.md", "# Keepalive\n\nDescription").unwrap(),
-            "messages/keepalive.md"
-        );
-        assert_eq!(
-            canonical_message_path("general.md", "# Command A").unwrap(),
-            "general.md"
         );
     }
 
@@ -436,20 +230,22 @@ mod structured_fact_tests {
     #[test]
     fn contradictory_facts_are_preserved_for_review() {
         let mut facts = BTreeMap::new();
-        record_source_facts(&mut facts, "general.md", "Timeout is zero.", 0, 1, 3);
-        record_source_facts(&mut facts, "general.md", "Timeout is nonzero.", 1, 4, 6);
+        record_for_test(&mut facts, "general.md", "Timeout is zero.", 0, 1, 3);
+        record_for_test(&mut facts, "general.md", "Timeout is nonzero.", 1, 4, 6);
         assert_eq!(facts["general.md"].len(), 2);
     }
 }
 
 mod recovery_window_tests {
-    use super::super::legacy_extraction_format::ExtractedWindow;
     use super::*;
 
     #[test]
     fn recovery_windows_are_bounded_overlap_and_cover_all_characters() {
         let source = "a".repeat(4000);
-        let windows = recovery_chunks(&source, 2000);
+        let windows: Vec<_> = recovery_ranges(&source, 0, 2000)
+            .into_iter()
+            .map(|range| &source[range])
+            .collect();
         assert_eq!(windows.len(), 3);
         assert!(windows.iter().all(|window| window.chars().count() <= 2000));
         assert_eq!(windows[0].len(), 2000);
@@ -459,28 +255,12 @@ mod recovery_window_tests {
     }
 
     #[test]
-    fn truncated_json_is_rejected_not_salvaged() {
-        let source = "The status message is emitted on every state change.";
-        let truncated = r#"{"files":[{"path":"general.md","facts":[{"statement":"Status changes"#;
-        assert!(parse_structured_window(truncated, source).is_err());
-        assert!(serde_json::from_str::<ExtractedWindow>(truncated).is_err_and(|err| err.is_eof()));
-    }
-    #[test]
-    fn unfinished_json_fence_is_recognized_as_eof() {
-        let source = "The status message is emitted on every state change.";
-        let response = "```json\n{\"files\":[{\"path\":\"general.md\",\"facts\":[";
-        let normalized = strip_code_fences(response);
-        assert!(normalized.starts_with("{"));
-        assert!(
-            serde_json::from_str::<ExtractedWindow>(&normalized).is_err_and(|err| err.is_eof())
-        );
-        assert!(parse_structured_window(response, source).is_err());
-    }
-
-    #[test]
     fn recovery_windows_preserve_unicode_and_order() {
         let source = "é漢🦀".repeat(800);
-        let windows = recovery_chunks(&source, 700);
+        let windows: Vec<_> = recovery_ranges(&source, 0, 700)
+            .into_iter()
+            .map(|range| &source[range])
+            .collect();
         assert!(windows.len() > 1);
         assert!(windows.iter().all(|window| window.chars().count() <= 700));
         let overlap = 175;
@@ -545,57 +325,30 @@ fn primary_windows_preserve_utf8_character_boundaries() {
 }
 
 #[test]
-fn preceding_context_is_source_derived_even_with_duplicate_windows() {
-    let source = "Type: G\nshared\nType: g\nshared\n";
-    let part = Chunk {
-        start_byte: 0,
-        start_line: 1,
-        end_line: 4,
-        text: source.to_owned(),
-    };
-    // Repeated recovery text has no unique source position. Do not attach
-    // the first occurrence's declaration to either occurrence.
-    let ambiguous = preceding_extraction_context(source, &part, "shared\n");
-    assert!(ambiguous.contains("=== CONTEXT LOCATION AMBIGUOUS ==="));
-    assert!(!ambiguous.contains("Active declaration:"));
-    assert!(!ambiguous.contains("=== PRECEDING SOURCE CONTEXT"));
-
-    // A unique recovery substring still receives its exact source context.
-    let unique = preceding_extraction_context(source, &part, "Type: g\nshared\n");
-    assert!(unique.contains("=== PRECEDING SOURCE CONTEXT (read-only; not evidence) ==="));
-    assert!(unique.contains("Type: G\nshared\n"));
-    assert!(!unique.contains("Active declaration: Type: g"));
+fn preceding_context_uses_the_exact_position_of_repeated_windows() {
+    let source = "# Kitchen α\nshared\n# Kitchen β\nshared\n";
+    let first = preceding_extraction_context(source, source.find("shared").unwrap());
+    let second = preceding_extraction_context(source, source.rfind("shared").unwrap());
+    assert!(first.contains("Section: # Kitchen α"));
+    assert!(!first.contains("# Kitchen β"));
+    assert!(second.contains("Section: # Kitchen β"));
+    assert!(second.contains("# Kitchen α\nshared\n"));
 }
 
 #[test]
-fn scoped_context_carries_message_across_window_boundary() {
-    let source = format!("## Type: G\n{}\n", "details ".repeat(1100));
-    let boundary = source.find("details").unwrap() + 8_000.min(source.len() - 12);
-    let context = scoped_source_context(&source, boundary);
-    assert!(context.contains("Active declaration: ## Type: G"));
+fn scoped_context_keeps_ancestor_when_window_starts_in_long_line() {
+    let source = format!("## Kühlung ↦ Δ\n{}\n", "details ".repeat(1100));
+    let boundary = source.find("details").unwrap() + 8_000;
+    assert!(scoped_source_context(&source, boundary).contains("Section: ## Kühlung ↦ Δ"));
 }
 
 #[test]
-fn scoped_context_replaces_message_on_new_declaration() {
-    let source = "## Type: G\nfield G\n## Type: g\nfield g\n";
+fn scoped_context_replaces_previous_sibling_and_omits_incomplete_heading() {
+    let source = "## Storage\nconditions\n## Transit\nconstraints\n## Incomplete";
     let context = scoped_source_context(source, source.len());
-    assert!(context.contains("Active declaration: ## Type: g"));
-    assert!(!context.contains("Active declaration: ## Type: G\n"));
-}
-
-#[test]
-fn scoped_context_discards_message_at_sibling_heading() {
-    let source = "## Type: G\nfield G\n## Other section\nunrelated\n";
-    let context = scoped_source_context(source, source.len());
-    assert!(!context.contains("Active declaration:"));
-    assert!(context.contains("Section: ## Other section"));
-}
-
-#[test]
-fn scoped_context_does_not_promote_partial_type_line() {
-    let source = "## Other\nType: Ga";
-    let context = scoped_source_context(source, source.len());
-    assert!(!context.contains("Active declaration:"));
+    assert!(context.contains("Section: ## Transit"));
+    assert!(!context.contains("Storage"));
+    assert!(!context.contains("Incomplete"));
 }
 
 #[test]
@@ -605,10 +358,10 @@ fn scoped_context_is_empty_without_explicit_structure() {
 }
 
 #[test]
-fn scoped_context_ignores_type_declarations_inside_fences() {
-    let source = "## Overview\n```md\nType: fake\n```\n";
+fn scoped_context_ignores_headings_inside_fences() {
+    let source = "## Overview\n```md\n# embedded heading\n```\n";
     let context = scoped_source_context(source, source.len());
-    assert!(!context.contains("Active declaration:"));
+    assert!(!context.contains("embedded heading"));
     assert!(context.contains("Section: ## Overview"));
 }
 
@@ -619,4 +372,254 @@ fn scoped_context_reports_table_columns_without_claiming_identity() {
     assert!(context.contains("Table columns: Type | Meaning"));
     assert!(context.contains("Last complete table row (not ownership evidence): G | Gain"));
     assert!(!context.contains("Active declaration:"));
+}
+
+#[test]
+fn coverage_inventory_relabels_recovery_segments_and_bounds_context() {
+    let source = "Start of mixer specification.\nΔ means standby.\nΔ means standby.\n";
+    let response = serde_json::json!({
+        "facts": [
+            {"statement": "x".repeat(MAX_COVERAGE_INVENTORY_CHARS), "segment_id": "S2"},
+            {"statement": "Δ means standby.", "segment_id": "S2"},
+            {"statement": "Δ means standby.", "segment_id": "S3"},
+            {"statement": "Δ means standby.", "segment_id": "S3"},
+        ]
+    });
+    let (candidates, rejected) = message_identity::stage_window_assertions(
+        &response.to_string(),
+        source,
+        0..source.len(),
+        "window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(rejected, 0);
+    let second_occurrence = source.rfind("Δ").unwrap();
+    let inventory =
+        coverage_inventory(&candidates, &source[second_occurrence..], second_occurrence);
+    assert_eq!(inventory, "[S1] \"Δ means standby.\"\n");
+    let inventory = coverage_inventory(&candidates, source, 0);
+    assert_eq!(
+        inventory,
+        "[S2] \"Δ means standby.\"\n[S3] \"Δ means standby.\"\n"
+    );
+}
+
+#[test]
+fn coverage_dedup_preserves_different_scope_occurrence_and_meaning() {
+    let source = "A mixer reports its status.\nA mixer reports its status.\n";
+    let primary_response =
+        r#"{"facts":[{"statement":"A mixer reports its status.","segment_id":"S1"}]}"#;
+    let coverage_response = r#"{"facts":[
+        {"statement":"A mixer reports its status.","segment_id":"S1"},
+        {"statement":"A mixer reports its status.","segment_id":"S1","scope":"document"},
+        {"statement":"A mixer reports its status.","segment_id":"S2"},
+        {"statement":"A mixer report includes other data.","segment_id":"S1"}
+    ]}"#;
+    let (primary, _) = message_identity::stage_window_assertions(
+        primary_response,
+        source,
+        0..source.len(),
+        "window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    let (mut coverage, _) = message_identity::stage_window_assertions(
+        coverage_response,
+        source,
+        0..source.len(),
+        "coverage-window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(remove_coverage_repeats(&primary, &mut coverage), 1);
+    assert_eq!(coverage.len(), 3);
+    assert_eq!(
+        coverage[0].scope,
+        message_identity::AssertionScope::Document
+    );
+    assert_eq!(
+        coverage[1].facts[0].source_byte_offset,
+        source.rfind("A mixer")
+    );
+    assert_eq!(
+        coverage[2].facts[0].statement,
+        "A mixer report includes other data."
+    );
+}
+
+#[test]
+fn review_surroundings_are_utf8_bounded_and_exclude_the_cited_segment() {
+    let padding = "é".repeat(CITATION_CONTEXT_CHARS_PER_SIDE + 1);
+    let citation = "The pressure remains low.\n";
+    let source = format!("{padding}{citation}{padding}");
+    let range = padding.len()..padding.len() + citation.len();
+    let (before, after) = citation_surroundings(&source, &range);
+    assert_eq!(before.chars().count(), CITATION_CONTEXT_CHARS_PER_SIDE);
+    assert_eq!(after.chars().count(), CITATION_CONTEXT_CHARS_PER_SIDE);
+    assert_eq!(before, after);
+    assert_eq!(&source[range], citation);
+}
+
+#[test]
+fn coverage_context_uses_current_segments_and_local_inventory_only() {
+    let previous = "# Before window\nThe external valve is locked.\n";
+    let current = "Only a warm motor may start.\n";
+    let source = format!("{previous}{current}");
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&source);
+    let part = Chunk {
+        start_byte: previous.len(),
+        start_line: 3,
+        end_line: 3,
+        text: current.to_owned(),
+    };
+    let range = 0..current.len();
+    let inventory = "[S1] \"A motor must be warm before starting.\"\n";
+    let coverage =
+        assertion_window_context(&source, &analysis, &part, &range, current, Some(inventory));
+    assert!(coverage.contains(inventory));
+    assert!(coverage.contains("[S1] Only a warm motor may start."));
+    assert!(!coverage.contains(previous.trim()));
+    assert!(!coverage.contains("=== PRECEDING SOURCE CONTEXT"));
+    let primary = assertion_window_context(&source, &analysis, &part, &range, current, None);
+    assert!(primary.contains(previous.trim()));
+}
+
+#[test]
+fn saved_review_must_match_the_specific_staged_occurrence() {
+    let first = "The valve closes when pressure rises.\n";
+    let second = "The valve closes only when warm.\n";
+    let part = Chunk {
+        start_byte: 0,
+        start_line: 1,
+        end_line: 2,
+        text: format!("{first}{second}"),
+    };
+    let mut facts = Vec::new();
+    for (offset, quote) in [(0, first), (first.len(), second)] {
+        record_positioned_candidate_fact(
+            &mut facts,
+            second.trim().to_owned(),
+            quote.to_owned(),
+            0,
+            &part,
+            Some(offset),
+        );
+    }
+    let fact = &mut facts[0];
+    fact.review_evidence_quote = Some(second.trim().to_owned());
+    fact.review_evidence_occurrence = Some(0);
+    assert!(!saved_review_matches_citation(
+        fact,
+        std::slice::from_ref(&part)
+    ));
+    fact.review_evidence_occurrence = Some(1);
+    assert!(saved_review_matches_citation(
+        fact,
+        std::slice::from_ref(&part)
+    ));
+    fact.review_evidence_occurrence = Some(2);
+    assert!(!saved_review_matches_citation(
+        fact,
+        std::slice::from_ref(&part)
+    ));
+}
+
+#[test]
+fn exact_mapping_of_multibyte_prose_preserves_every_source_byte() {
+    let source = "## Workshop\nAtelier β → glazing bench.\nBoth Atelier β and Atelier Β require gloves unless the clay is dry.\n\n## Other\nA rule.\n";
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    let line = "Both Atelier β and Atelier Β require gloves unless the clay is dry.\n";
+    let start = source.find(line).unwrap();
+    let rendered = normalized.text.find(line).unwrap();
+    assert_eq!(
+        message_identity::original_source_span(&analysis, &normalized, source, rendered, line),
+        Ok((start, start + line.len(), true))
+    );
+    assert_eq!(
+        analysis.heading_path_at(start),
+        analysis.heading_path_at(start + line.len() - 1)
+    );
+    let tree = source_tree::SourceTree::from_analysis(&analysis);
+    assert_eq!(tree.block_at_line(2).unwrap().section, Some(0));
+}
+
+#[test]
+fn scope_review_requires_role_applicability_and_the_presented_citation() {
+    use message_identity::AssertionTarget;
+
+    let review = |role, applicability| SharedScopeReview {
+        citation: ReviewCitationId::C1,
+        original_span: OriginalProseSpan {
+            start_byte: 0,
+            end_byte: 16,
+            line: 1,
+        },
+        role,
+        applicability,
+    };
+    let section = AssertionTarget::SectionClaim { heading_line: 3 };
+    let document = AssertionTarget::DocumentClaim;
+    let component = AssertionTarget::SupportingComponentClaim;
+    assert!(review(ContentRole::CurrentRule, SharedApplicability::Section).supports(&section));
+    assert!(review(ContentRole::Definition, SharedApplicability::Document).supports(&document));
+    assert!(
+        review(
+            ContentRole::ComponentContract,
+            SharedApplicability::Component
+        )
+        .supports(&component)
+    );
+    assert!(!review(ContentRole::Definition, SharedApplicability::Section).supports(&document));
+    assert!(
+        !review(ContentRole::CurrentRule, SharedApplicability::Undetermined).supports(&section)
+    );
+    for role in [
+        ContentRole::Historical,
+        ContentRole::Illustrative,
+        ContentRole::Administrative,
+        ContentRole::Fragment,
+        ContentRole::Ambiguous,
+    ] {
+        assert!(!review(role, SharedApplicability::Section).supports(&section));
+    }
+    assert!(
+        serde_json::from_str::<SharedScopeReview>(
+            r#"{"role":"current_rule","applicability":"section","citation":"C2","original_span":{"start_byte":0,"end_byte":16,"line":1}}"#
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn scope_decision_binds_to_the_exposed_excerpt_without_model_coordinates() {
+    use message_identity::AssertionTarget;
+
+    let target = AssertionTarget::SectionClaim { heading_line: 4 };
+    let span = OriginalProseSpan {
+        start_byte: 50,
+        end_byte: 85,
+        line: 6,
+    };
+    let affirmative: ScopeResponse =
+        serde_json::from_str(r#"{"role":"current_rule","supports_scope":true}"#).unwrap();
+    let proof = affirmative.bind(&target, span);
+    assert_eq!(proof.citation, ReviewCitationId::C1);
+    assert_eq!(proof.original_span, span);
+    assert_eq!(proof.applicability, SharedApplicability::Section);
+    assert!(proof.supports(&target));
+
+    let negative: ScopeResponse =
+        serde_json::from_str(r#"{"role":"current_rule","supports_scope":false}"#).unwrap();
+    let proof = negative.bind(&target, span);
+    assert_eq!(proof.applicability, SharedApplicability::Undetermined);
+    assert!(!proof.supports(&target));
+
+    assert!(
+        serde_json::from_str::<ScopeResponse>(
+            r#"{"role":"current_rule","supports_scope":true,"citation":"C2"}"#
+        )
+        .is_err()
+    );
 }

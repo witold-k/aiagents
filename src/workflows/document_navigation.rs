@@ -4,6 +4,7 @@
 //! Read-only navigation region detection. Headings alone never suppress facts.
 use super::source_tree::{BlockKind, SourceTree};
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn kind(heading: &str) -> Option<&'static str> {
     let title = heading.trim_start_matches('#').trim().to_lowercase();
@@ -204,6 +205,71 @@ fn normalized_subject(subject: &str, kind: &str) -> Value {
     json!({"notation": if value.is_empty() { "unspecified" } else if kind == "bit_field" {
         "bit_field"
     } else { "single" }, "value": value, "expanded": false, "case_preserved": true})
+}
+
+/// Identify individual list entries with structural evidence of navigation.
+/// Repeated references to different, uniquely located headings corroborate
+/// the list. The enclosing section's title contributes no evidence.
+pub(super) fn heading_reference_lines(lines: &[&str], tree: &SourceTree) -> BTreeSet<usize> {
+    let mut headings = BTreeMap::new();
+    for (index, section) in tree.sections.iter().enumerate() {
+        let label = lines[section.heading_line]
+            .trim_start()
+            .trim_start_matches('#')
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        headings
+            .entry(label)
+            .and_modify(|old| *old = None)
+            .or_insert(Some(index));
+    }
+    let mut by_section = BTreeMap::<usize, Vec<(usize, usize)>>::new();
+    for block in &tree.blocks {
+        let Some(section) = block.section.filter(|_| block.kind == BlockKind::Prose) else {
+            continue;
+        };
+        for (line, text) in lines
+            .iter()
+            .enumerate()
+            .take(block.end_line)
+            .skip(block.start_line)
+        {
+            let text = text.trim();
+            let Some(item) = text
+                .strip_prefix("- ")
+                .or_else(|| text.strip_prefix("* "))
+                .or_else(|| text.strip_prefix("+ "))
+            else {
+                continue;
+            };
+            let label_and_page = item.split_whitespace().collect::<Vec<_>>().join(" ");
+            let Some((label, page)) = label_and_page.rsplit_once(' ') else {
+                continue;
+            };
+            if !page.bytes().all(|byte| byte.is_ascii_digit()) {
+                continue;
+            }
+            if let Some(Some(target)) = headings.get(label)
+                && *target != section
+            {
+                by_section.entry(section).or_default().push((line, *target));
+            }
+        }
+    }
+    by_section
+        .into_values()
+        .filter(|entries| {
+            entries
+                .iter()
+                .map(|(_, target)| target)
+                .collect::<BTreeSet<_>>()
+                .len()
+                >= 2
+        })
+        .flatten()
+        .map(|(line, _)| line)
+        .collect()
 }
 
 pub(super) fn classify(document: &str) -> Value {
@@ -514,3 +580,7 @@ mod tests {
         assert_eq!(report["regions"].as_array().unwrap().len(), 0);
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/workflows/document_navigation_heading_reference_tests.rs"]
+mod heading_reference_tests;

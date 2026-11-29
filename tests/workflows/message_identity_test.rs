@@ -69,6 +69,7 @@ fn unresolved_history_reports_previous_declaration_without_promoting_fact() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/g.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "Unrelated statement".into(),
             segment_id: "S1".into(),
@@ -150,7 +151,7 @@ fn document_identity_agrees_with_local_explicit_declaration() {
 #[test]
 fn unresolved_shape_triage_does_not_claim_message_ownership() {
     let source = "## Examples\n```txt\nA 10 # alive\n```\n\n| Parameter | Description |\n| --- | --- |\n| lat | Latitude |\n\nOrdinary prose";
-    assert_eq!(unresolved_source_shape(source, 2), "example");
+    assert_eq!(unresolved_source_shape(source, 2), "other");
     assert_eq!(unresolved_source_shape(source, 7), "parameter");
     assert_eq!(unresolved_source_shape(source, 9), "other");
 }
@@ -220,6 +221,7 @@ fn resolves_fact_from_long_table_with_exact_offset() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/incorrect.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "final parameter".into(),
             segment_id: "S22".into(),
@@ -240,6 +242,7 @@ fn nearest_table_declaration_overrides_distant_section_heading() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/upper_a.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "field".into(),
             segment_id: "S3".into(),
@@ -260,6 +263,7 @@ fn diagnostics_and_projection_agree_on_ambiguous_legacy_quote() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/upper_a.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "parameter".into(),
             segment_id: "missing".into(),
@@ -282,6 +286,7 @@ fn diagnoses_untyped_fact_without_promoting_it() {
     let candidate = MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/upper_a.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "parameter".into(),
             segment_id: "S1".into(),
@@ -315,6 +320,7 @@ fn consolidates_explicit_source_type_across_different_proposed_names() {
         MessageCandidate {
             id: "window-2-candidate-0".into(),
             proposed_name: "messages/status.md".into(),
+            scope: Default::default(),
             facts: vec![CandidateFact {
                 statement: "first".into(),
                 segment_id: "S1".into(),
@@ -327,6 +333,7 @@ fn consolidates_explicit_source_type_across_different_proposed_names() {
         MessageCandidate {
             id: "coverage-window-3-candidate-0".into(),
             proposed_name: "messages/another_alias.md".into(),
+            scope: Default::default(),
             facts: vec![CandidateFact {
                 statement: "second".into(),
                 segment_id: "S1".into(),
@@ -358,6 +365,7 @@ fn never_merges_upper_and_lower_or_untyped_candidates() {
         MessageCandidate {
             id: "window-0-candidate-0".into(),
             proposed_name: "messages/a.md".into(),
+            scope: Default::default(),
             facts: vec![CandidateFact {
                 statement: "upper".into(),
                 segment_id: "S1".into(),
@@ -370,6 +378,7 @@ fn never_merges_upper_and_lower_or_untyped_candidates() {
         MessageCandidate {
             id: "window-0-candidate-1".into(),
             proposed_name: "messages/a.md".into(),
+            scope: Default::default(),
             facts: vec![CandidateFact {
                 statement: "lower".into(),
                 segment_id: "S2".into(),
@@ -382,6 +391,7 @@ fn never_merges_upper_and_lower_or_untyped_candidates() {
         MessageCandidate {
             id: "window-0-candidate-2".into(),
             proposed_name: "messages/a.md".into(),
+            scope: Default::default(),
             facts: vec![fact("unknown")],
         },
     ];
@@ -401,6 +411,7 @@ fn source_section_resolves_untyped_fact_independently_of_candidate_name() {
     let candidates = vec![MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/unknown.md".into(),
+        scope: Default::default(),
         facts: vec![
             CandidateFact {
                 statement: "first".into(),
@@ -430,8 +441,17 @@ fn source_section_resolves_untyped_fact_independently_of_candidate_name() {
 fn recovery_window_stores_parent_byte_offset() {
     let parent = "Präambel 🛰️\nType: A\nshared field\n\nType: a\nshared field\n";
     let window = "Type: a\nshared field\n";
-    let response = r#"{"files":[{"path":"messages/anything.md","facts":[{"statement":"lower field","segment_id":"S2"}]}]}"#;
-    let candidates = parse_candidates_in_parent(response, window, parent, 0, 0);
+    let response = r#"{"facts":[{"statement":"lower field","segment_id":"S2"}]}"#;
+    let start = parent.find(window).unwrap();
+    let (candidates, rejected) = stage_window_assertions(
+        response,
+        parent,
+        start..start + window.len(),
+        "window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(rejected, 0);
     assert_eq!(candidates.len(), 1);
     let fact = &candidates[0].facts[0];
     let expected = parent.rfind("shared field").unwrap();
@@ -443,24 +463,12 @@ fn recovery_window_stores_parent_byte_offset() {
 }
 
 #[test]
-fn repeated_recovery_window_never_guesses_parent_location() {
-    let window = "Type: A\nshared field\n";
-    let parent = format!("{window}middle\n{window}");
-    let response = r#"{"files":[{"path":"messages/anything.md","facts":[{"statement":"shared field","segment_id":"S2"}]}]}"#;
-    let candidates = parse_candidates_in_parent(response, window, &parent, 0, 0);
-    assert_eq!(candidates.len(), 1);
-    assert!(candidates[0].facts[0].source_locator_ambiguous);
-    let (groups, unresolved) = resolved_source_facts(&candidates, &[&parent]);
-    assert!(groups.is_empty());
-    assert_eq!(unresolved, 1);
-}
-
-#[test]
 fn segment_locator_disambiguates_repeated_source_text() {
     let source = "Type: A\nshared field\n\nType: a\nshared field";
     let candidates = vec![MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/alias.md".into(),
+        scope: Default::default(),
         facts: vec![
             CandidateFact {
                 statement: "upper shared field".into(),
@@ -492,6 +500,7 @@ fn conflicting_repeated_quote_stays_unresolved() {
     let candidates = vec![MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/a.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "shared field".into(),
             segment_id: "S99".into(),
@@ -551,33 +560,11 @@ fn candidate_roundtrip_preserves_original_names_and_evidence() {
 }
 
 #[test]
-fn stages_unknown_descriptive_identity_with_source_evidence() {
-    let source = "Antenna status reports the active satellite.";
-    let response = r#"{"files":[{"path":"messages/antenna_status.md","facts":[{"statement":"Reports the active satellite","segment_id":"S1"}]}]}"#;
-    let candidates = parse_candidates(response, source, 7, 0);
-    assert_eq!(candidates.len(), 1);
-    assert_eq!(candidates[0].proposed_name, "messages/antenna_status.md");
-    assert_eq!(
-        candidates[0].facts[0].evidence_quote.as_deref(),
-        Some(source)
-    );
-}
-
-#[test]
-fn staging_rejects_fabricated_locators_and_type_contradictions() {
-    let source = "Type: A | Modem alive";
-    let response = r#"{"files":[{"path":"messages/custom.md","facts":[{"statement":"Type: B | Beam","segment_id":"S1"},{"statement":"Valid fact","segment_id":"S999"},{"statement":"Type: A | Modem alive","segment_id":"S1"}]}]}"#;
-    let candidates = parse_candidates(response, source, 1, 0);
-    assert_eq!(candidates.len(), 1);
-    assert_eq!(candidates[0].facts.len(), 1);
-    assert_eq!(candidates[0].facts[0].statement, "Type: A | Modem alive");
-}
-
-#[test]
 fn classification_never_trusts_proposed_filename() {
     let candidate = MessageCandidate {
         id: "one".into(),
         proposed_name: "messages/a.md".into(),
+        scope: Default::default(),
         facts: vec![CandidateFact {
             statement: "Antenna message".into(),
             segment_id: "S1".into(),
@@ -589,7 +576,7 @@ fn classification_never_trusts_proposed_filename() {
     };
     assert_eq!(
         classify_candidate(&candidate),
-        CandidateIdentity::Resolved("messages/id_B_42.md".into())
+        CandidateIdentity::Resolved("B".into())
     );
 }
 
@@ -598,6 +585,7 @@ fn classification_keeps_unknown_and_conflicting_types_unresolved() {
     let mut candidate = MessageCandidate {
         id: "one".into(),
         proposed_name: "messages/a.md".into(),
+        scope: Default::default(),
         facts: vec![fact("no source type")],
     };
     assert_eq!(
@@ -617,12 +605,6 @@ fn classification_keeps_unknown_and_conflicting_types_unresolved() {
         classify_candidate(&candidate),
         CandidateIdentity::Unresolved
     );
-}
-
-#[test]
-fn malformed_json_is_not_staged() {
-    let candidates = parse_candidates(r#"{"files":["#, "source", 0, 0);
-    assert!(candidates.is_empty());
 }
 
 #[test]
@@ -669,11 +651,13 @@ fn parameter_inventory_maps_offsets_to_original_after_html_normalization() {
         MessageCandidate {
             id: "window-0-candidate-0".into(),
             proposed_name: "messages/s.md".into(),
+            scope: Default::default(),
             facts: vec![fact.clone()],
         },
         MessageCandidate {
             id: "window-0-candidate-1".into(),
             proposed_name: "anything".into(),
+            scope: Default::default(),
             facts: vec![fact],
         },
     ];
@@ -684,6 +668,7 @@ fn parameter_inventory_maps_offsets_to_original_after_html_normalization() {
         &normalized.text,
         &normalized,
         original,
+        None,
     );
     assert_eq!(inventory.len(), 1);
     assert_eq!(inventory[0].source_byte_offset, original_offset);
@@ -711,10 +696,18 @@ fn parameter_inventory_preserves_offsets_without_html_normalization() {
     let candidates = vec![MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/s.md".into(),
+        scope: Default::default(),
         facts: vec![fact],
     }];
-    let inventory =
-        parameter_facts_in_document(&candidates, &[source], &[0], source, &normalized, source);
+    let inventory = parameter_facts_in_document(
+        &candidates,
+        &[source],
+        &[0],
+        source,
+        &normalized,
+        source,
+        None,
+    );
     assert_eq!(inventory.len(), 1);
     assert_eq!(inventory[0].source_byte_offset, offset);
 }
@@ -735,16 +728,26 @@ fn parameter_structure_audit_preserves_independent_parameter_evidence() {
     let candidates = vec![MessageCandidate {
         id: "window-0-candidate-0".into(),
         proposed_name: "messages/s.md".into(),
+        scope: Default::default(),
         facts: vec![fact],
     }];
     let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&normalized.text);
+    let inventory = parameter_facts_in_document(
+        &candidates,
+        &[&normalized.text],
+        &[0],
+        &normalized.text,
+        &normalized,
+        original,
+        None,
+    );
     let audit = parameter_structure_audit(
         &candidates,
         &[&normalized.text],
         &[0],
         &analysis,
         &normalized,
-        original,
+        &inventory,
     );
     assert_eq!(audit.no_source_type, 1);
     assert_eq!(audit.verified_parameter_assertions, 1);
@@ -759,7 +762,7 @@ fn parameter_structure_audit_is_empty_without_tables() {
     let source = "# Prose\nAn antenna reports its status.\n";
     let normalized = simplelexer::tablelexer::normalize_table_text(source);
     let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
-    let audit = parameter_structure_audit(&[], &[source], &[0], &analysis, &normalized, source);
+    let audit = parameter_structure_audit(&[], &[source], &[0], &analysis, &normalized, &[]);
     assert_eq!(audit, ParameterStructureAudit::default());
 }
 
@@ -778,94 +781,5 @@ fn multi_character_table_labels_preserve_case() {
     assert_ne!(
         canonical_type_path("CONNECT".to_owned()),
         canonical_type_path("connect".to_owned())
-    );
-}
-
-#[test]
-fn stages_explicit_identifier_without_promoting_ownership() {
-    let source = "A field contains a status value.";
-    let response = r#"{"files":[{"path":"messages/","identifier":"StatusValue","facts":[{"statement":"Contains a status value","segment_id":"S1"}]},{"path":"messages/","identifier":"statusValue","facts":[{"statement":"Contains a status value","segment_id":"S1"}]}]}"#;
-    let candidates = parse_candidates(response, source, 1, 0);
-    assert_eq!(candidates.len(), 2);
-    assert_eq!(
-        candidates[0].proposed_name,
-        "messages/id_StatusValue_53746174757356616c7565.md"
-    );
-    assert_ne!(candidates[0].proposed_name, candidates[1].proposed_name);
-    for candidate in candidates {
-        assert_eq!(candidate.facts[0].evidence_quote.as_deref(), Some(source));
-        assert_eq!(
-            classify_candidate(&candidate),
-            CandidateIdentity::Unresolved
-        );
-    }
-}
-
-#[test]
-fn rejects_invalid_explicit_candidate_destinations() {
-    let source = "A field contains a status value.";
-    for response in [
-        r#"{"files":[{"path":"messages/","identifier":"","facts":[{"statement":"Status","segment_id":"S1"}]}]}"#,
-        r#"{"files":[{"path":"general.md","identifier":"Status","facts":[{"statement":"Status","segment_id":"S1"}]}]}"#,
-        r#"{"files":[{"path":"messages/","facts":[{"statement":"Status","segment_id":"S1"}]}]}"#,
-    ] {
-        assert!(parse_candidates(response, source, 1, 0).is_empty());
-    }
-}
-
-#[test]
-fn redundant_destination_must_match_explicit_identifier() {
-    let source = "Status information.";
-    for (path, identifier, accepted) in [
-        ("messages/StatusValue.md", "StatusValue", true),
-        ("messages/statusValue.md", "StatusValue", false),
-        ("messages/other.md", "StatusValue", false),
-        ("messages/../StatusValue.md", "StatusValue", false),
-    ] {
-        let response = serde_json::json!({"files":[{"path":path,"identifier":identifier,
-            "facts":[{"statement":"Status information","segment_id":"S1"}]}]});
-        let candidates = parse_candidates(&response.to_string(), source, 1, 0);
-        assert_eq!(!candidates.is_empty(), accepted);
-        if accepted {
-            assert_eq!(
-                classify_candidate(&candidates[0]),
-                CandidateIdentity::Unresolved
-            );
-        }
-    }
-}
-
-#[test]
-fn mixed_case_legacy_path_is_retained_only_as_candidate() {
-    let response = r#"{"files":[{"path":"messages/StatusValue.md","facts":[{"statement":"Status information","segment_id":"S1"}]}]}"#;
-    let candidates = parse_candidates(response, "Status information.", 1, 0);
-    assert_eq!(candidates.len(), 1);
-    assert_eq!(
-        classify_candidate(&candidates[0]),
-        CandidateIdentity::Unresolved
-    );
-}
-
-#[test]
-fn deferred_candidates_keep_valid_locator_aliases_and_skip_malformed_siblings() {
-    let source = "Délai maximal\nÉtat prêt\n";
-    let response = r#"{"files":[
-        {"path":"general.md","facts":[{"statement":"Malformed","segment_id":null,"source_anchor":"S1"}]},
-        {"path":"general.md","facts":[{"statement":"Conflicting","segment_id":"S1","source_anchor":"S2"}]},
-        {"path":"general.md","facts":[{"statement":"État prêt","segment_id":"S2","source_anchor":"S2"}]},
-        {"path":"infrastructure.md","facts":[{"statement":"Délai maximal","source_anchor":"S1"}]}
-    ]}"#;
-    let candidates = parse_candidates(response, source, 3, 7);
-    assert_eq!(candidates.len(), 2);
-    assert_eq!(candidates[0].id, "window-3-candidate-9");
-    assert_eq!(candidates[1].id, "window-3-candidate-10");
-    let fact = &candidates[0].facts[0];
-    let offset = source.find("État prêt").unwrap();
-    assert_eq!(fact.source_byte_offset, Some(offset));
-    assert_eq!(fact.statement_byte_offset, Some(offset));
-    assert_eq!(fact.evidence_quote.as_deref(), Some("État prêt\n"));
-    assert_eq!(
-        candidates[1].facts[0].evidence_quote.as_deref(),
-        Some("Délai maximal\n")
     );
 }

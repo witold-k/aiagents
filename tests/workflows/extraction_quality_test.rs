@@ -4,11 +4,15 @@ use crate::workflows::chunked_transform::FactReview;
 
 fn fact(statement: &str, quote: &str) -> SourceFact {
     SourceFact {
+        origin: Default::default(),
+        scope_review: None,
         statement: statement.into(),
         source_chunk: 0,
         start_line: 1,
         end_line: 1,
         evidence_quote: Some(quote.into()),
+        review_evidence_quote: None,
+        review_evidence_occurrence: None,
         source_byte_offset: None,
         evidence_occurrences: vec![],
         review: FactReview::Supported,

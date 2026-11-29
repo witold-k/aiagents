@@ -26,8 +26,8 @@ flowchart TD
     W --> E["LLM: extract candidate facts"]
     E --> V["Rust: validate evidence and stage candidates"]
     V --> C["Rust: checkpoint"]
-    C --> G["LLM: coverage sweep"]
-    G --> C
+    C --> G["LLM: compare window to located primary assertions"]
+    G --> H["Rust: validate and stage coverage assertions"]
 ```
 
 ## 3. Identity projection and provenance
@@ -37,10 +37,16 @@ flowchart TD
     C["Checkpointed candidates and source windows"] --> P["Rust: verify source locators"]
     P --> I["Rust: resolve explicit source type signals"]
     I -->|consistent| M["Canonical case-sensitive message groups"]
-    I -->|missing / ambiguous / conflicting| U["Unresolved facts retained"]
+    I -->|no owner, original prose citation| S["Section or explicitly proposed shared applicability"]
+    I -->|missing or conflicting scope| U["Unresolved facts retained"]
     M --> D["Rust: deduplicate occurrences, preserve provenance"]
-    D --> A["Fact audit"]
-    A --> O["Unverified or reviewed JSON publication"]
+    S --> L["Rust: recover exact original prose excerpt"]
+    L --> D
+    D --> A["Citation-bound fact or literal applicability review"]
+    A -->|shared applicability unsupported| U
+    A --> T["Typed review checkpoint"]
+    T -->|normal mode| O["Protocol JSON projection"]
+    T -->|analysis only| R["Retain complete analysis"]
 ```
 
 The resolver combines window-local evidence with document-wide structural context. A generic verified declaration index is still missing. An explicit type signal
@@ -62,7 +68,9 @@ flowchart TD
     P -->|no| A["Normal workflow / audit / publication"]
 ```
 
-Checkpoint schema 17 is required for this milestone. No checkpoint migration is permitted. Optional diagnostic stages can write reports and make model calls when enabled; replay does not publish new canonical facts.
+Checkpoint schema 25 is required for current extraction and replay.
+Incompatible checkpoints require fresh extraction. Replay produces
+diagnostics, with model calls in explicitly enabled stages.
 
 Replay example:
 
