@@ -82,7 +82,14 @@ To inspect a **completed** extraction checkpoint without another model call, che
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
-Replay rebuilds the registry from staged declarations, classified rows and saved equivalence reviews. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
+After declaration discovery and equivalence review, the workflow retrieves
+case-sensitive, source-backed names and aliases across all extraction windows.
+An explicit owner mention or an otherwise unbound entity proposal with one
+exact source mention can enter applicability review with bounded original
+declaration excerpts. Mentions with competing identities remain unresolved. References can
+record candidate declarations for later relationship review.
+
+Replay rebuilds the registry from staged declarations, classified rows and saved reviews. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
 
 The independent parameter inventory retains source-backed assertions even when message ownership is unresolved. Enum values keep their case and leading zeros when the inventory checks for duplicate values. Coverage audit schema 2 separates inventory counts from unresolved-message coverage. Enum definitions are retained structurally, but assertion linking remains incomplete. See the current status for measured limitations.
 
@@ -159,11 +166,11 @@ message identity, row continuation or matching name is not semantic ownership.
 
 ### Protocol model
 
-The additive schema-version-1 export contains message hypotheses, table
+The schema-version-2 export contains message hypotheses, table
 evidence, voted and hypothetical semantic units, reconstructed table entries,
 assembled parameters and unassembled rows. The independent `source_entities`
 inventory contains parameter definitions, assertions and literal properties,
-physical enum tables, logical enum groups, logical row candidates and HTML
+physical enum tables, logical enum groups, logical tables and HTML
 grids. Relationships preserve group/table/member anchors. Relationship review
 records parameter assertion/property links, message parameter name candidates
 and structural conflicts. Indices are local to the current export. Original
@@ -332,7 +339,11 @@ byte coordinates remain distinct from normalized message evidence. Definitions
 and literal properties are not validated wire types; assertions remain unverified.
 No message ownership or canonical fact changes are implied.
 The export is additive (schema version 1 retained). Logical groups reference
-physical tables by header offset. P4d.2 adds `source_entities.logical_rows` and `source_entities.html_grids`.
+physical tables by header offset. The corresponding source structure appears under
+`source_entities.logical_tables` and `source_entities.html_grids`. Logical
+tables retain each physical cell with its original quotation, byte range and
+grid coordinates. Explicit HTML rowspans can group related fragments.
+Ambiguous continuations and overlapping rowspan groups remain separate.
 Both reuse the existing original-source inventories, including unresolved rows
 and covered, empty, missing or conflicting grid slots where present. These are
 structural observations or proposals, not semantic relationships. The existing
@@ -601,7 +612,7 @@ the completed checkpoint for other consumers. This mode skips publication and ca
 
 Explicit workflow errors and LLM request failures terminate the agent loop
 with exit status 1. Extraction boolean flags accept unset, 0, false, 1, or
-true. Invalid values fail before extraction. Checkpoint schema 29 requires
+true. Invalid values fail before extraction. Checkpoint schema 31 requires
 fresh extraction in a separate workspace when the earlier checkpoint uses
 another schema. Publication manifest schema 2 indexes `entities.json`,
 which includes entity IDs, declaration records and equivalence evidence.

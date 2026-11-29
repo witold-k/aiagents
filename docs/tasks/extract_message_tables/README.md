@@ -24,7 +24,7 @@ The task description and [Quickstart](../../../QUICKSTART.md) document invocatio
 1. Read overlapping windows with structural context from Simplelexer.
 2. Stage assertions and declaration proposals against numbered source segments.
 3. Register original declarations from staged evidence and agreed table columns. Resolve explicitly reviewed equivalences and retain unresolved identities.
-4. Reconcile entity, document, section and supporting-component applicability. Review the complete assertion against positioned original evidence.
+4. Retrieve document-wide candidates for explicit owner mentions or uniquely positioned names cited by unbound entity proposals. Review eligible applicability and retain competing identities. Reconcile entity, document, section and supporting-component applicability. Review the complete assertion against positioned original evidence.
 5. Publish reviewed JSON facts and declaration evidence. Record parameter, enum and continuation observations in separate compatibility reports.
 
 ## Diagnostic outputs
@@ -49,18 +49,18 @@ Semantic review uses a bounded, heuristic selection. A source line without extra
 
 ## Output and compatibility
 
-Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. Schema 29 checkpoints require fresh extraction in a separate workspace.
+Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. A schema 30 or earlier checkpoint requires a fresh extraction in a separate workspace for schema 31.
 
 The [task description](../../../task_descriptions/tasks/extract_message_tables.md)
 defines the semantic scope. Primary extraction and coverage share a flat
 `facts` response with `statement` and `segment_id`. An optional `scope` proposes
-document-wide applicability or a supporting-component contract. A fact can also propose one or several owners using exact declaration locators. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
+document-wide applicability or a supporting-component contract. A fact can propose one or several owners using exact declaration locators or stage exact source mentions for later document-wide applicability review. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
 
 ## Current limitations and next milestone
 
 The extraction and diagnostic JSON are not yet sufficient evidence that a C++ or Rust parser/serializer can be generated safely. In particular, canonical message identities, field definitions and constraints, encoding rules, conditional relationships, and protocol state need explicit source-backed verification.
 
-The next semantic milestone is bounded cross-window resolution and review of operative evidence spanning separated declarations, rules and exceptions.
+The next semantic milestone is cross-window relationship review and verification of operative evidence spanning separated declarations, rules and exceptions.
 
 ## References
 

@@ -39,10 +39,31 @@ The numbered exchange can bind a rule to an explicit declaration.
 
 The runtime resolves each locator against the supplied numbered source. An
 assertion can omit scope and owners. Optional aliases need exact names in the
-declaration segment. An explicit reference needs an exact mention in the
-assertion citation and a declaration locator. An equivalence additionally
-needs express source support for sameness. The model can propose it by using
-`same_entity` as the relation or by setting `same_entity` to true.
+declaration segment. An assertion can stage `owner_mentions` with exact names or aliases in its
+citation when it lacks a local declaration locator. After both extraction
+passes, an otherwise unbound entity-scope assertion can also supply a uniquely
+positioned exact indexed mention in its cited segment. The case-sensitive
+index retrieves matching declarations from staged prose and classified
+tables, including homonyms and later declarations. A spelling that points
+to distinct identities stays unresolved with all its declaration candidates.
+The applicability review receives the original operative excerpt and up to
+12 declaration occurrences including reviewed equivalence group members,
+subject to a combined 24,000-byte request limit. It must return one eligible
+declaration per mention and an exact quotation covering the positioned
+mentions. The existing target reconciler and entity fact review still govern
+publication. Empty, conflicting and oversized candidate sets stay unresolved.
+
+A reference requires an exact mention in the assertion citation and can omit
+its local target locator. Retrieval records matching declarations in the
+registry report. Relationship interpretation stays open for those references.
+Explicit local equivalence still requires review of source evidence for
+sameness. The model can propose it with `same_entity` as the relation or by
+setting `same_entity` to true with a declaration locator.
+
+Schema 31 stores post-registry applicability review requests and results.
+Resume validates saved requests against reconstructed candidates, and offline
+replay uses the saved results. Start a fresh extraction for schema 30 and
+earlier checkpoints.
 
 The parser stages otherwise valid facts with malformed known optional
 metadata. Unrecognized keys, malformed mandatory fields and invalid
@@ -51,6 +72,31 @@ statement, citation and semantic proposals. Distinct occurrences and
 competing proposals remain available.
 
 > Detailed window boundaries, recovery behavior and scoped context design: [Window and context README](window_context/README.md).
+
+## Logical table evidence
+
+The original Simplelexer table grid supplies physical rows, column positions
+and span declarations. The logical-table view groups body rows when an
+explicit HTML rowspan establishes a group with an unambiguous boundary.
+Identical span intervals agree on the boundary. Staggered or nested spans,
+rowspans crossing headers or table boundaries, and sparse span regions
+remain separate. Blank cells do not join adjacent rows. Repeated Markdown
+header text in a body row is retained with a candidate label.
+
+Each row and cell retains its original byte range and exact source
+quotation. Cell placement records both the physical and grid columns and
+each rowspan or colspan. A covered slot refers to the extent of its origin
+cell. Empty cells retain their original zero-length content range where the
+lexer supplies one. No joined text is generated for a qualifier split
+across cells or rows. Consumers can inspect those fragments in row and
+column context.
+
+The existing logical-row audit now emits schema 2 with `tables`, also
+available as `source_entities.logical_tables` in protocol diagnostics schema 2.
+Original table-role classification and literal projections continue to use
+their physical source mappings. Logical groups do not drive assertion
+ownership or publication. Semantic continuation, multi-table reconstruction
+and review of assertions needing multiple disconnected quotations remain open.
 
 ## Window sizing and LLM context
 
@@ -155,7 +201,7 @@ Tests should cover a message spanning windows, two messages in one window, a cle
 
 ## Checkpoints and resume
 
-The workflow uses checkpoint schema 29. Checkpoint discovery retains the
+The workflow uses checkpoint schema 31. Checkpoint discovery retains the
 `.v10.checkpoint.json` filename suffix. Use a separate fresh workspace when
 the schema or workflow fingerprint differs.
 

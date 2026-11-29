@@ -170,7 +170,7 @@ fn run_pipeline(scenario: Scenario) {
     let destination = if unresolved {
         assert!(!normal.exists());
         let state = read_json(&checkpoint);
-        assert_eq!(state["version"], 29);
+        assert_eq!(state["version"], 31);
         if ownerless {
             assert_eq!(state["candidates"].as_array().unwrap().len(), 5);
             assert_eq!(state["candidates"][3]["facts"][0]["statement"], OWNERLESS);
@@ -250,7 +250,7 @@ fn run_fixture(
     run_fixture_with_analysis_mode(name, source, calls, false, reply)
 }
 
-fn run_fixture_with_analysis_mode(
+pub(super) fn run_fixture_with_analysis_mode(
     name: &str,
     source: &str,
     calls: usize,
@@ -1209,5 +1209,204 @@ fn jointly_applicable_rule_has_one_fact_and_all_reviewed_target_ids() {
     assert_eq!(joint[0]["review"], "supported");
     let manifest = read_json(&output.join("manifest.json"));
     assert_eq!(manifest["schema_version"], 2);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn document_wide_review_resolves_a_forward_alias_and_withholds_ambiguous_homonyms() {
+    use aiagents::workflows::chunked_transform::{chunks, evidence_segments};
+
+    let rule = "The northern dye bath Lueur-β must cool before draining, unless the alarm sounds.";
+    let ambiguous = "Silk must cool before draining.";
+    let north = "Silk, also called Lueur-β, is the dye bath in the northern workshop.";
+    let south = "Silk is the dye bath in the southern workshop.";
+    let padding =
+        "An archive caption describes the history of a separate embroidery workshop.\n".repeat(115);
+    let source = format!(
+        "# Care instructions\n{rule}\n{ambiguous}\n\n{padding}\n# North\n{north}\n# South\n{south}\n"
+    );
+    let windows = chunks(&source, 8_000);
+    assert_eq!(windows.len(), 2);
+    assert!(!windows[0].text.contains(north));
+    assert!(!windows[1].text.contains(rule));
+    let locator = |window: usize, text: &str| {
+        evidence_segments(&windows[window].text)
+            .into_iter()
+            .find(|segment| segment.text.trim() == text)
+            .unwrap()
+            .id
+    };
+    let rule_segment = locator(0, rule);
+    let ambiguous_segment = locator(0, ambiguous);
+    let north_segment = locator(1, north);
+    let south_segment = locator(1, south);
+    let north_id = source.find(north).unwrap();
+    let south_id = source.find(south).unwrap();
+    let (dir, mut command, output) =
+        run_fixture_with_analysis_mode("document-wide", &source, 8, true, move |call, context| {
+            match call {
+                0 => json!({"facts":[
+                    {"statement":rule,"segment_id":rule_segment,"scope":"entity",
+                        "owner_mentions":["Lueur-β"],
+                        "references":[{"name":"Lueur-β","relation":"applies_to"}]},
+                    {"statement":ambiguous,"segment_id":ambiguous_segment,"owner_mentions":["Silk"],
+                    "references":[{"name":"Silk","relation":"applies_to"}]}
+                ]})
+                .to_string(),
+                1 => json!({"facts":[
+                    {"statement":north,"segment_id":north_segment,
+                        "declaration":{"name":"Silk","category":"dye bath","aliases":["Lueur-β"]}},
+                    {"statement":south,"segment_id":south_segment,
+                        "declaration":{"name":"Silk","category":"dye bath"}}
+                ]})
+                .to_string(),
+                2 | 3 => json!({"facts":[]}).to_string(),
+                4 => {
+                    assert!(context.contains(rule));
+                    assert!(context.contains(north));
+                    assert!(!context.contains(south));
+                    assert!(!context.contains("separate embroidery workshop"));
+                    json!({"declarations":[north_id],"evidence_quote":rule}).to_string()
+                }
+                5 => entity_review(rule, "current_rule"),
+                6 => entity_review(north, "definition"),
+                _ => entity_review(south, "definition"),
+            }
+        });
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let state = read_json(&checkpoint);
+    let group = held_group(&state, &json!({"entity":[north_id]}));
+    assert_eq!(group[0]["statement"], rule);
+    assert_eq!(group[0]["review"], "supported");
+    assert_eq!(
+        group[0]["scope_review"]["original_span"]["start_byte"],
+        source.find(rule).unwrap()
+    );
+    assert_eq!(
+        state["applicability_reviews"][0]["support"]["declarations"],
+        json!([north_id])
+    );
+    assert_eq!(state["applicability_reviews"][1]["support"], Value::Null);
+    assert_eq!(
+        state["applicability_reviews"][1]["request"]["mentions"][0]["declarations"],
+        json!([north_id, south_id])
+    );
+    let registry = read_json(&dir.join("audit.json.entity-registry.json"));
+    assert_eq!(
+        registry["reference_hypotheses"][1]["retrieved_declarations"],
+        json!([north_id, south_id])
+    );
+    assert_eq!(
+        registry["reference_hypotheses"][0]["target_entity"],
+        Value::Null
+    );
+    assert_eq!(
+        registry["unresolved_associations"][0]["reason"],
+        "unresolved_document_applicability"
+    );
+
+    let bytes = fs::read(&checkpoint).unwrap();
+    let replay = command
+        .env("AIFIX_ANALYSIS_ONLY", "0")
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stdout)
+    );
+    assert_eq!(fs::read(&checkpoint).unwrap(), bytes);
+    assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), source);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn later_owner_mention_retrieves_an_earlier_classified_table_occurrence() {
+    use aiagents::workflows::chunked_transform::{chunks, evidence_segments};
+
+    let table = "| Location | Holding |\n| --- | --- |\n| West shelf | Élan-β |\n";
+    let rule = "Keep the west-shelf holding Élan-β covered during the cleaning cycle.";
+    let different_case = "Keep the separate holding élan-β covered during cleaning.";
+    let padding =
+        "A catalog note lists acquisitions of an unrelated collection in another building.\n"
+            .repeat(110);
+    let source =
+        format!("# Holdings\n{table}\n{padding}\n# Housekeeping\n{rule}\n{different_case}\n");
+    let windows = chunks(&source, 8_000);
+    assert_eq!(windows.len(), 2);
+    assert!(!windows[1].text.contains(table));
+    let segments = evidence_segments(&windows[1].text);
+    let locator = |text: &str| {
+        segments
+            .iter()
+            .find(|segment| segment.text.trim() == text)
+            .unwrap()
+            .id
+            .clone()
+    };
+    let rule_segment = locator(rule);
+    let other_segment = locator(different_case);
+    let table_start = source.find(table).unwrap();
+    let row_start = source.find("| West shelf").unwrap();
+    let expected = source.find("Élan-β").unwrap();
+
+    let (dir, _, output) = run_fixture_with_flags(
+        "earlier-classified-table",
+        &source,
+        8,
+        true,
+        &[("AIFIX_LLM_TABLE_ROLES", "1")],
+        move |call, context| match call {
+            1 => json!({"facts":[
+                {"statement":rule,"segment_id":rule_segment,"scope":"entity"},
+                {"statement":different_case,"segment_id":other_segment,"scope":"entity"}
+            ]})
+            .to_string(),
+            4 | 5 => {
+                assert!(context.contains("Interpret the supplied table"));
+                json!({
+                    "table_start":table_start, "role":"entity_declarations",
+                    "row_structure":"independent", "entity_kind":"archival holding",
+                    "functions":["declaration"], "columns":[], "identifier_column":1,
+                    "evidence_row":row_start, "evidence_column":1, "evidence_text":"Élan-β"
+                })
+                .to_string()
+            }
+            6 => {
+                assert!(context.contains("| West shelf | Élan-β |"));
+                assert!(context.contains(rule));
+                assert!(!context.contains("catalog note"));
+                json!({"declarations":[expected], "evidence_quote":rule}).to_string()
+            }
+            7 => entity_review(rule, "current_rule"),
+            _ => json!({"facts":[]}).to_string(),
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let state = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    let group = held_group(&state, &json!({"entity":[expected]}));
+    assert_eq!(group[0]["statement"], rule);
+    assert_eq!(group[0]["source_chunk"], 1);
+    assert_eq!(group[0]["review"], "supported");
+    assert_eq!(state["applicability_reviews"].as_array().unwrap().len(), 1);
+    let registry = read_json(&dir.join("audit.json.entity-registry.json"));
+    assert_eq!(
+        registry["registry"]["declarations"][expected.to_string()][0]["origin"],
+        "classified_table"
+    );
+    assert_eq!(
+        registry["unresolved_associations"][0]["reason"],
+        "unbound_entity_applicability"
+    );
     fs::remove_dir_all(dir).unwrap();
 }

@@ -3,6 +3,8 @@
 
 //! Reconcile assertion applicability proposals before independent review.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde::{Deserialize, Serialize};
 
 use super::assertion_staging::{
@@ -35,14 +37,14 @@ pub(super) fn resolve_assertion_targets(
     sources: &[&str],
     starts: &[usize],
     registry: &EntityRegistry,
+    reviewed: &BTreeMap<(&str, usize), Vec<EntityId>>,
     prose_section: impl Fn(usize, &str) -> Option<Option<usize>>,
 ) -> (TargetGroups, Vec<UnresolvedAssociation>) {
-    use std::collections::{BTreeMap, BTreeSet};
     let mut occurrences = BTreeMap::<_, Vec<_>>::new();
     let mut groups = TargetGroups::new();
     let mut unresolved = Vec::new();
     for candidate in candidates {
-        for fact in &candidate.facts {
+        for (index, fact) in candidate.facts.iter().enumerate() {
             let located = (|| {
                 let window = source_window_index(&candidate.id)?;
                 let (source, start) = sources.get(window).zip(starts.get(window))?;
@@ -57,7 +59,7 @@ pub(super) fn resolve_assertion_targets(
                 occurrences
                     .entry((start + offset, fact.statement.as_str()))
                     .or_default()
-                    .push((candidate, fact, window, start, quote));
+                    .push((candidate, fact, window, start, quote, index));
             } else {
                 unresolved.push(UnresolvedAssociation {
                     candidate: candidate.id.clone(),
@@ -69,11 +71,20 @@ pub(super) fn resolve_assertion_targets(
     for ((at, _), occurrences) in occurrences {
         let mut proposed = BTreeSet::new();
         let mut invalid = false;
+        let mut unresolved_mention = false;
         let mut invalid_scope = false;
         let mut entity_scope = false;
         let mut defines_entity = false;
-        for (candidate, fact, _, start, _) in &occurrences {
-            match registry.owners(&fact.entity, *start) {
+        for (candidate, fact, _, start, _, index) in &occurrences {
+            let mut owners = registry.owners(&fact.entity, *start);
+            if owners == Some(Vec::new()) {
+                if let Some(selection) = reviewed.get(&(candidate.id.as_str(), *index)) {
+                    owners = Some(selection.clone());
+                } else {
+                    unresolved_mention |= !fact.entity.owner_mentions.is_empty();
+                }
+            }
+            match owners {
                 Some(owners) if !owners.is_empty() => {
                     defines_entity |= fact.entity.declaration.is_some();
                     proposed.insert(AssertionTarget::Entity(owners));
@@ -102,6 +113,8 @@ pub(super) fn resolve_assertion_targets(
             Err("invalid_scope_proposal")
         } else if invalid {
             Err("invalid_or_unregistered_declaration")
+        } else if unresolved_mention {
+            Err("unresolved_document_applicability")
         } else if proposed.len() > 1 {
             Err("conflicting_applicability")
         } else {
@@ -111,7 +124,7 @@ pub(super) fn resolve_assertion_targets(
                 None if entity_scope => Err("unbound_entity_applicability"),
                 explicit => occurrences
                     .iter()
-                    .filter_map(|(_, _, _, _, quote)| prose_section(at, quote))
+                    .filter_map(|(_, _, _, _, quote, _)| prose_section(at, quote))
                     .next()
                     .and_then(|section| {
                         explicit.or_else(|| {
@@ -126,10 +139,10 @@ pub(super) fn resolve_assertion_targets(
             Ok(target) => groups.entry(target).or_default().extend(
                 occurrences
                     .into_iter()
-                    .map(|(_, fact, window, _, _)| (window, fact.clone())),
+                    .map(|(_, fact, window, _, _, _)| (window, fact.clone())),
             ),
             Err(reason) => {
-                unresolved.extend(occurrences.into_iter().map(|(candidate, _, _, _, _)| {
+                unresolved.extend(occurrences.into_iter().map(|(candidate, _, _, _, _, _)| {
                     UnresolvedAssociation {
                         candidate: candidate.id.clone(),
                         reason,

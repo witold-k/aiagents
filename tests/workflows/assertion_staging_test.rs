@@ -21,9 +21,14 @@ fn project(
         pre_normalized: source,
     };
     let registry = EntityRegistry::discover(candidates, &[0], &context, &[]);
-    resolve_assertion_targets(candidates, &[&normalized.text], &[0], &registry, |_, _| {
-        Some(None)
-    })
+    resolve_assertion_targets(
+        candidates,
+        &[&normalized.text],
+        &[0],
+        &registry,
+        &Default::default(),
+        |_, _| Some(None),
+    )
 }
 
 #[test]
@@ -127,10 +132,14 @@ fn explicit_entity_scope_requires_declaration_evidence_and_keeps_bad_metadata() 
         pre_normalized: source,
     };
     let registry = EntityRegistry::discover(&candidates, &[0], &context, &[]);
-    let (groups, unresolved) =
-        resolve_assertion_targets(&candidates, &[source], &[0], &registry, |_, _| {
-            Some(Some(1))
-        });
+    let (groups, unresolved) = resolve_assertion_targets(
+        &candidates,
+        &[source],
+        &[0],
+        &registry,
+        &Default::default(),
+        |_, _| Some(Some(1)),
+    );
     assert_eq!(groups.len(), 1);
     assert_eq!(
         groups.values().next().unwrap()[0].1.statement,

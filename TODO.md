@@ -16,7 +16,9 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Preserve exact names, alias spans, homonyms, competing categories and reviewed multi-declaration identities.
 - [x] Resolve proposed entity applicability before draft publication, including joint targets and withheld associations.
 - [x] Record initial explicit reference hypotheses using mention and declaration spans.
-- [ ] Resolve cross-window references that lack a locally citable declaration, with bounded retrieval and independent relationship review.
+- [x] Retrieve declarations by exact source mentions across windows and review explicitly staged applicability before publication.
+- [x] Preserve competing cross-window declaration candidates for references without a declaration locator.
+- [ ] Independently review cross-window relationships and explicit equivalence with a distant target. Recover applicable claims that extraction omitted or staged without an exact owner mention.
 - [ ] Join operative evidence across separated rules, conditions and exceptions.
 - [ ] Replace legacy message and parameter hints in protocol compatibility diagnostics and the legacy labels in normalized HTML presentation.
 
@@ -96,7 +98,9 @@ G9 generic document reconstruction (separate from migration):
 - [x] Diagnostic delimiter integrity and continuation-graph evidence, separate from LLM votes.
 - [x] Use logical grid columns for adjacent delimiter fragments and attach exact original cell spans when available.
 - [ ] Integrate table roles, identifier boundaries and structural relation hypotheses.
-- [ ] Reconstruct logical rows with original-source provenance, conflict handling and multi-row chains.
+- [x] Group explicitly rowspanned HTML fragments with original row and cell evidence, keeping dense columns and each physical row distinct.
+- [x] Preserve sparse rows, conflicting rowspan regions and possible repeated Markdown headers as separate original fragments.
+- [ ] Review fragmented Markdown and HTML continuations without explicit spans, nested or staggered rowspans, and multi-table chains against accepted table roles.
 - [ ] Evaluate damaged conversion cases and expose validated units to semantic extraction.
 
 Separate infrastructure and semantic work:

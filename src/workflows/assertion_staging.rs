@@ -106,6 +106,8 @@ struct WindowAssertion<'a> {
     #[serde(borrow)]
     owners: Option<&'a serde_json::value::RawValue>,
     #[serde(borrow)]
+    owner_mentions: Option<&'a serde_json::value::RawValue>,
+    #[serde(borrow)]
     aliases: Option<&'a serde_json::value::RawValue>,
     #[serde(borrow)]
     references: Option<&'a serde_json::value::RawValue>,
@@ -130,7 +132,7 @@ struct OwnerFields {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ReferenceFields {
-    segment_id: String,
+    segment_id: Option<String>,
     name: String,
     relation: String,
     #[serde(default)]
@@ -255,17 +257,43 @@ pub(super) fn stage_window_assertions(
                     _ => entity.invalid = true,
                 }
             }
+            if let Some(raw) = entry.owner_mentions {
+                let mentions = (|| {
+                    let names: Vec<String> = serde_json::from_str(raw.get()).ok()?;
+                    if names.is_empty() || !entity.owners.is_empty() || entity.declaration.is_some()
+                    {
+                        return None;
+                    }
+                    names
+                        .into_iter()
+                        .map(|name| locate(&entry.segment_id, name))
+                        .collect::<Option<Vec<_>>>()
+                })();
+                match mentions {
+                    Some(mut mentions) => {
+                        mentions.sort_unstable();
+                        mentions.dedup();
+                        entity.owner_mentions = mentions;
+                    }
+                    None => entity.invalid = true,
+                }
+            }
             if let Some(raw) = entry.references {
                 if let Ok(references) = serde_json::from_str::<Vec<ReferenceFields>>(raw.get()) {
                     for reference in references {
-                        // A reference requires its own source mention as well as a target.
+                        // A source mention can request document-wide retrieval.
                         let mention = locate(&entry.segment_id, reference.name.clone());
-                        let target = locate(&reference.segment_id, reference.name);
+                        let explicit_target = reference.segment_id.is_some();
+                        let target = match reference.segment_id {
+                            Some(segment_id) => locate(&segment_id, reference.name)
+                                .filter(|target| mention.as_ref() != Some(target)),
+                            None => None,
+                        };
                         let relation = reference.relation.trim();
-                        if let Some((mention, target)) = mention.zip(target)
+                        if let Some(mention) = mention
+                            && (!explicit_target || target.is_some())
                             && !relation.is_empty()
                             && !relation.chars().any(char::is_control)
-                            && mention.offset != target.offset
                         {
                             entity.references.push(ReferenceProposal {
                                 target,

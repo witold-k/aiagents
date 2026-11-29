@@ -9,7 +9,8 @@ an intermediate specification for later use.
 - Extract and check coverage with the same runtime exchange in
   `src/workflows/chunked_transform.rs`. The model supplies assertions and
   segment IDs. Optional metadata proposes declarations, exact applicability
-  and reference targets, or shared scope. Rust assigns filenames after
+  and reference targets, source mentions for unavailable declarations, or
+  shared scope. Rust assigns filenames after
   original evidence and applicability review.
 - Retain valid siblings when individual entries have malformed fields or
   invalid locators. Split truncated windows with exact source positions.
@@ -27,6 +28,6 @@ an intermediate specification for later use.
   Use the sibling `-unverified` directory when findings remain. Preserve
   existing output and checkpoints on incompatibility.
 
-Schema 29 checkpoints retain the historical `_messages.v10.checkpoint.json`
+Schema 31 checkpoints retain the historical `_messages.v10.checkpoint.json`
 discovery suffix. They require matching source and workflow fingerprints.
 Run fresh extraction in a separate workspace for incompatible checkpoints.

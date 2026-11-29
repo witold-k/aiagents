@@ -2,6 +2,48 @@
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
+## Document-wide applicability
+
+Branch `feature/document-wide-resolution` starts at master `3fd7520`.
+Schema 31 checkpoints preserve source positions, competing declaration IDs
+and review decisions for exact owner mentions. Retrieval runs
+after extraction, coverage, classified declaration discovery and equivalence
+review. An unbound entity proposal can use a uniquely positioned exact name
+or alias from its citation. The established extraction prompt supplies entity
+scope. Competing identities are retained and withheld. A single eligible
+identity still requires applicability review and the existing assertion
+review. Reference hypotheses preserve cross-window candidates pending
+relationship review.
+
+The recorded forward-reference regression selects the northern dye bath for
+an alias-bearing conditional rule and preserves both dye-bath declarations
+as candidates for an ambiguous homonym. Offline replay preserves source and
+checkpoint bytes. Recovery of unstaged corpus facts remains open.
+
+With matched Qwen3 weights, the final branch and master produced identical
+staged proposals and reviewed records on OpenAMIP (451 staged, 92 supported)
+and OpenBMIP (769 staged, 131 supported). Neither corpus supplied an eligible
+document-wide review request. In a focused live review with recorded staging,
+the northern dye bath was selected and its alarm exception preserved. The
+unqualified homonym remained unresolved with both declaration IDs. The
+OpenBMIP inter-character timeout remains staged and unresolved in both
+matched runs. See the [local merge review](reviews/document_wide_resolution.md).
+
+## Logical table reconstruction
+
+The G9 structural pass now uses the original Simplelexer grid in place of
+the header-name and empty-key adjacency heuristic. Explicit HTML rowspan
+groups retain separately quoted physical rows and cells, including
+multiline contents, colspans and distinct value columns. Sparse and
+staggered-span rows stay unresolved. The new logical-table projection feeds
+the existing diagnostics and keeps assertion extraction and literal
+table-role projections on their existing evidence paths.
+
+The recorded structural tests cover an unrelated table with two readings
+columns and a caveat split across rows, plus ambiguous Markdown continuation
+and staggered HTML spans. Semantic continuation across damaged or split
+tables and multi-fragment assertion verification remain open.
+
 ## Generic entity resolution
 
 Branch `feature/generic-entity-resolution` starts at master `f46130d`.

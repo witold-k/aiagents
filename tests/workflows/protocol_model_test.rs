@@ -481,12 +481,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
         physical_header_offsets: vec![100],
         member_count: 1,
     }];
-    let rows = [super::super::message_identity::LogicalRowCandidate {
-        header_offset: 0,
-        source_rows: vec![(40, 60)],
-        cells: vec![vec!["speed".into(), "Velocity".into()]],
-        status: "unresolved_structure",
-    }];
+    let rows = super::super::logical_rows::reconstruct(&analysis);
     let grids = [serde_json::json!({"rows": [{"slots": [{"state": "covered"}]}]})];
     let model = stage(&[], &[], &analysis);
     let baseline = serde_json::to_value(&model).unwrap();
@@ -534,7 +529,7 @@ fn source_entities_preserve_independent_definitions_and_enum_groups() {
         100
     );
     assert_eq!(
-        entities["logical_rows"],
+        entities["logical_tables"],
         serde_json::to_value(&rows).unwrap()
     );
     assert_eq!(

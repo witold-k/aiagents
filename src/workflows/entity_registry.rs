@@ -17,6 +17,7 @@ use crate::utils::stringutils::overlapping_match_offsets;
 pub(super) struct EntityProposal {
     pub declaration: Option<DeclarationProposal>,
     pub owners: Vec<EntityLocator>,
+    pub owner_mentions: Vec<EntityLocator>,
     pub references: Vec<ReferenceProposal>,
     pub invalid_reference: bool,
     pub invalid: bool,
@@ -26,6 +27,7 @@ impl EntityProposal {
     pub(super) fn is_empty(&self) -> bool {
         self.declaration.is_none()
             && self.owners.is_empty()
+            && self.owner_mentions.is_empty()
             && self.references.is_empty()
             && !self.invalid_reference
             && !self.invalid
@@ -39,7 +41,7 @@ pub(super) struct EntityLocator {
 }
 
 impl EntityLocator {
-    fn absolute(&self, start: usize) -> Option<Self> {
+    pub(super) fn absolute(&self, start: usize) -> Option<Self> {
         Some(Self {
             name: self.name.clone(),
             offset: start.checked_add(self.offset)?,
@@ -49,7 +51,7 @@ impl EntityLocator {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct ReferenceProposal {
-    pub target: EntityLocator,
+    pub target: Option<EntityLocator>,
     pub mention: EntityLocator,
     pub relation: String,
     pub same_entity: bool,
@@ -70,7 +72,7 @@ pub(super) struct DeclarationProposal {
 }
 
 impl DeclarationProposal {
-    fn absolute(&self, start: usize) -> Option<Self> {
+    pub(super) fn absolute(&self, start: usize) -> Option<Self> {
         Some(Self {
             primary: self.primary.absolute(start)?,
             category: self.category.clone(),
@@ -114,10 +116,12 @@ pub(super) struct EntityAlias {
 pub(super) struct ReferenceHypothesis {
     pub candidate: String,
     pub relation: String,
+    pub mention_name: String,
     pub mention: Option<Range<usize>>,
     pub target_declaration: Option<DeclarationId>,
     pub target_entity: Option<EntityId>,
-    pub target_proposal: EntityLocator,
+    pub target_proposal: Option<EntityLocator>,
+    pub retrieved_declarations: BTreeSet<DeclarationId>,
     pub same_entity: bool,
     evidence: Option<EquivalenceEvidence>,
 }
@@ -159,6 +163,8 @@ pub(super) struct EntityRegistry {
     by_normalized_locator: BTreeMap<EntityLocator, DeclarationId>,
     #[serde(skip)]
     by_declaration: BTreeMap<DeclarationId, EntityId>,
+    #[serde(skip)]
+    by_name: BTreeMap<String, BTreeSet<DeclarationId>>,
 }
 
 pub(super) struct RegistrySource<'a, 'doc> {
@@ -168,7 +174,7 @@ pub(super) struct RegistrySource<'a, 'doc> {
 }
 
 impl RegistrySource<'_, '_> {
-    fn citation(&self, span: Range<usize>) -> Option<Range<usize>> {
+    pub(super) fn citation(&self, span: Range<usize>) -> Option<Range<usize>> {
         let quote = self.normalized.text.get(span.clone())?;
         let (start, end, _) = original_source_span(
             self.analysis,
@@ -186,7 +192,7 @@ impl RegistrySource<'_, '_> {
         .then_some(start..end)
     }
 
-    fn fact_citation(&self, fact: &CandidateFact, start: usize) -> Option<Range<usize>> {
+    pub(super) fn fact_citation(&self, fact: &CandidateFact, start: usize) -> Option<Range<usize>> {
         let segment = start.checked_add(fact.source_byte_offset?)?;
         let quote = fact.evidence_quote.as_deref()?;
         let end = segment.checked_add(quote.len())?;
@@ -194,7 +200,7 @@ impl RegistrySource<'_, '_> {
             .then_some(segment..end)
     }
 
-    fn name_span(&self, locator: &EntityLocator) -> Option<Range<usize>> {
+    pub(super) fn name_span(&self, locator: &EntityLocator) -> Option<Range<usize>> {
         let finish = locator.offset.checked_add(locator.name.len())?;
         if locator.name.is_empty()
             || self.normalized.text.get(locator.offset..finish) != Some(locator.name.as_str())
@@ -345,6 +351,12 @@ impl EntityRegistry {
                 self.conflicting_declarations.extend([previous, id]);
             }
         }
+        // Retain conflicting occurrences in retrieval. Resolution can withhold them.
+        for name in std::iter::once(&occurrence.name)
+            .chain(occurrence.aliases.iter().map(|alias| &alias.name))
+        {
+            self.by_name.entry(name.clone()).or_default().insert(id);
+        }
         let alternatives = self.declarations.entry(id).or_default();
         // A second description of the same exact physical name may disagree
         // about category without supplying evidence of a second identity.
@@ -372,6 +384,27 @@ impl EntityRegistry {
         (!self.conflicting_declarations.contains(&id)).then_some(id)
     }
 
+    pub(super) fn declarations_named(
+        &self,
+        name: &str,
+    ) -> impl Iterator<Item = DeclarationId> + '_ {
+        self.by_name.get(name).into_iter().flatten().copied()
+    }
+
+    /// Recover a single exact spelling from an otherwise unbound entity citation.
+    /// Competing names require a staged owner proposal. Homonyms of the same
+    /// spelling remain separate declaration candidates in the review.
+    pub(super) fn unique_mention(&self, excerpt: &str) -> Option<EntityLocator> {
+        let mut mentions = self.by_name.keys().flat_map(|name| {
+            name_offsets(excerpt, name).map(|offset| EntityLocator {
+                name: name.clone(),
+                offset,
+            })
+        });
+        let mention = mentions.next()?;
+        mentions.next().is_none().then_some(mention)
+    }
+
     pub(super) fn entity_for(&self, id: DeclarationId) -> Option<EntityId> {
         self.by_declaration.get(&id).copied()
     }
@@ -388,7 +421,7 @@ impl EntityRegistry {
             .filter(|reference| reference.same_entity)
             .any(|reference| {
                 let left = declaration.and_then(locate);
-                left.is_none() || left != locate(&reference.target)
+                left.is_none() || left != reference.target.as_ref().and_then(locate)
             })
         {
             return None;
@@ -432,7 +465,7 @@ impl EntityRegistry {
                         });
                     let target = mention
                         .as_ref()
-                        .and_then(|_| self.locate(&reference.target, start));
+                        .and_then(|_| self.locate(reference.target.as_ref()?, start));
                     let evidence = (|| {
                         if !reference.same_entity
                             || fact.entity.invalid
@@ -453,6 +486,12 @@ impl EntityRegistry {
                     results.push(ReferenceHypothesis {
                         candidate: candidate.id.clone(),
                         relation: reference.relation.clone(),
+                        mention_name: reference.mention.name.clone(),
+                        retrieved_declarations: if mention.is_some() {
+                            self.declarations_named(&reference.mention.name).collect()
+                        } else {
+                            BTreeSet::new()
+                        },
                         mention,
                         target_declaration: target,
                         target_entity: target.and_then(|id| self.entity_for(id)),
@@ -560,18 +599,21 @@ impl EntityRegistry {
     }
 }
 
-/// Locate an exact, uniquely identifiable spelling inside a numbered segment.
-pub(super) fn name_offset(text: &str, name: &str) -> Option<usize> {
-    if name.is_empty() || name.trim() != name || name.chars().any(char::is_control) {
-        return None;
-    }
-    let mut matches = overlapping_match_offsets(text, name).filter(|&at| {
+fn name_offsets<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let valid = !name.is_empty() && name.trim() == name && !name.chars().any(char::is_control);
+    overlapping_match_offsets(text, name).filter(move |&at| {
         let (before, tail) = text.split_at(at);
         let after = &tail[name.len()..];
         let word = |ch: char| ch.is_alphanumeric() || ch == '_';
-        !(before.chars().next_back().is_some_and(word) && name.starts_with(word)
-            || after.starts_with(word) && name.ends_with(word))
-    });
+        valid
+            && !(before.chars().next_back().is_some_and(word) && name.starts_with(word)
+                || after.starts_with(word) && name.ends_with(word))
+    })
+}
+
+/// Locate an exact, uniquely identifiable spelling inside a numbered segment.
+pub(super) fn name_offset(text: &str, name: &str) -> Option<usize> {
+    let mut matches = name_offsets(text, name);
     let start = matches.next()?;
     matches.next().is_none().then_some(start)
 }

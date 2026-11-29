@@ -38,7 +38,7 @@ struct SourceEntities<'a> {
     parameters: &'a super::message_identity::ParameterResolution<'a>,
     enum_tables: &'a [super::message_identity::EnumTable],
     logical_enum_groups: &'a [super::message_identity::LogicalEnumGroup],
-    logical_rows: &'a [super::message_identity::LogicalRowCandidate],
+    logical_tables: &'a [super::logical_rows::LogicalTable<'a>],
     html_grids: &'a [serde_json::Value],
     literal_enum_mappings: Vec<LiteralEnumMapping<'a>>,
     relationships: Vec<SourceRelationship>,
@@ -434,7 +434,7 @@ impl ProtocolModel {
         parameters: &'a super::message_identity::ParameterResolution<'a>,
         enum_tables: &'a [super::message_identity::EnumTable],
         logical_enum_groups: &'a [super::message_identity::LogicalEnumGroup],
-        logical_rows: &'a [super::message_identity::LogicalRowCandidate],
+        logical_tables: &'a [super::logical_rows::LogicalTable<'a>],
         html_grids: &'a [serde_json::Value],
     ) -> EntityModel<'a> {
         EntityModel {
@@ -445,7 +445,7 @@ impl ProtocolModel {
                 parameters,
                 enum_tables,
                 logical_enum_groups,
-                logical_rows,
+                logical_tables,
                 html_grids,
                 literal_enum_mappings: literal_enum_mappings(enum_tables),
                 relationships: enum_relationships(enum_tables, logical_enum_groups),
@@ -896,7 +896,7 @@ pub(super) fn stage(
         })
         .collect();
     ProtocolModel {
-        schema_version: 1,
+        schema_version: 2,
         status: "diagnostic_hypotheses_only",
         messages,
         table_evidence,

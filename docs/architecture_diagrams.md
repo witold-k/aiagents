@@ -165,17 +165,27 @@ flowchart TD
     I --> E["Document-scoped entity identities"]
     D --> A["Scope and applicability reconciliation"]
     E --> A
-    E --> H["Exact mention and declaration reference hypotheses"]
+    R --> N["Case-sensitive declaration and alias retrieval"]
+    D --> N
+    N --> H["Reference hypotheses with competing declaration IDs"]
+    N --> B["Bounded cross-window applicability review"]
+    E --> B
+    B --> A
+    B --> U
     A --> V["Review assertion and applicability against original evidence"]
     V --> P["JSON facts and entity declaration evidence"]
     V --> U["Checkpoint and unresolved evidence"]
     C --> L["Literal property and protocol compatibility projections"]
+    S --> G["Logical groups from explicit source grid spans"]
+    G --> L
 ```
 
 Rust indexes original UTF-8 byte positions and exact spelling. Independent
 declarations with the same name have distinct occurrence IDs. A reviewed
 equivalence can join occurrences under the earliest declaration ID.
 Conflicting declaration or equivalence evidence remains available in the
-registry. Each entity assertion requires a separate applicability and
+registry. An exact owner mention retrieves matching declarations across all
+windows. A bounded review selects eligible declarations from original source
+evidence. Each entity assertion also requires its own applicability and
 supporting-quotation review. The protocol compatibility index has no input
 to this decision.

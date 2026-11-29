@@ -28,10 +28,14 @@ fn resolve(
         pre_normalized: source,
     };
     let registry = EntityRegistry::discover(&candidates, &[0], &context, &[]);
-    let (groups, unresolved) =
-        resolve_assertion_targets(&candidates, &[&normalized.text], &[0], &registry, |_, _| {
-            Some(None)
-        });
+    let (groups, unresolved) = resolve_assertion_targets(
+        &candidates,
+        &[&normalized.text],
+        &[0],
+        &registry,
+        &Default::default(),
+        |_, _| Some(None),
+    );
     (registry, groups, unresolved)
 }
 

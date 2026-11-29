@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Logical row groups grounded in explicit source grid relationships.
+
+use std::collections::BTreeSet;
+use std::ops::Range;
+
+use serde::Serialize;
+use simplelexer::tablelexer::{DocumentAnalysis, RowKind, Span, TableType};
+
+#[derive(Debug, Serialize)]
+pub(super) struct SourceFragment<'a> {
+    span: Range<usize>,
+    quote: &'a str,
+}
+
+impl<'a> SourceFragment<'a> {
+    fn new(source: &'a str, span: Span) -> Self {
+        let span = span.start..span.end;
+        Self {
+            quote: &source[span.clone()],
+            span,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct PhysicalCell<'a> {
+    source: SourceFragment<'a>,
+    physical_column: usize,
+    grid_column: usize,
+    rowspan: usize,
+    colspan: usize,
+    header: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PhysicalRow<'a> {
+    source: SourceFragment<'a>,
+    grid_row: usize,
+    cells: Vec<PhysicalCell<'a>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum RowStatus {
+    PhysicalRow,
+    ExplicitRowspan,
+    Header,
+    Separator,
+    RepeatedHeaderCandidate,
+    Unresolved,
+}
+
+#[derive(Debug, Serialize)]
+pub(super) struct LogicalRow<'a> {
+    pub status: RowStatus,
+    source_rows: Vec<PhysicalRow<'a>>,
+}
+
+#[derive(Debug, Serialize)]
+pub(super) struct LogicalTable<'a> {
+    source_span: Range<usize>,
+    grid_width: usize,
+    pub rows: Vec<LogicalRow<'a>>,
+}
+
+#[derive(Debug)]
+struct RowspanRegion {
+    rows: Range<usize>,
+    ambiguous: bool,
+}
+
+fn rowspan_regions(spans: BTreeSet<(usize, usize)>, row_count: usize) -> Vec<RowspanRegion> {
+    let mut regions: Vec<RowspanRegion> = Vec::new();
+    for (start, end) in spans {
+        let end_in_table = end.min(row_count);
+        if let Some(previous) = regions.last_mut()
+            && start < previous.rows.end
+        {
+            // Identical ranges were deduplicated. Intersecting ranges do
+            // not establish a single unambiguous group boundary.
+            previous.rows.end = previous.rows.end.max(end_in_table);
+            previous.ambiguous = true;
+        } else {
+            regions.push(RowspanRegion {
+                rows: start..end_in_table,
+                ambiguous: end > row_count,
+            });
+        }
+    }
+    regions
+}
+
+/// Each physical cell is emitted once. Its grid interval describes coverage
+/// over rows and columns without copying the cell into covered positions.
+pub(super) fn reconstruct<'a>(analysis: &DocumentAnalysis<'a>) -> Vec<LogicalTable<'a>> {
+    analysis
+        .tables
+        .iter()
+        .map(|item| {
+            let table = analysis.table(item);
+            let source = analysis.source;
+            let grid = &item.grid;
+            let mut issues = vec![false; table.rows.len()];
+            for issue in &grid.issues {
+                issues[issue.row] = true;
+            }
+
+            let header = table.rows.first().filter(|row| row.kind == RowKind::Header);
+            let mut statuses = Vec::with_capacity(table.rows.len());
+            let mut physical = Vec::with_capacity(table.rows.len());
+            for (grid_row, row) in table.rows.iter().enumerate() {
+                let status = match row.kind {
+                    RowKind::Header => RowStatus::Header,
+                    RowKind::Separator => RowStatus::Separator,
+                    RowKind::Body
+                        if table.table_type == TableType::Markdown
+                            && header.is_some_and(|header| {
+                                header
+                                    .cells
+                                    .iter()
+                                    .map(|cell| cell.text.trim())
+                                    .eq(row.cells.iter().map(|cell| cell.text.trim()))
+                            }) =>
+                    {
+                        RowStatus::RepeatedHeaderCandidate
+                    }
+                    RowKind::Body
+                        if issues[grid_row]
+                            || row.cells.iter().any(|cell| cell.text.trim().is_empty()) =>
+                    {
+                        RowStatus::Unresolved
+                    }
+                    RowKind::Body => RowStatus::PhysicalRow,
+                };
+                statuses.push(status);
+                physical.push(PhysicalRow {
+                    source: SourceFragment::new(source, row.span),
+                    grid_row,
+                    cells: Vec::with_capacity(row.cells.len()),
+                });
+            }
+
+            let mut spans = BTreeSet::new();
+            for placement in &grid.placements {
+                let cell = &table.rows[placement.row].cells[placement.cell];
+                physical[placement.row].cells.push(PhysicalCell {
+                    source: SourceFragment::new(source, placement.span),
+                    physical_column: cell.column,
+                    grid_column: placement.column,
+                    rowspan: placement.rowspan,
+                    colspan: placement.colspan,
+                    header: cell.header,
+                });
+                if placement.rowspan > 1 {
+                    spans.insert((
+                        placement.row,
+                        placement.row.saturating_add(placement.rowspan),
+                    ));
+                }
+            }
+
+            let mut groups = vec![1; physical.len()];
+            for region in rowspan_regions(spans, physical.len()) {
+                let range = region.rows;
+                if region.ambiguous
+                    || range
+                        .clone()
+                        .any(|row| issues[row] || table.rows[row].kind != RowKind::Body)
+                {
+                    for status in &mut statuses[range] {
+                        if *status == RowStatus::PhysicalRow {
+                            *status = RowStatus::Unresolved;
+                        }
+                    }
+                } else {
+                    statuses[range.start] = RowStatus::ExplicitRowspan;
+                    groups[range.start] = range.len();
+                }
+            }
+
+            let mut input = physical.into_iter();
+            let mut rows = Vec::new();
+            while let Some(first) = input.next() {
+                let index = first.grid_row;
+                let source_rows = std::iter::once(first)
+                    .chain(input.by_ref().take(groups[index] - 1))
+                    .collect();
+                rows.push(LogicalRow {
+                    status: statuses[index],
+                    source_rows,
+                });
+            }
+            LogicalTable {
+                source_span: table.span.start..table.span.end,
+                grid_width: grid.width,
+                rows,
+            }
+        })
+        .collect()
+}
