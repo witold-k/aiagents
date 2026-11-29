@@ -14,6 +14,7 @@ fn counts_exact_missing_and_bad_positions_without_identity_changes() {
                 evidence_quote: Some("alpha".into()),
                 source_byte_offset: Some(0),
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset,
             })
             .collect(),

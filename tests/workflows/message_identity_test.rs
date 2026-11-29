@@ -1,3 +1,4 @@
+use super::super::assertion_staging::stage_window_assertions;
 use super::*;
 
 #[test]
@@ -11,6 +12,7 @@ fn document_context_resolves_table_type_across_chunk_boundary() {
         evidence_quote: Some("| field | two |".into()),
         source_byte_offset: Some(0),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert_eq!(
@@ -34,6 +36,7 @@ fn document_context_does_not_cross_blank_table_boundary() {
         evidence_quote: Some("| field | two |".into()),
         source_byte_offset: Some(0),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert_eq!(
@@ -53,6 +56,7 @@ fn document_context_rejects_mismatched_absolute_quote() {
         evidence_quote: Some("| field | two |".into()),
         source_byte_offset: Some(0),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert_eq!(
@@ -76,6 +80,7 @@ fn unresolved_history_reports_previous_declaration_without_promoting_fact() {
             evidence_quote: Some("Unrelated statement".into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -140,6 +145,7 @@ fn document_identity_agrees_with_local_explicit_declaration() {
         evidence_quote: Some("Type: B | Other".into()),
         source_byte_offset: Some(0),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert_eq!(
@@ -173,6 +179,7 @@ fn fact(statement: &str) -> CandidateFact {
         evidence_quote: Some("source excerpt".into()),
         source_byte_offset: None,
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     }
 }
@@ -228,6 +235,7 @@ fn resolves_fact_from_long_table_with_exact_offset() {
             evidence_quote: Some(quote.into()),
             source_byte_offset: Some(offset),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -249,6 +257,7 @@ fn nearest_table_declaration_overrides_distant_section_heading() {
             evidence_quote: Some("| field | value |".into()),
             source_byte_offset: Some(source.find("| field").unwrap()),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -270,6 +279,7 @@ fn diagnostics_and_projection_agree_on_ambiguous_legacy_quote() {
             evidence_quote: Some("repeat".into()),
             source_byte_offset: None,
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -293,6 +303,7 @@ fn diagnoses_untyped_fact_without_promoting_it() {
             evidence_quote: Some(source.into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -327,6 +338,7 @@ fn consolidates_explicit_source_type_across_different_proposed_names() {
                 evidence_quote: Some("Type: A | modem status".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             }],
         },
@@ -340,6 +352,7 @@ fn consolidates_explicit_source_type_across_different_proposed_names() {
                 evidence_quote: Some("Type: A | modem status".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             }],
         },
@@ -372,6 +385,7 @@ fn never_merges_upper_and_lower_or_untyped_candidates() {
                 evidence_quote: Some("Type: A | command".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             }],
         },
@@ -385,6 +399,7 @@ fn never_merges_upper_and_lower_or_untyped_candidates() {
                 evidence_quote: Some("Type: a | report".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             }],
         },
@@ -419,6 +434,7 @@ fn source_section_resolves_untyped_fact_independently_of_candidate_name() {
                 evidence_quote: Some("field one is required".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             },
             CandidateFact {
@@ -427,6 +443,7 @@ fn source_section_resolves_untyped_fact_independently_of_candidate_name() {
                 evidence_quote: Some("field three is required".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             },
         ],
@@ -476,6 +493,7 @@ fn segment_locator_disambiguates_repeated_source_text() {
                 evidence_quote: Some("shared field".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             },
             CandidateFact {
@@ -484,6 +502,7 @@ fn segment_locator_disambiguates_repeated_source_text() {
                 evidence_quote: Some("shared field".into()),
                 source_byte_offset: None,
                 source_locator_ambiguous: false,
+                entity: Default::default(),
                 statement_byte_offset: None,
             },
         ],
@@ -507,6 +526,7 @@ fn conflicting_repeated_quote_stays_unresolved() {
             evidence_quote: Some("shared field".into()),
             source_byte_offset: None,
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     }];
@@ -571,6 +591,7 @@ fn classification_never_trusts_proposed_filename() {
             evidence_quote: Some("Type: B | Source declaration".into()),
             source_byte_offset: None,
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -599,6 +620,7 @@ fn classification_keeps_unknown_and_conflicting_types_unresolved() {
         evidence_quote: Some("Type: a | two".into()),
         source_byte_offset: None,
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     });
     assert_eq!(
@@ -645,6 +667,7 @@ fn parameter_inventory_maps_offsets_to_original_after_html_normalization() {
         evidence_quote: Some(quote.into()),
         source_byte_offset: Some(rendered_offset),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     let candidates = vec![
@@ -691,6 +714,7 @@ fn parameter_inventory_preserves_offsets_without_html_normalization() {
         evidence_quote: Some(quote.into()),
         source_byte_offset: Some(offset),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     let candidates = vec![MessageCandidate {
@@ -723,6 +747,7 @@ fn parameter_structure_audit_preserves_independent_parameter_evidence() {
         evidence_quote: Some(quote.into()),
         source_byte_offset: Some(normalized.text.find(quote).unwrap()),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     let candidates = vec![MessageCandidate {

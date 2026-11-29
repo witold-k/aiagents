@@ -43,7 +43,8 @@ struct SourceEntities<'a> {
     literal_enum_mappings: Vec<LiteralEnumMapping<'a>>,
     relationships: Vec<SourceRelationship>,
     relationship_review: RelationshipReview,
-    entity_registry: EntityRegistry,
+    #[serde(rename = "entity_registry")]
+    projection_index: ProjectionIndex,
 }
 
 /// Literal table observations, independent of extracted assertions and ownership.
@@ -302,7 +303,7 @@ fn review_relationships(
 }
 
 #[derive(Serialize)]
-struct RegistryEntry {
+struct ProjectionIndexEntry {
     id: String,
     kind: &'static str,
     name: Option<String>,
@@ -311,26 +312,26 @@ struct RegistryEntry {
 }
 
 #[derive(Serialize)]
-struct EntityRegistry {
+struct ProjectionIndex {
     schema_version: u32,
     identity_scope: &'static str,
-    entries: Vec<RegistryEntry>,
+    entries: Vec<ProjectionIndexEntry>,
     ambiguous_ids: Vec<String>,
 }
 
-fn entity_registry(
+fn projection_index(
     model: &ProtocolModel,
     parameters: &super::message_identity::ParameterResolution<'_>,
     tables: &[super::message_identity::EnumTable],
     groups: &[super::message_identity::LogicalEnumGroup],
-) -> EntityRegistry {
+) -> ProjectionIndex {
     use serde_json::json;
     let mut entries = Vec::new();
     for (index, message) in model.messages.iter().enumerate() {
         if let Some(name) = message.declared_type.as_deref().or_else(|| {
             (!message.proposed_name.is_empty()).then_some(message.proposed_name.as_str())
         }) {
-            entries.push(RegistryEntry {
+            entries.push(ProjectionIndexEntry {
                 id: format!("message_candidate:{}", message.candidate_id),
                 kind: "message_candidate",
                 name: Some(name.to_owned()),
@@ -339,7 +340,7 @@ fn entity_registry(
             });
         }
         if let Some(identifier) = message.declared_type.as_deref() {
-            entries.push(RegistryEntry {
+            entries.push(ProjectionIndexEntry {
                 id: format!("message_identifier:{}", message.candidate_id),
                 kind: "message_identifier",
                 name: Some(identifier.to_owned()),
@@ -353,7 +354,7 @@ fn entity_registry(
             });
         }
         for (hint_index, hint) in message.parameter_hints.iter().enumerate() {
-            entries.push(RegistryEntry {
+            entries.push(ProjectionIndexEntry {
                 id: format!("parameter_candidate:{}:{hint_index}", message.candidate_id),
                 kind: "parameter_candidate",
                 name: Some(hint.name.clone()),
@@ -365,7 +366,7 @@ fn entity_registry(
     }
     for (index, entity) in parameters.entities.iter().enumerate() {
         let offset = entity.definition.source_byte_offset;
-        entries.push(RegistryEntry {
+        entries.push(ProjectionIndexEntry {
             id: format!("parameter:{offset}"),
             kind: "parameter_definition",
             name: Some(entity.definition.parameter.to_string()),
@@ -375,7 +376,7 @@ fn entity_registry(
     }
     for (index, table) in tables.iter().enumerate() {
         let offset = table.header_offset;
-        entries.push(RegistryEntry {
+        entries.push(ProjectionIndexEntry {
             id: format!("enum_table:{offset}"),
             kind: "enum_table",
             name: None,
@@ -383,7 +384,7 @@ fn entity_registry(
             status: "source_table",
         });
         for (member_index, member) in table.members.iter().enumerate() {
-            entries.push(RegistryEntry {
+            entries.push(ProjectionIndexEntry {
                 id: format!("enum_member:{offset}:{}", member.row_start),
                 kind: "enum_member",
                 name: Some(member.value.to_string()),
@@ -396,7 +397,7 @@ fn entity_registry(
     for (index, group) in groups.iter().enumerate() {
         let mut offsets = group.physical_header_offsets.clone();
         offsets.sort_unstable();
-        entries.push(RegistryEntry {
+        entries.push(ProjectionIndexEntry {
             id: format!(
                 "enum_group:{}",
                 offsets
@@ -419,7 +420,7 @@ fn entity_registry(
         .into_iter()
         .filter_map(|(id, count)| (count > 1).then_some(id))
         .collect();
-    EntityRegistry {
+    ProjectionIndex {
         schema_version: 1,
         identity_scope: "single_document_snapshot",
         entries,
@@ -454,7 +455,7 @@ impl ProtocolModel {
                     enum_tables,
                     logical_enum_groups,
                 ),
-                entity_registry: entity_registry(
+                projection_index: projection_index(
                     self,
                     parameters,
                     enum_tables,
@@ -935,7 +936,7 @@ pub(super) fn reference_candidates(
         &simplelexer::tablelexer::DocumentAnalysis<'_>,
     ),
 ) -> serde_json::Value {
-    let registry = entity_registry(model, parameters, tables, groups);
+    let registry = projection_index(model, parameters, tables, groups);
     let mut report = reference_candidates_from_registry(&registry, normalized);
     annotate_reference_context(&mut report, &registry, model, normalized, reviews);
     annotate_structural_context(&mut report, &registry, normalized, reviews, source);
@@ -945,7 +946,7 @@ pub(super) fn reference_candidates(
 }
 
 fn reference_candidates_from_registry(
-    registry: &EntityRegistry,
+    registry: &ProjectionIndex,
     normalized: &serde_json::Value,
 ) -> serde_json::Value {
     use serde_json::json;
@@ -1016,7 +1017,7 @@ fn reference_candidates_from_registry(
         "counts": counts, "references": references})
 }
 
-fn registry_name_audit(model: &ProtocolModel, registry: &EntityRegistry) -> serde_json::Value {
+fn registry_name_audit(model: &ProtocolModel, registry: &ProjectionIndex) -> serde_json::Value {
     use serde_json::json;
     let messages: Vec<_> = model.messages.iter().map(|message| {
         let hints: Vec<_> = message.parameter_hints.iter().map(|hint| {
@@ -1048,7 +1049,7 @@ fn registry_name_audit(model: &ProtocolModel, registry: &EntityRegistry) -> serd
 
 fn annotate_reference_context(
     report: &mut serde_json::Value,
-    registry: &EntityRegistry,
+    registry: &ProjectionIndex,
     model: &ProtocolModel,
     normalized: &serde_json::Value,
     reviews: &[serde_json::Value],
@@ -1119,7 +1120,7 @@ fn annotate_reference_context(
 
 fn annotate_structural_context(
     report: &mut serde_json::Value,
-    registry: &EntityRegistry,
+    registry: &ProjectionIndex,
     normalized: &serde_json::Value,
     reviews: &[serde_json::Value],
     source: (
@@ -1714,7 +1715,7 @@ pub(super) fn candidate_equivalence_groups(referenced: &serde_json::Value) -> se
 }
 
 // Classifications are observations about the registry, not semantic diagnoses.
-fn classify_reference_gaps(report: &mut serde_json::Value, registry: &EntityRegistry) {
+fn classify_reference_gaps(report: &mut serde_json::Value, registry: &ProjectionIndex) {
     use serde_json::json;
     let mut counts = std::collections::BTreeMap::new();
     if let Some(references) = report["references"].as_array_mut() {

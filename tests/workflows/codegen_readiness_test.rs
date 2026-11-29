@@ -15,6 +15,7 @@ fn exact_quote_is_not_treated_as_validated_schema() {
             evidence_quote: Some(source.into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -39,6 +40,7 @@ fn ambiguous_anchor_is_not_counted() {
             evidence_quote: Some("statusCode=18".into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: true,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };

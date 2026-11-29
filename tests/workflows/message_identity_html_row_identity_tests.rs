@@ -17,6 +17,7 @@ fn separate_messages_on_one_html_line_keep_case() {
             evidence_quote: Some(description.to_owned()),
             source_byte_offset: Some(offset),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         };
         assert_eq!(
@@ -123,6 +124,7 @@ fn untyped_html_row_blocks_line_fallback_after_typed_row() {
         evidence_quote: Some("untyped evidence".to_owned()),
         source_byte_offset: Some(offset),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert!(structure.is_message_table_row_at(offset));
@@ -189,6 +191,7 @@ fn html_row_with_conflicting_fact_type_is_rejected() {
         evidence_quote: Some("typed evidence".to_owned()),
         source_byte_offset: Some(offset),
         source_locator_ambiguous: false,
+        entity: Default::default(),
         statement_byte_offset: None,
     };
     assert_eq!(
@@ -224,6 +227,7 @@ fn description_rowspan_never_inherits_message_type() {
             evidence_quote: Some(evidence.to_owned()),
             source_byte_offset: Some(offset),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         };
         assert_eq!(

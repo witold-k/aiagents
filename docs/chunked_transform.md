@@ -6,23 +6,49 @@
 
 ## Purpose
 
-`aifix -t extract_message_tables -a document.md` extracts candidate protocol assertions from overlapping document windows. Rust manages source attribution, checkpoints, identity projection and JSON publication; an LLM proposes assertions. The workflow does not generate protocol code.
+`aifix -t extract_message_tables -a document.md` extracts source-attributed assertions from overlapping document windows. Rust manages source attribution, checkpoints, identity projection and JSON publication; an LLM proposes assertions. The workflow does not generate protocol code.
 
 ## Source and candidate processing
 
 - The source is processed in document order, with bounded overlapping windows.
 - `simplelexer` supplies source-table information before normalization. Table structure is supplementary; documents without tables must remain supported.
-- The extraction and coverage passes stage source-attributed assertions in the existing `MessageCandidate` collection. They share the same runtime response contract. Each fact carries a statement and a numbered source segment, with an optional document or infrastructure scope proposal.
-- Identity handling is case-sensitive. Repeated explicit original declarations with the same spelling remain unresolved. Unresolved candidates remain available for investigation rather than being assigned to a guessed message.
-- Evidence quotations are checked against source text, but an exact quotation alone does not validate the full assertion.
-- Source resolution derives typed assertion targets. The protocol projection assigns output destinations. The task description and runtime prompts participate in checkpoint fingerprinting.
+- Extraction and coverage stage the assertion, numbered citation, and optional declaration, owner, reference and shared scope proposals.
+- Original name offsets identify physical declaration occurrences. Case-sensitive names and alias spans are retained as properties. Independent occurrences with matching names stay separate unless explicit source evidence passes equivalence review.
+- Reconciled targets can refer to one entity, several entities, the document, a section or a supporting component. Unclear associations and conflicting proposals remain staged.
+- Rust validates source positions and review quotations. The workflow assigns publication paths after applicability and evidence review. The task description and runtime prompts participate in checkpoint fingerprinting.
 
-For example, an assertion with unresolved scope can be expressed as
-`{"facts":[{"statement":"The valve remains closed unless primed.","segment_id":"S6"}]}`.
-The parser retrieves the numbered segment bytes. A coverage assertion with
-the same statement, segment position, segment text, and scope as a primary
-assertion is skipped. Distinct occurrences, alternate scopes, and changed
-qualifications remain available.
+The numbered exchange can bind a rule to an explicit declaration.
+
+```json
+{
+  "facts": [
+    {
+      "statement": "Reservat-夜 is the western gallery's temporary exhibition.",
+      "segment_id": "S2",
+      "declaration": {"name": "Reservat-夜", "category": "exhibition"}
+    },
+    {
+      "statement": "The exhibition opens only while a guide is present.",
+      "segment_id": "S3",
+      "scope": "entity",
+      "owners": [{"segment_id": "S2", "name": "Reservat-夜"}]
+    }
+  ]
+}
+```
+
+The runtime resolves each locator against the supplied numbered source. An
+assertion can omit scope and owners. Optional aliases need exact names in the
+declaration segment. An explicit reference needs an exact mention in the
+assertion citation and a declaration locator. An equivalence additionally
+needs express source support for sameness. The model can propose it by using
+`same_entity` as the relation or by setting `same_entity` to true.
+
+The parser stages otherwise valid facts with malformed known optional
+metadata. Unrecognized keys, malformed mandatory fields and invalid
+mandatory locators are rejected. Coverage skips exact repeats of the same
+statement, citation and semantic proposals. Distinct occurrences and
+competing proposals remain available.
 
 > Detailed window boundaries, recovery behavior and scoped context design: [Window and context README](window_context/README.md).
 
@@ -33,7 +59,10 @@ The P4 source window target is currently `CHUNK_CHARS = 8_000` Unicode character
 The CLI option `-k` / `--tokens` (default: 30,000) configures the maximum LLM **output** tokens. P4 extraction, coverage, their retries, and structure inference now use the configured cap rather than a fixed 2,048-token constant. A small classification request remains capped at `min(configured_tokens, 512)`. This output budget is independent of the input window size.
 
 The primary pass supplies numbered source, bounded preceding context, and
-table syntax hints. The coverage pass supplies numbered source and up to
+table syntax hints. The numbered view shows original cell text when a segment
+maps to one complete unchanged physical HTML row. Segment IDs and stored
+offsets still use the rendered source for position tracking.
+The coverage pass supplies numbered source and up to
 4,000 characters of primary assertions with matching locators in that
 window. It checks for missing semantics, including additional facts on an
 already cited segment. The primary inventory is comparison material.
@@ -55,7 +84,7 @@ The following types live in `src/workflows/chunked_transform.rs`:
 | `SourceFact` | Deduplicated assertion, initial source location and segment quote, additional occurrences, and separate review status and review quote |
 | `FactEvidenceOccurrence` | One source occurrence, with chunk index, line range, optional quotation, and optional byte offset **within that source chunk** |
 | `FactReview` | `pending`, `supported`, or `unresolved` review state |
-| `FactEvidence` | Strict JSON response shape (`evidence_quote`) for a fact-quotation check |
+| `EntityReviewResponse` | Content role, joint applicability decision and supporting quotation |
 | `EvidenceSegment` | Numbered source segment with text, line index and byte offset relative to its source window |
 
 `ExtractionCheckpoint` contains several distinct responsibilities:
@@ -65,13 +94,24 @@ The following types live in `src/workflows/chunked_transform.rs`:
 - **Accumulated results:** `assertion_groups`, `candidates`, `unresolved_findings`.
 - **Interrupted-window recovery:** `recovery_chunk`, `recovery_pending` (parent-relative byte ranges), `recovery_candidates`.
 
-A `SourceFact` stores a primary source location and all other retained physical occurrences. Typed assertion groups are reviewed before the protocol adapter derives filenames. The checkpoint retains original model assertions and review decisions. Incompatible checkpoints require fresh extraction.
+A `SourceFact` stores a primary source location and all other retained physical occurrences. Typed assertion groups are reviewed before filenames are assigned. The checkpoint retains original model assertions and review decisions. Incompatible checkpoints require fresh extraction.
 
-Publication review validates exact positioned citations. A message assertion
-that exactly matches its entire citation can use a verbatim proof. The model
-reviews message paraphrases using the first valid citation and bounded
-adjacent context. The returned supporting quotation must occur within that
-citation.
+Entity review sees the cited occurrence, each target's declaration
+evidence and bounded context. It checks the full assertion and its
+applicability, including conditions, exceptions and negation. The quote must
+match the numbered citation and its original source evidence. Distinct
+occurrences receive independent reviews, including verbatim statements.
+
+Multiple category proposals at the same exact name span remain visible as
+alternatives. The reference target still resolves to that physical
+occurrence. Competing owners and incompatible alias evidence withhold
+applicability.
+
+Explicit equivalence has a separate review using the original statement
+that establishes identity and both original declaration records. The
+registry joins reviewed occurrences under the earliest declaration ID.
+A conflicting review across the same connected group withholds its
+identities. Other exact reference mentions are retained as hypotheses.
 
 Ownerless prose can enter section review when its citation maps exactly into
 the original source beneath a heading. An explicit document or
@@ -91,12 +131,11 @@ checkpoint, along with historical, illustrative, administrative, fragmentary
 and unresolved outcomes. Supported section excerpts publish under
 `sections/line-<original-heading-line>.json`. A complete physical line can
 still depend on neighboring lines, so the role and applicability remain model
-judgments. Open questions include joins across source spans and verified
-shared-entity applicability.
+judgments. Joins across separated operative spans remain open.
 
 `review_evidence_quote` records that quotation and
 `review_evidence_occurrence` indexes the selected citation.
-For a shared excerpt, `scope_review.original_span` stores the half-open byte
+`scope_review.original_span` stores the half-open byte
 range and one-based line in the original input. Resume validates the span
 against the exact source again.
 `evidence_quote` and `source_byte_offset` retain the primary staging
@@ -116,7 +155,7 @@ Tests should cover a message spanning windows, two messages in one window, a cle
 
 ## Checkpoints and resume
 
-The workflow uses checkpoint schema 25. Checkpoint discovery retains the
+The workflow uses checkpoint schema 29. Checkpoint discovery retains the
 `.v10.checkpoint.json` filename suffix. Use a separate fresh workspace when
 the schema or workflow fingerprint differs.
 
@@ -133,7 +172,7 @@ AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
 Replay writes diagnostic reports and preserves the checkpoint and any
-published output. Model-backed diagnostics require explicit opt-in during replay. Replay counts derived scope targets before the publication review.
+published output. Model-backed diagnostics require explicit opt-in during replay. Replay reports derived targets and any saved review outcomes.
 An invalid assertion entry is logged and valid siblings are retained from a
 complete response. Truncated responses trigger recovery with smaller source
 ranges.
@@ -168,6 +207,7 @@ The audit files use the base name `coverage-audit.json`:
 | Artifact | Interpretation |
 | --- | --- |
 | `coverage-audit.json` | Source/fact and parameter coverage |
+| `coverage-audit.json.entity-registry.json` | Original declaration spans, identities, references and unresolved associations |
 | `coverage-audit.json.missing-locators.json` | Statement location diagnostics |
 | `coverage-audit.json.evidence-coverage.json` | Deduplicated source-line evidence coverage |
 | `coverage-audit.json.semantic-review.json` | Pending, heuristic review queue |
@@ -195,16 +235,19 @@ The text may still represent a declaration expression or other cell content.
 
 ## JSON output and verification boundary
 
-The workflow publishes JSON specifications in an `<input-stem>_messages-json` directory, or an `-unverified` diagnostic destination where appropriate. The JSON output uses schema version 1 and includes `facts.json`, `manifest.json`, and per-topic JSON files such as `general.json`, `infrastructure.json` and `messages/<slug>.json`.
+The workflow publishes JSON specifications in an `<input-stem>_messages-json` directory, or an `-unverified` diagnostic destination where appropriate. Manifest schema 2 lists `facts.json`, the `entities.json` declaration and identity projection, and per-target files such as `general.json`, `sections/line-12.json` and `entities/84.json`. A joint target uses sorted numeric entity IDs separated by hyphens and, for long lists, directory boundaries.
 
 Publication is staged and does not silently overwrite an existing output directory. A matching existing output may be recognized on resume. Published facts retain review and source attribution metadata; window-level attribution must not be mistaken for an exact statement span.
 
-`supported` means that source quotation checks succeeded, **not** that the assertion is semantically valid. Treat output as unverified until independently checked against the protocol source.
+`supported` records a model applicability judgment with a source-validated quotation. Independent human validation is still required for a verified specification.
 
 ## Implementation and related documentation
 
 - [Implementation](../src/workflows/chunked_transform.rs)
-- [Identity and source-locator implementation](../src/workflows/message_identity.rs)
+- [Assertion staging](../src/workflows/assertion_staging.rs)
+- [Entity registry](../src/workflows/entity_registry.rs)
+- [Scope resolution](../src/workflows/scope_resolution.rs)
+- [Protocol compatibility diagnostics](../src/workflows/message_identity.rs)
 - [Evidence coverage and semantic review](../src/workflows/coverage_audit.rs)
 - [Task contract](../task_descriptions/tasks/extract_message_tables.md)
 - [Task overview](tasks/extract_message_tables/README.md)

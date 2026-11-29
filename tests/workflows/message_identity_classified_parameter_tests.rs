@@ -1,3 +1,4 @@
+use super::super::assertion_staging::stage_window_assertions;
 use super::*;
 
 #[test]

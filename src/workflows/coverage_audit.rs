@@ -1246,7 +1246,7 @@ pub(super) fn attach_original_context(
                 if document.get(absolute..end) != Some(statement) {
                     return None;
                 }
-                let (begin, end, exact) = super::message_identity::original_source_span(
+                let (begin, end, exact) = super::source_tree::original_source_span(
                     analysis,
                     normalized,
                     pre_normalized,

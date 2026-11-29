@@ -13,6 +13,7 @@ fn candidate(quote: &str, offset: Option<usize>, ambiguous: bool) -> MessageCand
             evidence_quote: Some(quote.into()),
             source_byte_offset: offset,
             source_locator_ambiguous: ambiguous,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     }
@@ -643,7 +644,7 @@ fn registry_preserves_duplicate_anchors_and_group_order_independence() {
             member_count: 0,
         },
     ];
-    let registry = entity_registry(&model, &parameters, &tables, &groups);
+    let registry = projection_index(&model, &parameters, &tables, &groups);
     assert_eq!(registry.entries.len(), 4);
     assert_eq!(
         registry.ambiguous_ids,
@@ -729,7 +730,7 @@ fn candidate_equivalence_isolates_missing_and_blank_names() {
 #[test]
 fn located_ownerless_assertions_do_not_create_message_entities() {
     let source = "The mixer cannot run dry.\n";
-    let (candidates, rejected) = super::super::message_identity::stage_window_assertions(
+    let (candidates, rejected) = super::super::assertion_staging::stage_window_assertions(
         r#"{"facts":[{"statement":"The mixer cannot run dry.","segment_id":"S1","scope":"document"}]}"#,
         source,
         0..source.len(),
@@ -750,6 +751,6 @@ fn located_ownerless_assertions_do_not_create_message_entities() {
         unresolved_assertions: vec![],
         ambiguous_row_assertions: vec![],
     };
-    let registry = entity_registry(&model, &parameters, &[], &[]);
+    let registry = projection_index(&model, &parameters, &[], &[]);
     assert!(registry.entries.is_empty());
 }

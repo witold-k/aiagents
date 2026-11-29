@@ -1,60 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-//! P4 staging model: collect names and facts without equating names with identity.
-//! Consolidation must use document-wide source evidence, not string similarity.
+//! Protocol compatibility diagnostics for source-positioned assertion candidates.
 
+pub(super) use super::assertion_staging::{
+    AssertionCandidate as MessageCandidate, AssertionScope, CandidateFact, source_window_index,
+};
+#[cfg(test)]
+use super::entity_registry::EntityProposal;
+use super::source_tree::{SourceMappingError, original_source_span};
 use crate::utils::stringutils::{
     contains_delimited_literal, contains_quoted_literal, overlapping_match_offsets,
 };
 use serde::{Deserialize, Serialize};
-
-/// Optional scope proposed by the extraction model. An omitted scope leaves
-/// ownership open for document-wide resolution.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum AssertionScope {
-    #[default]
-    Unspecified,
-    Document,
-    Infrastructure,
-}
-
-impl AssertionScope {
-    pub(super) fn is_unspecified(&self) -> bool {
-        *self == Self::Unspecified
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(super) struct MessageCandidate {
-    /// Stable within a collection; never derived from a suggested filename.
-    pub id: String,
-    /// Original, potentially free-form model/source label; not an identity.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub proposed_name: String,
-    #[serde(default, skip_serializing_if = "AssertionScope::is_unspecified")]
-    pub scope: AssertionScope,
-    /// Source-attributed assertions pending semantic review.
-    pub facts: Vec<CandidateFact>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(super) struct CandidateFact {
-    pub statement: String,
-    pub segment_id: String,
-    pub evidence_quote: Option<String>,
-    /// Exact byte position in the original source chunk; None in legacy checkpoints.
-    #[serde(default)]
-    pub source_byte_offset: Option<usize>,
-    /// A recovery window matched multiple parent positions; never guess.
-    #[serde(default)]
-    pub source_locator_ambiguous: bool,
-    /// Unique exact statement position in the parent chunk, if available.
-    /// Diagnostic only; never substitutes for segment evidence or identity.
-    #[serde(default)]
-    pub statement_byte_offset: Option<usize>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -98,120 +56,6 @@ pub(super) fn collect_candidates(
             facts,
         })
         .collect()
-}
-
-/// Locate a statement exactly once in the model-visible window and convert
-/// to the parent chunk's coordinate system. Repeated or paraphrased statements
-/// have no statement-specific locator.
-fn unique_statement_in_parent(
-    source: &str,
-    statement: &str,
-    parent_start: Option<usize>,
-) -> Option<usize> {
-    if statement.is_empty() {
-        return None;
-    }
-    let parent_start = parent_start?;
-    let mut matches = overlapping_match_offsets(source, statement);
-    let at = matches.next()?;
-    matches
-        .next()
-        .is_none()
-        .then(|| parent_start.checked_add(at))
-        .flatten()
-}
-
-#[cfg(test)]
-#[path = "../../tests/workflows/message_identity_unique_statement_in_parent_tests.rs"]
-mod unique_statement_in_parent_tests;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WindowAssertions<'a> {
-    #[serde(borrow)]
-    facts: Vec<&'a serde_json::value::RawValue>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WindowAssertion {
-    statement: String,
-    segment_id: String,
-    #[serde(default)]
-    scope: AssertionScope,
-}
-
-pub(super) type StagedAssertions = Result<(Vec<MessageCandidate>, usize), String>;
-
-/// Recover valid siblings from a complete envelope. Only evidence from the
-/// numbered window can enter staging. Scope neither supplies evidence nor
-/// influences whether a valid locator can be staged.
-pub(super) fn stage_window_assertions(
-    response: &str,
-    parent: &str,
-    range: std::ops::Range<usize>,
-    id_prefix: &str,
-    offset: usize,
-) -> StagedAssertions {
-    let response = crate::utils::stringutils::strip_code_fences(response.trim());
-    let response = response.trim();
-    if !response.starts_with('{') {
-        return Err("Assertion response must be a JSON object".into());
-    }
-    let envelope: WindowAssertions<'_> = serde_json::from_str(response)
-        .map_err(|err| format!("Invalid assertion response: {err}"))?;
-    let source = &parent[range.clone()];
-    let segments = super::evidence_segments(source);
-    let by_id: std::collections::HashMap<_, _> = segments
-        .iter()
-        .map(|segment| (segment.id.as_str(), segment))
-        .collect();
-    let mut candidates = Vec::new();
-    let mut rejected = 0;
-    for (index, value) in envelope.facts.into_iter().enumerate() {
-        let stage = || -> Result<_, String> {
-            if !value.get().starts_with('{') {
-                return Err("Assertion entry must be a JSON object".into());
-            }
-            let entry: WindowAssertion = serde_json::from_str(value.get())
-                .map_err(|err| format!("Invalid assertion fields: {err}"))?;
-            let statement = entry.statement.trim();
-            if statement.is_empty() || statement.chars().count() > 4_000 {
-                return Err("Empty or oversized assertion".into());
-            }
-            let segment = by_id
-                .get(entry.segment_id.as_str())
-                .ok_or_else(|| format!("Unknown segment locator {:?}", entry.segment_id))?;
-            Ok(MessageCandidate {
-                id: format!("{id_prefix}{}", offset + candidates.len()),
-                proposed_name: String::new(),
-                scope: entry.scope,
-                facts: vec![CandidateFact {
-                    statement: statement.to_owned(),
-                    segment_id: entry.segment_id,
-                    evidence_quote: Some(segment.text.clone()),
-                    source_byte_offset: Some(range.start + segment.byte_offset),
-                    source_locator_ambiguous: false,
-                    statement_byte_offset: unique_statement_in_parent(
-                        source,
-                        statement,
-                        Some(range.start),
-                    ),
-                }],
-            })
-        };
-        match stage() {
-            Ok(candidate) => candidates.push(candidate),
-            Err(reason) => {
-                rejected += 1;
-                println!(
-                    "## [CHUNKED] REJECT ASSERTION {id_prefix} byte {} entry {index}: {reason}",
-                    range.start
-                );
-            }
-        }
-    }
-    Ok((candidates, rejected))
 }
 
 /// Conservative document-wide classification. Only an explicit, consistent
@@ -282,15 +126,6 @@ pub(super) fn distinct_source_fact_count(candidates: &[MessageCandidate]) -> usi
         }
     }
     distinct.len()
-}
-
-/// A candidate ID encodes its original extraction/coverage source window.
-/// Never derive provenance from the model's suggested filename.
-pub(super) fn source_window_index(id: &str) -> Option<usize> {
-    let suffix = id.strip_prefix("coverage-").unwrap_or(id);
-    let rest = suffix.strip_prefix("window-")?;
-    let (window, _) = rest.split_once("-candidate-")?;
-    window.parse().ok()
 }
 
 /// Resolve a type within one uninterrupted table-like source block.
@@ -1292,6 +1127,7 @@ mod structural_role_tests {
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
             statement_byte_offset: None,
+            entity: EntityProposal::default(),
         };
         let mut invalid = fact.clone();
         invalid.source_locator_ambiguous = true;
@@ -4213,149 +4049,6 @@ pub(super) fn flattened_gain_provenance_audit(
     audit.into_values().collect()
 }
 
-/// Resolved owner or a shared applicability claim eligible for separate review.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum AssertionTarget {
-    Entity(String),
-    DocumentClaim,
-    SupportingComponentClaim,
-    SectionClaim { heading_line: usize },
-}
-
-/// An existing lexical declaration is a source occurrence. Equal spelling of
-/// independent original declarations does not establish their equivalence.
-fn repeated_original_type_declarations<'a>(
-    analysis: &simplelexer::tablelexer::DocumentAnalysis<'a>,
-) -> std::collections::BTreeSet<&'a str> {
-    let mut declared = std::collections::BTreeSet::new();
-    let mut repeated = std::collections::BTreeSet::new();
-    let mut start = 0;
-    for line in analysis.source.split_inclusive('\n') {
-        let end = start + line.len();
-        if let Some(label) = super::isolated_type_label(line)
-            && !analysis
-                .fences
-                .iter()
-                .any(|fence| start < fence.end && fence.start < end)
-            && analysis.source_row_at(start).is_none()
-            && !declared.insert(label)
-        {
-            repeated.insert(label);
-        }
-        start = end;
-    }
-    repeated
-}
-
-pub(super) fn resolve_assertion_targets(
-    candidates: &[MessageCandidate],
-    sources: &[&str],
-    starts: &[usize],
-    context: &DocumentIdentityContext<'_>,
-    prose_section: impl Fn(usize, &str) -> Option<Option<usize>>,
-) -> (
-    std::collections::BTreeMap<AssertionTarget, Vec<(usize, CandidateFact)>>,
-    usize,
-) {
-    let document = context.document;
-    let structure = SourceStructure::from_analysis(document, context.analysis)
-        .with_original_table_rows(
-            context.original,
-            context.pre_normalized,
-            context.original_analysis,
-            context.row_spans,
-        );
-    let repeated = repeated_original_type_declarations(context.original_analysis);
-    if !repeated.is_empty() {
-        println!("## [CHUNKED] WITHHELD REPEATED ORIGINAL TYPE DECLARATIONS: {repeated:?}");
-    }
-    let mut groups = std::collections::BTreeMap::new();
-    let mut shared = std::collections::BTreeMap::<_, Vec<_>>::new();
-    let mut unresolved = 0;
-    for candidate in candidates {
-        let Some(window) = source_window_index(&candidate.id) else {
-            unresolved += candidate.facts.len();
-            continue;
-        };
-        let Some((source, start)) = sources.get(window).zip(starts.get(window)) else {
-            unresolved += candidate.facts.len();
-            continue;
-        };
-        for fact in &candidate.facts {
-            let outcome = resolve_fact_type_with_flattened_tables(
-                source, *start, document, fact, true, &structure,
-            );
-            match (outcome, candidate.scope) {
-                (Ok(identifier), AssertionScope::Unspecified)
-                    if !repeated.contains(identifier.as_str()) =>
-                {
-                    groups
-                        .entry(AssertionTarget::Entity(identifier))
-                        .or_insert_with(Vec::new)
-                        .push((window, fact.clone()));
-                }
-                (Err(ResolutionFailure::NoSourceType), scope)
-                    if explicit_identity_label(&fact.statement).is_none() =>
-                {
-                    if let Some((at, quote)) = fact
-                        .source_byte_offset
-                        .and_then(|offset| start.checked_add(offset))
-                        .zip(fact.evidence_quote.as_deref())
-                        && !structure.is_message_table_row_at(at)
-                        && let Some(heading_line) = prose_section(at, quote)
-                    {
-                        let target = match scope {
-                            AssertionScope::Document => Some(AssertionTarget::DocumentClaim),
-                            AssertionScope::Infrastructure => {
-                                Some(AssertionTarget::SupportingComponentClaim)
-                            }
-                            AssertionScope::Unspecified => heading_line
-                                .map(|heading_line| AssertionTarget::SectionClaim { heading_line }),
-                        };
-                        shared
-                            .entry((at, quote, fact.statement.as_str()))
-                            .or_default()
-                            .push((target, window, fact));
-                    } else {
-                        unresolved += 1;
-                    }
-                }
-                _ => unresolved += 1,
-            }
-        }
-    }
-    for occurrences in shared.into_values() {
-        // An omitted proposal cannot override a more specific claim from
-        // another window. Different explicit claims remain unresolved.
-        let explicit = occurrences
-            .iter()
-            .filter_map(|(target, _, _)| match target {
-                Some(
-                    AssertionTarget::DocumentClaim | AssertionTarget::SupportingComponentClaim,
-                ) => target.as_ref(),
-                _ => None,
-            });
-        let mut targets = explicit.peekable();
-        let target = targets.peek().copied().or(occurrences[0].0.as_ref());
-        if let Some(target) = target
-            && targets.all(|other| other == target)
-        {
-            groups
-                .entry(target.clone())
-                .or_insert_with(Vec::new)
-                .extend(
-                    occurrences
-                        .into_iter()
-                        .map(|(_, window, fact)| (window, fact.clone())),
-                );
-        } else {
-            unresolved += occurrences.len();
-        }
-    }
-    (groups, unresolved)
-}
-
 #[cfg(test)]
 fn source_fact_type(source: &str, fact: &CandidateFact) -> Option<String> {
     resolve_fact_type(source, fact).ok()
@@ -4443,62 +4136,9 @@ pub(super) fn resolved_source_facts(
 #[path = "../../tests/workflows/message_identity_test.rs"]
 mod tests;
 
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum SourceMappingError {
-    Missing,
-    Ambiguous,
-    ChangedRow,
-}
-
-/// Map a validated rendered excerpt to original bytes or one unchanged physical row.
-pub(super) fn original_source_span(
-    analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
-    normalized: &simplelexer::tablelexer::NormalizedTableText,
-    pre_normalized: &str,
-    absolute: usize,
-    quote: &str,
-) -> Result<(usize, usize, bool), SourceMappingError> {
-    let end = absolute
-        .checked_add(quote.len())
-        .ok_or(SourceMappingError::Missing)?;
-    if let Some(begin) = normalized.source_offset(absolute)
-        && let Some(finish) = begin.checked_add(quote.len())
-        && analysis.source.get(begin..finish) == Some(quote)
-        // The lexer maps UTF-8 character boundaries. Exact byte equality
-        // above accounts for the continuation bytes within each character.
-        && quote
-            .char_indices()
-            .all(|(i, _)| normalized.source_offset(absolute + i) == Some(begin + i))
-    {
-        return Ok((begin, finish, true));
-    }
-    let mut rows = normalized
-        .rows
-        .iter()
-        .filter(|row| row.rendered.start <= absolute && end <= row.rendered.end);
-    let row = rows.next().ok_or(SourceMappingError::Missing)?;
-    if rows.next().is_some() {
-        return Err(SourceMappingError::Ambiguous);
-    }
-    let span = &row.source;
-    if analysis.source.get(span.clone()).is_none()
-        || analysis.source.get(span.clone()) != pre_normalized.get(span.clone())
-        || !analysis
-            .source_row_at(span.start)
-            .is_some_and(|(_, row)| row.span.start == span.start && row.span.end == span.end)
-    {
-        return Err(SourceMappingError::ChangedRow);
-    }
-    Ok((span.start, span.end, false))
-}
-
 fn explicit_identity_label(statement: &str) -> Option<String> {
     super::explicit_type_label(statement).map(str::to_owned)
 }
 fn section_identity_label(source: &str, line: usize) -> Option<String> {
     super::section_type_for_line(source, line).map(str::to_owned)
 }
-
-#[cfg(test)]
-#[path = "../../tests/workflows/message_identity_assertion_exchange_test.rs"]
-mod assertion_exchange_tests;

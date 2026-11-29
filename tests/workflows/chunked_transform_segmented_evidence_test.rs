@@ -98,7 +98,14 @@ fn ids_are_stable_and_preserve_unicode_source() {
         segments.iter().map(|s| s.text.as_str()).collect::<String>(),
         source
     );
-    assert!(segmented_source(source).contains("[S2]"));
+    let original = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    let view = entity_registry::RegistrySource {
+        analysis: &original,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    assert!(segmented_source(source, 0, &view).contains("[S2]"));
 }
 
 #[test]
@@ -138,4 +145,23 @@ fn readable_message_paths_are_safe_and_reversible() {
         encoded_message_identifier("messages/id_47.md").as_deref(),
         Some("G")
     );
+}
+
+#[test]
+fn complete_html_rows_expose_original_cells_without_renderer_labels() {
+    let source = "<table><tr><th>Mark</th><th>Policy</th></tr><tr><td>A7</td><td>Hold until noon.</td></tr></table>\n";
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(source);
+    assert!(normalized.text.contains("Type: A7"));
+    let view = entity_registry::RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let display = segmented_source(&normalized.text, 0, &view);
+    assert!(display.contains("[S2] [\"A7\",\"Hold until noon.\"]"));
+    assert!(!display.contains("Type:"));
+    let segment = evidence_segments(&normalized.text).remove(1);
+    assert_eq!(segment.id, "S2");
+    assert_eq!(segment.text, "Type: A7 | Hold until noon.\n");
 }

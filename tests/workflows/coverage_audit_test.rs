@@ -20,6 +20,7 @@ fn missing_locator_reasons_preserve_source_evidence() {
             evidence_quote: quote.map(str::to_owned),
             source_byte_offset: Some(0),
             source_locator_ambiguous: ambiguous,
+            entity: Default::default(),
             statement_byte_offset: None,
         })
         .collect(),
@@ -47,6 +48,7 @@ fn coverage_window_ids_resolve_and_quotes_are_located() {
             evidence_quote: Some("exact evidence".into()),
             source_byte_offset: Some(7),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -72,6 +74,7 @@ fn evidence_coverage_distinguishes_anchored_and_uncovered_lines() {
             evidence_quote: Some("alpha fact".into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -228,6 +231,7 @@ fn global_coverage_deduplicates_overlaps_and_unions_evidence() {
             evidence_quote: Some("Antenna must report statusCode=18".into()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -595,6 +599,7 @@ fn missing_locator_audit_distinguishes_quote_evidence_from_statement_spelling() 
             evidence_quote: quote.map(str::to_owned),
             source_byte_offset: offset,
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         })
         .collect(),
@@ -646,6 +651,7 @@ fn overlapping_quotes_without_offsets_remain_ambiguous() {
             evidence_quote: Some("aba".into()),
             source_byte_offset: None,
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };

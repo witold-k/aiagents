@@ -55,7 +55,7 @@ mod checkpoint_review_tests {
         .unwrap();
         checkpoint.recovery_chunk = Some(23);
         checkpoint.recovery_pending = vec![2..13, 11..17];
-        checkpoint.recovery_candidates = message_identity::stage_window_assertions(
+        checkpoint.recovery_candidates = assertion_staging::stage_window_assertions(
             r#"{"facts":[{"statement":"Previously extracted.","segment_id":"S1"}]}"#,
             "source quote here",
             0..17,
@@ -77,12 +77,12 @@ mod checkpoint_review_tests {
             "aiagents-incompatible-checkpoint-{}.json",
             std::process::id()
         ));
-        let old = r#"{"version":24,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"recovery_pending":["schema 24 recovery text"]}"#;
+        let old = r#"{"version":28,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#;
         fs::write(&path, old).unwrap();
         let result = load_checkpoint(&path, "test", 1);
         let preserved = fs::read_to_string(&path).unwrap();
         fs::remove_file(&path).unwrap();
-        assert!(result.unwrap_err().contains("schema 24; expected 25"));
+        assert!(result.unwrap_err().contains("schema 28; expected 29"));
         assert_eq!(preserved, old);
     }
 
@@ -147,6 +147,7 @@ mod json_output_tests {
             true,
             &BTreeMap::new(),
             &facts,
+            &serde_json::json!({}),
         )
         .unwrap();
         let manifest: serde_json::Value =
@@ -170,6 +171,7 @@ mod json_output_tests {
                 true,
                 &BTreeMap::new(),
                 &facts,
+                &serde_json::json!({}),
             )
             .is_err()
         );
@@ -199,22 +201,12 @@ mod structured_fact_tests {
     fn fact_evidence_requires_verbatim_source_quote() {
         let source = "The timeout is exactly 30 seconds in this mode.";
         assert_eq!(
-            verified_fact_quote(
-                r#"{"evidence_quote":"timeout is exactly 30 seconds"}"#,
-                source,
-            )
-            .unwrap(),
+            verified_fact_quote(source, "timeout is exactly 30 seconds").unwrap(),
             "timeout is exactly 30 seconds"
         );
-        assert!(
-            verified_fact_quote(
-                r#"{"evidence_quote":"timeout is exactly 60 seconds"}"#,
-                source,
-            )
-            .is_err()
-        );
-        assert!(verified_fact_quote(r#"{"evidence_quote":"timeout"}"#, source).is_err());
-        assert!(verified_fact_quote("UNSUPPORTED", source).is_err());
+        assert!(verified_fact_quote(source, "timeout is exactly 60 seconds").is_err());
+        assert!(verified_fact_quote(source, "timeout").is_err());
+        assert!(verified_fact_quote(source, "UNSUPPORTED").is_err());
     }
 
     #[test]
@@ -385,7 +377,7 @@ fn coverage_inventory_relabels_recovery_segments_and_bounds_context() {
             {"statement": "Δ means standby.", "segment_id": "S3"},
         ]
     });
-    let (candidates, rejected) = message_identity::stage_window_assertions(
+    let (candidates, rejected) = assertion_staging::stage_window_assertions(
         &response.to_string(),
         source,
         0..source.len(),
@@ -416,7 +408,7 @@ fn coverage_dedup_preserves_different_scope_occurrence_and_meaning() {
         {"statement":"A mixer reports its status.","segment_id":"S2"},
         {"statement":"A mixer report includes other data.","segment_id":"S1"}
     ]}"#;
-    let (primary, _) = message_identity::stage_window_assertions(
+    let (primary, _) = assertion_staging::stage_window_assertions(
         primary_response,
         source,
         0..source.len(),
@@ -424,7 +416,7 @@ fn coverage_dedup_preserves_different_scope_occurrence_and_meaning() {
         0,
     )
     .unwrap();
-    let (mut coverage, _) = message_identity::stage_window_assertions(
+    let (mut coverage, _) = assertion_staging::stage_window_assertions(
         coverage_response,
         source,
         0..source.len(),
@@ -467,6 +459,12 @@ fn coverage_context_uses_current_segments_and_local_inventory_only() {
     let current = "Only a warm motor may start.\n";
     let source = format!("{previous}{current}");
     let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&source);
+    let normalized = simplelexer::tablelexer::normalize_table_text(&source);
+    let original = entity_registry::RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: &source,
+    };
     let part = Chunk {
         start_byte: previous.len(),
         start_line: 3,
@@ -475,13 +473,19 @@ fn coverage_context_uses_current_segments_and_local_inventory_only() {
     };
     let range = 0..current.len();
     let inventory = "[S1] \"A motor must be warm before starting.\"\n";
-    let coverage =
-        assertion_window_context(&source, &analysis, &part, &range, current, Some(inventory));
+    let coverage = assertion_window_context(
+        &original,
+        &analysis,
+        &part,
+        &range,
+        current,
+        Some(inventory),
+    );
     assert!(coverage.contains(inventory));
     assert!(coverage.contains("[S1] Only a warm motor may start."));
     assert!(!coverage.contains(previous.trim()));
     assert!(!coverage.contains("=== PRECEDING SOURCE CONTEXT"));
-    let primary = assertion_window_context(&source, &analysis, &part, &range, current, None);
+    let primary = assertion_window_context(&original, &analysis, &part, &range, current, None);
     assert!(primary.contains(previous.trim()));
 }
 
@@ -534,7 +538,7 @@ fn exact_mapping_of_multibyte_prose_preserves_every_source_byte() {
     let start = source.find(line).unwrap();
     let rendered = normalized.text.find(line).unwrap();
     assert_eq!(
-        message_identity::original_source_span(&analysis, &normalized, source, rendered, line),
+        source_tree::original_source_span(&analysis, &normalized, source, rendered, line),
         Ok((start, start + line.len(), true))
     );
     assert_eq!(
@@ -547,11 +551,11 @@ fn exact_mapping_of_multibyte_prose_preserves_every_source_byte() {
 
 #[test]
 fn scope_review_requires_role_applicability_and_the_presented_citation() {
-    use message_identity::AssertionTarget;
+    use scope_resolution::AssertionTarget;
 
     let review = |role, applicability| SharedScopeReview {
         citation: ReviewCitationId::C1,
-        original_span: OriginalProseSpan {
+        original_span: OriginalSourceSpan {
             start_byte: 0,
             end_byte: 16,
             line: 1,
@@ -594,10 +598,10 @@ fn scope_review_requires_role_applicability_and_the_presented_citation() {
 
 #[test]
 fn scope_decision_binds_to_the_exposed_excerpt_without_model_coordinates() {
-    use message_identity::AssertionTarget;
+    use scope_resolution::AssertionTarget;
 
     let target = AssertionTarget::SectionClaim { heading_line: 4 };
-    let span = OriginalProseSpan {
+    let span = OriginalSourceSpan {
         start_byte: 50,
         end_byte: 85,
         line: 6,

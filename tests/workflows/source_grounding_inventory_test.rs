@@ -75,6 +75,7 @@ fn anchored_paraphrase_is_located_by_evidence_not_statement() {
             evidence_quote: Some("parameter".to_owned()),
             source_byte_offset: Some(11),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -110,6 +111,7 @@ fn window_relative_zero_offset_maps_to_absolute_document_position() {
             evidence_quote: Some("parameter".to_owned()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -132,6 +134,7 @@ fn mismatched_absolute_window_position_is_not_reported_as_exact() {
             evidence_quote: Some("parameter".to_owned()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -153,6 +156,7 @@ fn ambiguous_source_does_not_gain_an_anchor() {
             evidence_quote: Some("Type: G".to_owned()),
             source_byte_offset: Some(0),
             source_locator_ambiguous: true,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };

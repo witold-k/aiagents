@@ -2,7 +2,120 @@
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
-## Semantic stabilization
+## Generic entity resolution
+
+Branch `feature/generic-entity-resolution` starts at master `f46130d`.
+Checkpoint schema 29 retains source-positioned assertions, declaration and
+alias proposals, classified table declarations, equivalence reviews and typed
+assertion groups. A fresh extraction is required for older checkpoints.
+Manifest schema 2 uses original-source entity occurrence IDs for entity paths
+and links the declaration evidence in `entities.json`.
+
+The registry uses original name offsets for declaration IDs and keeps
+separate occurrences for homonyms. A source-backed, independently reviewed
+equivalence can join declarations under the earliest occurrence ID.
+Independent table-role agreement can register arbitrary entity categories
+with literal identifier cells. The applicability resolver holds conflicting
+or unsupported proposals, and a separate review checks each entity fact
+against its original source and every proposed entity. This review also
+applies to verbatim statements. Supported joint assertions retain a single
+fact with a sorted set of entity targets.
+
+Initial reference hypotheses carry a source mention and target declaration.
+General relationship semantics and synthesis across separate operative
+spans remain open. The production registry accepts declarations from the
+numbered exchange or agreed table roles. Legacy type-label lookup, fixed
+message tables, continuation heuristics, single-character example hints and
+parameter declaration syntax remain in compatibility reports. Complete
+mapped HTML row segments expose original cell texts to extraction. Partial
+rendered rows and compatibility reports can carry legacy renderer labels.
+Mapped original evidence controls declaration and publication checks.
+
+The schema 26 experiment exposed otherwise valid cited facts rejected for
+adjacent alias fields or entity scope variants. Schema 27 validates these
+known optional fields independently of the mandatory statement and citation.
+Malformed or unbound applicability remains staged with an unresolved
+outcome. Unknown assertion keys and invalid mandatory locators still fail
+validation.
+
+Schema 28 separates competing category proposals at the same exact name
+span from competing identities. It also preserves a definition's entity
+target when the same source-backed declaration is proposed at a broader
+scope. Competing owners for a rule still require resolution. A live
+Qwen3-ledger run linked the `Atelier Élan` and `Depot-β` declarations after
+verifying equivalence against their original evidence. It retained
+`Violet Reserve` as a source-backed alias and withheld its movement rule
+after the model proposed an unsupported component scope.
+
+Schema 29 presents complete mapped HTML rows as literal original cells.
+It also asks entity review to classify scope evidence before evaluating
+applicability, with explicit rejection of historical and illustrative roles.
+The independent HTML fixture registered original identifiers `A7` and
+`B9`. Its proposed assertions remained unresolved because the reviewed
+quotations failed the source check. The original declarations and citations
+remain available.
+
+### Matched corpus validation
+
+Fresh master and schema 29 runs used the same Qwen3 4B weights and source
+bytes. The configured Devstral GGUF was unavailable. Optional model-backed
+diagnostics were disabled in the fresh pair and table roles were exercised
+separately. Both feature runs produced unverified drafts. Managed replay and
+analysis-only on isolated copies preserved both source and checkpoint hashes.
+
+| Corpus | Staged occurrences, master / feature | Distinct statement-evidence pairs | Supported draft records | Feature declaration occurrences | Feature unresolved scope or entity proposals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenAMIP | 386 / 460 | 385 / 316 | 150 / 82 | 94 | 329 |
+| OpenBMIP | 745 / 899 | 714 / 610 | 93 / 78 | 219 | 760 |
+
+The supporting status is a model verdict. Master also published 24
+unresolved OpenAMIP records. All feature publication records passed the
+positioned original-quote check. Exact shared statement-and-citation pairs
+numbered 10 for OpenAMIP and 25 for OpenBMIP. This measures lexical overlap
+between fresh runs and leaves paraphrase equivalence open.
+
+- Master staged the reserved `D` assertion against the `E` power row and
+  published it under `E` with unresolved review. Schema 29 registered
+  `D` at original bytes `69859..69860` in the reserved row and withheld its
+  assertion after competing invalid applicability metadata. It also
+  withheld an `E` power assertion cited to the `F` row. Master had a
+  supported occurrence of the `E` power claim cited to the true `E` row.
+- The feature associated `antMan` with its manufacturer and string
+  definition at original bytes `156754..156797`. It associated
+  `Actox` with manufacturer ID `13` in OpenBMIP.
+- The OpenBMIP feature run missed master's two-second inter-character
+  timeout paragraph. The OpenAMIP feature still approved a revision-history
+  entry about the `w` command as a current rule. It also approved a
+  `bucInputPower` paraphrase that omits “if supported” even though the
+  qualifier is present in the returned quote.
+- Fresh OpenAMIP runs retained exactly the same 31 enum rows and 57 parameter
+  definitions, with 68 versus 71 parameter assertion links and 44 literal
+  properties in both. With identical archived Devstral role responses,
+  read-only replay matched all 31 enum declaration records, 57 parameter
+  definitions and 57 literal properties. Ten literal tables retained the
+  same 88 rows and 261 exact original cells.
+
+The cold live Qwen3 table-role replays completed on both revisions. Accepted
+responses fell from 4 of 30 to 1 of 30 in OpenAMIP and from 5 of 110 to
+1 of 110 in OpenBMIP. Neither side established classified enum or parameter
+inventories. Master projected one OpenAMIP literal table and the feature
+projected none on those votes. The identical recorded-response comparison
+retained the complete literal projections described above.
+
+The independent evidence check validated the source ranges of all final
+corpus declarations and published quotations. The feature passed all 523
+tests, debug and release Clippy, changed-file Rustfmt and
+`just build-release`. Full Rustfmt reports inherited formatting in
+`src/bin/aifix.rs` and `src/cli/commandline.rs`.
+
+**Merge recommendation: CONDITIONAL.** The branch is a coherent draft
+milestone. Review the reduced corpus recall and sampled semantic false
+positives before adopting it as the default source of operative claims.
+Downstream consumers also need to accept checkpoint schema 29 and manifest
+schema 2. The next evidence work is bounded retrieval across windows and
+original cell citations for split and multi-cell claims.
+
+## Previous semantic stabilization milestone
 
 The feature branch continues from `155596e` with master base `9d61e24`.
 Checkpoint schema 25 stores typed assertion groups before publication and

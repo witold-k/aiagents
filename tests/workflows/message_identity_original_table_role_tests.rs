@@ -1,3 +1,4 @@
+use super::super::assertion_staging::stage_window_assertions;
 use super::*;
 
 #[test]
@@ -310,6 +311,7 @@ fn zero_padded_enum_member_can_keep_its_own_positional_assertion_context() {
             evidence_quote: Some(quote.into()),
             source_byte_offset: Some(offset),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };
@@ -359,6 +361,7 @@ fn enum_coverage_reports_rendered_quotes_without_an_original_span() {
             evidence_quote: Some(quote.into()),
             source_byte_offset: Some(start),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         }],
     };

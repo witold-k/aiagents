@@ -10,6 +10,16 @@ Build on the merged foundation. Improve completeness and structure before promot
 
 Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parameter assertions / 78 linked; 17 message candidates / 15 unresolved; 93 of 291 exact statement locators; 21 missing original mappings; 158 of 162 HTML rows structurally unresolved. Evidence coverage: 60 of 599 considered units, 215 skipped. These overlapping counts are not semantic completeness scores.
 
+### Generic entity registry milestone
+
+- [x] Register original declaration occurrences from staged semantic assertions and agreed independent table columns.
+- [x] Preserve exact names, alias spans, homonyms, competing categories and reviewed multi-declaration identities.
+- [x] Resolve proposed entity applicability before draft publication, including joint targets and withheld associations.
+- [x] Record initial explicit reference hypotheses using mention and declaration spans.
+- [ ] Resolve cross-window references that lack a locally citable declaration, with bounded retrieval and independent relationship review.
+- [ ] Join operative evidence across separated rules, conditions and exceptions.
+- [ ] Replace legacy message and parameter hints in protocol compatibility diagnostics and the legacy labels in normalized HTML presentation.
+
 ### G8 inventory milestone (2026-11-28)
 
 - [x] Activate source-mapped enum and parameter-definition inventories under `AIFIX_LLM_TABLE_ROLES=1`, without legacy fallback.
@@ -20,10 +30,10 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 ### Ordered work packages
 
 1. [ ] **Enum coverage and linking:** trace missing members through source inventory, extraction, rejection, grounding and linking. Distinguish absent assertions from failed associations. Preserve all 31 regression-input members; recover supported links without inventing facts or requiring fixed headers. Test unrelated enum layouts, duplicates, conflicts and ambiguous ownership.
-2. [ ] **Generic declaration discovery (G8):** identify entities and scope from source-backed table roles and declarations; retire active protocol-specific assumptions.
+2. [ ] **Generic declaration discovery (G8):** improve recall for split rows, table-only definitions and distant declarations without restoring inferred ownership.
 3. [ ] **Logical document structure (G9):** reconstruct fragmented rows, multi-row chains and table continuations with original spans; keep ambiguous repairs hypothetical.
 4. [ ] **Extraction completeness:** classify uncovered and skipped units, rejected entries and missing locators; distinguish paraphrases from unsupported evidence; recover relevant missing facts with bounded calls.
-5. [ ] **Entity registry:** consolidate messages, parameters, enum groups and members with scoped case-sensitive identities, typed properties, units, ranges, cardinality, defaults and conditions. Preserve conflicting alternatives and provenance.
+5. [ ] **Entity registry:** connect more source-backed properties, conditions and relationships to registered entities while retaining competing alternatives and provenance.
 6. [ ] **Semantic graph and references (P6.12):** resolve ownership, cross-entity references, behavior, examples and conditional/temporal relations; keep unresolved candidates explicit.
 7. [ ] **Semantic verification and IR (P6.13):** verify individual assertions against original evidence, audit coverage and conflicts, then expose a versioned consolidated model distinct from diagnostic hypotheses.
 
@@ -77,9 +87,9 @@ G8 domain independence (migration scope only):
 - [x] Retire the unused legacy single-letter filename identity API.
 - [x] Exclude fenced content from ownership resolution using lexer spans.
 - [x] Withhold canonical grouping when independent original declarations share a label.
-- [ ] Replace the remaining production declaration and table ownership adapters with scoped declarations.
+- [x] Replace declaration and table ownership heuristics in draft publication with source-backed entity scope review.
 - [x] Exercise case-distinct Unicode names, repeated section topics, conditional shared and section-local rules, history, fences and reordered table columns in synthetic tests.
-- [ ] Resolve case-sensitive arbitrary identities by declaration occurrence on unrelated documents.
+- [x] Resolve case-sensitive arbitrary identities by declaration occurrence on unrelated documents.
 - [ ] Complete migration only after remaining active assumptions are removed and regression checks pass.
 
 G9 generic document reconstruction (separate from migration):

@@ -467,7 +467,9 @@ fn table_role_hypothesis_requires_exact_source_cell() {
         evidence_text: "Opcode".into(),
     };
     assert!(validate_table_role(&proposal, 10, &rows));
-    proposal.entity_kind = Some("invented".into());
+    proposal.entity_kind = Some("ceramic collection".into());
+    assert!(validate_table_role(&proposal, 10, &rows));
+    proposal.entity_kind = Some(" ".into());
     assert!(!validate_table_role(&proposal, 10, &rows));
     proposal.entity_kind = Some("message".into());
     assert!(!validate_table_role(&proposal, 11, &rows));
@@ -631,17 +633,17 @@ fn declaration_column_requires_agreement_and_exact_evidence() {
     }];
     let proposal = serde_json::json!({
         "table_start": 100, "role": "entity_declarations",
-        "entity_kind": "message", "row_structure": "independent",
+        "entity_kind": "ceramic collection", "row_structure": "independent",
         "identifier_column": 0, "evidence_row": 100,
         "evidence_column": 0, "evidence_text": "Opcode"
     });
     let valid = proposal.to_string();
     assert_eq!(
-        agreed_message_declaration_column(100, &rows, &[valid.clone(), valid.clone()]),
-        Some(0)
+        agreed_declaration_column(100, &rows, &[valid.clone(), valid.clone()]),
+        Some((0, "ceramic collection".to_owned()))
     );
     assert_eq!(
-        agreed_message_declaration_column(100, &rows, std::slice::from_ref(&valid)),
+        agreed_declaration_column(100, &rows, std::slice::from_ref(&valid)),
         None
     );
     for (field, value) in [
@@ -652,7 +654,7 @@ fn declaration_column_requires_agreement_and_exact_evidence() {
         let mut other = proposal.clone();
         other[field] = value;
         assert_eq!(
-            agreed_message_declaration_column(100, &rows, &[valid.clone(), other.to_string()]),
+            agreed_declaration_column(100, &rows, &[valid.clone(), other.to_string()]),
             None
         );
     }
@@ -661,7 +663,7 @@ fn declaration_column_requires_agreement_and_exact_evidence() {
     other["evidence_column"] = serde_json::json!(1);
     other["evidence_text"] = serde_json::json!("Meaning");
     assert_eq!(
-        agreed_message_declaration_column(100, &rows, &[valid, other.to_string()]),
+        agreed_declaration_column(100, &rows, &[valid, other.to_string()]),
         None
     );
 }

@@ -16,7 +16,7 @@ use std::{
 
 const SOURCE: &str = concat!(
     "# Mixer link\n",
-    "Type: ReadV2\n",
+    "ReadV2 is the studio's request form.\n",
     "A read request carries a counter.\n",
     "A read request shall not start while the sensor is locked.\n",
     "\n# States\n",
@@ -35,6 +35,26 @@ fn read_json(path: &Path) -> Value {
 
 fn scope_review(role: &str, supports_scope: bool) -> String {
     json!({"role":role,"supports_scope":supports_scope}).to_string()
+}
+
+fn entity_review(quote: &str, role: &str) -> String {
+    json!({"evidence_quote": quote, "role": role, "supports_all_entities": true}).to_string()
+}
+
+const DECLARATION: &str = "ReadV2 is the studio's request form.";
+
+fn read_v2_declaration(segment_id: &str) -> Value {
+    json!({"statement": DECLARATION, "segment_id": segment_id,
+        "declaration": {"name":"ReadV2", "category":"request form"}})
+}
+
+fn read_v2_fact(statement: &str, segment_id: &str, declaration: &str) -> Value {
+    json!({"statement": statement, "segment_id": segment_id,
+        "owners":[{"name":"ReadV2","segment_id":declaration}]})
+}
+
+fn read_v2_path(source: &str) -> String {
+    format!("entities/{}.md", source.find("ReadV2").unwrap())
 }
 
 fn held_group<'a>(checkpoint: &'a Value, target: &Value) -> &'a Value {
@@ -72,13 +92,7 @@ fn run_pipeline(scenario: Scenario) {
     let unresolved = scenario != Scenario::CoverageOnly;
     let ownerless = scenario == Scenario::OwnerlessAndScopeReview;
     let misplaced = scenario == Scenario::MisplacedCitation;
-    let calls = if ownerless {
-        4
-    } else if misplaced {
-        3
-    } else {
-        2
-    };
+    let calls = if ownerless { 7 } else { 4 };
     let name = format!("{scenario:?}");
     let (dir, mut command, output) =
         run_fixture(&name, SOURCE, calls, move |call, request_text| match call {
@@ -87,11 +101,12 @@ fn run_pipeline(scenario: Scenario) {
                 assert!(!request_text.contains("source_anchor"));
                 match scenario {
                     Scenario::OwnerlessAndScopeReview => json!({"facts":[
-                        {"statement": COUNTER, "segment_id": "S3"},
+                        read_v2_declaration("S2"),
+                        read_v2_fact(COUNTER, "S3", "S2"),
                         {"statement": "fabricated", "segment_id": "S999"}
                     ]}),
                     Scenario::MisplacedCitation => json!({"facts":[
-                        {"statement": LOCAL, "segment_id": "S3"}
+                        read_v2_declaration("S2"), read_v2_fact(LOCAL, "S3", "S2")
                     ]}),
                     Scenario::CoverageOnly => json!({"facts":[]}),
                 }
@@ -108,26 +123,32 @@ fn run_pipeline(scenario: Scenario) {
                 assert!(!inventory.contains(CONDITION));
                 match scenario {
                     Scenario::OwnerlessAndScopeReview => json!({"facts":[
-                        {"statement": COUNTER, "segment_id": "S3"},
-                        {"statement": CONDITION, "segment_id": "S4"},
+                        read_v2_fact(COUNTER, "S3", "S2"),
+                        read_v2_fact(CONDITION, "S4", "S2"),
                         {"statement": OWNERLESS, "segment_id": "S6"},
                         {"statement": LOCAL, "segment_id": "S8", "scope":"document"}
                     ]}),
                     Scenario::MisplacedCitation => json!({"facts":[]}),
-                    Scenario::CoverageOnly => {
-                        json!({"facts":[{"statement": CONDITION, "segment_id": "S4"}]})
-                    }
+                    Scenario::CoverageOnly => json!({"facts":[
+                        read_v2_declaration("S2"), read_v2_fact(CONDITION, "S4", "S2")
+                    ]}),
                 }
                 .to_string()
             }
-            _ if misplaced => {
+            2 => entity_review(DECLARATION, "definition"),
+            3 if misplaced => {
                 let (_, cited) = request_text.split_once("=== CITED SEGMENT ===").unwrap();
                 let (cited, context) = cited.split_once("=== END CITED SEGMENT ===").unwrap();
                 assert_eq!(cited.trim(), COUNTER);
                 assert!(context.contains(LOCAL));
-                json!({"evidence_quote": LOCAL}).to_string()
+                entity_review(LOCAL, "current_rule")
             }
-            2 => {
+            3 if ownerless => entity_review(COUNTER, "current_rule"),
+            3 | 4 => {
+                assert!(request_text.contains("PROPOSED ENTITY DECLARATIONS"));
+                entity_review(CONDITION, "current_rule")
+            }
+            5 => {
                 assert!(request_text.contains("applicability is document-wide"));
                 assert!(request_text.contains(LOCAL));
                 "UNSUPPORTED".to_owned()
@@ -149,16 +170,16 @@ fn run_pipeline(scenario: Scenario) {
     let destination = if unresolved {
         assert!(!normal.exists());
         let state = read_json(&checkpoint);
-        assert_eq!(state["version"], 25);
+        assert_eq!(state["version"], 29);
         if ownerless {
-            assert_eq!(state["candidates"].as_array().unwrap().len(), 4);
-            assert_eq!(state["candidates"][2]["facts"][0]["statement"], OWNERLESS);
+            assert_eq!(state["candidates"].as_array().unwrap().len(), 5);
+            assert_eq!(state["candidates"][3]["facts"][0]["statement"], OWNERLESS);
             assert_eq!(
-                state["candidates"][2]["facts"][0]["source_byte_offset"],
+                state["candidates"][3]["facts"][0]["source_byte_offset"],
                 SOURCE.find(OWNERLESS).unwrap()
             );
         } else {
-            assert_eq!(state["candidates"].as_array().unwrap().len(), 1);
+            assert_eq!(state["candidates"].as_array().unwrap().len(), 2);
         }
         let bytes = fs::read(&checkpoint).unwrap();
         let replay = command
@@ -184,9 +205,13 @@ fn run_pipeline(scenario: Scenario) {
         if unresolved { "unverified" } else { "reviewed" }
     );
     let facts = read_json(&destination.join("facts.json"));
-    let typed = &facts["messages/id_ReadV2_526561645632.md"];
+    let typed = &facts[read_v2_path(SOURCE)];
     let last = typed.as_array().unwrap().last().unwrap();
     if misplaced {
+        assert_eq!(last["statement"], DECLARATION);
+        let state = read_json(&checkpoint);
+        let target = json!({"entity":[SOURCE.find("ReadV2").unwrap()]});
+        let last = &held_group(&state, &target)[1];
         assert_eq!(last["statement"], LOCAL);
         assert_eq!(last["review"], "unresolved");
         assert_eq!(last["evidence_quote"], format!("{COUNTER}\n"));
@@ -230,6 +255,17 @@ fn run_fixture_with_analysis_mode(
     source: &str,
     calls: usize,
     analysis_only: bool,
+    reply: impl FnMut(usize, &str) -> String + Send + 'static,
+) -> (PathBuf, Command, Output) {
+    run_fixture_with_flags(name, source, calls, analysis_only, &[], reply)
+}
+
+fn run_fixture_with_flags(
+    name: &str,
+    source: &str,
+    calls: usize,
+    analysis_only: bool,
+    flags: &[(&str, &str)],
     mut reply: impl FnMut(usize, &str) -> String + Send + 'static,
 ) -> (PathBuf, Command, Output) {
     let dir = std::env::temp_dir().join(format!(
@@ -308,6 +344,7 @@ fn run_fixture_with_analysis_mode(
     }
     command.env("AIFIX_COVERAGE_AUDIT_JSON", "audit.json");
     command.env("AIFIX_ANALYSIS_ONLY", if analysis_only { "1" } else { "0" });
+    command.envs(flags.iter().copied());
     let output = command.output().unwrap();
     server.join().unwrap();
     (dir, command, output)
@@ -326,25 +363,27 @@ fn repeated_blank_audit_keeps_the_assertion_unresolved() {
 fn exercise_blank_review(review_succeeds: bool) {
     const PARAPHRASE: &str = "Read requests contain a counter.";
     let name = format!("blank-{review_succeeds}");
-    let (dir, _, output) = run_fixture(&name, SOURCE, 5, move |call, request| match call {
+    let (dir, _, output) = run_fixture(&name, SOURCE, 6, move |call, request| match call {
         0 => " \n\t ".to_owned(),
         1 => {
             assert!(request.contains("Previous response did not follow the contract"));
-            json!({"facts": [{"statement": PARAPHRASE, "segment_id": "S3"}]}).to_string()
+            json!({"facts": [read_v2_declaration("S2"), read_v2_fact(PARAPHRASE, "S3", "S2")]})
+                .to_string()
         }
         2 => {
             assert!(request.contains("Find relevant atomic assertions missing"));
             assert!(request.contains(PARAPHRASE));
             json!({"facts":[]}).to_string()
         }
-        3 => {
+        3 => entity_review(DECLARATION, "definition"),
+        4 => {
             assert!(request.contains("CITED SEGMENT"));
             "\n\n".to_owned()
         }
         _ => {
             assert!(request.contains("The previous completion was blank"));
             if review_succeeds {
-                json!({"evidence_quote": COUNTER}).to_string()
+                entity_review(COUNTER, "current_rule")
             } else {
                 "  \n  ".to_owned()
             }
@@ -371,7 +410,15 @@ fn exercise_blank_review(review_succeeds: bool) {
         (unverified, "unresolved")
     };
     let facts = read_json(&destination.join("facts.json"));
-    let fact = &facts["messages/id_ReadV2_526561645632.md"][0];
+    let state;
+    let target = json!({"entity":[SOURCE.find("ReadV2").unwrap()]});
+    let fact = if review_succeeds {
+        &facts[read_v2_path(SOURCE)][1]
+    } else {
+        assert_eq!(facts[read_v2_path(SOURCE)].as_array().unwrap().len(), 1);
+        state = read_json(&checkpoint);
+        &held_group(&state, &target)[1]
+    };
     assert_eq!(fact["statement"], PARAPHRASE);
     assert_eq!(fact["review"], expected_review);
     if review_succeeds {
@@ -384,59 +431,62 @@ fn exercise_blank_review(review_succeeds: bool) {
 }
 
 #[test]
-fn review_can_use_a_second_staged_occurrence_and_keep_both_citations() {
+fn different_occurrences_receive_independent_entity_reviews() {
     let source = concat!(
-        "Type: ReadV2\n",
+        "ReadV2 is the studio's request form.\n",
         "The gate opens only when powered.\n",
         "The gate opens only when cooled.\n",
     );
     let wrong = "The gate opens only when powered.";
     let statement = "The gate opens only when cooled.";
-    let (dir, _, output) = run_fixture("alternate-citation", source, 2, move |call, _| {
-        if call == 0 {
-            json!({"facts": [
-                {"statement": statement, "segment_id": "S2"},
-                {"statement": statement, "segment_id": "S3"}
+    let (dir, _, output) =
+        run_fixture("alternate-citation", source, 5, move |call, _| match call {
+            0 => json!({"facts": [
+                read_v2_declaration("S1"), read_v2_fact(statement, "S2", "S1"),
+                read_v2_fact(statement, "S3", "S1")
             ]})
-        } else {
-            json!({"facts": []})
-        }
-        .to_string()
-    });
+            .to_string(),
+            1 => json!({"facts": []}).to_string(),
+            2 => entity_review(DECLARATION, "definition"),
+            3 => "UNSUPPORTED".into(),
+            _ => entity_review(statement, "current_rule"),
+        });
     assert!(
         output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&output.stdout)
     );
-    let facts = read_json(&dir.join("source_messages-json/facts.json"));
-    let fact = &facts["messages/id_ReadV2_526561645632.md"][0];
-    assert_eq!(fact["review"], "supported");
-    assert_eq!(fact["evidence_quote"], format!("{wrong}\n"));
-    assert_eq!(fact["source_byte_offset"], source.find(wrong).unwrap());
-    assert_eq!(fact["review_evidence_occurrence"], 1);
-    assert_eq!(fact["review_evidence_quote"], statement);
-    let occurrences = fact["evidence_occurrences"].as_array().unwrap();
-    assert_eq!(occurrences.len(), 2);
+    let facts = read_json(&dir.join("source_messages-json-unverified/facts.json"));
+    let published = &facts[read_v2_path(source)];
+    assert_eq!(published.as_array().unwrap().len(), 2);
+    assert_eq!(published[1]["review_evidence_quote"], statement);
     assert_eq!(
-        occurrences[1]["source_byte_offset"],
+        published[1]["source_byte_offset"],
         source.find(statement).unwrap()
     );
-    assert!(!dir.join("source_messages-json-unverified").exists());
+    let state = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    let group = held_group(&state, &json!({"entity":[0]}));
+    assert_eq!(group[1]["evidence_quote"], format!("{wrong}\n"));
+    assert_eq!(group[1]["review"], "unresolved");
+    assert_eq!(group[2]["review"], "supported");
     fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
 fn verbatim_fragment_cannot_bypass_review_of_a_condition() {
-    let source = "Type: ReadV2\nThe gate opens when warm unless it is locked.\n";
+    let source =
+        "ReadV2 is the studio's request form.\nThe gate opens when warm unless it is locked.\n";
     let statement = "The gate opens when warm";
     let (dir, _, output) =
         run_fixture(
             "missing-qualification",
             source,
-            3,
+            4,
             move |call, text| match call {
-                0 => json!({"facts":[{"statement":statement,"segment_id":"S2"}]}).to_string(),
+                0 => json!({"facts":[read_v2_declaration("S1"),read_v2_fact(statement,"S2","S1")]})
+                    .to_string(),
                 1 => json!({"facts":[]}).to_string(),
+                2 => entity_review(DECLARATION, "definition"),
                 _ => {
                     assert!(text.contains("drops a qualifier"));
                     assert!(text.contains("The gate opens when warm unless it is locked."));
@@ -447,11 +497,13 @@ fn verbatim_fragment_cannot_bypass_review_of_a_condition() {
     assert!(
         output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&output.stdout)
     );
     assert!(!dir.join("source_messages-json").exists());
     let facts = read_json(&dir.join("source_messages-json-unverified/facts.json"));
-    let fact = &facts["messages/id_ReadV2_526561645632.md"][0];
+    assert_eq!(facts[read_v2_path(source)].as_array().unwrap().len(), 1);
+    let state = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    let fact = &held_group(&state, &json!({"entity":[0]}))[1];
     assert_eq!(fact["statement"], statement);
     assert_eq!(fact["review"], "unresolved");
     assert!(fact.get("review_evidence_quote").is_none());
@@ -881,5 +933,281 @@ fn identical_prose_in_distinct_sections_keeps_distinct_original_spans() {
             json!({"start_byte":start,"end_byte":start+statement.len(),"line":line})
         );
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn unrelated_entity_ledger_reviews_equivalence_aliases_and_wrong_applicability() {
+    let source = include_str!("fixtures/generic-entity-ledger.md");
+    let northern = "Atelier Élan is the archive's registered ceramic collection.";
+    let southern =
+        "Depot-β, also called Violet Reserve, records the same ceramic collection as Atelier Élan.";
+    let rule = "Violet Reserve may move only after a humidity check unless evacuation is required.";
+    let unrelated = "The Blue Repository is a separate travelling collection.";
+    let courier = "The Blue Repository may move when its courier arrives.";
+    let name = "entity-ledger";
+    let (dir, mut command, output) = run_fixture_with_analysis_mode(
+        name,
+        source,
+        8,
+        true,
+        move |call, request| {
+            match call {
+            0 => json!({"facts":[
+                {"statement":northern,"segment_id":"S2","scope":"document",
+                    "declaration":{"name":"Atelier Élan","category":"ceramic collection"}},
+                {"statement":southern,"segment_id":"S4",
+                    "declaration":{"name":"Depot-β","category":"ceramic collection"},"aliases":["Violet Reserve"],
+                    "references":[{"name":"Atelier Élan","segment_id":"S2","relation":"same_entity"}]},
+                {"statement":rule,"segment_id":"S5",
+                    "owners":[{"name":"Violet Reserve","segment_id":"S4"}]},
+                {"statement":unrelated,"segment_id":"S7",
+                    "declaration":{"name":"The Blue Repository","category":"travelling collection"}},
+                {"statement":courier,"segment_id":"S8",
+                    "owners":[{"name":"Depot-β","segment_id":"S4"}]}
+            ]}).to_string(),
+            1 => json!({"facts":[]}).to_string(),
+            2 => {
+                assert!(request.contains("RELATION EXCERPT"));
+                json!({"evidence_quote":southern}).to_string()
+            }
+            3 => entity_review(northern, "definition"),
+            4 => entity_review(southern, "definition"),
+            5 => {
+                assert!(request.contains("Proposed aliases: [\\\"Violet Reserve\\\"]") || request.contains("Proposed aliases: [\"Violet Reserve\"]"));
+                entity_review(rule, "current_rule")
+            }
+            6 => {
+                assert!(request.contains(courier));
+                json!({"evidence_quote":courier, "role":"current_rule", "supports_all_entities":false}).to_string()
+            }
+            _ => entity_review(unrelated, "definition"),
+        }
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    assert!(!dir.join("source_messages-json").exists());
+    assert!(!dir.join("source_messages-json-unverified").exists());
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let state = read_json(&checkpoint);
+    let north_id = source.find("Atelier Élan").unwrap();
+    let south_id = source.find("Depot-β").unwrap();
+    let group = held_group(&state, &json!({"entity":[north_id]}));
+    assert_eq!(group[2]["statement"], rule);
+    assert_eq!(group[2]["review"], "supported");
+    assert_eq!(group[3]["statement"], courier);
+    assert_eq!(group[3]["review"], "unresolved");
+    assert_eq!(
+        state["equivalence_reviews"][0]["supporting_quote"],
+        southern
+    );
+
+    let bytes = fs::read(&checkpoint).unwrap();
+    let replay = command
+        .env("AIFIX_ANALYSIS_ONLY", "0")
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stdout)
+    );
+    assert_eq!(fs::read(&checkpoint).unwrap(), bytes);
+    let registry = read_json(&dir.join("audit.json.entity-registry.json"));
+    assert_eq!(
+        registry["registry"]["entities"][north_id.to_string()]["declarations"],
+        json!([north_id, south_id])
+    );
+    assert_eq!(
+        registry["reference_hypotheses"][0]["target_entity"],
+        north_id
+    );
+
+    let publish = command.env("AIFIX_IDENTITY_REPLAY", "0").output().unwrap();
+    assert!(
+        publish.status.success(),
+        "{}",
+        String::from_utf8_lossy(&publish.stdout)
+    );
+    let draft = dir.join("source_messages-json-unverified");
+    let facts = read_json(&draft.join("facts.json"));
+    let entities = read_json(&draft.join("entities.json"));
+    assert_eq!(
+        facts[format!("entities/{north_id}.md")]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    assert_eq!(
+        entities["declarations"][south_id.to_string()][0]["aliases"][0]["name"],
+        "Violet Reserve"
+    );
+    assert!(!draft.join("messages").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn agreed_arbitrary_table_columns_supply_source_backed_declarations() {
+    let source = include_str!("fixtures/generic-table-collections.md");
+    let assertion = "Élan-β stays on the lower shelf unless humidity exceeds 60 percent.";
+    let table_start = source.find("| Where").unwrap();
+    let row_start = source.find("| Lower shelf").unwrap();
+    let (dir, _, output) = run_fixture_with_flags(
+        "collection-table",
+        source,
+        5,
+        true,
+        &[("AIFIX_LLM_TABLE_ROLES", "1")],
+        move |call, request| match call {
+            0 => json!({"facts":[{
+                "statement":assertion,"segment_id":"S4",
+                "owners":[{"name":"Élan-β","segment_id":"S4"}]
+            }]})
+            .to_string(),
+            1 => json!({"facts":[]}).to_string(),
+            2 | 3 => {
+                assert!(request.contains("Interpret the supplied table"));
+                json!({
+                    "table_start":table_start, "role":"entity_declarations",
+                    "row_structure":"independent", "entity_kind":"ceramic collection",
+                    "functions":["declaration"], "columns":[],
+                    "identifier_column":1, "evidence_row":row_start,
+                    "evidence_column":1, "evidence_text":"Élan-β"
+                })
+                .to_string()
+            }
+            _ => entity_review(
+                "Keep there unless humidity exceeds 60 percent.",
+                "current_rule",
+            ),
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let report = read_json(&dir.join("audit.json.entity-registry.json"));
+    let first = source.find("Élan-β").unwrap();
+    let second = source.find("舞-02").unwrap();
+    let decls = &report["registry"]["declarations"];
+    assert_eq!(decls[first.to_string()][0]["name"], "Élan-β");
+    assert_eq!(decls[second.to_string()][0]["name"], "舞-02");
+    assert_eq!(decls[first.to_string()][0]["origin"], "classified_table");
+    assert_eq!(
+        report["entity_associations"][0]["facts"][0]["statement"],
+        assertion
+    );
+    assert_eq!(
+        report["entity_associations"][0]["facts"][0]["review"],
+        "supported"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn later_windows_review_against_absolute_original_entity_spans() {
+    use aiagents::workflows::chunked_transform::{chunks, evidence_segments};
+    let declaration = "Reservat-夜 is a temporary exhibition in the western gallery.";
+    let rule = "The temporary exhibition opens only when the gallery guide is present.";
+    let padding = "This exhibit caption provides background for a different part of the archive.\n"
+        .repeat(115);
+    let source = format!("{padding}\n# Gallery policy\n{declaration}\n{rule}\n");
+    let windows = chunks(&source, 8_000);
+    assert_eq!(windows.len(), 2);
+    let segments = evidence_segments(&windows[1].text);
+    let locator = |text: &str| {
+        segments
+            .iter()
+            .find(|segment| segment.text.trim() == text)
+            .unwrap()
+            .id
+            .clone()
+    };
+    let declaration_id = locator(declaration);
+    let rule_id = locator(rule);
+    let (dir, _, output) =
+        run_fixture_with_analysis_mode("later-window", &source, 6, true, move |call, request| {
+            match call {
+                1 => json!({"facts":[
+                    {"statement":declaration,"segment_id":declaration_id,
+                        "declaration":{"name":"Reservat-夜","category":"exhibition"}},
+                    {"statement":rule,"segment_id":rule_id,
+                        "owners":[{"name":"Reservat-夜","segment_id":declaration_id}]}
+                ]})
+                .to_string(),
+                4 => entity_review(declaration, "definition"),
+                5 => {
+                    assert!(request.contains("Gallery policy"));
+                    assert!(request.contains(declaration));
+                    entity_review(rule, "current_rule")
+                }
+                _ => json!({"facts":[]}).to_string(),
+            }
+        });
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let id = source.find("Reservat-夜").unwrap();
+    let state = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    let facts = held_group(&state, &json!({"entity":[id]}));
+    assert_eq!(facts[1]["review"], "supported");
+    assert_eq!(
+        facts[1]["scope_review"]["original_span"]["start_byte"],
+        source.find(rule).unwrap()
+    );
+    assert_eq!(facts[1]["source_chunk"], 1);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn jointly_applicable_rule_has_one_fact_and_all_reviewed_target_ids() {
+    let east = "Kammer-É is the eastern conservation cabinet.";
+    let west = "Kammer-é is the western conservation cabinet.";
+    let rule = "Both cabinets must stay closed until their humidity alarms stop.";
+    let source = format!("# Conservation cabinets\n{east}\n{west}\n{rule}\n");
+    let (dir, _, output) = run_fixture("joint-rule", &source, 5, move |call, request| match call {
+        0 => json!({"facts":[
+            {"statement":east,"segment_id":"S2",
+                "declaration":{"name":"Kammer-É","category":"conservation cabinet"}},
+            {"statement":west,"segment_id":"S3",
+                "declaration":{"name":"Kammer-é","category":"conservation cabinet"}},
+            {"statement":rule,"segment_id":"S4","owners":[
+                {"name":"Kammer-é","segment_id":"S3"},{"name":"Kammer-É","segment_id":"S2"}
+            ]}
+        ]})
+        .to_string(),
+        1 => json!({"facts":[]}).to_string(),
+        2 => entity_review(east, "definition"),
+        3 => {
+            assert!(request.contains(east));
+            assert!(request.contains(west));
+            entity_review(rule, "current_rule")
+        }
+        _ => entity_review(west, "definition"),
+    });
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let first = source.find("Kammer-É").unwrap();
+    let second = source.find("Kammer-é").unwrap();
+    let output = dir.join("source_messages-json");
+    let facts = read_json(&output.join("facts.json"));
+    let joint = &facts[format!("entities/{first}-{second}.md")];
+    assert_eq!(joint.as_array().unwrap().len(), 1);
+    assert_eq!(joint[0]["statement"], rule);
+    assert_eq!(joint[0]["review"], "supported");
+    let manifest = read_json(&output.join("manifest.json"));
+    assert_eq!(manifest["schema_version"], 2);
     fs::remove_dir_all(dir).unwrap();
 }

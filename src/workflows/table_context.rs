@@ -125,7 +125,7 @@ pub(super) fn delimiter_continuation_candidates<'a>(
         if normalized.text.get(span[0]..span[1]) != Some(quote) {
             return None;
         }
-        let (begin, end, exact) = super::message_identity::original_source_span(
+        let (begin, end, exact) = super::source_tree::original_source_span(
             original,
             normalized,
             pre_normalized,

@@ -1,10 +1,10 @@
-# Protocol fact extraction (`extract_message_tables`)
+# Source-grounded document extraction (`extract_message_tables`)
 
 [Task index](../README.md) · [Project overview](../../../README.md)
 
 ## Purpose
 
-Extract source-attributed candidate protocol facts from large documents, retain unresolved identities, and publish inspectable JSON. This is an **experimental extraction workflow**, not a C++ or Rust code generator and not a guarantee of a complete protocol model.
+Extract source-attributed assertions from large documents, register declaration occurrences and publish inspectable JSON. This is an **experimental extraction workflow**, not a C++ or Rust code generator and not a guarantee of a complete protocol model.
 
 ## Invocation and replay
 
@@ -21,14 +21,11 @@ The task description and [Quickstart](../../../QUICKSTART.md) document invocatio
 
 ## How the current workflow works
 
-1. Read the document in order using overlapping source windows; tables from `simplelexer` provide supplementary structure. Tableless documents remain supported.
-2. Stage `MessageCandidate` objects with source-attributed assertions. A suggested filename/name is **not** a verified message identity.
-3. Preserve case-sensitive message types and unresolved candidates instead of merging by name or nearby text.
-4. Check evidence quotations and statement locators against source positions. A byte-exact quote proves textual presence, **not** the interpretation of the fact.
-5. Analyze parameter-like table rows and possible multi-row continuations as **diagnostics**, without automatically assigning message ownership.
-6. Publish JSON specifications with provenance and review state, subject to output-directory and checkpoint rules.
-
-The implementation also contains a document-wide source-tree shadow model, a semantic review queue and optional LLM-based review. These do not turn unverified facts into a canonical protocol schema.
+1. Read overlapping windows with structural context from Simplelexer.
+2. Stage assertions and declaration proposals against numbered source segments.
+3. Register original declarations from staged evidence and agreed table columns. Resolve explicitly reviewed equivalences and retain unresolved identities.
+4. Reconcile entity, document, section and supporting-component applicability. Review the complete assertion against positioned original evidence.
+5. Publish reviewed JSON facts and declaration evidence. Record parameter, enum and continuation observations in separate compatibility reports.
 
 ## Diagnostic outputs
 
@@ -37,6 +34,7 @@ The audit base name is `coverage-audit.json`. The workflow can also write:
 | File | What it means |
 | --- | --- |
 | `coverage-audit.json` | Source/fact and parameter coverage diagnostics |
+| `coverage-audit.json.entity-registry.json` | Declaration spans, entity identities, reference hypotheses and applicability outcomes |
 | `coverage-audit.json.missing-locators.json` | Missing or uncertain statement locations |
 | `coverage-audit.json.evidence-coverage.json` | Source-line evidence coverage, with overlapping windows deduplicated |
 | `coverage-audit.json.semantic-review.json` | Prioritized review tasks for uncovered source material; not a verified completeness score |
@@ -51,18 +49,18 @@ Semantic review uses a bounded, heuristic selection. A source line without extra
 
 ## Output and compatibility
 
-The published JSON specification uses schema version 1, including `facts.json`, `manifest.json` and per-topic JSON files in `<input-stem>_messages-json` (or a diagnostic `-unverified` destination). Review status `supported` means source quotation support, **not** independent semantic correctness.
+Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. Schema 29 checkpoints require fresh extraction in a separate workspace.
 
 The [task description](../../../task_descriptions/tasks/extract_message_tables.md)
 defines the semantic scope. Primary extraction and coverage share a flat
 `facts` response with `statement` and `segment_id`. An optional `scope` proposes
-document-wide applicability or a supporting-component contract. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
+document-wide applicability or a supporting-component contract. A fact can also propose one or several owners using exact declaration locators. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
 
 ## Current limitations and next milestone
 
 The extraction and diagnostic JSON are not yet sufficient evidence that a C++ or Rust parser/serializer can be generated safely. In particular, canonical message identities, field definitions and constraints, encoding rules, conditional relationships, and protocol state need explicit source-backed verification.
 
-The next milestone is a **language-independent, verified protocol model** that a separate generator can consume. Avoid specializing the general document-analysis pipeline to C++ or Rust syntax.
+The next semantic milestone is bounded cross-window resolution and review of operative evidence spanning separated declarations, rules and exceptions.
 
 ## References
 

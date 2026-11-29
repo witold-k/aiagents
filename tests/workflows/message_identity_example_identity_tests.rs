@@ -1,3 +1,4 @@
+use super::super::assertion_staging::stage_window_assertions;
 use super::*;
 
 #[test]
@@ -26,6 +27,7 @@ fn fenced_examples_supply_no_ownership_even_with_legacy_declaration_syntax() {
             evidence_quote: Some(quote.into()),
             source_byte_offset: Some(at),
             source_locator_ambiguous: false,
+            entity: Default::default(),
             statement_byte_offset: None,
         };
         assert_eq!(

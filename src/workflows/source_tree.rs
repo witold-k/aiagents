@@ -364,3 +364,80 @@ impl SourceTree {
 #[cfg(test)]
 #[path = "../../tests/workflows/source_tree_test.rs"]
 mod tests;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum SourceMappingError {
+    Missing,
+    Ambiguous,
+    ChangedRow,
+}
+
+/// Expose original cells when a numbered segment contains exactly one
+/// complete rewritten row. The caller keeps the existing segment locator.
+pub(super) fn complete_original_row_cells<'doc>(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'doc>,
+    normalized: &simplelexer::tablelexer::NormalizedTableText,
+    pre_normalized: &str,
+    at: usize,
+    quote: &str,
+) -> Option<Vec<&'doc str>> {
+    let index = normalized
+        .rows
+        .binary_search_by_key(&at, |row| row.rendered.start)
+        .ok()?;
+    let mapping = normalized.rows.get(index)?;
+    if mapping.rendered.end != at.checked_add(quote.len())?
+        || normalized.text.get(mapping.rendered.clone()) != Some(quote)
+        || analysis.source.get(mapping.source.clone())?
+            != pre_normalized.get(mapping.source.clone())?
+    {
+        return None;
+    }
+    let (_, row) = analysis.source_row_at(mapping.source.start)?;
+    if row.span.start != mapping.source.start || row.span.end != mapping.source.end {
+        return None;
+    }
+    Some(row.cells.iter().map(|cell| cell.text).collect())
+}
+
+/// Map a validated rendered excerpt to original bytes or one unchanged physical row.
+pub(super) fn original_source_span(
+    analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
+    normalized: &simplelexer::tablelexer::NormalizedTableText,
+    pre_normalized: &str,
+    absolute: usize,
+    quote: &str,
+) -> Result<(usize, usize, bool), SourceMappingError> {
+    let end = absolute
+        .checked_add(quote.len())
+        .ok_or(SourceMappingError::Missing)?;
+    if let Some(begin) = normalized.source_offset(absolute)
+        && let Some(finish) = begin.checked_add(quote.len())
+        && analysis.source.get(begin..finish) == Some(quote)
+        // The lexer maps UTF-8 character boundaries. Exact byte equality
+        // above accounts for the continuation bytes within each character.
+        && quote
+            .char_indices()
+            .all(|(i, _)| normalized.source_offset(absolute + i) == Some(begin + i))
+    {
+        return Ok((begin, finish, true));
+    }
+    let mut rows = normalized
+        .rows
+        .iter()
+        .filter(|row| row.rendered.start <= absolute && end <= row.rendered.end);
+    let row = rows.next().ok_or(SourceMappingError::Missing)?;
+    if rows.next().is_some() {
+        return Err(SourceMappingError::Ambiguous);
+    }
+    let span = &row.source;
+    if analysis.source.get(span.clone()).is_none()
+        || analysis.source.get(span.clone()) != pre_normalized.get(span.clone())
+        || !analysis
+            .source_row_at(span.start)
+            .is_some_and(|(_, row)| row.span.start == span.start && row.span.end == span.end)
+    {
+        return Err(SourceMappingError::ChangedRow);
+    }
+    Ok((span.start, span.end, false))
+}

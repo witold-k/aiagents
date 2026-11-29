@@ -152,24 +152,30 @@ flowchart LR
 
 This is a **verification gate**, not a claim that independent verification already exists. See [current status](current_status.md) for measured counts and remaining gaps.
 
-## 9. Semantic reference and declaration foundations
+## 9. Entity registration and assertion applicability
 
 ```mermaid
 flowchart TD
-    S["Rust: source cells and anchored facts"] --> R["Rust: document-scoped entity registry"]
-    S --> L["LLM: relation and assertion hypotheses"]
-    L --> N["Rust: conservative normalization"]
-    N --> C["Rust: reference candidates"]
-    R --> C
-    C --> E["Rust: candidate equivalence and gap diagnostics"]
-    E -. future verification .-> V["Verified semantic IR — not implemented"]
-    S --> T["LLM: table role hypotheses"]
-    T --> A["Rust: exact cell validation and agreement"]
-    A --> D["Diagnostic declaration-column candidate"]
-    D -. future row validation .-> R
-    S --> I["Rust: delimiter integrity and continuation evidence"]
-    I --> G["Diagnostic continuation graph"]
-    G -. future reconstruction .-> R
+    S["Original source structure and source mapping"] --> W["Numbered assertion staging"]
+    W --> D["Declaration, alias, applicability and reference proposals"]
+    S --> C["Agreed table roles and exact original cells"]
+    D --> R["Registry of declaration occurrences"]
+    C --> R
+    R --> I["Independently reviewed explicit equivalences"]
+    I --> E["Document-scoped entity identities"]
+    D --> A["Scope and applicability reconciliation"]
+    E --> A
+    E --> H["Exact mention and declaration reference hypotheses"]
+    A --> V["Review assertion and applicability against original evidence"]
+    V --> P["JSON facts and entity declaration evidence"]
+    V --> U["Checkpoint and unresolved evidence"]
+    C --> L["Literal property and protocol compatibility projections"]
 ```
 
-Agreement is not proof. No diagnostic column, continuation or reference candidate automatically becomes a verified entity. Active legacy declaration and ownership heuristics remain until G8 is complete.
+Rust indexes original UTF-8 byte positions and exact spelling. Independent
+declarations with the same name have distinct occurrence IDs. A reviewed
+equivalence can join occurrences under the earliest declaration ID.
+Conflicting declaration or equivalence evidence remains available in the
+registry. Each entity assertion requires a separate applicability and
+supporting-quotation review. The protocol compatibility index has no input
+to this decision.

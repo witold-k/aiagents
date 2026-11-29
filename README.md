@@ -33,7 +33,7 @@ Use `-m` for additional literal task instructions; place it before `-a/--args`, 
 | --- | --- |
 | [`analyze`](docs/tasks/analyze/README.md) | Analysis |
 | [`build`](docs/tasks/build/README.md) | Build |
-| [`extract_message_tables`](docs/tasks/extract_message_tables/README.md) | Protocol fact extraction |
+| [`extract_message_tables`](docs/tasks/extract_message_tables/README.md) | Source-grounded document assertions and entities |
 | [`fix_code`](docs/tasks/fix_code/README.md) | Code repair |
 | [`gen_code`](docs/tasks/gen_code/README.md) | Code generation |
 | [`release_doc`](docs/tasks/release_doc/README.md) | Release notes, technical review and optional validation/revision |
@@ -46,22 +46,35 @@ Use `-m` for additional literal task instructions; place it before `-a/--args`, 
 | [`write_module_doc`](docs/tasks/write_module_doc/README.md) | Module documentation |
 | [`write_test_code`](docs/tasks/write_test_code/README.md) | Test generation |
 
-## Experimental protocol extraction
+## Experimental document extraction
 
-G8 introduces a diagnostic `TableRoleHypothesis` contract in `llm_structure`: table roles and identifier columns are proposed independently of header spelling, with exact cell evidence validated against supplied rows. By default, the workflow classifies normalized lexer tables in a bounded classification pass (two attempts, first 12 rows, 24000-byte prompt limit). The report is `<AIFIX_COVERAGE_AUDIT_JSON>.table-roles.json` (default `coverage-audit.json.table-roles.json`). Agreed, source-mapped enum and parameter-definition inventories are active when enabled, without legacy fallback; message ownership and some parameter assertion heuristics remain legacy. Responses use the shared string utilities to remove code fences before strict JSON parsing. Rejections distinguish JSON/schema errors from invalid source evidence or roles. Calls are capped at 1024 output tokens; a required call failure aborts the workflow and attempts to write a partial report with `diagnostic_only: true` and `parameter_inventory_source: "incomplete"`. The partial parameter count describes the evidence collected before the failure. The report includes the returned call error, cache_hits, llm_calls, failed_calls and explicit statuses for skipped tables. Column roles also include timestamp, duration, quantity and status. With `AIFIX_ASSERTION_CACHE_MODEL` set, validated attempts are cached individually in `<AIFIX_COVERAGE_AUDIT_JSON>.table-role-cache` using exact prompt and model keys and revalidated on read. No semantic verification is performed.
+Table classification proposes roles, identifier columns, entity categories,
+row structure and scope from a bounded sample. Each table receives two
+attempts over its first 12 rows, with a 24,000-byte prompt limit and at most
+1,024 output tokens. Rust validates the sampled cells and maps agreed
+independent declaration columns back to original rows. Enum, parameter and
+literal-property inventories remain available as projections.
 
-Table-role hypotheses additionally distinguish entity kind, row structure and scope independently of the primary role. These optional fields preserve compatibility with older responses; their labels are validated, but their semantic correctness is not established. Table hypotheses now allow identifier columns for enumerations and properties, multiple non-exclusive functions, and optional per-column roles with exact sampled-cell evidence. The legacy primary role remains for compatibility. The accepted enum rows and parameter columns are mapped back to original source evidence. Classified parameter definitions retain the literal identifier cell, original row bytes and a column-hypothesis marker. Logical row reconstruction and semantic verification remain open.
+The workflow records proposals, rejected responses and cache statistics in
+`<audit-path>.table-roles.json`. Set `AIFIX_ASSERTION_CACHE_MODEL` to
+cache source-validated attempts by exact prompt and model. A required call
+failure stops the workflow and preserves the partial classification report.
 
 Each classified enum member in the enum inventory and protocol model carries
 `declaration_evidence` with its exact original row quote and the selected value
 and description cell quotes, column indices and UTF-8 byte ranges. The physical
-table and row offsets identify the occurrence through the existing entity
-registry. This evidence records a classified literal declaration independently
+table and row offsets identify the occurrence in the protocol projection. This evidence records a classified literal declaration independently
 of `assertion_contexts`. Message ownership and semantic verification require
 additional evidence. The normalized quote audit lists the one-based primary
 source windows that fully contain each mapped row. The table-role report also projects agreed columns from original physical rows. Each literal includes its original UTF-8 span and column-role hypothesis. Rows with ambiguous grid placement remain unresolved. Classified parameter assertions link by exact original row location, and parameter properties use agreed column roles.
 
-`extract_message_tables` stages source-attributed facts from overlapping document windows. The current P4 implementation keeps unresolved facts and separates uppercase/lowercase protocol identities. It does **not** guarantee semantic correctness or completeness.
+`extract_message_tables` stages source-attributed assertions and optional
+declaration and applicability proposals in overlapping document windows.
+The registry maps declarations to original UTF-8 byte spans, preserves
+case-sensitive names and aliases, and keeps homonyms separate. An independent
+review of explicit source equivalence can link multiple declaration
+occurrences to one document-scoped entity. Assertions can apply to several
+entities and require a review of the entire claim and each proposed target.
 
 To inspect a **completed** extraction checkpoint without another model call, checkpoint write or publication:
 
@@ -69,7 +82,7 @@ To inspect a **completed** extraction checkpoint without another model call, che
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
-The replay is diagnostic only. Its identity resolver still depends on local source-window signals; generic document-wide definition ownership remains work in progress. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
+Replay rebuilds the registry from staged declarations, classified rows and saved equivalence reviews. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
 
 The independent parameter inventory retains source-backed assertions even when message ownership is unresolved. Enum values keep their case and leading zeros when the inventory checks for duplicate values. Coverage audit schema 2 separates inventory counts from unresolved-message coverage. Enum definitions are retained structurally, but assertion linking remains incomplete. See the current status for measured limitations.
 
@@ -103,25 +116,20 @@ Do not move workflow-specific semantic heuristics into the lexer.
 
 ```mermaid
 flowchart TD
-    D[Original document] --> O[Original DocumentAnalysis]
-    D --> N[Normalization and masking]
-    N --> A[Masked DocumentAnalysis]
-    N --> C[Overlapping source windows]
-    C --> L[LLM fact extraction]
-    L --> K[Extraction checkpoint]
-    K --> I[Deferred identity resolution]
-    O --> P[Original source mapping and entity inventories]
-    A --> I
-    I --> P
-    P --> M[Diagnostic protocol model]
-    I --> M
-    A --> H[Optional voted structural hypotheses]
-    H --> M
-    M --> R[Relationship review]
-    I --> V[Coverage and assertion verification]
-    R -. planned .-> V
-    V --> J[Separate diagnostic verdict reports]
-    J -. planned controlled promotion .-> M
+    D[Original document] --> S[Simplelexer structure and source mapping]
+    S --> W[Numbered windows]
+    W --> A[Assertion and declaration proposals]
+    S --> T[Classified table roles and exact cells]
+    A --> R[Declaration occurrences and entity registry]
+    T --> R
+    R --> I[Reviewed explicit equivalence]
+    R --> F[Explicit reference hypotheses]
+    I --> P[Scope and applicability resolution]
+    A --> P
+    P --> V[Independent assertion and applicability review]
+    V --> E[JSON publication]
+    V --> K[Checkpoint and entity registry report]
+    T --> M[Protocol compatibility and literal projections]
 ```
 
 Completed extraction checkpoints can be replayed without repeating extraction.
@@ -132,7 +140,10 @@ The diagnostic replay does not publish new canonical facts. Model-backed stages 
 | Structural analysis | Headings, tables, grids, fences, source spans | Simplelexer |
 | Source adapter | Physical line coordinates, transitions, layout hypotheses | `src/workflows/source_tree.rs` |
 | Extraction orchestration | Windows, checkpointing, replay, reports | `src/workflows/chunked_transform.rs` |
-| Identity and entities | Source mapping, candidate identities, parameter and enum inventories | `src/workflows/message_identity.rs` |
+| Assertion staging | Numbered evidence locators and optional semantic proposals | `src/workflows/assertion_staging.rs` |
+| Entity registry | Declarations, aliases, reviewed equivalence and explicit reference hypotheses | `src/workflows/entity_registry.rs` |
+| Applicability | Reconcile competing entity and shared scope proposals | `src/workflows/scope_resolution.rs` |
+| Protocol compatibility | Historical owner hypotheses and enum and parameter inventories | `src/workflows/message_identity.rs` |
 | Voted structure | Proposed row continuations and semantic units | `src/workflows/llm_structure.rs` |
 | Model projection | Language-neutral hypotheses, entities, relationships | `src/workflows/protocol_model.rs` |
 | Audit and verification | Evidence coverage, review tasks, LLM judgment validation | `src/workflows/coverage_audit.rs` |
@@ -513,19 +524,15 @@ relations with differing object. These are diagnostics, not proven contradiction
 Group indices refer to this report only. The original report, prompt, cache
 keys and cache entries are unchanged. No additional model calls are introduced.
 
-### P6.12a Document-scoped entity registry
+### P6.12a Protocol projection index
 
-The existing protocol-model report now includes source_entities.entity_registry
-(schema 1). It projects message candidates (candidate ID, not verified message
-identity), parameter definitions (original byte offset), physical enum tables
-(header offset), enum members (table header and row offset), and logical enum
-groups (sorted physical header offsets). IDs are scoped to one document
-snapshot, not stable across source edits or independent extraction runs.
-Duplicate IDs retain all entries and are listed in ambiguous_ids; consumers
-must not resolve ambiguous IDs automatically. Names are labels, not identity
-keys. No reference resolution, ownership inference, additional parsing or
-model calls are introduced. The outer protocol-model schema remains additive.
-
+The protocol-model report retains the compatibility key
+`source_entities.entity_registry` for its original diagnostic index of
+message candidates, parameter definitions, physical enum tables and members,
+and logical enum groups. The active entity registry is
+`<audit-path>.entity-registry.json`. It records source declaration
+occurrences, document-scoped identities, associations, explicit reference
+hypotheses and review results.
 
 ## Domain independence
 
@@ -543,9 +550,11 @@ and case-distinct identifiers, varied table schemas and example formats.
 A successful replay of a single protocol is not sufficient evidence of
 generality.
 
-Current limitation: legacy message projection and source ownership still
-contain single-letter identifier and fixed table-schema heuristics. These
-must be generalized before claiming protocol-independent extraction.
+Legacy type, table and parameter heuristics remain in protocol compatibility
+reports. For a numbered segment that contains one complete rewritten HTML
+row, extraction sees the original cell texts. Partial rendered rows retain
+their existing locators and presentation. Entity review checks declarations
+and supporting quotations against mapped original evidence.
 
 ### Document integrity diagnostics
 
@@ -558,8 +567,9 @@ The continuation graph diagnostic (`<audit-path>.continuation-graph.json`) valid
 ### Source assertions and coverage
 
 The primary and coverage passes return one array of numbered assertions. A
-record contains its statement, a current-window segment ID, and an optional
-scope proposal for a document-wide rule or infrastructure contract. The
+record contains its statement and a current-window segment ID. Optional
+metadata proposes a declaration, exact declaration locators for applicable
+entities, explicit references, or document and supporting-component scope. The
 workflow stages attached evidence even when it cannot resolve the owner.
 Coverage compares each window with up to 4,000 characters of primary
 assertions located there, including declarations, constraints, enumerations,
@@ -568,7 +578,7 @@ are its entire input context. Coverage can add a missing qualification on
 an already cited segment. Exact repeats at the same occurrence and scope
 are dropped.
 
-Rust resolves typed assertion targets before applying the protocol output layout.
+Rust resolves typed assertion targets before assigning output paths.
 When an ownerless citation maps exactly to original prose beneath a heading,
 Rust can recover the complete original line for scope review. Supported shared
 records publish as `literal_source` excerpts with a content role and applicability
@@ -576,40 +586,41 @@ verdict. Section outputs use `sections/line-<original-heading-line>.json`.
 Extracted paraphrases, historical content, examples and unresolved claims remain
 available in staging.
 
-For message assertions, `evidence_quote` retains the numbered segment at
-`source_byte_offset`. The review quotation must occur within the cited
-evidence occurrence. For shared excerpts, the proof is the complete source
+For entity assertions, `evidence_quote` retains the numbered segment at
+`source_byte_offset`. The review quotation must occur in the cited segment
+and its mapped original evidence. For shared excerpts, the proof is the complete source
 literal selected by Rust. `scope_review.original_span` gives a half-open byte
 range and a one-based line in the original source.
 `review_evidence_occurrence` indexes the supporting
 entry in `evidence_occurrences`.
 
 Set `AIFIX_ANALYSIS_ONLY=1` to run extraction and typed review while retaining
-the completed checkpoint for other consumers. This mode creates no protocol
-publication directory and can complete with unresolved assertions.
+the completed checkpoint for other consumers. This mode skips publication and can complete with unresolved assertions.
 
 ### Workflow failures and checkpoint compatibility
 
 Explicit workflow errors and LLM request failures terminate the agent loop
 with exit status 1. Extraction boolean flags accept unset, 0, false, 1, or
-true. Invalid values fail before extraction. Checkpoint schema 25 rejects
-earlier schemas and requires fresh extraction in a separate workspace.
-Resolved message identities use
-`messages/id_<readable-name>_<utf8-hex>.md`, including single-character
-identifiers. The readable name is limited to 32 characters and sanitized.
-The hex suffix preserves exact case and bytes. Existing output directories
-are preserved.
+true. Invalid values fail before extraction. Checkpoint schema 29 requires
+fresh extraction in a separate workspace when the earlier checkpoint uses
+another schema. Publication manifest schema 2 indexes `entities.json`,
+which includes entity IDs, declaration records and equivalence evidence.
+Entity facts publish under `entities/<id>.json` and jointly applicable facts
+use the sorted target IDs. Output uses the historical
+`<input-stem>_messages-json` directory name. Unresolved assertions stay in
+the checkpoint. Published facts must pass their scope and source-evidence
+review, including in drafts.
 
-### Foundation milestone: semantic reference resolution and generic document understanding
+### Remaining entity-resolution work
 
-The registry, reference-gap diagnostics, and candidate-equivalence reports
-retain ambiguity and provenance. Their findings remain diagnostic.
-Table-role consensus exposes `message_declaration_column_candidate` when
-at least two valid attempts agree on independent message declarations and
-the identifier column. The source resolver checks message ownership before
-assigning output filenames. Legacy Type declarations, message-table sections and Type/Description headers still affect message ownership. Independent original declarations with the same exact spelling remain unresolved. G8 is incomplete.
+The initial reference report can connect an exact source mention to a
+registered declaration. General relationship semantics and documents with
+long-distance references or operative qualifications across multiple spans
+still need further resolution. Structural location and matching names alone
+leave applicability unresolved.
 
-See [merge readiness and measured status](docs/current_status.md), [architecture](docs/architecture_diagrams.md) and [TODO](TODO.md). Use fresh runs with matching source, provider and cache settings for comparisons across extraction schemas.
+See [merge readiness and measured status](docs/current_status.md),
+[architecture](docs/architecture_diagrams.md) and [TODO](TODO.md).
 
 ### Automated model-backed regression
 
