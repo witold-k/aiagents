@@ -91,7 +91,7 @@ They create a dedicated `<document-stem>.aifix-test` workspace inside BUILD_DIR.
 Clean runs archive any previous workspace and copy the source into a fresh one;
 replay prefers an existing checkpoint beside the supplied source, otherwise uses
 that workspace and requires an identical source file and completed checkpoint.
-Both modes validate checkpoint compatibility. Schema 31 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 30 or earlier.
+Both modes validate checkpoint compatibility. Schema 33 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 32 or earlier.
 Replay explicitly enables the five model-backed diagnostic stages without repeating
 extraction or publishing output. Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
 the inference server, waits for HTTP /health readiness (300 seconds), executes

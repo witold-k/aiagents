@@ -18,8 +18,10 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Record initial explicit reference hypotheses using mention and declaration spans.
 - [x] Retrieve declarations by exact source mentions across windows and review explicitly staged applicability before publication.
 - [x] Preserve competing cross-window declaration candidates for references without a declaration locator.
-- [ ] Independently review cross-window relationships and explicit equivalence with a distant target. Recover applicable claims that extraction omitted or staged without an exact owner mention.
-- [ ] Join operative evidence across separated rules, conditions and exceptions.
+- [x] Independently review bounded cross-window relationships and explicitly identified distant equivalences.
+- [x] Preserve disconnected declaration, operative, and qualifier spans for relationship review, including explicit logical table cells.
+- [ ] Recover more assertions where the original source establishes an owner but staging supplied unbound declaration locators or omitted every usable mention.
+- [ ] Verify complete assertions across separated prose rules, conditions and exceptions. Evaluate historical, illustrative, and conditional authority before wider publication.
 - [ ] Replace legacy message and parameter hints in protocol compatibility diagnostics and the legacy labels in normalized HTML presentation.
 
 ### G8 inventory milestone (2026-11-28)

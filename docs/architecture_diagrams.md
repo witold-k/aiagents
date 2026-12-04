@@ -152,7 +152,7 @@ flowchart LR
 
 This is a **verification gate**, not a claim that independent verification already exists. See [current status](current_status.md) for measured counts and remaining gaps.
 
-## 9. Entity registration and assertion applicability
+## 9. Entity registration, applicability and relationships
 
 ```mermaid
 flowchart TD
@@ -168,6 +168,11 @@ flowchart TD
     R --> N["Case-sensitive declaration and alias retrieval"]
     D --> N
     N --> H["Reference hypotheses with competing declaration IDs"]
+    H --> K["Independent ordinary relationship review"]
+    E --> K
+    B --> K
+    G --> K
+    K --> U
     N --> B["Bounded cross-window applicability review"]
     E --> B
     B --> A
@@ -186,6 +191,13 @@ equivalence can join occurrences under the earliest declaration ID.
 Conflicting declaration or equivalence evidence remains available in the
 registry. An exact owner mention retrieves matching declarations across all
 windows. A bounded review selects eligible declarations from original source
-evidence. Each entity assertion also requires its own applicability and
-supporting-quotation review. The protocol compatibility index has no input
-to this decision.
+evidence. Distinct identities require explicit inline qualification before
+a homonym can enter that review. Each entity assertion also requires a
+supporting-quotation review.
+
+Ordinary relationship review connects already indexed declaration
+occurrences through original operative evidence. It retains competing
+interpretations and independently positioned evidence fragments, including
+logical table cells where available. Only independently reviewed identity
+equivalence can combine declarations. The protocol compatibility index has
+no input to these decisions.

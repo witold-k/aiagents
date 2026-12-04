@@ -93,6 +93,29 @@ fn rowspan_regions(spans: BTreeSet<(usize, usize)>, row_count: usize) -> Vec<Row
     regions
 }
 
+/// Cite cells connected to an occurrence by the existing unambiguous logical
+/// row grouping. Each cell retains its own original source coordinates.
+pub(super) fn related_cell_spans(
+    tables: &[LogicalTable<'_>],
+    at: usize,
+) -> impl Iterator<Item = Range<usize>> {
+    tables
+        .iter()
+        .filter(move |table| table.source_span.contains(&at))
+        .flat_map(|table| &table.rows)
+        .filter(move |row| {
+            row.status == RowStatus::ExplicitRowspan
+                && row
+                    .source_rows
+                    .iter()
+                    .any(|physical| physical.source.span.contains(&at))
+        })
+        .flat_map(|row| &row.source_rows)
+        .flat_map(|physical| &physical.cells)
+        .filter(|cell| !cell.header && !cell.source.quote.trim().is_empty())
+        .map(|cell| cell.source.span.clone())
+}
+
 /// Each physical cell is emitted once. Its grid interval describes coverage
 /// over rows and columns without copying the cell into covered positions.
 pub(super) fn reconstruct<'a>(analysis: &DocumentAnalysis<'a>) -> Vec<LogicalTable<'a>> {

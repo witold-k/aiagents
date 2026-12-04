@@ -77,12 +77,10 @@ pub(super) fn resolve_assertion_targets(
         let mut defines_entity = false;
         for (candidate, fact, _, start, _, index) in &occurrences {
             let mut owners = registry.owners(&fact.entity, *start);
-            if owners == Some(Vec::new()) {
-                if let Some(selection) = reviewed.get(&(candidate.id.as_str(), *index)) {
-                    owners = Some(selection.clone());
-                } else {
-                    unresolved_mention |= !fact.entity.owner_mentions.is_empty();
-                }
+            if let Some(selection) = reviewed.get(&(candidate.id.as_str(), *index)) {
+                owners = Some(selection.clone());
+            } else if owners == Some(Vec::new()) {
+                unresolved_mention |= !fact.entity.owner_mentions.is_empty();
             }
             match owners {
                 Some(owners) if !owners.is_empty() => {

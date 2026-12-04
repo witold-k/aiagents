@@ -157,7 +157,38 @@ Explicit equivalence has a separate review using the original statement
 that establishes identity and both original declaration records. The
 registry joins reviewed occurrences under the earliest declaration ID.
 A conflicting review across the same connected group withholds its
-identities. Other exact reference mentions are retained as hypotheses.
+identities. A distant equivalence requires an independently cited target
+spelling and a supporting quotation that covers both positioned mentions.
+
+Unbound entity-scoped assertions can use a single exact name from their
+original citation when there is no staged declaration or positioned owner to
+supersede. The exact name must occur in the staged claim. To recover invalid
+metadata without an explicit owner mention, the name must occupy a complete
+original table cell or the complete staged claim must be verbatim original
+prose. Malformed metadata stays in staging. An inline qualifier that
+matches a heading in only one candidate's original declaration path can make
+a homonym eligible for review. Review must cite the qualifier and operative
+claim. Scope resolution still reconciles overlapping proposals, and entity
+assertion review still checks the entire claim before publication.
+
+Positioned ordinary references enter a separate review after applicability.
+Retrieval uses case-sensitive declaration and alias names, or an optional
+distinct `target_name` in the staged reference. If an ordinary reference's
+requested target segment fails to bind, a grounded mention still enters
+retrieval with the unusable locator retained. Repeated proposals for the
+same original mention share a review. Rust requires identifiable endpoints
+and bounds both declaration context and offered fragments. The model
+interprets meaning, direction and qualifications. Rust checks the selected
+IDs, exact UTF-8 byte ranges and each evidence role before saving a decision.
+A staged reference can supply `target_name` separately from the positioned
+mention `name`. The registry retrieves case-sensitive declarations and
+aliases for the proposed spelling. A malformed ordinary target locator can
+leave its original segment identifier and exact source mention available
+for retrieval. Explicit logical rowspan groups can supply additional original cell
+fragments. The relationship report retains each declaration, operative
+excerpt, condition, exception and qualification independently.
+Equivalence review governs identity merging. Assertion review governs
+publication.
 
 Ownerless prose can enter section review when its citation maps exactly into
 the original source beneath a heading. An explicit document or
@@ -201,7 +232,10 @@ Tests should cover a message spanning windows, two messages in one window, a cle
 
 ## Checkpoints and resume
 
-The workflow uses checkpoint schema 31. Checkpoint discovery retains the
+The workflow uses checkpoint schema 33. It stores applicability and
+relationship requests and decisions alongside independent equivalence
+reviews. Replay rebuilds and checks the requests and original evidence
+before reusing them. The entity-registry diagnostic export uses schema 3. Checkpoint discovery retains the
 `.v10.checkpoint.json` filename suffix. Use a separate fresh workspace when
 the schema or workflow fingerprint differs.
 

@@ -133,6 +133,7 @@ struct OwnerFields {
 #[serde(deny_unknown_fields)]
 struct ReferenceFields {
     segment_id: Option<String>,
+    target_name: Option<String>,
     name: String,
     relation: String,
     #[serde(default)]
@@ -283,24 +284,38 @@ pub(super) fn stage_window_assertions(
                     for reference in references {
                         // A source mention can request document-wide retrieval.
                         let mention = locate(&entry.segment_id, reference.name.clone());
-                        let explicit_target = reference.segment_id.is_some();
-                        let target = match reference.segment_id {
-                            Some(segment_id) => locate(&segment_id, reference.name)
-                                .filter(|target| mention.as_ref() != Some(target)),
-                            None => None,
-                        };
+                        let valid_target_name = reference.target_name.as_ref().is_none_or(|name| {
+                            !name.is_empty()
+                                && name.trim() == name
+                                && !name.chars().any(char::is_control)
+                        });
+                        let target = reference.segment_id.as_ref().and_then(|segment| {
+                            locate(
+                                segment,
+                                reference.target_name.clone().unwrap_or(reference.name),
+                            )
+                            .filter(|target| mention.as_ref() != Some(target))
+                        });
+                        let unbound_target_segment =
+                            reference.segment_id.filter(|_| target.is_none());
+                        let same_entity = reference.same_entity
+                            || (reference.relation == "same_entity"
+                                && entity.declaration.is_some());
                         let relation = reference.relation.trim();
+                        entity.invalid_reference |= unbound_target_segment.is_some();
                         if let Some(mention) = mention
-                            && (!explicit_target || target.is_some())
+                            && valid_target_name
+                            && (!same_entity || unbound_target_segment.is_none())
                             && !relation.is_empty()
                             && !relation.chars().any(char::is_control)
                         {
                             entity.references.push(ReferenceProposal {
                                 target,
+                                target_name: reference.target_name,
+                                unbound_target_segment,
                                 mention,
                                 relation: relation.to_owned(),
-                                same_entity: reference.same_entity
-                                    || (relation == "same_entity" && entity.declaration.is_some()),
+                                same_entity,
                             });
                         } else {
                             entity.invalid_reference = true;

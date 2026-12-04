@@ -170,7 +170,7 @@ fn run_pipeline(scenario: Scenario) {
     let destination = if unresolved {
         assert!(!normal.exists());
         let state = read_json(&checkpoint);
-        assert_eq!(state["version"], 31);
+        assert_eq!(state["version"], 33);
         if ownerless {
             assert_eq!(state["candidates"].as_array().unwrap().len(), 5);
             assert_eq!(state["candidates"][3]["facts"][0]["statement"], OWNERLESS);
@@ -1408,5 +1408,91 @@ fn later_owner_mention_retrieves_an_earlier_classified_table_occurrence() {
         registry["unresolved_associations"][0]["reason"],
         "unbound_entity_applicability"
     );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn relationship_review_is_checkpointed_and_replayed_with_original_evidence() {
+    let source_declaration = "Café is the conservation studio.";
+    let rule = "Café uses the cold cabinet unless the alarm sounds.";
+    let target_declaration = "Élan is the conservation studio's cold cabinet.";
+    let source = format!("# Care\n{source_declaration}\n{rule}\n{target_declaration}\n");
+    let from = source.find(source_declaration).unwrap();
+    let to = source.find(target_declaration).unwrap();
+    let rule_start = source.find(rule).unwrap();
+    let (dir, mut command, output) = run_fixture_with_analysis_mode(
+        "reviewed-relationship",
+        &source,
+        6,
+        true,
+        move |call, request| {
+            match call {
+            0 => json!({"facts":[
+                {"statement":source_declaration,"segment_id":"S2","declaration":{"name":"Café","category":"studio"}},
+                {"statement":rule,"segment_id":"S3","owners":[{"name":"Café","segment_id":"S2"}],
+                 "references":[{"name":"cold cabinet","target_name":"Élan","relation":"uses if no alarm"}]},
+                {"statement":target_declaration,"segment_id":"S4","declaration":{"name":"Élan","category":"cabinet"}}
+            ]}).to_string(),
+            1 => json!({"facts":[]}).to_string(),
+            2 => {
+                assert!(request.contains("Independently decide if the operative source establishes"));
+                assert!(request.contains(source_declaration));
+                assert!(request.contains(target_declaration));
+                assert!(request.contains(rule));
+                json!({"status":"supported","source":from,"target":to,"relation":"uses unless the alarm sounds","evidence":[
+                    {"fragment":0,"quote":rule,"role":"operative"},
+                    {"fragment":0,"quote":"unless the alarm sounds","role":"exception"}
+                ]}).to_string()
+            }
+            3 => entity_review(source_declaration, "definition"),
+            4 => entity_review(rule, "current_rule"),
+            _ => entity_review(target_declaration, "definition"),
+        }
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let bytes = fs::read(&checkpoint).unwrap();
+    let audit = dir.join("audit.json.entity-registry.json");
+    let report = read_json(&audit);
+    let review = &report["relationship_reviews"][0];
+    assert_eq!(review["result"]["status"], "supported");
+    assert_eq!(review["result"]["source_entity"], from);
+    assert_eq!(review["result"]["target_entity"], to);
+    assert_eq!(review["result"]["evidence"][0]["span"]["start"], rule_start);
+    assert_eq!(
+        review["result"]["evidence"][1]["quote"],
+        "unless the alarm sounds"
+    );
+    assert_eq!(report["registry"]["entities"].as_object().unwrap().len(), 2);
+
+    let replay = command
+        .env("AIFIX_ANALYSIS_ONLY", "0")
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stdout)
+    );
+    assert_eq!(fs::read(&checkpoint).unwrap(), bytes);
+    assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), source);
+    assert_eq!(
+        read_json(&audit)["relationship_reviews"],
+        report["relationship_reviews"]
+    );
+
+    let mut tampered: Value = serde_json::from_slice(&bytes).unwrap();
+    tampered["relationship_reviews"][0]["result"]["evidence"][0]["quote"] = json!("fabricated");
+    let tampered = serde_json::to_vec(&tampered).unwrap();
+    fs::write(&checkpoint, &tampered).unwrap();
+    let refused = command.output().unwrap();
+    assert!(!refused.status.success());
+    assert_eq!(fs::read(&checkpoint).unwrap(), tampered);
     fs::remove_dir_all(dir).unwrap();
 }

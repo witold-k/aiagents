@@ -52,6 +52,10 @@ impl EntityLocator {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct ReferenceProposal {
     pub target: Option<EntityLocator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unbound_target_segment: Option<String>,
     pub mention: EntityLocator,
     pub relation: String,
     pub same_entity: bool,
@@ -115,12 +119,16 @@ pub(super) struct EntityAlias {
 #[derive(Debug, Serialize)]
 pub(super) struct ReferenceHypothesis {
     pub candidate: String,
+    pub fact_index: usize,
+    pub citation: Option<Range<usize>>,
     pub relation: String,
     pub mention_name: String,
     pub mention: Option<Range<usize>>,
     pub target_declaration: Option<DeclarationId>,
     pub target_entity: Option<EntityId>,
     pub target_proposal: Option<EntityLocator>,
+    pub target_name: Option<String>,
+    pub unbound_target_segment: Option<String>,
     pub retrieved_declarations: BTreeSet<DeclarationId>,
     pub same_entity: bool,
     evidence: Option<EquivalenceEvidence>,
@@ -132,6 +140,23 @@ pub(super) struct EquivalenceEvidence {
     pub to: DeclarationId,
     pub citation: Range<usize>,
     pub mention: Range<usize>,
+    pub distant_target_mention: Option<Range<usize>>,
+}
+
+impl EquivalenceEvidence {
+    pub(super) fn supports(&self, source: &str, quote: &str) -> bool {
+        let Some(excerpt) = source.get(self.citation.clone()) else {
+            return false;
+        };
+        let Some(start) = excerpt
+            .find(quote)
+            .map(|offset| self.citation.start + offset)
+        else {
+            return false;
+        };
+        let covers = |span: &Range<usize>| start <= span.start && span.end <= start + quote.len();
+        covers(&self.mention) && self.distant_target_mention.as_ref().is_none_or(covers)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -379,7 +404,7 @@ impl EntityRegistry {
         }
     }
 
-    fn locate(&self, locator: &EntityLocator, start: usize) -> Option<DeclarationId> {
+    pub(super) fn locate(&self, locator: &EntityLocator, start: usize) -> Option<DeclarationId> {
         let id = *self.by_normalized_locator.get(&locator.absolute(start)?)?;
         (!self.conflicting_declarations.contains(&id)).then_some(id)
     }
@@ -395,14 +420,112 @@ impl EntityRegistry {
     /// Competing names require a staged owner proposal. Homonyms of the same
     /// spelling remain separate declaration candidates in the review.
     pub(super) fn unique_mention(&self, excerpt: &str) -> Option<EntityLocator> {
-        let mut mentions = self.by_name.keys().flat_map(|name| {
+        let mut mentions = self.mentions(excerpt);
+        let mention = mentions.next()?;
+        mentions.next().is_none().then_some(mention)
+    }
+
+    pub(super) fn mentions<'a>(
+        &'a self,
+        excerpt: &'a str,
+    ) -> impl Iterator<Item = EntityLocator> + 'a {
+        self.by_name.keys().flat_map(|name| {
             name_offsets(excerpt, name).map(|offset| EntityLocator {
                 name: name.clone(),
                 offset,
             })
-        });
-        let mention = mentions.next()?;
-        mentions.next().is_none().then_some(mention)
+        })
+    }
+
+    pub(super) fn distinguishing_headings(
+        &self,
+        ids: &BTreeSet<DeclarationId>,
+        mention: &Range<usize>,
+        citation: &Range<usize>,
+        source: &RegistrySource<'_, '_>,
+    ) -> BTreeMap<DeclarationId, Range<usize>> {
+        let Some(excerpt) = source.analysis.source.get(citation.clone()) else {
+            return BTreeMap::new();
+        };
+        let mut headings = BTreeMap::<_, BTreeSet<_>>::new();
+        for id in ids {
+            let Some(entity) = self.entity_for(*id) else {
+                return BTreeMap::new();
+            };
+            for declaration in &self.declarations[id] {
+                for heading in &source.analysis.headings {
+                    if declaration.heading_path.contains(&heading.span.start) {
+                        headings
+                            .entry(heading.text.trim())
+                            .or_default()
+                            .insert(entity);
+                    }
+                }
+            }
+        }
+        let mut qualified = BTreeMap::new();
+        for (text, entities) in headings {
+            if entities.len() != 1 {
+                continue;
+            }
+            let Some(offset) = name_offset(excerpt, text) else {
+                continue;
+            };
+            let span = citation.start + offset..citation.start + offset + text.len();
+            let between = if span.end <= mention.start {
+                span.end..mention.start
+            } else if mention.end <= span.start {
+                mention.end..span.start
+            } else {
+                continue;
+            };
+            // Only admit an inline form that can be read as a qualified
+            // name. A section label elsewhere in the excerpt can be incidental.
+            if between.is_empty()
+                || between.len() > 12
+                || !source.analysis.source.get(between).is_some_and(|gap| {
+                    gap.chars()
+                        .all(|ch| matches!(ch, ' ' | '\t' | ':' | '/' | '-' | '(' | '[' | '·'))
+                })
+            {
+                continue;
+            }
+            for id in ids {
+                if self
+                    .entity_for(*id)
+                    .is_some_and(|entity| entities.contains(&entity))
+                {
+                    qualified.insert(*id, span.clone());
+                }
+            }
+        }
+        let entities: BTreeSet<_> = qualified
+            .keys()
+            .filter_map(|id| self.entity_for(*id))
+            .collect();
+        if entities.len() == 1 {
+            qualified
+        } else {
+            BTreeMap::new()
+        }
+    }
+
+    pub(super) fn review_occurrence(&self, id: DeclarationId) -> Option<&DeclarationOccurrence> {
+        self.declarations
+            .get(&id)?
+            .iter()
+            .max_by_key(|declaration| {
+                (
+                    !declaration.aliases.is_empty(),
+                    declaration.source_span.len(),
+                )
+            })
+    }
+
+    pub(super) fn unique_identity(&self, ids: &BTreeSet<DeclarationId>) -> Option<EntityId> {
+        let mut mapped = ids.iter().map(|id| self.entity_for(*id));
+        let first = mapped.next()??;
+        mapped.all(|entity| entity == Some(first)).then_some(first)
     }
 
     pub(super) fn entity_for(&self, id: DeclarationId) -> Option<EntityId> {
@@ -449,7 +572,7 @@ impl EntityRegistry {
             else {
                 continue;
             };
-            for fact in &candidate.facts {
+            for (fact_index, fact) in candidate.facts.iter().enumerate() {
                 let citation = source
                     .fact_citation(fact, start)
                     .and_then(|span| source.citation(span));
@@ -466,6 +589,17 @@ impl EntityRegistry {
                     let target = mention
                         .as_ref()
                         .and_then(|_| self.locate(reference.target.as_ref()?, start));
+                    let retrieved_declarations: BTreeSet<_> = if mention.is_some() {
+                        self.declarations_named(
+                            reference
+                                .target_name
+                                .as_deref()
+                                .unwrap_or(&reference.mention.name),
+                        )
+                        .collect()
+                    } else {
+                        BTreeSet::new()
+                    };
                     let evidence = (|| {
                         if !reference.same_entity
                             || fact.entity.invalid
@@ -475,27 +609,47 @@ impl EntityRegistry {
                         }
                         let from =
                             self.locate(&fact.entity.declaration.as_ref()?.primary, start)?;
-                        let to = target?;
+                        // A distant equivalence requires a separately identified
+                        // target. The referring declaration itself is insufficient.
+                        let (to, distant_target_mention) = if let Some(to) = target {
+                            (to, None)
+                        } else {
+                            let name = reference.target_name.as_deref()?;
+                            if name == reference.mention.name {
+                                return None;
+                            }
+                            let excerpt = citation.clone()?;
+                            let at = excerpt.start
+                                + name_offset(source.analysis.source.get(excerpt)?, name)?;
+                            let candidates = retrieved_declarations
+                                .iter()
+                                .copied()
+                                .filter(|id| *id != from)
+                                .collect();
+                            self.unique_identity(&candidates)?;
+                            (*candidates.first()?, Some(at..at + name.len()))
+                        };
                         (from != to).then_some(EquivalenceEvidence {
                             from,
                             to,
                             citation: citation.clone()?,
                             mention: mention.clone()?,
+                            distant_target_mention,
                         })
                     })();
                     results.push(ReferenceHypothesis {
                         candidate: candidate.id.clone(),
+                        fact_index,
+                        citation: citation.clone(),
                         relation: reference.relation.clone(),
                         mention_name: reference.mention.name.clone(),
-                        retrieved_declarations: if mention.is_some() {
-                            self.declarations_named(&reference.mention.name).collect()
-                        } else {
-                            BTreeSet::new()
-                        },
+                        retrieved_declarations,
                         mention,
                         target_declaration: target,
                         target_entity: target.and_then(|id| self.entity_for(id)),
                         target_proposal: reference.target.clone(),
+                        target_name: reference.target_name.clone(),
+                        unbound_target_segment: reference.unbound_target_segment.clone(),
                         same_entity: reference.same_entity,
                         evidence,
                     });
@@ -599,7 +753,7 @@ impl EntityRegistry {
     }
 }
 
-fn name_offsets<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
+pub(super) fn name_offsets<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
     let valid = !name.is_empty() && name.trim() == name && !name.chars().any(char::is_control);
     overlapping_match_offsets(text, name).filter(move |&at| {
         let (before, tail) = text.split_at(at);

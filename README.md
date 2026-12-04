@@ -84,10 +84,18 @@ AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 
 After declaration discovery and equivalence review, the workflow retrieves
 case-sensitive, source-backed names and aliases across all extraction windows.
-An explicit owner mention or an otherwise unbound entity proposal with one
-exact source mention can enter applicability review with bounded original
-declaration excerpts. Mentions with competing identities remain unresolved. References can
-record candidate declarations for later relationship review.
+An explicit owner mention or an unbound entity-scoped citation with one
+exact name can enter bounded applicability review. An inline qualifier
+that matches a distinguishing declaration heading can make a homonym
+eligible. The reviewer must cite the qualifier and the assertion's
+applicability. Unqualified homonyms retain all competing declaration IDs.
+
+The workflow also independently reviews ordinary staged references. Each
+decision records the original mention, source and target candidates,
+proposed predicates and original byte spans for declaration and operative
+evidence. Separate spans can preserve conditions or exceptions from cells
+in an explicit logical row group. Identity equivalence has its own review
+and is the only decision that can combine declarations.
 
 Replay rebuilds the registry from staged declarations, classified rows and saved reviews. The [current status snapshot](docs/current_status.md) records the latest supplied checkpoint metrics with explicit denominators and limitations. The workflow also emits evidence-coverage, semantic-review, and a **language-neutral diagnostic protocol model** (`coverage-audit.json.protocol-model.json`). That model retains lexical assemblies and voted table continuations separately from verified protocol definitions; it does not establish canonical message owners. See [chunked extraction](docs/chunked_transform.md) and the [task guide](docs/tasks/extract_message_tables/README.md) for the boundaries of these reports. Historical measurements belong in [project status history](docs/project_status_history.md).
 
@@ -543,7 +551,10 @@ message candidates, parameter definitions, physical enum tables and members,
 and logical enum groups. The active entity registry is
 `<audit-path>.entity-registry.json`. It records source declaration
 occurrences, document-scoped identities, associations, explicit reference
-hypotheses and review results.
+hypotheses and review results. Schema 3 includes bounded relationship
+reviews and their exact, role-labeled evidence. The publication manifest
+has a separate schema and relationships are exported in the diagnostic
+report.
 
 ## Domain independence
 
@@ -612,7 +623,7 @@ the completed checkpoint for other consumers. This mode skips publication and ca
 
 Explicit workflow errors and LLM request failures terminate the agent loop
 with exit status 1. Extraction boolean flags accept unset, 0, false, 1, or
-true. Invalid values fail before extraction. Checkpoint schema 31 requires
+true. Invalid values fail before extraction. Checkpoint schema 33 requires
 fresh extraction in a separate workspace when the earlier checkpoint uses
 another schema. Publication manifest schema 2 indexes `entities.json`,
 which includes entity IDs, declaration records and equivalence evidence.

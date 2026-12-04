@@ -3,39 +3,44 @@
 
 //! Bounded review of source-grounded cross-window applicability proposals.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 
 use super::assertion_staging::{AssertionCandidate, AssertionScope, source_window_index};
-use super::entity_registry::{DeclarationId, EntityId, EntityRegistry, RegistrySource};
+use super::entity_registry::{
+    DeclarationId, EntityId, EntityRegistry, RegistrySource, name_offset,
+};
 use crate::utils::stringutils::{resolve_source_quote, strip_code_fences};
 
 pub(super) const MAX_DECLARATIONS: usize = 12;
 pub(super) const MAX_REVIEW_BYTES: usize = 24_000;
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct ApplicabilityRequest {
     pub candidate: String,
     pub fact_index: usize,
     pub citation: Range<usize>,
     pub mentions: Vec<ApplicabilityMention>,
+    pub repairs_invalid_metadata: bool,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct ApplicabilityMention {
     pub span: Range<usize>,
     pub declarations: BTreeSet<DeclarationId>,
+    pub qualifications: BTreeMap<DeclarationId, Range<usize>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub(super) struct ApplicabilityReview {
     pub request: ApplicabilityRequest,
     pub support: Option<ApplicabilitySupport>,
+    pub eligible: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ApplicabilitySupport {
     declarations: Vec<DeclarationId>,
@@ -49,17 +54,15 @@ impl ApplicabilityRequest {
     ) -> Option<BTreeSet<DeclarationId>> {
         let mut context = BTreeSet::new();
         for mention in &self.mentions {
-            let mut entities = mention
-                .declarations
-                .iter()
-                .map(|id| registry.entity_for(*id));
-            let entity = entities.next()??;
-            // Exact spelling supplies retrieval evidence. Distinct identities
-            // require additional source-positioned disambiguation.
-            if entities.any(|id| id != Some(entity)) {
+            if registry.unique_identity(&mention.declarations).is_none()
+                && mention.qualifications.is_empty()
+            {
                 return None;
             }
-            context.extend(&registry.entities.get(&entity)?.declarations);
+            for id in &mention.declarations {
+                let entity = registry.entity_for(*id)?;
+                context.extend(&registry.entities.get(&entity)?.declarations);
+            }
             if context.len() > MAX_DECLARATIONS {
                 return None;
             }
@@ -89,7 +92,11 @@ impl ApplicabilityRequest {
             .map(|(mention, id)| {
                 (mention.declarations.contains(id)
                     && start <= mention.span.start
-                    && mention.span.end <= start + quote.len())
+                    && mention.span.end <= start + quote.len()
+                    && (mention.qualifications.is_empty()
+                        || mention.qualifications.get(id).is_some_and(|span| {
+                            start <= span.start && span.end <= start + quote.len()
+                        })))
                 .then(|| registry.entity_for(*id))
                 .flatten()
             })
@@ -100,6 +107,7 @@ impl ApplicabilityRequest {
     pub(super) fn review(
         self,
         answer: Option<&str>,
+        eligible: bool,
         registry: &EntityRegistry,
         source: &str,
     ) -> ApplicabilityReview {
@@ -109,6 +117,7 @@ impl ApplicabilityRequest {
         ApplicabilityReview {
             request: self,
             support,
+            eligible,
         }
     }
 }
@@ -144,9 +153,18 @@ pub(super) fn retrieve(
         };
         for (fact_index, fact) in candidate.facts.iter().enumerate() {
             let explicit = &fact.entity.owner_mentions;
+            let owner_result = registry.owners(&fact.entity, *start);
+            let repairs_invalid_metadata = owner_result.is_none()
+                && candidate.scope == AssertionScope::Entity
+                && fact.entity.owners.is_empty()
+                && fact.entity.declaration.is_none()
+                && fact
+                    .entity
+                    .references
+                    .iter()
+                    .all(|reference| !reference.same_entity);
             if (explicit.is_empty() && candidate.scope != AssertionScope::Entity)
-                || fact.entity.invalid_reference
-                || registry.owners(&fact.entity, *start) != Some(Vec::new())
+                || (!repairs_invalid_metadata && owner_result != Some(Vec::new()))
             {
                 continue;
             }
@@ -161,6 +179,7 @@ pub(super) fn retrieve(
                 let excerpt = &source.normalized.text[normalized_citation.clone()];
                 inferred = registry
                     .unique_mention(excerpt)
+                    .filter(|mention| name_offset(&fact.statement, &mention.name).is_some())
                     .and_then(|mention| mention.absolute(normalized_citation.start - *start));
                 inferred.as_slice()
             } else {
@@ -176,9 +195,36 @@ pub(super) fn retrieve(
                     if span.start < citation.start || span.end > citation.end {
                         return None;
                     }
+                    if repairs_invalid_metadata && explicit.is_empty() {
+                        let original = source.analysis.source;
+                        if let Some((_, row)) = source.analysis.source_row_at(span.start) {
+                            // A recovered table name must be an entire physical
+                            // cell. Incidental names in descriptions cannot bind
+                            // the row or borrow a neighboring cell's identity.
+                            if !row.cells.iter().any(|cell| {
+                                cell.span.start <= span.start
+                                    && span.end <= cell.span.end
+                                    && original[cell.span.start..cell.span.end].trim()
+                                        == mention.name
+                            }) {
+                                return None;
+                            }
+                        } else if !original.get(citation.clone())?.contains(&fact.statement) {
+                            // Invalid owner metadata provides no independent
+                            // anchor for a paraphrase or a composite prose claim.
+                            return None;
+                        }
+                    }
+                    let declarations = registry.declarations_named(&mention.name).collect();
+                    let qualifications = if registry.unique_identity(&declarations).is_none() {
+                        registry.distinguishing_headings(&declarations, &span, &citation, source)
+                    } else {
+                        BTreeMap::new()
+                    };
                     Some(ApplicabilityMention {
                         span,
-                        declarations: registry.declarations_named(&mention.name).collect(),
+                        declarations,
+                        qualifications,
                     })
                 })
                 .collect::<Option<Vec<_>>>();
@@ -188,6 +234,7 @@ pub(super) fn retrieve(
                     fact_index,
                     citation,
                     mentions,
+                    repairs_invalid_metadata,
                 });
             }
         }

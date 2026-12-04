@@ -34,7 +34,7 @@ The audit base name is `coverage-audit.json`. The workflow can also write:
 | File | What it means |
 | --- | --- |
 | `coverage-audit.json` | Source/fact and parameter coverage diagnostics |
-| `coverage-audit.json.entity-registry.json` | Declaration spans, entity identities, reference hypotheses and applicability outcomes |
+| `coverage-audit.json.entity-registry.json` | Declaration spans, entity identities, reference hypotheses, applicability outcomes and independently reviewed ordinary relationships |
 | `coverage-audit.json.missing-locators.json` | Missing or uncertain statement locations |
 | `coverage-audit.json.evidence-coverage.json` | Source-line evidence coverage, with overlapping windows deduplicated |
 | `coverage-audit.json.semantic-review.json` | Prioritized review tasks for uncovered source material; not a verified completeness score |
@@ -49,7 +49,7 @@ Semantic review uses a bounded, heuristic selection. A source line without extra
 
 ## Output and compatibility
 
-Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. A schema 30 or earlier checkpoint requires a fresh extraction in a separate workspace for schema 31.
+Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. A schema 32 or earlier checkpoint requires a fresh extraction in a separate workspace for schema 33.
 
 The [task description](../../../task_descriptions/tasks/extract_message_tables.md)
 defines the semantic scope. Primary extraction and coverage share a flat

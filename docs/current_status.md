@@ -1,8 +1,22 @@
-# Current project status — 2026-11-29
+# Current project status — 2026-12-04
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
-## Document-wide applicability
+## Semantic relationship resolution
+
+Checkpoint schema 33 and entity-registry export schema 3 preserve
+independent relationship reviews. Exact source names, aliases and optional
+differently spelled target names retrieve original declaration IDs.
+An inline qualifier matching a distinguishing original heading can make a
+homonym eligible. Unqualified and conflicting identities remain unresolved.
+Review evidence includes exact UTF-8 spans for declarations and the operative
+source and can retain conditions, exceptions and qualifiers as independent
+fragments. Explicit logical rowspan groups supply separately positioned
+cells. Equivalence review governs identity merging, and assertion review
+governs publication. See the [merge review](reviews/semantic_relationship_resolution.md)
+for corpus comparisons, model costs and remaining source ambiguity.
+
+## Document-wide applicability baseline
 
 Branch `feature/document-wide-resolution` starts at master `3fd7520`.
 Schema 31 checkpoints preserve source positions, competing declaration IDs

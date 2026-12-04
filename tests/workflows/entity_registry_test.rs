@@ -179,6 +179,7 @@ fn contradicted_transitive_equivalence_withholds_the_entire_component() {
             to: ids[to],
             citation: 0..20,
             mention: 10..16,
+            distant_target_mention: None,
         },
         supporting_quote: supported.then(|| "simulated validated quote".to_owned()),
     };
