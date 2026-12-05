@@ -15,7 +15,7 @@ aifix -t extract_message_tables -a document.md
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
-Replay requires a completed extraction and coverage checkpoint. Without optional semantic verification it does not need new LLM extraction calls. The separately enabled `AIFIX_SEMANTIC_VERIFY` step **does** make LLM calls, including during replay; leave it unset for a model-call-free diagnostic run.
+Replay requires a completed extraction and coverage checkpoint. Model-backed stages are disabled by default during identity replay; explicitly enabling verification or other inference stages can trigger model calls. See the [technical extraction guide](../../chunked_transform.md) for flags.
 
 The task description and [Quickstart](../../../QUICKSTART.md) document invocation details.
 
@@ -45,7 +45,7 @@ The audit base name is `coverage-audit.json`. The workflow can also write:
 
 The codegen-readiness report deliberately does **not** infer field names, wire types, message ownership, cardinality, state machines, or parser/serializer behavior. The separate protocol-model report stages explicit assignment-key hints from exactly anchored source quotations; these are **lexical hypotheses**, not verified field definitions. Its status is not a quality score: “not established” does not mean “absent from the document”.
 
-Semantic review uses a bounded, heuristic selection. A source line without extracted evidence is not necessarily a missing protocol fact; conversely, skipped lines are not proven irrelevant. Optional verification is enabled by `AIFIX_SEMANTIC_VERIFY` with `AIFIX_SEMANTIC_VERIFY_LIMIT` (default 12, capped at 200).
+Semantic review uses a bounded, heuristic selection. A source line without extracted evidence is not necessarily a missing protocol fact; conversely, skipped lines are not proven irrelevant. Coverage verification is enabled by default on fresh extraction and disabled by default during identity replay. Control it with `AIFIX_SEMANTIC_VERIFY` and `AIFIX_SEMANTIC_VERIFY_LIMIT` (default 12, capped at 200).
 
 ## Output and compatibility
 
@@ -57,6 +57,8 @@ defines the semantic scope. Primary extraction and coverage share a flat
 document-wide applicability or a supporting-component contract. A fact can propose one or several owners using exact declaration locators or stage exact source mentions for later document-wide applicability review. Source resolution can also select an original section for review of ownerless prose. Shared review classifies the original prose line that contains the numbered citation. An approved section excerpt preserves the source literal, content role and applicability decision.
 
 ## Current limitations and next milestone
+
+The [Semantic IR](../../semantic_ir.md) supports reviewed typed message facts and dependency-based task preparation. The [AIAGENTS5 report](../../reviews/implementation_ready_message_model.md) documents bounded generation experiments with reviewed inputs; ordinary extraction does not yet automatically produce a complete implementation-ready message model.
 
 The extraction and diagnostic JSON are not yet sufficient evidence that a C++ or Rust parser/serializer can be generated safely. In particular, canonical message identities, field definitions and constraints, encoding rules, conditional relationships, and protocol state need explicit source-backed verification.
 
