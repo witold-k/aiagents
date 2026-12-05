@@ -13,7 +13,7 @@ fn stage(source: &str, window: usize, facts: Vec<Value>) -> Vec<AssertionCandida
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     staged
 }
 
@@ -39,7 +39,8 @@ fn explicit_heading_qualification_selects_one_homonym_and_requires_its_original_
         ],
     );
     let registry = EntityRegistry::discover(&candidates, &[0], &view, &[]);
-    let requests = document_applicability::retrieve(&candidates, &[0], &registry, &view);
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &[], true);
     let north = source.find("Silk").unwrap();
     let south = source.find("Silk is a south").unwrap();
     assert_eq!(requests.len(), 2);
@@ -141,6 +142,7 @@ fn forward_and_backward_relationships_preserve_aliases_table_evidence_and_confli
         rules.result(
             Some(r#"{"status":"conflicting"}"#),
             true,
+            true,
             &registry,
             &source
         ),
@@ -150,20 +152,85 @@ fn forward_and_backward_relationships_preserve_aliases_table_evidence_and_confli
         json!({"status":"supported","source":0,"target":cabinet,"relation":"uses unless the alarm sounds","evidence":[
         {"fragment":0,"role":"operative","quote":operative},
         {"fragment":0,"role":"exception","quote":"unless the alarm sounds"}
-    ]}).to_string()
+    ],"qualifications":[{"fragment":0,"quote":"unless the alarm sounds","kind":"exception","interpretation":"An alarm suspends cabinet use"}]}).to_string()
     };
     for invalid in ["cold cabinet", "Café requires Élan."] {
         assert_eq!(
-            rules.result(Some(&answer(invalid)), true, &registry, &source),
+            rules.result(Some(&answer(invalid)), true, true, &registry, &source),
             RelationshipResult::InvalidEvidence
         );
     }
-    let RelationshipResult::Supported { evidence, .. } =
-        rules.result(Some(&answer(rule)), true, &registry, &source)
+    let mut omitted: Value = serde_json::from_str(&answer(rule)).unwrap();
+    omitted["qualifications"] = json!([]);
+    assert!(matches!(
+        rules.result(Some(&omitted.to_string()), true, true, &registry, &source),
+        RelationshipResult::PartiallySupported { .. }
+    ));
+    let mut untyped: Value = serde_json::from_str(&answer(rule)).unwrap();
+    untyped["qualifications"] = json!("source_only");
+    let RelationshipResult::PartiallySupported {
+        qualification_completeness,
+        evidence: untyped_evidence,
+        qualifications,
+        predicate,
+    } = rules.result(Some(&untyped.to_string()), true, false, &registry, &source)
+    else {
+        panic!("source-only qualification should not verify the relationship");
+    };
+    assert_eq!(
+        qualification_completeness,
+        QualificationCompleteness::SourceOnly
+    );
+    assert!(qualifications.is_empty());
+    assert_eq!(predicate.as_deref(), Some("uses unless the alarm sounds"));
+    assert!(untyped_evidence.iter().any(|proof| {
+        proof.role == EvidenceRole::Exception && proof.quote == "unless the alarm sounds"
+    }));
+    untyped["qualifications"] = json!([]);
+    assert!(matches!(
+        rules.result(Some(&untyped.to_string()), true, false, &registry, &source),
+        RelationshipResult::PartiallySupported {
+            qualification_completeness: QualificationCompleteness::Incomplete,
+            ..
+        }
+    ));
+    let RelationshipResult::Supported {
+        evidence,
+        qualification_completeness,
+        ..
+    } = rules.result(Some(&answer(rule)), true, false, &registry, &source)
     else {
         panic!("positioned relation should be supported");
     };
+    assert_eq!(
+        qualification_completeness,
+        QualificationCompleteness::VerifiedExplicit
+    );
     assert_eq!(evidence.len(), 4);
+    let mut additional: Value = serde_json::from_str(&answer(rule)).unwrap();
+    additional["qualifications"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "kind":"applicability", "fragment":cabinet, "quote":"| Élan | Cold storage |",
+            "interpretation":"The rule applies to the cabinet designated for cold storage."
+        }));
+    assert!(matches!(
+        rules.result(Some(&additional.to_string()), true, false, &registry, &source),
+        RelationshipResult::Supported { qualifications, .. }
+            if qualifications.iter().any(|entry| entry.evidence.span.start == row_start)
+    ));
+    additional["qualifications"][1]["quote"] = json!("| Élan | Heated storage |");
+    assert_eq!(
+        rules.result(
+            Some(&additional.to_string()),
+            true,
+            false,
+            &registry,
+            &source
+        ),
+        RelationshipResult::InvalidEvidence
+    );
     for proof in &evidence {
         assert_eq!(source.get(proof.span.clone()), Some(proof.quote.as_str()));
     }
@@ -308,11 +375,11 @@ fn logical_table_qualifier_is_retained_as_a_disconnected_original_cell() {
         "relation":"relies on if dry","evidence":[
             {"fragment":0,"quote":operative,"role":"operative"},
             {"fragment":fragment,"quote":quote,"role":"condition"}
-        ]})
+        ],"qualifications":[{"fragment":fragment,"quote":quote,"kind":"condition","interpretation":"Only applies while dry"}]})
         .to_string()
     };
     assert_eq!(
-        request.result(Some(&answer("if wet")), true, &registry, source),
+        request.result(Some(&answer("if wet")), true, true, &registry, source),
         RelationshipResult::InvalidEvidence
     );
     let clipped = answer("if dry").replace(
@@ -320,11 +387,11 @@ fn logical_table_qualifier_is_retained_as_a_disconnected_original_cell() {
         &serde_json::to_string("<td>Élan</td></tr>").unwrap(),
     );
     assert_eq!(
-        request.result(Some(&clipped), true, &registry, source),
+        request.result(Some(&clipped), true, true, &registry, source),
         RelationshipResult::InvalidEvidence
     );
     let RelationshipResult::Supported { evidence, .. } =
-        request.result(Some(&answer("if dry")), true, &registry, source)
+        request.result(Some(&answer("if dry")), true, true, &registry, source)
     else {
         panic!("independent cell must be citable");
     };
@@ -402,7 +469,8 @@ fn relationship_retrieval_keeps_an_unbound_locator_and_withholds_unqualified_tar
     );
     let response = |target, quote| {
         json!({"status":"supported","source":studio,"target":target,
-        "relation":"uses after hours","evidence":[{"fragment":0,"quote":quote,"role":"operative"}]})
+        "relation":"uses after hours","evidence":[{"fragment":0,"quote":quote,"role":"operative"}],
+        "qualifications":[{"fragment":0,"quote":"after hours","kind":"temporal","interpretation":"Use is limited to after hours"}]})
         .to_string()
     };
     for invalid in [
@@ -410,13 +478,14 @@ fn relationship_retrieval_keeps_an_unbound_locator_and_withholds_unqualified_tar
         response(north, "Silk after hours."),
     ] {
         assert_eq!(
-            requests[0].result(Some(&invalid), true, &registry, source),
+            requests[0].result(Some(&invalid), true, true, &registry, source),
             RelationshipResult::InvalidEvidence
         );
     }
     assert!(matches!(
         requests[0].result(
             Some(&response(north, "Café uses North Silk after hours.")),
+            true,
             true,
             &registry,
             source
@@ -534,4 +603,357 @@ fn exact_glossary_matches_alone_cannot_bind_table_codes() {
             .context(&registry, source, |_| Some(String::new()))
             .is_none()
     );
+}
+
+#[test]
+fn repairs_unbound_locators_without_registering_missing_declarations() {
+    let rules = "Quartz must remain open.\nquartz must remain closed.\nPearl must remain open.\nQuartz admits visitors.\n";
+    let declaration = "Quartz is a reading room.\n";
+    let source = format!("{rules}\n{declaration}");
+    let analysis = DocumentAnalysis::parse(&source);
+    let normalized = normalize_table_text(&source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: &source,
+    };
+    let mut candidates = stage(
+        rules,
+        0,
+        vec![
+            json!({"statement":"Quartz must remain open.","segment_id":"S1","scope":"entity","owners":[{"name":"Quartz","segment_id":"S99"}]}),
+            json!({"statement":"quartz must remain closed.","segment_id":"S2","scope":"entity","owners":[{"name":"quartz","segment_id":"S99"}]}),
+            json!({"statement":"Pearl must remain open.","segment_id":"S3","scope":"entity","owners":[{"name":"Pearl","segment_id":"S99"}]}),
+            json!({"statement":"Quartz admits visitors.","segment_id":"S4","scope":"entity","declaration":{"name":"Quartz","category":"reading room","segment_id":"S99"}}),
+        ],
+    );
+    candidates.extend(stage(
+        declaration,
+        1,
+        vec![json!({"statement":declaration.trim(),"segment_id":"S1","declaration":{"name":"Quartz","category":"reading room"}})],
+    ));
+    let starts = [0, rules.len() + 1];
+    let registry = EntityRegistry::discover(&candidates, &starts, &view, &[]);
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &starts, &registry, &view, &[], true);
+    let id = DeclarationId(starts[1]);
+    assert_eq!(registry.declarations.len(), 1);
+    assert_eq!(requests.len(), 4);
+    assert_eq!(
+        requests[0].declarations(&registry),
+        Some(BTreeSet::from([id]))
+    );
+    assert!(requests[1].declarations(&registry).is_none());
+    assert!(requests[2].declarations(&registry).is_none());
+    assert_eq!(
+        requests[3].declarations(&registry),
+        Some(BTreeSet::from([id]))
+    );
+    assert!(candidates[3].facts[0].entity.declaration.is_none());
+    let answer = json!({"declarations":[id],"evidence_quote":"Quartz must remain open."});
+    let review = requests[0]
+        .clone()
+        .review(Some(&answer.to_string()), true, &registry, &source);
+    let restored: document_applicability::ApplicabilityReview =
+        serde_json::from_slice(&serde_json::to_vec(&review).unwrap()).unwrap();
+    assert_eq!(
+        restored.entities(&registry, &source),
+        Some(vec![EntityId(id.0)])
+    );
+    assert_eq!(
+        restored.outcome,
+        document_applicability::ReviewOutcome::Accepted
+    );
+
+    candidates[0].facts[0].evidence_quote = Some("Fabricated Quartz evidence".into());
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &starts, &registry, &view, &[], true);
+    assert_eq!(requests.len(), 3);
+}
+
+#[test]
+fn clipped_operative_cell_can_recover_only_its_registered_original_row_name() {
+    let source = concat!(
+        "| Cabinet | Rule |\n",
+        "| --- | --- |\n",
+        "| Quartz | Keep closed while damp. |\n",
+        "| Pearl | Inspect before closing. |\n",
+        "| Quartz | Keep open on market days. |\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let locate = |needle: &str| source.find(needle).unwrap();
+    let row = "| Quartz | Keep closed while damp. |";
+    let operative = "Keep closed while damp.";
+    let neighbor = "Inspect before closing.";
+    let mut candidates = stage(
+        source,
+        0,
+        vec![
+            json!({"statement":"Quartz is a storage cabinet","segment_id":"S3","declaration":{"name":"Quartz","category":"cabinet"}}),
+            json!({"statement":"Quartz is a display cabinet","segment_id":"S5","declaration":{"name":"Quartz","category":"cabinet"}}),
+        ],
+    );
+    for (index, cited) in [operative, neighbor].into_iter().enumerate() {
+        let start = locate(cited);
+        let (staged, rejected) = stage_window_assertions(
+            &json!({"facts":[{
+                "statement":format!("Quartz: {cited}"),
+                "segment_id":"S1","scope":"entity",
+                "owners":[{"name":"Quartz","segment_id":"S99"}]
+            }]})
+            .to_string(),
+            source,
+            start..start + cited.len(),
+            &format!("coverage-window-0-candidate-{index}-"),
+            0,
+        )
+        .unwrap();
+        assert!(rejected.is_empty());
+        candidates.extend(staged);
+    }
+    let first = DeclarationId(locate("Quartz"));
+    let other = DeclarationId(source.rfind("Quartz").unwrap());
+    let registry = EntityRegistry::discover(&candidates, &[0], &view, &[]);
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &[], true);
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(request.mentions[0].registered_cell, Some(first));
+    assert_eq!(
+        request.mentions[0].declarations,
+        BTreeSet::from([first, other])
+    );
+    assert_eq!(
+        request.declarations(&registry),
+        Some(BTreeSet::from([first, other]))
+    );
+    for (id, quote, expected) in [
+        (first, row, true),
+        (other, row, false),
+        (first, operative, false),
+    ] {
+        let answer = json!({"declarations":[id],"evidence_quote":quote});
+        let review = request
+            .clone()
+            .review(Some(&answer.to_string()), true, &registry, source);
+        assert_eq!(review.entities(&registry, source).is_some(), expected);
+    }
+    let separate =
+        json!({"declarations":[first],"evidence_quote":operative,"owner_evidence_quote":"Quartz"});
+    let review = request
+        .clone()
+        .review(Some(&separate.to_string()), true, &registry, source);
+    assert_eq!(
+        review.entities(&registry, source),
+        Some(vec![EntityId(first.0)])
+    );
+}
+
+#[test]
+fn an_unindexed_description_does_not_veto_a_grounded_owner_mention() {
+    let source = "Quartz is a gallery.\nQuartz admits visitors.\nQuartz welcomes students.\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let candidates = stage(
+        source,
+        0,
+        vec![
+            json!({"statement":"Quartz is a gallery.","segment_id":"S1","declaration":{"name":"Quartz","category":"gallery"}}),
+            json!({"statement":"Quartz admits visitors.","segment_id":"S2","scope":"entity","owners":[{"name":"Quartz visitor facility","segment_id":"S2"}],"references":[{"name":"Quartz visitor facility","relation":"same_entity"}]}),
+            json!({"statement":"Quartz welcomes students.","segment_id":"S3","scope":"entity","owners":[{"name":"Quartz visitor facility","segment_id":"S3"}],"references":[{"name":"Quartz","segment_id":"S99","relation":"same_entity","same_entity":true}]}),
+        ],
+    );
+    let registry = EntityRegistry::discover(&candidates, &[0], &view, &[]);
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &[], true);
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].candidate, candidates[1].id);
+    assert!(registry.references(&candidates, &[0], &view).is_empty());
+    assert_eq!(
+        requests[0].declarations(&registry),
+        Some(BTreeSet::from([DeclarationId(0)]))
+    );
+}
+
+#[test]
+fn explicit_rowspan_support_requires_separate_original_owner_and_operating_quotes() {
+    use super::super::evidence_segments;
+    let source = concat!(
+        "<table>\n<tr><th>Cabinet</th><th>Rule</th></tr>\n",
+        "<tr><td rowspan=\"2\">Quartz</td><td>Keep locked at night.</td></tr>\n",
+        "<tr><td>Open only on workdays.</td></tr>\n",
+        "<tr><td>Pearl</td><td>Check the hinge daily.</td></tr>\n</table>\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let segments = evidence_segments(&normalized.text);
+    let segment = |text| {
+        segments
+            .iter()
+            .find(|segment| segment.text.contains(text))
+            .unwrap()
+            .id
+            .clone()
+    };
+    let operative = "Open only on workdays.";
+    let neighbor = "Check the hinge daily.";
+    let candidates = stage(
+        &normalized.text,
+        0,
+        vec![
+            json!({"statement":"Quartz is a cabinet.","segment_id":segment("Quartz"),"declaration":{"name":"Quartz","category":"cabinet"}}),
+            json!({"statement":format!("Quartz: {operative}"),"segment_id":segment(operative),"scope":"entity","owners":[{"name":"Quartz","segment_id":"S99"}]}),
+            json!({"statement":format!("Quartz: {neighbor}"),"segment_id":segment(neighbor),"scope":"entity","owners":[{"name":"Quartz","segment_id":"S99"}]}),
+        ],
+    );
+    let registry = EntityRegistry::discover(&candidates, &[0], &view, &[]);
+    let tables = logical_rows::reconstruct(&analysis);
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &tables, true);
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert!(request.mentions[0].disconnected_from(&request.citation));
+    let id = DeclarationId(source.find("Quartz").unwrap());
+    assert_eq!(request.mentions[0].registered_cell, Some(id));
+    for (owner_quote, quote, expected) in [
+        ("Quartz", operative, true),
+        ("Pearl", operative, false),
+        ("Quartz", "Quartz Open only on workdays.", false),
+        ("Quartz", neighbor, false),
+    ] {
+        let answer =
+            json!({"declarations":[id],"evidence_quote":quote,"owner_evidence_quote":owner_quote});
+        let review = request
+            .clone()
+            .review(Some(&answer.to_string()), true, &registry, source);
+        assert_eq!(review.entities(&registry, source).is_some(), expected);
+    }
+}
+
+#[test]
+fn independently_classified_spanning_cell_can_ground_an_unlabelled_owner_candidate() {
+    use super::super::evidence_segments;
+
+    let source = concat!(
+        "<table>\n<tr><th>Cabinet</th><th>Rule</th></tr>\n",
+        "<tr><td rowspan=\"2\">Quartz</td><td>Keep locked at night.</td></tr>\n",
+        "<tr><td>Open only on workdays.</td></tr>\n",
+        "<tr><td>Pearl</td><td>Check the hinge daily.</td></tr>\n</table>\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let segments = evidence_segments(&normalized.text);
+    let segment = |text| {
+        segments
+            .iter()
+            .find(|segment| segment.text.contains(text))
+            .unwrap()
+            .id
+            .clone()
+    };
+    let row = segments
+        .iter()
+        .find(|segment| segment.text.contains("Quartz"))
+        .unwrap();
+    let operative = "Open only on workdays.";
+    let neighbor = "Check the hinge daily.";
+    let candidates = stage(
+        &normalized.text,
+        0,
+        vec![
+            json!({"statement":format!("Quartz: {operative}"),"segment_id":segment(operative),"scope":"entity"}),
+            json!({"statement":format!("Quartz: {neighbor}"),"segment_id":segment(neighbor),"scope":"entity"}),
+        ],
+    );
+    let table_declaration = TableDeclaration {
+        row: row.byte_offset..row.byte_offset + row.text.len(),
+        name: super::super::entity_registry::EntityLocator {
+            name: "Quartz".into(),
+            offset: row.byte_offset + row.text.find("Quartz").unwrap(),
+        },
+        category: "cabinet".into(),
+    };
+    let tables = logical_rows::reconstruct(&analysis);
+    let registry = EntityRegistry::discover(&candidates, &[0], &view, &[table_declaration]);
+    let (legacy, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &tables, false);
+    assert!(legacy.is_empty());
+    let (requests, _) =
+        document_applicability::retrieve(&candidates, &[0], &registry, &view, &tables, true);
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(request.candidate, candidates[0].id);
+    let id = DeclarationId(source.find("Quartz").unwrap());
+    assert_eq!(request.mentions[0].registered_cell, Some(id));
+    assert!(request.mentions[0].disconnected_from(&request.citation));
+    let answer =
+        json!({"declarations":[id],"evidence_quote":operative,"owner_evidence_quote":"Quartz"});
+    let review = request
+        .clone()
+        .review(Some(&answer.to_string()), true, &registry, source);
+    assert_eq!(
+        review.entities(&registry, source),
+        Some(vec![EntityId(id.0)])
+    );
+}
+
+#[test]
+fn archived_relationship_availability_remains_an_explicit_qualification() {
+    let archive: Value =
+        serde_json::from_str(include_str!("fixtures/semantic-stabilization-cases.json")).unwrap();
+    let case = archive["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case"] == "input-power-relationship-availability")
+        .unwrap();
+    let original = case["original_excerpt"].as_str().unwrap();
+    let span = 0..original.len();
+    let fragments = std::slice::from_ref(&span);
+    let response: Answer =
+        serde_json::from_str(case["archived_responses"][0].as_str().unwrap()).unwrap();
+    let Answer::Supported {
+        evidence,
+        qualifications: Some(proposed),
+        ..
+    } = response
+    else {
+        panic!("archived relationship must include its source proof and qualifications");
+    };
+    let evidence: Vec<_> = evidence
+        .into_iter()
+        .map(|citation| citation.bind(fragments, original).unwrap())
+        .collect();
+    let (qualifications, completeness) = proposed
+        .bind(fragments, original, SemanticVerdict::FullySupported, true)
+        .unwrap();
+    assert_eq!(
+        qualification_completeness(completeness, &qualifications, &evidence),
+        QualificationCompleteness::VerifiedExplicit
+    );
+    assert!(qualifications.iter().any(|qualification| {
+        qualification.kind == super::super::semantic_evidence::QualificationKind::Applicability
+            && qualification.evidence.quote.ends_with("(if supported)")
+    }));
 }

@@ -157,7 +157,9 @@ This is a **verification gate**, not a claim that independent verification alrea
 ```mermaid
 flowchart TD
     S["Original source structure and source mapping"] --> W["Numbered assertion staging"]
-    W --> D["Declaration, alias, applicability and reference proposals"]
+    W --> O["Original proposals and locator rejection reasons"]
+    W --> D["Validated declaration, alias, applicability and reference locators"]
+    O --> N
     S --> C["Agreed table roles and exact original cells"]
     D --> R["Registry of declaration occurrences"]
     C --> R
@@ -177,9 +179,16 @@ flowchart TD
     E --> B
     B --> A
     B --> U
-    A --> V["Review assertion and applicability against original evidence"]
-    V --> P["JSON facts and entity declaration evidence"]
+    A --> V["Review factual support, authority and qualifications against original fragments"]
+    G --> V
+    K --> V
     V --> U["Checkpoint and unresolved evidence"]
+    V --> M["Validated Semantic IR"]
+    E --> M
+    G --> M
+    K --> M
+    U --> M
+    M --> P["Technical assertion projection and entity declaration evidence"]
     C --> L["Literal property and protocol compatibility projections"]
     S --> G["Logical groups from explicit source grid spans"]
     G --> L
@@ -192,8 +201,11 @@ Conflicting declaration or equivalence evidence remains available in the
 registry. An exact owner mention retrieves matching declarations across all
 windows. A bounded review selects eligible declarations from original source
 evidence. Distinct identities require explicit inline qualification before
-a homonym can enter that review. Each entity assertion also requires a
-supporting-quotation review.
+a homonym can enter that review. A malformed owner proposal can enter
+review through a separate original mention. A classified, exact owner
+cell or covering rowspan can also anchor review. The same assertion
+review contract assesses factual support, applicability, authority and
+qualifications for entity and shared targets.
 
 Ordinary relationship review connects already indexed declaration
 occurrences through original operative evidence. It retains competing

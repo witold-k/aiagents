@@ -6,6 +6,7 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 
 ## Git workflow
 
+- Use the existing repository working directory for normal development. Create a temporary worktree only when isolated baseline regression tests genuinely require one. Remove it after testing if it contains no uncommitted changes or unique commits.
 - Work on the designated feature or experiment branch. Never commit to master without explicit permission.
 - **Never create a pull request (PR) unless the user explicitly authorizes it.**
 - **Never merge branches or pull requests unless the user explicitly authorizes the merge.**
@@ -91,7 +92,7 @@ They create a dedicated `<document-stem>.aifix-test` workspace inside BUILD_DIR.
 Clean runs archive any previous workspace and copy the source into a fresh one;
 replay prefers an existing checkpoint beside the supplied source, otherwise uses
 that workspace and requires an identical source file and completed checkpoint.
-Both modes validate checkpoint compatibility. Schema 33 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 32 or earlier.
+Both modes validate checkpoint compatibility. Schema 34 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 33 or earlier.
 Replay explicitly enables the five model-backed diagnostic stages without repeating
 extraction or publishing output. Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
 the inference server, waits for HTTP /health readiness (300 seconds), executes

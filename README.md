@@ -13,6 +13,7 @@ A local-first agent runtime for AI-assisted software engineering. Rust orchestra
 - [Architecture diagrams](docs/architecture_diagrams.md) — workflow diagrams separated by topic
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
+- [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
 - [Extraction quality criteria](docs/extraction-quality-audit.md) — protocol-neutral acceptance tests and failure modes
 - [Runtime tests](runtests/README.md) — fixtures and local results
 - [TODO](TODO.md) — pending work
@@ -618,20 +619,25 @@ entry in `evidence_occurrences`.
 
 Set `AIFIX_ANALYSIS_ONLY=1` to run extraction and typed review while retaining
 the completed checkpoint for other consumers. This mode skips publication and can complete with unresolved assertions.
+The [Semantic IR](docs/semantic_ir.md) exports the validated graph and original
+evidence in analysis, publication and identity replay. Its assertion records
+expose factual support, source authority, applicability, and qualification
+completeness independently of the final technical projection.
 
 ### Workflow failures and checkpoint compatibility
 
 Explicit workflow errors and LLM request failures terminate the agent loop
 with exit status 1. Extraction boolean flags accept unset, 0, false, 1, or
-true. Invalid values fail before extraction. Checkpoint schema 33 requires
+true. Invalid values fail before extraction. Checkpoint schema 34 requires
 fresh extraction in a separate workspace when the earlier checkpoint uses
-another schema. Publication manifest schema 2 indexes `entities.json`,
+another schema. Publication manifest schema 3 indexes `entities.json`,
 which includes entity IDs, declaration records and equivalence evidence.
 Entity facts publish under `entities/<id>.json` and jointly applicable facts
 use the sorted target IDs. Output uses the historical
 `<input-stem>_messages-json` directory name. Unresolved assertions stay in
 the checkpoint. Published facts must pass their scope and source-evidence
-review, including in drafts.
+review, including in drafts. Facts carry a semantic verdict, exact original
+evidence fragments and explicit natural-language qualifications when present.
 
 ### Remaining entity-resolution work
 

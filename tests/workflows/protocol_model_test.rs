@@ -732,7 +732,7 @@ fn located_ownerless_assertions_do_not_create_message_entities() {
         "window-0-candidate-",
         0,
     ).unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     let model = stage(
         &candidates,
         &[source],

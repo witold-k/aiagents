@@ -43,7 +43,7 @@ fn fenced_examples_supply_no_ownership_even_with_legacy_declaration_syntax() {
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     assert_eq!(
         resolve_fact_type_in_document(source, 0, source, &candidates[0].facts[0]),
         Ok("Mixer".into())

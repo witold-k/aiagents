@@ -178,7 +178,7 @@ fn classified_parameter_links_follow_exact_rows_with_repeated_names() {
             candidates.len(),
         )
         .unwrap();
-        assert_eq!(rejected, 0);
+        assert_eq!(rejected.len(), 0);
         candidates.extend(staged);
     }
     let inventory = parameter_facts_in_document(

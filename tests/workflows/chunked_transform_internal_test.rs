@@ -34,14 +34,14 @@ mod checkpoint_review_tests {
 
     #[test]
     fn checkpoint_requires_explicit_warning_status() {
-        let missing_status = r#"{"version":33,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"audit":null}"#;
+        let missing_status = r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"audit":null}"#;
         assert!(serde_json::from_str::<ExtractionCheckpoint>(missing_status).is_err());
     }
 
     #[test]
     fn explicitly_clean_checkpoint_stays_clean() {
         let checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":33,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"audit":null}"#,
+            r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"audit":null}"#,
         )
         .unwrap();
         assert!(!checkpoint.unresolved_findings);
@@ -50,7 +50,7 @@ mod checkpoint_review_tests {
     #[test]
     fn recovery_state_survives_checkpoint_roundtrip() {
         let mut checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":33,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,
+            r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,
         )
         .unwrap();
         checkpoint.recovery_chunk = Some(23);
@@ -77,12 +77,12 @@ mod checkpoint_review_tests {
             "aiagents-incompatible-checkpoint-{}.json",
             std::process::id()
         ));
-        let old = r#"{"version":32,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#;
+        let old = r#"{"version":33,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#;
         fs::write(&path, old).unwrap();
-        let result = load_checkpoint(&path, "test", 1);
+        let result = load_checkpoint(&path, &["test"], 1);
         let preserved = fs::read_to_string(&path).unwrap();
         fs::remove_file(&path).unwrap();
-        assert!(result.unwrap_err().contains("schema 32; expected 33"));
+        assert!(result.unwrap_err().contains("schema 33; expected 34"));
         assert_eq!(preserved, old);
     }
 
@@ -385,7 +385,7 @@ fn coverage_inventory_relabels_recovery_segments_and_bounds_context() {
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     let second_occurrence = source.rfind("Δ").unwrap();
     let inventory =
         coverage_inventory(&candidates, &source[second_occurrence..], second_occurrence);
@@ -513,20 +513,24 @@ fn saved_review_must_match_the_specific_staged_occurrence() {
     let fact = &mut facts[0];
     fact.review_evidence_quote = Some(second.trim().to_owned());
     fact.review_evidence_occurrence = Some(0);
-    assert!(!saved_review_matches_citation(
-        fact,
-        std::slice::from_ref(&part)
-    ));
+    let matches_selected = |fact: &SourceFact| {
+        fact.review_evidence_occurrence
+            .and_then(|index| fact.evidence_occurrences.get(index))
+            .and_then(|occurrence| positioned_citation(std::slice::from_ref(&part), occurrence))
+            .is_some_and(|(_, _, cited)| {
+                review_witness_matches(fact.review_evidence_quote.as_deref().unwrap(), cited, cited)
+            })
+    };
+    assert!(!matches_selected(fact));
     fact.review_evidence_occurrence = Some(1);
-    assert!(saved_review_matches_citation(
-        fact,
-        std::slice::from_ref(&part)
-    ));
+    assert!(matches_selected(fact));
     fact.review_evidence_occurrence = Some(2);
-    assert!(!saved_review_matches_citation(
-        fact,
-        std::slice::from_ref(&part)
-    ));
+    assert!(!matches_selected(fact));
+
+    let row = "| Mass | 5 to 9 kg |";
+    let rendered = "Mass 5 to 9 kg";
+    assert!(review_witness_matches(row, rendered, row));
+    assert!(!review_witness_matches(rendered, rendered, row));
 }
 
 #[test]
@@ -606,24 +610,126 @@ fn scope_decision_binds_to_the_exposed_excerpt_without_model_coordinates() {
         end_byte: 85,
         line: 6,
     };
-    let affirmative: ScopeResponse =
-        serde_json::from_str(r#"{"role":"current_rule","supports_scope":true}"#).unwrap();
-    let proof = affirmative.bind(&target, span);
+    let affirmative: FactReviewResponse =
+        serde_json::from_str(r#"{"role":"current_rule","supports_scope":true,"semantics":{"verdict":"fully_supported","qualifications":[],"evidence":[]}}"#).unwrap();
+    let proof = affirmative.scope(&target, span);
     assert_eq!(proof.citation, ReviewCitationId::C1);
     assert_eq!(proof.original_span, span);
     assert_eq!(proof.applicability, SharedApplicability::Section);
     assert!(proof.supports(&target));
 
-    let negative: ScopeResponse =
-        serde_json::from_str(r#"{"role":"current_rule","supports_scope":false}"#).unwrap();
-    let proof = negative.bind(&target, span);
+    let negative: FactReviewResponse =
+        serde_json::from_str(r#"{"role":"current_rule","supports_scope":false,"semantics":{"verdict":"unsupported","qualifications":[],"evidence":[]}}"#).unwrap();
+    let proof = negative.scope(&target, span);
     assert_eq!(proof.applicability, SharedApplicability::Undetermined);
     assert!(!proof.supports(&target));
 
     assert!(
-        serde_json::from_str::<ScopeResponse>(
+        serde_json::from_str::<FactReviewResponse>(
             r#"{"role":"current_rule","supports_scope":true,"citation":"C2"}"#
         )
         .is_err()
     );
+}
+
+#[test]
+fn binds_archived_table_review_evidence_when_supplied_at_the_outer_level() {
+    let archive: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/semantic-stabilization-cases.json")).unwrap();
+    let case = archive["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case"] == "attenuation-setting-range")
+        .unwrap();
+    let original = case["original_excerpt"].as_str().unwrap();
+    let span = 0..original.len();
+    let response: FactReviewResponse =
+        parse_review(case["archived_responses"][0].as_str().unwrap()).unwrap();
+    assert!(response.supports_target);
+    assert_eq!(response.role, ContentRole::ComponentContract);
+    let assessment = response
+        .assessment()
+        .unwrap()
+        .bind(std::slice::from_ref(&span), original)
+        .unwrap();
+    assert!(assessment.supports_claim());
+    assert!(assessment.validates_source(original));
+    assert_eq!(
+        assessment.qualifications[0].evidence.quote,
+        "dB (float, nn.nn) 00.00 to 99.99"
+    );
+    assert_eq!(assessment.evidence[0].role, EvidenceRole::Operative);
+    assert!(assessment.evidence[0].quote.ends_with("00.00 to 99.99"));
+}
+
+#[test]
+fn holds_technical_publication_when_role_is_historical_even_if_scope_matches() {
+    let target = scope_resolution::AssertionTarget::SectionClaim { heading_line: 1 };
+    let response: FactReviewResponse = parse_review(
+        r#"{
+        "role":"historical", "supports_scope":true,
+        "semantics":{"verdict":"fully_supported","qualifications":"none"}
+    }"#,
+    )
+    .unwrap();
+    let review = response.scope(
+        &target,
+        OriginalSourceSpan {
+            start_byte: 2,
+            end_byte: 70,
+            line: 2,
+        },
+    );
+    assert!(review.applies_to(&target));
+    assert!(!review.supports(&target));
+    assert!(
+        response
+            .assessment()
+            .unwrap()
+            .bind(&[], "")
+            .unwrap()
+            .supports_claim()
+    );
+}
+
+#[test]
+fn archived_qualified_html_row_still_binds_to_its_original_declaration() {
+    let archive: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/semantic-stabilization-cases.json")).unwrap();
+    let case = archive["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case"] == "expected-e-input-power")
+        .unwrap();
+    let original = case["original_excerpt"].as_str().unwrap();
+    let span = 0..original.len();
+    let response: FactReviewResponse =
+        parse_review(case["archived_responses"][0].as_str().unwrap()).unwrap();
+    let entity = case["target"]["entity"][0].as_u64().unwrap() as usize;
+    let target = scope_resolution::AssertionTarget::Entity(vec![entity_registry::EntityId(entity)]);
+    let review = response.scope(
+        &target,
+        OriginalSourceSpan {
+            start_byte: 0,
+            end_byte: original.len(),
+            line: 1,
+        },
+    );
+    assert!(review.supports(&target));
+    let proof = response.evidence_quote.as_deref().unwrap();
+    assert!(review_witness_matches(proof, proof, original));
+    let assessment = response
+        .assessment()
+        .unwrap()
+        .bind(std::slice::from_ref(&span), original)
+        .unwrap();
+    assert!(assessment.supports_claim());
+    assert!(assessment.qualifications.iter().any(|qualification| {
+        qualification
+            .evidence
+            .quote
+            .contains("depending on system implementation")
+    }));
 }

@@ -6,7 +6,10 @@ use super::super::scope_resolution::{
 use super::*;
 
 fn stage(response: &str, source: &str) -> (Vec<AssertionCandidate>, usize) {
-    stage_window_assertions(response, source, 0..source.len(), "window-0-candidate-", 0).unwrap()
+    let (candidates, rejected) =
+        stage_window_assertions(response, source, 0..source.len(), "window-0-candidate-", 0)
+            .unwrap();
+    (candidates, rejected.len())
 }
 
 fn project(
@@ -151,4 +154,105 @@ fn explicit_entity_scope_requires_declaration_evidence_and_keeps_bad_metadata() 
         candidates[2].facts[0].evidence_quote.as_deref(),
         Some("A label supplies no identity evidence.\n")
     );
+}
+
+#[test]
+fn retains_distinct_untrusted_metadata_and_locator_failures() {
+    let source = "The silvery tray is clean.\nA sash and sash are available.\n";
+    let response = r#"{"facts":[
+        {"statement":"The silvery tray is clean.","segment_id":"S1","declaration":{"name":"Silver","category":"tool","aliases":["tray"]},"owners":[{"name":"Silver","segment_id":"S8"}],"references":[42]},
+        {"statement":"A sash is available.","segment_id":"S2","declaration":{"name":"sash","category":"fabric"},"scope":null}
+    ]}"#;
+    let (candidates, rejected) =
+        stage_window_assertions(response, source, 0..source.len(), "window-0-candidate-", 0)
+            .unwrap();
+    assert!(rejected.is_empty());
+    let first = &candidates[0].facts[0].entity;
+    let first_proposal = first.original.as_ref().unwrap();
+    assert!(first.declaration.is_none());
+    assert_eq!(
+        first_proposal
+            .proposed_owner_names()
+            .into_iter()
+            .collect::<Vec<_>>(),
+        ["Silver"]
+    );
+    assert!(first_proposal.issues.contains(&ProposalIssue {
+        field: ProposalField::Declaration,
+        reason: ProposalRejection::NameAbsent
+    }));
+    assert!(first_proposal.issues.contains(&ProposalIssue {
+        field: ProposalField::Owners,
+        reason: ProposalRejection::UnknownSegment
+    }));
+    let second = candidates[1].facts[0].entity.original.as_ref().unwrap();
+    assert!(second.issues.contains(&ProposalIssue {
+        field: ProposalField::Declaration,
+        reason: ProposalRejection::AmbiguousName
+    }));
+    let restored: Vec<AssertionCandidate> =
+        serde_json::from_slice(&serde_json::to_vec(&candidates).unwrap()).unwrap();
+    assert_eq!(restored, candidates);
+}
+
+#[test]
+fn explicit_shared_scope_with_unusable_owner_metadata_stays_eligible_for_literal_review() {
+    let source =
+        "All workshop visitors must wear safety glasses.\nClosed studios require prior approval.\n";
+    let (candidates, rejected) = stage(
+        r#"{"facts":[
+            {"statement":"All workshop visitors must wear safety glasses.","segment_id":"S1","scope":"document","declaration":{"name":"protective equipment policy","category":"guidance"},"owners":[{"name":"protective equipment policy","segment_id":"S42"}]},
+            {"statement":"Closed studios require prior approval.","segment_id":"S2","scope":"document","owners":[{"name":"studios","segment_id":"S42"}]}
+        ]}"#,
+        source,
+    );
+    assert_eq!(rejected, 0);
+    let (groups, unresolved) = project(source, &candidates);
+    let claims = &groups[&super::super::scope_resolution::AssertionTarget::DocumentClaim];
+    assert_eq!(claims.len(), 1);
+    assert_eq!(
+        claims[0].1.statement,
+        "All workshop visitors must wear safety glasses."
+    );
+    assert_eq!(unresolved.len(), 1);
+    assert_eq!(unresolved[0].candidate, candidates[1].id);
+}
+
+#[test]
+fn invalid_source_locator_is_retained_as_a_rejection_without_a_staged_assertion() {
+    let source = "The gallery is closed.";
+    let (candidates, rejected) = stage_window_assertions(
+        r#"{"facts":[{"statement":"The gallery is closed.","segment_id":"S99","owners":42}]}"#,
+        source,
+        0..source.len(),
+        "coverage-window-0-candidate-",
+        0,
+    )
+    .unwrap();
+    assert!(candidates.is_empty());
+    assert_eq!(
+        rejected,
+        [StagingRejection {
+            request_prefix: "coverage-window-0-candidate-".into(),
+            window: 0..source.len(),
+            response_entry: 0,
+            proposed_segment: Some("S99".into()),
+            reason: StagingRejectionReason::UnknownEvidenceSegment,
+        }]
+    );
+}
+
+#[test]
+fn a_malformed_reference_does_not_remove_a_source_grounded_sibling() {
+    let source = "The gallery uses the pottery studio.";
+    let (candidates, rejected) = stage(
+        r#"{"facts":[{"statement":"The gallery uses the pottery studio.","segment_id":"S1",
+        "references":[42,{"name":"pottery studio","target_name":"Kiln Room","relation":"uses"}]}]}"#,
+        source,
+    );
+    assert_eq!(rejected, 0);
+    let entity = &candidates[0].facts[0].entity;
+    assert!(entity.invalid_reference);
+    assert_eq!(entity.references.len(), 1);
+    assert_eq!(entity.references[0].mention.name, "pottery studio");
 }

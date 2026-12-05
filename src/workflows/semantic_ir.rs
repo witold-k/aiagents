@@ -1,0 +1,1686 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Versioned, original-source projection of completed and unresolved semantic work.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs::{self, OpenOptions},
+    io::{BufWriter, Write},
+    ops::Range,
+    path::Path,
+    time::Instant,
+};
+
+use serde::{Deserialize, Serialize};
+
+use super::{
+    ContentRole, ExtractionCheckpoint, FactOrigin, FactReview, SharedApplicability,
+    assertion_staging::{StagingRejectionReason, source_window_index},
+    document_applicability::{RecoveryTrace, RetrievalOutcome, ReviewOutcome},
+    document_relationships::RelationshipResult,
+    entity_registry::{
+        DeclarationId, DeclarationOrigin, EntityRegistry, ReferenceHypothesis, RegistrySource,
+    },
+    extraction_fingerprint,
+    logical_rows::{LogicalTable, RowStatus},
+    scope_resolution::{AssertionTarget, TargetGroups, UnresolvedAssociation},
+    semantic_evidence::{
+        EvidenceRole, EvidenceSpan, QualificationCompleteness, QualificationKind,
+        QualificationStatus, SemanticQualification, SemanticVerdict,
+    },
+    source_tree::{BlockKind, SourceTree},
+};
+use crate::utils::stringutils::overlapping_match_offsets;
+
+const SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SemanticIr {
+    schema_version: u32,
+    document: Document,
+    graph: SemanticGraph,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Document {
+    name: String,
+    source_fingerprint: String,
+    source_bytes: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SemanticGraph {
+    nodes: Vec<Node>,
+    edges: Vec<Edge>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Node {
+    id: String,
+    #[serde(flatten)]
+    data: NodeData,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum NodeData {
+    DocumentScope,
+    Section {
+        heading_line: usize,
+        level: usize,
+        span: Range<usize>,
+    },
+    Block {
+        block_kind: StructuralBlock,
+        span: Range<usize>,
+    },
+    Table {
+        grid_width: usize,
+        span: Range<usize>,
+    },
+    LogicalRow {
+        status: RowStatus,
+    },
+    PhysicalRow {
+        grid_row: usize,
+    },
+    Cell {
+        physical_column: usize,
+        grid_column: usize,
+        rowspan: usize,
+        colspan: usize,
+        header: bool,
+    },
+    Evidence {
+        span: Range<usize>,
+        quote: String,
+    },
+    Entity,
+    Declaration {
+        alternatives: Vec<DeclarationAlternative>,
+        identity_conflict: bool,
+        category_disagreement: bool,
+    },
+    RejectedAssertion {
+        reason: StagingRejectionReason,
+    },
+    StagedAssertion {
+        statement: String,
+        proposed_scope: super::assertion_staging::AssertionScope,
+        status: CandidateStatus,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        applicability_issue: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        retrieval: Option<RetrievalOutcome>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        applicability_review: Option<ReviewOutcome>,
+    },
+    Assertion {
+        statement: String,
+        origin: FactOrigin,
+        status: Verification,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        assessed_verdict: Option<SemanticVerdict>,
+        qualification_completeness: QualificationCompleteness,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        content_role: Option<ContentRole>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reviewed_scope: Option<SharedApplicability>,
+        applicability: ApplicabilityKind,
+    },
+    Relationship {
+        status: RelationshipStatus,
+        #[serde(
+            default,
+            skip_serializing_if = "QualificationCompleteness::is_unassessed"
+        )]
+        qualification_completeness: QualificationCompleteness,
+        hypotheses: BTreeSet<String>,
+        predicate: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reference: Option<ReferenceNames>,
+    },
+    Equivalence {
+        status: EquivalenceStatus,
+    },
+    Qualification {
+        qualification_kind: QualificationKind,
+        interpretation: Option<String>,
+        status: QualificationStatus,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReferenceNames {
+    mention: String,
+    proposed_target: Option<String>,
+    identity_hypothesis: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeclarationAlternative {
+    category: String,
+    origin: DeclarationOrigin,
+    name: String,
+    name_evidence: String,
+    declaration_evidence: String,
+    aliases: Vec<Alias>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Alias {
+    name: String,
+    evidence: String,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum StructuralBlock {
+    Prose,
+    FencedCode,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CandidateStatus {
+    Extracted,
+    StructurallyValidated,
+    ApplicabilityResolved,
+    Unresolved,
+    Conflicting,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Verification {
+    Resolved,
+    Supported,
+    PartiallySupported,
+    Unsupported,
+    Contradicted,
+    Unresolved,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ApplicabilityKind {
+    Entities,
+    Document,
+    Component,
+    Section,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RelationshipStatus {
+    Candidate,
+    Ineligible,
+    Unsupported,
+    Conflicting,
+    PartiallySupported,
+    Contradicted,
+    Ambiguous,
+    InsufficientEvidence,
+    InvalidEvidence,
+    Supported,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum EquivalenceStatus {
+    Candidate,
+    Withheld,
+    Conflicting,
+    Supported,
+}
+
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+struct Edge {
+    from: String,
+    to: String,
+    #[serde(flatten)]
+    relation: EdgeKind,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum EdgeKind {
+    Contains,
+    EntityDeclaration,
+    Evidence {
+        role: EvidenceRole,
+        declaration: Option<DeclarationId>,
+    },
+    Qualification,
+    Interpretation,
+    Applicability {
+        verified: bool,
+    },
+    CandidateDeclaration,
+    ReviewedApplicabilityDeclaration,
+    SourceCandidate,
+    TargetCandidate,
+    RelationshipSource,
+    RelationshipTarget,
+    SourceDeclaration,
+    TargetDeclaration,
+    EquivalenceSource,
+    EquivalenceTarget,
+    StagedOccurrence,
+}
+
+const DOCUMENT: &str = "document";
+
+fn declaration_id(id: DeclarationId) -> String {
+    format!("declaration:{}", id.0)
+}
+
+fn assertion_id(group: usize, fact: usize) -> String {
+    format!("assertion:{group}:{fact}")
+}
+
+#[derive(Default)]
+struct Builder {
+    nodes: BTreeMap<String, NodeData>,
+    edges: BTreeSet<Edge>,
+}
+
+impl Builder {
+    fn node(&mut self, id: &str, data: NodeData) -> Result<(), String> {
+        if self.nodes.insert(id.into(), data).is_some() {
+            return Err(format!("Duplicate semantic node {id}"));
+        }
+        Ok(())
+    }
+
+    fn edge(&mut self, from: &str, to: &str, relation: EdgeKind) {
+        self.edges.insert(Edge {
+            from: from.into(),
+            to: to.into(),
+            relation,
+        });
+    }
+
+    fn fragment(&mut self, span: Range<usize>, source: &str) -> Result<String, String> {
+        let quote = source
+            .get(span.clone())
+            .ok_or_else(|| format!("Invalid original range {span:?}"))?;
+        let id = format!("evidence:{}:{}", span.start, span.end);
+        self.nodes
+            .entry(id.clone())
+            .or_insert_with(|| NodeData::Evidence {
+                span,
+                quote: quote.into(),
+            });
+        Ok(id)
+    }
+
+    fn cite(
+        &mut self,
+        from: &str,
+        span: Range<usize>,
+        source: &str,
+        role: EvidenceRole,
+    ) -> Result<(), String> {
+        let to = self.fragment(span, source)?;
+        self.edge(
+            from,
+            &to,
+            EdgeKind::Evidence {
+                role,
+                declaration: None,
+            },
+        );
+        Ok(())
+    }
+
+    fn proof(&mut self, from: &str, evidence: &EvidenceSpan, source: &str) -> Result<(), String> {
+        let EvidenceSpan {
+            span,
+            quote,
+            role,
+            declaration,
+        } = evidence;
+        if source.get(span.clone()) != Some(quote.as_str()) || quote.trim().is_empty() {
+            return Err(format!("Invalid exact proof for {from} at {span:?}"));
+        }
+        let to = self.fragment(span.clone(), source)?;
+        self.edge(
+            from,
+            &to,
+            EdgeKind::Evidence {
+                role: *role,
+                declaration: *declaration,
+            },
+        );
+        Ok(())
+    }
+
+    fn qualifications(
+        &mut self,
+        owner: &str,
+        qualifications: &[SemanticQualification],
+        source: &str,
+    ) -> Result<(), String> {
+        for (index, qualification) in qualifications.iter().enumerate() {
+            let id = format!("qualification:{owner}:{index}");
+            self.node(
+                &id,
+                NodeData::Qualification {
+                    qualification_kind: qualification.kind,
+                    interpretation: qualification.interpretation.clone(),
+                    status: qualification.status,
+                },
+            )?;
+            self.edge(owner, &id, EdgeKind::Qualification);
+            self.proof(&id, &qualification.evidence, source)?;
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> SemanticGraph {
+        SemanticGraph {
+            nodes: self
+                .nodes
+                .into_iter()
+                .map(|(id, data)| Node { id, data })
+                .collect(),
+            edges: self.edges.into_iter().collect(),
+        }
+    }
+
+    fn structure(
+        &mut self,
+        tree: &SourceTree,
+        tables: &[LogicalTable<'_>],
+        source: &str,
+    ) -> Result<(), String> {
+        self.node(DOCUMENT, NodeData::DocumentScope)?;
+        let line_starts: Vec<_> = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(at, _)| at + 1))
+            .collect();
+        let start = |line: usize| line_starts.get(line).copied().unwrap_or(source.len());
+        let section_id =
+            |index: usize| format!("section:{}", start(tree.sections[index].heading_line));
+        for (index, section) in tree.sections.iter().enumerate() {
+            let id = section_id(index);
+            let heading = section.heading_line;
+            self.node(
+                &id,
+                NodeData::Section {
+                    heading_line: heading + 1,
+                    level: section.level,
+                    span: start(heading)..start(section.end_line),
+                },
+            )?;
+            self.cite(
+                &id,
+                start(heading)..start(heading + 1),
+                source,
+                EvidenceRole::SectionContext,
+            )?;
+            let parent = section.parent.map(section_id);
+            self.edge(
+                parent.as_deref().unwrap_or(DOCUMENT),
+                &id,
+                EdgeKind::Contains,
+            );
+        }
+
+        for block in &tree.blocks {
+            let parent = block.section.map(section_id);
+            let parent = parent.as_deref().unwrap_or(DOCUMENT);
+            let span = start(block.start_line)..start(block.end_line);
+            let block_kind = match block.kind {
+                BlockKind::Prose => StructuralBlock::Prose,
+                BlockKind::FencedCode => StructuralBlock::FencedCode,
+                BlockKind::Table(index) => {
+                    let table = tables.get(index).ok_or("Missing original logical table")?;
+                    let id = format!("table:{}", table.source_span.start);
+                    self.table(&id, table, source)?;
+                    self.edge(parent, &id, EdgeKind::Contains);
+                    continue;
+                }
+            };
+            let id = format!("block:{}", span.start);
+            self.node(&id, NodeData::Block { block_kind, span })?;
+            self.edge(parent, &id, EdgeKind::Contains);
+        }
+        Ok(())
+    }
+
+    fn table(&mut self, id: &str, table: &LogicalTable<'_>, source: &str) -> Result<(), String> {
+        self.node(
+            id,
+            NodeData::Table {
+                grid_width: table.grid_width,
+                span: table.source_span.clone(),
+            },
+        )?;
+        for (index, logical) in table.rows.iter().enumerate() {
+            let logical_id = format!("logical_row:{id}:{index}");
+            self.node(
+                &logical_id,
+                NodeData::LogicalRow {
+                    status: logical.status,
+                },
+            )?;
+            self.edge(id, &logical_id, EdgeKind::Contains);
+            for row in &logical.source_rows {
+                let row_id = format!("row:{id}:{}", row.grid_row);
+                self.node(
+                    &row_id,
+                    NodeData::PhysicalRow {
+                        grid_row: row.grid_row,
+                    },
+                )?;
+                self.edge(&logical_id, &row_id, EdgeKind::Contains);
+                self.cite(
+                    &row_id,
+                    row.source.span.clone(),
+                    source,
+                    EvidenceRole::TableRow,
+                )?;
+                for cell in &row.cells {
+                    let cell_id = format!("cell:{id}:{}:{}", row.grid_row, cell.physical_column);
+                    self.node(
+                        &cell_id,
+                        NodeData::Cell {
+                            physical_column: cell.physical_column,
+                            grid_column: cell.grid_column,
+                            rowspan: cell.rowspan,
+                            colspan: cell.colspan,
+                            header: cell.header,
+                        },
+                    )?;
+                    self.edge(&row_id, &cell_id, EdgeKind::Contains);
+                    self.cite(
+                        &cell_id,
+                        cell.source.span.clone(),
+                        source,
+                        EvidenceRole::TableCell,
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn registry(&mut self, registry: &EntityRegistry, source: &str) -> Result<(), String> {
+        for (&id, occurrences) in &registry.declarations {
+            let node = declaration_id(id);
+            let mut alternatives = Vec::new();
+            for occurrence in occurrences {
+                if occurrence.name_span.start != id.0
+                    || source.get(occurrence.name_span.clone()) != Some(occurrence.name.as_str())
+                    || source.get(occurrence.source_span.clone()) != Some(occurrence.quote.as_str())
+                {
+                    return Err(format!("Invalid declaration {node}"));
+                }
+                let name_evidence = self.fragment(occurrence.name_span.clone(), source)?;
+                let declaration_evidence = self.fragment(occurrence.source_span.clone(), source)?;
+                self.edge(
+                    &node,
+                    &declaration_evidence,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::Declaration,
+                        declaration: Some(id),
+                    },
+                );
+                let aliases = occurrence
+                    .aliases
+                    .iter()
+                    .map(|alias| {
+                        if source.get(alias.span.clone()) != Some(alias.name.as_str()) {
+                            return Err(format!("Invalid alias for {node}"));
+                        }
+                        Ok(Alias {
+                            name: alias.name.clone(),
+                            evidence: self.fragment(alias.span.clone(), source)?,
+                        })
+                    })
+                    .collect::<Result<_, String>>()?;
+                alternatives.push(DeclarationAlternative {
+                    category: occurrence.category.clone(),
+                    origin: occurrence.origin,
+                    name: occurrence.name.clone(),
+                    name_evidence,
+                    declaration_evidence,
+                    aliases,
+                });
+            }
+            self.node(
+                &node,
+                NodeData::Declaration {
+                    alternatives,
+                    identity_conflict: registry.conflicting_declarations.contains(&id)
+                        || registry.conflicting_equivalences.contains(&id),
+                    category_disagreement: registry.category_disagreements.contains(&id),
+                },
+            )?;
+        }
+        for (&id, entity) in &registry.entities {
+            let node = format!("entity:{}", id.0);
+            self.node(&node, NodeData::Entity)?;
+            for &declaration in &entity.declarations {
+                self.edge(
+                    &node,
+                    &declaration_id(declaration),
+                    EdgeKind::EntityDeclaration,
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+fn staged_id(candidate: &str, index: usize) -> String {
+    format!("staged:{candidate}:{index}")
+}
+
+type OccurrenceKey<'a> = (usize, usize, &'a str, &'a str);
+
+impl Export<'_, '_> {
+    fn staged(
+        &self,
+        graph: &mut Builder,
+    ) -> Result<BTreeMap<OccurrenceKey<'_>, Vec<String>>, String> {
+        let source = self.source.analysis.source;
+        for (index, rejection) in self.checkpoint.staging_rejections.iter().enumerate() {
+            graph.node(
+                &format!("rejected:{index}"),
+                NodeData::RejectedAssertion {
+                    reason: rejection.reason,
+                },
+            )?;
+        }
+        let mut keys = BTreeMap::<_, Vec<_>>::new();
+        let outcomes: BTreeMap<_, _> = self
+            .unresolved
+            .iter()
+            .map(|record| {
+                (
+                    (record.candidate.as_str(), record.fact_index),
+                    record.reason,
+                )
+            })
+            .collect();
+        let retrieval: BTreeMap<_, _> = self
+            .retrieval
+            .iter()
+            .map(|record| ((record.candidate.as_str(), record.fact_index), record))
+            .collect();
+        let reviews: BTreeMap<_, _> = self
+            .checkpoint
+            .applicability_reviews
+            .iter()
+            .map(|review| {
+                (
+                    (review.request.candidate.as_str(), review.request.fact_index),
+                    review,
+                )
+            })
+            .collect();
+        for candidate in &self.checkpoint.candidates {
+            for (index, fact) in candidate.facts.iter().enumerate() {
+                let key = (candidate.id.as_str(), index);
+                let id = staged_id(key.0, key.1);
+                let cite = source_window_index(&candidate.id)
+                    .zip(fact.source_byte_offset)
+                    .zip(fact.evidence_quote.as_deref())
+                    .and_then(|((window, offset), quote)| {
+                        let span = self.source.citation(
+                            self.source.fact_citation(fact, *self.starts.get(window)?)?,
+                        )?;
+                        keys.entry((window, offset, quote, fact.statement.as_str()))
+                            .or_default()
+                            .push(id.clone());
+                        Some(span)
+                    });
+                let issue = outcomes.get(&key).copied();
+                let trace = retrieval.get(&key);
+                let review = reviews.get(&key);
+                let status = match (cite.is_some(), issue) {
+                    (false, _) => CandidateStatus::Extracted,
+                    (true, Some("conflicting_applicability")) => CandidateStatus::Conflicting,
+                    (true, Some(_)) => CandidateStatus::Unresolved,
+                    (true, None) => CandidateStatus::StructurallyValidated,
+                };
+                graph.node(
+                    &id,
+                    NodeData::StagedAssertion {
+                        statement: fact.statement.clone(),
+                        proposed_scope: candidate.scope,
+                        status,
+                        applicability_issue: issue.map(str::to_owned),
+                        retrieval: trace.map(|record| record.outcome),
+                        applicability_review: review.map(|record| record.outcome),
+                    },
+                )?;
+                if let Some(span) = cite {
+                    graph.cite(&id, span, source, EvidenceRole::Occurrence)?;
+                }
+                if let Some(trace) = trace {
+                    for &target in &trace.declarations {
+                        graph.edge(&id, &declaration_id(target), EdgeKind::CandidateDeclaration);
+                    }
+                }
+                if let Some(review) = review {
+                    for mention in &review.request.mentions {
+                        graph.cite(&id, mention.span.clone(), source, EvidenceRole::Mention)?;
+                        for &target in &mention.declarations {
+                            graph.edge(
+                                &id,
+                                &declaration_id(target),
+                                EdgeKind::CandidateDeclaration,
+                            );
+                        }
+                    }
+                    if let Some(support) = &review.support {
+                        let span = exact_subspan(
+                            source,
+                            &review.request.citation,
+                            &support.evidence_quote,
+                        )
+                        .ok_or_else(|| format!("Invalid saved applicability proof for {id}"))?;
+                        graph.cite(&id, span, source, EvidenceRole::Operative)?;
+                        for (&target, mention) in
+                            support.declarations.iter().zip(&review.request.mentions)
+                        {
+                            graph.edge(
+                                &id,
+                                &declaration_id(target),
+                                EdgeKind::ReviewedApplicabilityDeclaration,
+                            );
+                            if support.owner_evidence_quote.is_some() {
+                                graph.cite(
+                                    &id,
+                                    mention.span.clone(),
+                                    source,
+                                    EvidenceRole::Declaration,
+                                )?;
+                            }
+                            if let Some(span) = mention.qualifications.get(&target) {
+                                graph.cite(
+                                    &id,
+                                    span.clone(),
+                                    source,
+                                    EvidenceRole::Qualification,
+                                )?;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(keys)
+    }
+
+    fn assertions(
+        &self,
+        graph: &mut Builder,
+        staged: &BTreeMap<OccurrenceKey<'_>, Vec<String>>,
+    ) -> Result<(), String> {
+        let source = self.source.analysis.source;
+        // Match the exact input occurrence used by scope resolution. Shared
+        // literal records use the original full-line citation selected there.
+        let mut resolved = BTreeMap::<_, Vec<_>>::new();
+        for (target, occurrences) in self.resolved {
+            for (window, fact) in occurrences {
+                let Some(offset) = fact.source_byte_offset else {
+                    continue;
+                };
+                let Some(cited) = &fact.evidence_quote else {
+                    continue;
+                };
+                let Some(absolute) = self
+                    .starts
+                    .get(*window)
+                    .and_then(|start| start.checked_add(offset))
+                else {
+                    continue;
+                };
+                let Some(ids) = staged.get(&(*window, offset, cited, &fact.statement)) else {
+                    continue;
+                };
+                let (at, statement, citation) = if matches!(target, AssertionTarget::Entity(_)) {
+                    (absolute, fact.statement.as_str(), cited.as_str())
+                } else {
+                    let (at, literal) = super::coverage_audit::assertion_context(
+                        &self.source.normalized.text,
+                        absolute,
+                        cited.len(),
+                    );
+                    (at, literal.trim(), literal)
+                };
+                resolved
+                    .entry((target, at, statement, citation))
+                    .or_default()
+                    .extend(ids);
+            }
+        }
+        for (group_index, group) in self.checkpoint.assertion_groups.iter().enumerate() {
+            let applicability = match group.target {
+                AssertionTarget::Entity(_) => ApplicabilityKind::Entities,
+                AssertionTarget::DocumentClaim => ApplicabilityKind::Document,
+                AssertionTarget::SupportingComponentClaim => ApplicabilityKind::Component,
+                AssertionTarget::SectionClaim { .. } => ApplicabilityKind::Section,
+            };
+            for (index, fact) in group.facts.iter().enumerate() {
+                let id = assertion_id(group_index, index);
+                let verdict = fact
+                    .semantic_assessment
+                    .as_ref()
+                    .map(|assessment| assessment.verdict);
+                let effective_verdict = fact
+                    .semantic_assessment
+                    .as_ref()
+                    .map(super::semantic_evidence::SemanticAssessment::effective_verdict);
+                let status = match (fact.review, effective_verdict) {
+                    (FactReview::Supported, Some(SemanticVerdict::FullySupported)) => {
+                        Verification::Supported
+                    }
+                    (FactReview::Pending, None) => Verification::Resolved,
+                    (_, Some(SemanticVerdict::PartiallySupported)) => {
+                        Verification::PartiallySupported
+                    }
+                    (_, Some(SemanticVerdict::Unsupported)) => Verification::Unsupported,
+                    (_, Some(SemanticVerdict::Contradicted)) => Verification::Contradicted,
+                    _ => Verification::Unresolved,
+                };
+                let qualification_completeness = fact
+                    .semantic_assessment
+                    .as_ref()
+                    .map_or(QualificationCompleteness::Unassessed, |assessment| {
+                        assessment.qualification_completeness
+                    });
+                let content_role = fact.scope_review.map(|review| review.role);
+                let reviewed_scope = fact.scope_review.map(|review| review.applicability);
+                graph.node(
+                    &id,
+                    NodeData::Assertion {
+                        statement: fact.statement.clone(),
+                        origin: fact.origin,
+                        status,
+                        assessed_verdict: verdict,
+                        qualification_completeness,
+                        content_role,
+                        reviewed_scope,
+                        applicability,
+                    },
+                )?;
+                let mut selected_proof = false;
+                for (occurrence_index, occurrence) in fact.evidence_occurrences.iter().enumerate() {
+                    let bound = occurrence
+                        .source_byte_offset
+                        .zip(occurrence.evidence_quote.as_deref())
+                        .and_then(|(offset, quote)| {
+                            let at = self
+                                .starts
+                                .get(occurrence.source_chunk)?
+                                .checked_add(offset)?;
+                            let normalized = at..at.checked_add(quote.len())?;
+                            (self.source.normalized.text.get(normalized.clone()) == Some(quote))
+                                .then_some((at, quote, self.source.citation(normalized)?))
+                        });
+                    let Some((at, quote, span)) = bound else {
+                        continue;
+                    };
+                    let selected = status == Verification::Supported
+                        && fact.review_evidence_occurrence == Some(occurrence_index);
+                    let candidates =
+                        resolved.get(&(&group.target, at, fact.statement.as_str(), quote));
+                    if selected {
+                        let valid_scope = fact.scope_review.is_some_and(|review| {
+                            review.supports(&group.target)
+                                && (review.original_span.start_byte..review.original_span.end_byte)
+                                    == span
+                                && crate::utils::stringutils::line_index_at_byte_offset(
+                                    source, span.start,
+                                )
+                                .is_some_and(|line| review.original_span.line == line + 1)
+                        });
+                        let valid_quote =
+                            fact.review_evidence_quote.as_deref().is_some_and(|proof| {
+                                source.get(span.clone()).is_some_and(|original| {
+                                    super::review_witness_matches(proof, quote, original)
+                                })
+                            });
+                        let valid_origin = match fact.origin {
+                            FactOrigin::ExtractedAssertion => {
+                                applicability == ApplicabilityKind::Entities
+                            }
+                            FactOrigin::LiteralSource => {
+                                applicability != ApplicabilityKind::Entities
+                                    && fact.statement == quote.trim()
+                                    && fact.review_evidence_quote.as_deref() == Some(quote.trim())
+                            }
+                        };
+                        if !valid_scope || !valid_quote || !valid_origin || candidates.is_none() {
+                            return Err(format!(
+                                "Saved assertion {id} no longer matches its selected source or applicability"
+                            ));
+                        }
+                        selected_proof = true;
+                    }
+                    graph.cite(
+                        &id,
+                        span,
+                        source,
+                        if selected {
+                            EvidenceRole::Operative
+                        } else {
+                            EvidenceRole::Occurrence
+                        },
+                    )?;
+                    for candidate in candidates.into_iter().flatten() {
+                        graph.edge(candidate, &id, EdgeKind::Interpretation);
+                        if let Some(NodeData::StagedAssertion { status, .. }) =
+                            graph.nodes.get_mut(*candidate)
+                        {
+                            *status = CandidateStatus::ApplicabilityResolved;
+                        }
+                    }
+                }
+                if status == Verification::Supported && !selected_proof {
+                    return Err(format!(
+                        "Supported assertion {id} has no selected original occurrence"
+                    ));
+                }
+                if let Some(assessment) = &fact.semantic_assessment {
+                    for evidence in &assessment.evidence {
+                        graph.proof(&id, evidence, source)?;
+                    }
+                    graph.qualifications(&id, &assessment.qualifications, source)?;
+                }
+                let verified = status == Verification::Supported;
+                match &group.target {
+                    AssertionTarget::Entity(entities) => {
+                        for entity in entities {
+                            graph.edge(
+                                &id,
+                                &format!("entity:{}", entity.0),
+                                EdgeKind::Applicability { verified },
+                            );
+                        }
+                    }
+                    AssertionTarget::SectionClaim { heading_line } => {
+                        let section = graph.nodes.iter().find_map(|(id, data)| {
+                            matches!(data, NodeData::Section { heading_line: line, .. } if line == heading_line).then_some(id.clone())
+                        }).ok_or_else(|| format!("Missing applicability section at line {heading_line}"))?;
+                        graph.edge(&id, &section, EdgeKind::Applicability { verified });
+                    }
+                    _ => graph.edge(&id, DOCUMENT, EdgeKind::Applicability { verified }),
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn relationships(&self, graph: &mut Builder) -> Result<(), String> {
+        let source = self.source.analysis.source;
+        let mut covered = BTreeSet::new();
+        for (index, review) in self.checkpoint.relationship_reviews.iter().enumerate() {
+            let id = format!("relationship:{index}");
+            let request = &review.request;
+            let qualification_completeness = match &review.result {
+                RelationshipResult::Supported {
+                    qualification_completeness,
+                    ..
+                }
+                | RelationshipResult::PartiallySupported {
+                    qualification_completeness,
+                    ..
+                } => *qualification_completeness,
+                _ => QualificationCompleteness::Unassessed,
+            };
+            let (status, predicate) = match &review.result {
+                RelationshipResult::Ineligible => (RelationshipStatus::Ineligible, None),
+                RelationshipResult::Unsupported => (RelationshipStatus::Unsupported, None),
+                RelationshipResult::Conflicting => (RelationshipStatus::Conflicting, None),
+                RelationshipResult::Contradicted => (RelationshipStatus::Contradicted, None),
+                RelationshipResult::Ambiguous => (RelationshipStatus::Ambiguous, None),
+                RelationshipResult::InsufficientEvidence => {
+                    (RelationshipStatus::InsufficientEvidence, None)
+                }
+                RelationshipResult::InvalidEvidence => (RelationshipStatus::InvalidEvidence, None),
+                RelationshipResult::PartiallySupported {
+                    evidence,
+                    qualifications,
+                    predicate,
+                    ..
+                } => {
+                    for proof in evidence {
+                        graph.proof(&id, proof, source)?;
+                    }
+                    graph.qualifications(&id, qualifications, source)?;
+                    (RelationshipStatus::PartiallySupported, predicate.clone())
+                }
+                RelationshipResult::Supported {
+                    source: from,
+                    target,
+                    source_entity,
+                    target_entity,
+                    relation,
+                    evidence,
+                    qualifications,
+                    ..
+                } => {
+                    if self.registry.entity_for(*from) != Some(*source_entity)
+                        || self.registry.entity_for(*target) != Some(*target_entity)
+                        || !request.source_declarations.contains(from)
+                        || !request.target_declarations.contains(target)
+                    {
+                        return Err(format!("Invalid endpoints in {id}"));
+                    }
+                    graph.edge(
+                        &id,
+                        &format!("entity:{}", source_entity.0),
+                        EdgeKind::RelationshipSource,
+                    );
+                    graph.edge(
+                        &id,
+                        &format!("entity:{}", target_entity.0),
+                        EdgeKind::RelationshipTarget,
+                    );
+                    graph.edge(&id, &declaration_id(*from), EdgeKind::SourceDeclaration);
+                    graph.edge(&id, &declaration_id(*target), EdgeKind::TargetDeclaration);
+                    for evidence in evidence {
+                        graph.proof(&id, evidence, source)?;
+                    }
+                    graph.qualifications(&id, qualifications, source)?;
+                    (RelationshipStatus::Supported, Some(relation.clone()))
+                }
+            };
+            graph.node(
+                &id,
+                NodeData::Relationship {
+                    status,
+                    qualification_completeness,
+                    hypotheses: request.hypotheses.clone(),
+                    predicate,
+                    reference: None,
+                },
+            )?;
+            for (candidate, fact) in &request.occurrences {
+                graph.edge(
+                    &id,
+                    &staged_id(candidate, *fact),
+                    EdgeKind::StagedOccurrence,
+                );
+                for hypothesis in &request.hypotheses {
+                    covered.insert((
+                        candidate.as_str(),
+                        *fact,
+                        request.mention.start,
+                        request.mention.end,
+                        hypothesis.as_str(),
+                    ));
+                }
+            }
+            for &declaration in &request.source_declarations {
+                graph.edge(&id, &declaration_id(declaration), EdgeKind::SourceCandidate);
+            }
+            for &declaration in &request.target_declarations {
+                graph.edge(&id, &declaration_id(declaration), EdgeKind::TargetCandidate);
+            }
+            graph.cite(
+                &id,
+                request.mention.clone(),
+                source,
+                EvidenceRole::SectionContext,
+            )?;
+            for span in &request.fragments {
+                graph.cite(&id, span.clone(), source, EvidenceRole::SectionContext)?;
+            }
+        }
+        for (index, reference) in self.references.iter().enumerate() {
+            if !reference.same_entity
+                && reference.mention.as_ref().is_some_and(|mention| {
+                    covered.contains(&(
+                        reference.candidate.as_str(),
+                        reference.fact_index,
+                        mention.start,
+                        mention.end,
+                        reference.relation.as_str(),
+                    ))
+                })
+            {
+                continue;
+            }
+            let id = format!("reference:{index}");
+            graph.node(
+                &id,
+                NodeData::Relationship {
+                    status: RelationshipStatus::Candidate,
+                    qualification_completeness: QualificationCompleteness::Unassessed,
+                    hypotheses: BTreeSet::from([reference.relation.clone()]),
+                    predicate: None,
+                    reference: Some(ReferenceNames {
+                        mention: reference.mention_name.clone(),
+                        proposed_target: reference.target_name.clone(),
+                        identity_hypothesis: reference.same_entity,
+                    }),
+                },
+            )?;
+            graph.edge(
+                &id,
+                &staged_id(&reference.candidate, reference.fact_index),
+                EdgeKind::StagedOccurrence,
+            );
+            for &target in reference
+                .retrieved_declarations
+                .iter()
+                .chain(reference.target_declaration.iter())
+            {
+                graph.edge(&id, &declaration_id(target), EdgeKind::TargetCandidate);
+            }
+            for span in reference.citation.iter().chain(reference.mention.iter()) {
+                graph.cite(&id, span.clone(), source, EvidenceRole::SectionContext)?;
+            }
+        }
+        for (index, review) in self.checkpoint.equivalence_reviews.iter().enumerate() {
+            let id = format!("equivalence:{index}");
+            let evidence = &review.evidence;
+            let supported = review.supporting_quote.is_some();
+            let from_entity = self.registry.entity_for(evidence.from);
+            let accepted = supported
+                && from_entity.is_some()
+                && from_entity == self.registry.entity_for(evidence.to);
+            let status = if accepted {
+                EquivalenceStatus::Supported
+            } else if supported {
+                EquivalenceStatus::Conflicting
+            } else {
+                EquivalenceStatus::Withheld
+            };
+            graph.node(&id, NodeData::Equivalence { status })?;
+            graph.edge(
+                &id,
+                &declaration_id(evidence.from),
+                EdgeKind::EquivalenceSource,
+            );
+            graph.edge(
+                &id,
+                &declaration_id(evidence.to),
+                EdgeKind::EquivalenceTarget,
+            );
+            let (span, role) = if let Some(quote) = &review.supporting_quote {
+                (
+                    exact_subspan(source, &evidence.citation, quote)
+                        .ok_or_else(|| format!("Invalid equivalence proof {id}"))?,
+                    EvidenceRole::Operative,
+                )
+            } else {
+                (evidence.citation.clone(), EvidenceRole::SectionContext)
+            };
+            graph.cite(&id, span, source, role)?;
+        }
+        Ok(())
+    }
+}
+
+fn exact_subspan(source: &str, within: &Range<usize>, quote: &str) -> Option<Range<usize>> {
+    let excerpt = source.get(within.clone())?;
+    if quote.trim().is_empty() {
+        return None;
+    }
+    let mut offsets = overlapping_match_offsets(excerpt, quote);
+    let at = within.start + offsets.next()?;
+    offsets.next().is_none().then_some(at..at + quote.len())
+}
+
+impl SemanticIr {
+    /// Select publication records using the same assessment exported to consumers.
+    pub(super) fn supports_assertion(&self, group: usize, fact: usize) -> bool {
+        let id = assertion_id(group, fact);
+        self.graph
+            .nodes
+            .binary_search_by(|node| node.id.cmp(&id))
+            .is_ok_and(|index| {
+                matches!(
+                    self.graph.nodes[index].data,
+                    NodeData::Assertion {
+                        status: Verification::Supported,
+                        content_role: Some(role),
+                        reviewed_scope: Some(scope),
+                        ..
+                    } if role.permits_technical_projection(scope)
+                )
+            })
+    }
+
+    fn validate(&self, source: &str, registry: &EntityRegistry) -> Result<(), String> {
+        if self.schema_version != SCHEMA_VERSION
+            || self.document.source_bytes != source.len()
+            || self.document.source_fingerprint != extraction_fingerprint(source, &[])
+        {
+            return Err("Invalid IR schema or source identity".into());
+        }
+        let mut nodes = BTreeMap::new();
+        for Node { id, data } in &self.graph.nodes {
+            if nodes.insert(id.as_str(), data).is_some() {
+                return Err(format!("Duplicate semantic node {id}"));
+            }
+            match data {
+                NodeData::Evidence { span, quote }
+                    if source.get(span.clone()) != Some(quote.as_str())
+                        || id != &format!("evidence:{}:{}", span.start, span.end) =>
+                {
+                    return Err(format!("Invalid evidence fragment {id}"));
+                }
+                NodeData::Block { span, .. }
+                | NodeData::Section { span, .. }
+                | NodeData::Table { span, .. }
+                    if span.is_empty() || source.get(span.clone()).is_none() =>
+                {
+                    return Err(format!("Invalid structural coordinates for {id}"));
+                }
+                _ => {}
+            }
+        }
+        if !matches!(nodes.get(DOCUMENT), Some(NodeData::DocumentScope)) {
+            return Err("Missing document scope".into());
+        }
+        let mut edges = BTreeSet::new();
+        let mut outgoing = BTreeMap::<_, Vec<_>>::new();
+        let mut membership = BTreeMap::new();
+        let mut parents = BTreeMap::new();
+        for edge in &self.graph.edges {
+            let from = nodes
+                .get(edge.from.as_str())
+                .ok_or_else(|| format!("Missing node {}", edge.from))?;
+            let to = nodes
+                .get(edge.to.as_str())
+                .ok_or_else(|| format!("Missing node {}", edge.to))?;
+            if !edges.insert(edge) || !edge.relation.matches(from, to) {
+                return Err(format!("Duplicate or incompatible edge {edge:?}"));
+            }
+            if edge.relation == EdgeKind::Contains {
+                if parents
+                    .insert(edge.to.as_str(), edge.from.as_str())
+                    .is_some()
+                {
+                    return Err(format!("Multiple structural parents for {}", edge.to));
+                }
+                if let (
+                    NodeData::Section {
+                        level: parent_level,
+                        span: parent,
+                        ..
+                    },
+                    NodeData::Section {
+                        level: child_level,
+                        span: child,
+                        ..
+                    },
+                ) = (from, to)
+                    && (child_level <= parent_level
+                        || child.start <= parent.start
+                        || child.end > parent.end)
+                {
+                    return Err(format!("Invalid nested section {}", edge.to));
+                }
+            }
+            if let EdgeKind::Evidence {
+                declaration: Some(id),
+                role,
+            } = edge.relation
+            {
+                let declared = registry.declarations.get(&id).is_some_and(|alternatives| {
+                    alternatives.iter().any(|alternative| {
+                        matches!(to, NodeData::Evidence {span, quote} if span == &alternative.source_span && quote == &alternative.quote)
+                    })
+                });
+                if role != EvidenceRole::Declaration || !declared {
+                    return Err(format!("Invalid declaration evidence {edge:?}"));
+                }
+            }
+            if edge.relation == EdgeKind::EntityDeclaration
+                && membership
+                    .insert(edge.to.as_str(), edge.from.as_str())
+                    .is_some()
+            {
+                return Err(format!(
+                    "Declaration {} assigned to multiple entities",
+                    edge.to
+                ));
+            }
+            outgoing.entry(edge.from.as_str()).or_default().push(edge);
+        }
+
+        // The graph uses the independently reviewed registry as the authority for
+        // membership. Ordinary semantic edges cannot change these identities.
+        let expected_entities: BTreeSet<_> = registry
+            .entities
+            .keys()
+            .map(|id| format!("entity:{}", id.0))
+            .collect();
+        let expected_declarations: BTreeSet<_> = registry
+            .declarations
+            .keys()
+            .copied()
+            .map(declaration_id)
+            .collect();
+        let proof_at = |id: &str| match nodes.get(id) {
+            Some(NodeData::Evidence { span, quote }) => Some((span, quote)),
+            _ => None,
+        };
+        for (&id, data) in &nodes {
+            if matches!(
+                data,
+                NodeData::Section { .. }
+                    | NodeData::Block { .. }
+                    | NodeData::Table { .. }
+                    | NodeData::LogicalRow { .. }
+                    | NodeData::PhysicalRow { .. }
+                    | NodeData::Cell { .. }
+            ) && !parents.contains_key(id)
+            {
+                return Err(format!("Missing structural parent for {id}"));
+            }
+            let links = outgoing.get(id).map(Vec::as_slice).unwrap_or_default();
+            let count = |kind| links.iter().filter(|edge| edge.relation == kind).count();
+            let operative = links.iter().any(|edge| {
+                matches!(
+                    edge.relation,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::Operative,
+                        ..
+                    }
+                ) && proof_at(&edge.to).is_some_and(|(_, quote)| !quote.trim().is_empty())
+            });
+            match data {
+                NodeData::Entity if !expected_entities.contains(id) => {
+                    return Err(format!("Unexpected entity {id}"));
+                }
+                NodeData::Declaration { alternatives, .. } => {
+                    let declaration = id
+                        .strip_prefix("declaration:")
+                        .and_then(|value| value.parse::<usize>().ok())
+                        .map(DeclarationId);
+                    let Some(declaration) =
+                        declaration.filter(|_| expected_declarations.contains(id))
+                    else {
+                        return Err(format!("Unexpected declaration {id}"));
+                    };
+                    let expected_owner = registry
+                        .entity_for(declaration)
+                        .map(|id| format!("entity:{}", id.0));
+                    let registered = &registry.declarations[&declaration];
+                    if membership.get(id).copied() != expected_owner.as_deref()
+                        || alternatives.len() != registered.len()
+                    {
+                        return Err(format!("Changed identity or occurrence count for {id}"));
+                    }
+                    for (alternative, original) in alternatives.iter().zip(registered) {
+                        let same = |proof: &str, name: &str, span: &Range<usize>| {
+                            proof_at(proof)
+                                .is_some_and(|(actual, quote)| quote == name && actual == span)
+                        };
+                        if alternative.category != original.category
+                            || alternative.origin != original.origin
+                            || alternative.name != original.name
+                            || !same(
+                                &alternative.name_evidence,
+                                &original.name,
+                                &original.name_span,
+                            )
+                            || !same(
+                                &alternative.declaration_evidence,
+                                &original.quote,
+                                &original.source_span,
+                            )
+                            || alternative.aliases.len() != original.aliases.len()
+                            || alternative.aliases.iter().zip(&original.aliases).any(
+                                |(alias, original)| {
+                                    alias.name != original.name
+                                        || !same(&alias.evidence, &original.name, &original.span)
+                                },
+                            )
+                        {
+                            return Err(format!("Invalid declaration alternative for {id}"));
+                        }
+                    }
+                }
+                NodeData::Assertion {
+                    status: Verification::Supported,
+                    assessed_verdict,
+                    qualification_completeness,
+                    content_role,
+                    reviewed_scope,
+                    ..
+                } => {
+                    let qualifiers: Vec<_> = links
+                        .iter()
+                        .filter(|edge| edge.relation == EdgeKind::Qualification)
+                        .collect();
+                    if !operative
+                        || !content_role
+                            .zip(*reviewed_scope)
+                            .is_some_and(|(role, scope)| role.permits_technical_projection(scope))
+                        || *assessed_verdict != Some(SemanticVerdict::FullySupported)
+                        || matches!(
+                            qualification_completeness,
+                            QualificationCompleteness::Incomplete
+                                | QualificationCompleteness::SourceOnly
+                                | QualificationCompleteness::Unresolved
+                        )
+                        || (*qualification_completeness
+                            == QualificationCompleteness::VerifiedAbsence
+                            && !qualifiers.is_empty())
+                        || (*qualification_completeness
+                            == QualificationCompleteness::VerifiedExplicit
+                            && qualifiers.is_empty())
+                        || qualifiers.iter().any(|edge| {
+                            !matches!(
+                                nodes[edge.to.as_str()],
+                                NodeData::Qualification {
+                                    status: QualificationStatus::Supported,
+                                    ..
+                                }
+                            )
+                        })
+                        || count(EdgeKind::Applicability { verified: true }) == 0
+                    {
+                        return Err(format!(
+                            "Supported assertion lacks required verification or proof: {id}"
+                        ));
+                    }
+                }
+                NodeData::Relationship {
+                    status: RelationshipStatus::Supported,
+                    qualification_completeness,
+                    predicate,
+                    ..
+                } => {
+                    let correct_endpoint = |entity, declaration| {
+                        let mut entities = links.iter().filter(|edge| edge.relation == entity);
+                        let mut occurrences =
+                            links.iter().filter(|edge| edge.relation == declaration);
+                        let matches_registry = entities.next().zip(occurrences.next()).is_some_and(
+                            |(entity, occurrence)| {
+                                membership.get(occurrence.to.as_str()).copied()
+                                    == Some(entity.to.as_str())
+                            },
+                        );
+                        matches_registry
+                            && entities.next().is_none()
+                            && occurrences.next().is_none()
+                    };
+                    let qualifier_count = count(EdgeKind::Qualification);
+                    if !operative
+                        || match qualification_completeness {
+                            QualificationCompleteness::Unassessed => false,
+                            QualificationCompleteness::VerifiedExplicit => qualifier_count == 0,
+                            QualificationCompleteness::VerifiedAbsence => qualifier_count != 0,
+                            _ => true,
+                        }
+                        || predicate
+                            .as_ref()
+                            .is_none_or(|value| value.trim().is_empty())
+                        || !correct_endpoint(
+                            EdgeKind::RelationshipSource,
+                            EdgeKind::SourceDeclaration,
+                        )
+                        || !correct_endpoint(
+                            EdgeKind::RelationshipTarget,
+                            EdgeKind::TargetDeclaration,
+                        )
+                        || links
+                            .iter()
+                            .filter(|edge| edge.relation == EdgeKind::Qualification)
+                            .any(|edge| {
+                                !matches!(
+                                    nodes[edge.to.as_str()],
+                                    NodeData::Qualification {
+                                        status: QualificationStatus::Supported,
+                                        ..
+                                    }
+                                )
+                            })
+                    {
+                        return Err(format!(
+                            "Supported relationship lacks required endpoints or proof: {id}"
+                        ));
+                    }
+                }
+                NodeData::Equivalence {
+                    status: EquivalenceStatus::Supported,
+                } if !operative
+                    || count(EdgeKind::EquivalenceSource) != 1
+                    || count(EdgeKind::EquivalenceTarget) != 1
+                    || links
+                        .iter()
+                        .find(|edge| edge.relation == EdgeKind::EquivalenceSource)
+                        .zip(
+                            links
+                                .iter()
+                                .find(|edge| edge.relation == EdgeKind::EquivalenceTarget),
+                        )
+                        .is_none_or(|(a, b)| {
+                            !membership.contains_key(a.to.as_str())
+                                || membership.get(a.to.as_str()) != membership.get(b.to.as_str())
+                        }) =>
+                {
+                    return Err(format!("Invalid reviewed equivalence {id}"));
+                }
+                NodeData::Qualification {
+                    interpretation,
+                    status,
+                    ..
+                } if (*status == QualificationStatus::Supported
+                    && interpretation
+                        .as_ref()
+                        .is_none_or(|text| text.trim().is_empty()))
+                    || links
+                        .iter()
+                        .filter(|edge| {
+                            matches!(edge.relation, EdgeKind::Evidence { .. })
+                                && proof_at(&edge.to)
+                                    .is_some_and(|(_, quote)| !quote.trim().is_empty())
+                        })
+                        .count()
+                        != 1 =>
+                {
+                    return Err(format!(
+                        "Qualification lacks exact evidence or interpretation: {id}"
+                    ));
+                }
+                _ => {}
+            }
+        }
+        if expected_entities
+            .iter()
+            .chain(&expected_declarations)
+            .any(|id| !nodes.contains_key(id.as_str()))
+        {
+            return Err("Graph dropped an entity or declaration".into());
+        }
+        Ok(())
+    }
+}
+
+impl EdgeKind {
+    fn matches(self, from: &NodeData, to: &NodeData) -> bool {
+        use NodeData as N;
+        match self {
+            Self::Contains => matches!(
+                (from, to),
+                (
+                    N::DocumentScope | N::Section { .. },
+                    N::Section { .. } | N::Block { .. } | N::Table { .. }
+                ) | (N::Table { .. }, N::LogicalRow { .. })
+                    | (N::LogicalRow { .. }, N::PhysicalRow { .. })
+                    | (N::PhysicalRow { .. }, N::Cell { .. })
+            ),
+            Self::EntityDeclaration => matches!((from, to), (N::Entity, N::Declaration { .. })),
+            Self::Evidence { .. } => {
+                !matches!(from, N::Evidence { .. } | N::Entity) && matches!(to, N::Evidence { .. })
+            }
+            Self::Qualification => matches!(
+                (from, to),
+                (
+                    N::Assertion { .. } | N::Relationship { .. },
+                    N::Qualification { .. }
+                )
+            ),
+            Self::Interpretation => {
+                matches!((from, to), (N::StagedAssertion { .. }, N::Assertion { .. }))
+            }
+            Self::Applicability { verified } => {
+                let N::Assertion {
+                    status,
+                    applicability,
+                    ..
+                } = from
+                else {
+                    return false;
+                };
+                verified == (*status == Verification::Supported)
+                    && matches!(
+                        (applicability, to),
+                        (ApplicabilityKind::Entities, N::Entity)
+                            | (ApplicabilityKind::Section, N::Section { .. })
+                            | (
+                                ApplicabilityKind::Document | ApplicabilityKind::Component,
+                                N::DocumentScope
+                            )
+                    )
+            }
+            Self::CandidateDeclaration => matches!(
+                (from, to),
+                (N::StagedAssertion { .. }, N::Declaration { .. })
+            ),
+            Self::ReviewedApplicabilityDeclaration => matches!(
+                (from, to),
+                (
+                    N::StagedAssertion {
+                        applicability_review: Some(ReviewOutcome::Accepted),
+                        ..
+                    },
+                    N::Declaration { .. }
+                )
+            ),
+            Self::SourceCandidate | Self::TargetCandidate => {
+                matches!((from, to), (N::Relationship { .. }, N::Declaration { .. }))
+            }
+            Self::RelationshipSource | Self::RelationshipTarget => matches!(
+                (from, to),
+                (
+                    N::Relationship {
+                        status: RelationshipStatus::Supported,
+                        ..
+                    },
+                    N::Entity
+                )
+            ),
+            Self::SourceDeclaration | Self::TargetDeclaration => matches!(
+                (from, to),
+                (
+                    N::Relationship {
+                        status: RelationshipStatus::Supported,
+                        ..
+                    },
+                    N::Declaration { .. }
+                )
+            ),
+            Self::EquivalenceSource | Self::EquivalenceTarget => {
+                matches!((from, to), (N::Equivalence { .. }, N::Declaration { .. }))
+            }
+            Self::StagedOccurrence => matches!(
+                (from, to),
+                (N::Relationship { .. }, N::StagedAssertion { .. })
+            ),
+        }
+    }
+}
+
+pub(super) struct Export<'a, 'doc> {
+    pub(super) checkpoint: &'a ExtractionCheckpoint,
+    pub source: &'a RegistrySource<'a, 'doc>,
+    pub registry: &'a EntityRegistry,
+    pub starts: &'a [usize],
+    pub tree: &'a SourceTree,
+    pub tables: &'a [LogicalTable<'a>],
+    pub resolved: &'a TargetGroups,
+    pub unresolved: &'a [UnresolvedAssociation],
+    pub retrieval: &'a [RecoveryTrace],
+    pub references: &'a [ReferenceHypothesis],
+}
+
+impl Export<'_, '_> {
+    fn build(&self, name: &str) -> Result<SemanticIr, String> {
+        let source = self.source.analysis.source;
+        let mut builder = Builder::default();
+        builder.structure(self.tree, self.tables, source)?;
+        builder.registry(self.registry, source)?;
+        let staged = self.staged(&mut builder)?;
+        self.assertions(&mut builder, &staged)?;
+        self.relationships(&mut builder)?;
+        let ir = SemanticIr {
+            schema_version: SCHEMA_VERSION,
+            document: Document {
+                name: name.into(),
+                source_fingerprint: extraction_fingerprint(source, &[]),
+                source_bytes: source.len(),
+            },
+            graph: builder.finish(),
+        };
+        ir.validate(source, self.registry)?;
+        Ok(ir)
+    }
+
+    pub(super) fn write(&self, audit_path: &str, input: &Path) -> Result<SemanticIr, String> {
+        let started = Instant::now();
+        let name = input
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or("Semantic IR needs a UTF-8 filename")?;
+        let ir = self.build(name)?;
+        let construction_ms = started.elapsed().as_millis();
+        let destination = format!("{audit_path}.semantic-ir.json");
+        let temporary = format!("{destination}.tmp-{}", std::process::id());
+        let mut output = BufWriter::new(
+            OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temporary)
+                .map_err(|error| error.to_string())?,
+        );
+        let mut publish = || -> Result<u64, String> {
+            serde_json::to_writer(&mut output, &ir).map_err(|error| error.to_string())?;
+            output
+                .write_all(b"\n")
+                .and_then(|()| output.flush())
+                .map_err(|error| error.to_string())?;
+            let bytes = output
+                .get_ref()
+                .metadata()
+                .map_err(|error| error.to_string())?
+                .len();
+            fs::rename(&temporary, &destination).map_err(|error| error.to_string())?;
+            Ok(bytes)
+        };
+        let bytes = publish().inspect_err(|_| {
+            let _ = fs::remove_file(&temporary);
+        })?;
+        println!(
+            "## [CHUNKED] SEMANTIC IR VALIDATED: nodes={} edges={} construction_ms={construction_ms} bytes={bytes} output={destination}",
+            ir.graph.nodes.len(),
+            ir.graph.edges.len()
+        );
+        Ok(ir)
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/workflows/semantic_ir_test.rs"]
+mod tests;

@@ -1,0 +1,169 @@
+# Semantic Graph and Semantic IR
+
+The document workflow exports `<audit-path>.semantic-ir.json` with
+`schema_version: 1`. Its default path is
+`coverage-audit.json.semantic-ir.json`. Set `AIFIX_COVERAGE_AUDIT_JSON`
+to choose the audit prefix. Analysis-only mode and identity replay both
+emit the IR. Normal publication also uses the validated graph to select
+supported assertions for the existing compatibility projection.
+
+## Construction
+
+The workflow parses original document structure with Simplelexer. Existing
+staging, declaration registration, applicability, relationship review and
+assertion review supply the semantic records. Rust then projects those
+records, validates the graph against the original UTF-8 input and registry,
+and atomically replaces the export. Construction and validation make zero
+model calls. Identity replay regenerates the projection from recorded
+decisions while preserving the original source and checkpoint bytes.
+
+| Top-level field | Meaning |
+| --- | --- |
+| `schema_version` | Schema version for the IR envelope and graph |
+| `document` | Original filename, source byte length and source-only fingerprint |
+| `graph.nodes` | Identified records with a `kind` discriminator and kind-specific fields |
+| `graph.edges` | Directed references with `from`, `to` and `kind` |
+
+### Nodes and edges
+
+| Node kinds | Data and outgoing links |
+| --- | --- |
+| `document_scope`, `section`, `block` | Original outline, byte ranges, and structural `contains` links |
+| `table`, `logical_row`, `physical_row`, `cell` | Original grid, logical-row status, grid coordinates, spans and row/cell evidence |
+| `entity`, `declaration` | Registry identity and `entity_declaration` membership. Declaration alternatives preserve categories, names, aliases, original declaration evidence, and conflicts |
+| `staged_assertion`, `rejected_assertion` | Extracted occurrences, proposed scope, retrieval and review outcomes, or the rejection reason for an unusable extraction record |
+| `assertion` | Resolved applicability, semantic assessment, source role, qualification completeness, evidence, and qualification links |
+| `relationship` | Reviewed status, directional predicate and qualification completeness, or unresolved hypotheses and candidate endpoints |
+| `equivalence` | Separate reviewed equivalence outcome and original declaration endpoints |
+| `qualification` | Typed natural-language interpretation and review status with original evidence |
+| `evidence` | Original half-open UTF-8 byte `span` and exact `quote` |
+
+`contains` describes document layout. `interpretation` links a staged
+occurrence to its consolidated assertion. `applicability` identifies an
+entity or structural scope and carries a `verified` Boolean.
+`candidate_declaration`, `source_candidate`, and `target_candidate`
+retain alternatives. `reviewed_applicability_declaration` records a
+selection from independent applicability review. Only successfully
+reviewed relationships emit `relationship_source` and
+`relationship_target` entity links. Their selected occurrence endpoints
+are `source_declaration` and `target_declaration`. `staged_occurrence`
+preserves the relationship proposal's originating assertions.
+`equivalence_source` and `equivalence_target` link independently reviewed
+declarations. Ordinary relationship and structure edges imply neither
+equivalence nor transitive semantic predicates.
+
+Each evidence edge supplies a role. Multiple edges can share the same
+evidence ID, and the same exact wording at distinct source offsets retains
+distinct IDs. A multi-span proof links each fragment separately. Operative
+proof, declaration proof, table rows, cells, mentions, and qualification
+evidence retain separate roles. Names and aliases refer to their own
+original evidence nodes. Cell edges preserve the original grid and
+physical locations even when an explicit rowspan covers several rows.
+
+### Status guarantees
+
+| Record and status | Guarantee |
+| --- | --- |
+| Staged `extracted` | A statement was staged, but an original-source locator could not be validated for the export |
+| Staged `structurally_validated` | An exact original-source occurrence is available and no exported interpretation was linked |
+| Staged `applicability_resolved` | An exact occurrence maps to a typed assertion target |
+| Staged `unresolved` or `conflicting` | The occurrence and explicit scope issue remain, with candidate declarations when available |
+| Assertion `resolved` | A typed target exists and independent semantic review is pending |
+| Assertion `supported` | The saved review accepted current scope and full semantic support, and its selected source proof still binds |
+| Assertion `partially_supported` | The review retained some semantic support while withholding the complete interpretation |
+| Assertion `unsupported` or `contradicted` | The reviewer explicitly withheld support or judged the cited source to contradict the claim |
+| Assertion `unresolved` | The recorded decision withheld technical support. Inspect `assessed_verdict`, `reviewed_scope`, `content_role`, and the evidence to distinguish authority, applicability, and factual uncertainty |
+| Relationship `supported` | The reviewed directional predicate binds to both declared endpoints and original operative evidence |
+| Other relationship statuses | Preserve candidate, ineligible, partial, unsupported, conflicting, contradicted, ambiguous, insufficient-evidence, and invalid-evidence outcomes |
+
+An assertion's `assessed_verdict` records the review's factual judgment.
+`reviewed_scope` records its separate applicability decision and
+`content_role` records source authority. The `supported` status and
+`applicability.verified` edge require a bound technical interpretation
+eligible for projection. Legal, administrative, historical, informative,
+and illustrative excerpts stay available with their factual assessment,
+role, applicability decision, and original evidence. Their factual verdict
+can be `fully_supported` while the technical projection withholds them.
+
+Assertions and relationships share these qualification completeness states.
+
+| Completeness | Meaning |
+| --- | --- |
+| `verified_absence` | The reviewer explicitly attested absence of material qualifications |
+| `verified_explicit` | The review recorded typed qualifications with source-bound interpretations |
+| `source_only` | Restrictions remain in source wording and the review withheld complete typed interpretation |
+| `incomplete` | The review identified an omission or the extra evidence cites a restriction with no matching typed qualification |
+| `unresolved` | The completeness decision is missing, ambiguous, or lacks a supported interpretation |
+| `unassessed` | A historical checkpoint lacks the explicit completeness decision |
+
+An empty array from a new review leaves completeness unresolved unless
+the review separately and explicitly attests absence. Missing completeness
+withholds full technical support. Partial relationships can carry the
+candidate predicate and exact restriction evidence while withholding
+verified endpoint links. Qualifications use plain-language interpretations.
+A wrong quote fragment index can be recovered only when the exact quote
+identifies one original range across the supplied fragments. An assertion's
+pre-bound primary occurrence supplies initial proof and the reviewer can
+cite each required additional fragment separately. These are review outcomes
+for individual interpretations. Graph integrity checks cover the
+representations and references, while semantic coverage depends on the
+quality and completeness of the review.
+
+### Provenance, stability and validation
+
+Entity and declaration IDs reuse registry byte offsets in separate
+namespaces. A reviewed equivalence group uses its earliest declaration
+offset as its entity ID. Evidence IDs use original start and end byte
+offsets. Structure uses the original offsets and physical grid coordinates.
+Staged IDs reuse checkpoint occurrence identities. Resolved assertions and
+relationship reviews use deterministic indices in their recorded groups.
+Qualification IDs identify a specific typed entry under its owner.
+Deterministic ordering uses these namespaced IDs and sorted edge tuples.
+
+All IDs are scoped to one original document snapshot and its recorded
+interpretation. Original positions remain repeatable for identical source
+bytes. Regrouping recorded interpretations can change review indices.
+Document revisions, source edits, and independent extractions may change
+IDs. The source fingerprint is the existing deterministic FNV-derived
+fingerprint applied to source bytes alone. It detects accidental snapshot
+changes and carries no cryptographic guarantee. The filename is provenance
+and does not enter entity identity.
+
+Validation checks schema and snapshot identity, node uniqueness, endpoint
+types and presence, exact original quotations and UTF-8 spans, structural
+parents, exact declaration and alias evidence, registry membership,
+selected applicability, and supported predicate evidence. Unresolved
+candidates can have absent semantic endpoints. Missing endpoints on
+emitted edges fail validation. A graph validation failure fails the
+workflow before publication.
+
+Schema 34 checkpoints from the lossless staging milestone and the
+first consolidated IR implementation can be opened in read-only identity
+replay with their corresponding exact source and review fingerprints.
+Resume and fresh inference use the current review fingerprint. Earlier
+checkpoint schemas require a fresh run in a separate workspace.
+Relationship completeness and partial proof fields are additive. The
+export remains Semantic IR schema 1. The compatibility manifest and
+per-target specification versions remain 3 and 2. Raw review responses
+stay in checkpoint and review diagnostics.
+
+### Read supported records and their evidence
+
+```sh
+jq '
+  .graph as $graph
+  | ($graph.nodes | INDEX(.id)) as $nodes
+  | $graph.nodes[]
+  | select(.kind == "assertion" and .status == "supported")
+  | . as $assertion
+  | {statement, applicability, qualification_completeness,
+     evidence: [$graph.edges[]
+       | select(.from == $assertion.id and .kind == "evidence")
+       | {role, span: $nodes[.to].span, quote: $nodes[.to].quote}]}
+' coverage-audit.json.semantic-ir.json
+```
+
+The [cooling equipment fixture](../tests/workflows/fixtures/cooling-rack.md)
+exercises a supported 12 L capacity, a contradicted 30 L interpretation,
+a qualified prohibition and two distinct components named `Valve`.
+The relationship candidate retains both possible endpoints.

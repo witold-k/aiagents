@@ -6,6 +6,8 @@ fn fact(statement: &str, quote: &str) -> SourceFact {
     SourceFact {
         origin: Default::default(),
         scope_review: None,
+        semantic_assessment: None,
+        review_responses: Vec::new(),
         statement: statement.into(),
         source_chunk: 0,
         start_line: 1,

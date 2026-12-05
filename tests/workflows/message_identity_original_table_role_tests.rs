@@ -254,7 +254,7 @@ fn classified_row_accepts_a_source_attributed_assertion_without_a_message_owner(
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 1);
+    assert_eq!(rejected.len(), 1);
     assert_eq!(candidates.len(), 3);
     assert!(
         candidates
@@ -431,7 +431,7 @@ fn competing_value_literal_withholds_positional_enum_context() {
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     let stats = original_table_role_stats_with_inventory(
         &candidates,
         &[&normalized.text],

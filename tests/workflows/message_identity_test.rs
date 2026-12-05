@@ -468,7 +468,7 @@ fn recovery_window_stores_parent_byte_offset() {
         0,
     )
     .unwrap();
-    assert_eq!(rejected, 0);
+    assert_eq!(rejected.len(), 0);
     assert_eq!(candidates.len(), 1);
     let fact = &candidates[0].facts[0];
     let expected = parent.rfind("shared field").unwrap();

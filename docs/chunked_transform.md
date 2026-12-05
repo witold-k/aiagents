@@ -60,16 +60,40 @@ Explicit local equivalence still requires review of source evidence for
 sameness. The model can propose it with `same_entity` as the relation or by
 setting `same_entity` to true with a declaration locator.
 
-Schema 31 stores post-registry applicability review requests and results.
-Resume validates saved requests against reconstructed candidates, and offline
-replay uses the saved results. Start a fresh extraction for schema 30 and
-earlier checkpoints.
+Staging keeps original optional fields separately from parsed locators and
+validated proposals. Optional fields are retained as individual JSON values
+encoded in strings, including malformed objects and arrays. The checkpoint
+records locator failures by field, including segment lookup, missing spelling
+and ambiguous spelling. Invalid mandatory evidence, unrecognized entry keys and
+malformed required fields go to the checkpoint rejection inventory and
+cannot enter recovery. Each rejection has a request window, response index,
+available segment ID and machine-readable reason.
+Coverage retains competing proposals and drops only exact repeats.
 
-The parser stages otherwise valid facts with malformed known optional
-metadata. Unrecognized keys, malformed mandatory fields and invalid
-mandatory locators are rejected. Coverage skips exact repeats of the same
-statement, citation and semantic proposals. Distinct occurrences and
-competing proposals remain available.
+A single original owner or declaration name can seed retrieval after local
+binding fails. An exact, case-sensitive occurrence must agree with the
+claim and its source. In a table the recovered name must occupy a whole
+original cell. A rendered segment without its identifier can use a
+registered declaration in the same original physical row or in a cell
+whose explicit rowspan covers that row. Cross-row review requires separate
+exact owner and operative quotations. The grid establishes coverage and
+the reviewer evaluates applicability.
+
+An unindexed descriptive label can leave the unchanged source-only search
+path open when no positioned proposal or competing registered identity is
+available. Inferring an owner from source alone after invalid metadata
+requires an entity-scoped proposal and a uniquely positioned name in a
+verbatim prose claim or a complete table cell. The registry supplies
+candidates without inventing declaration occurrences. A failed entity
+proposal cannot override conflicting scope or equivalence evidence.
+A literal document or component claim with unusable owner metadata may
+proceed to the existing shared-scope review when its single unbound label
+has no exact support in the operative segment or the registry and there
+are no competing alias or equivalence hypotheses.
+
+The registry export distinguishes failed retrieval, candidate ambiguity,
+review eligibility, withheld decisions, invalid review proofs and accepted
+applicability. It retains candidate IDs even for ineligible requests.
 
 > Detailed window boundaries, recovery behavior and scoped context design: [Window and context README](window_context/README.md).
 
@@ -130,7 +154,7 @@ The following types live in `src/workflows/chunked_transform.rs`:
 | `SourceFact` | Deduplicated assertion, initial source location and segment quote, additional occurrences, and separate review status and review quote |
 | `FactEvidenceOccurrence` | One source occurrence, with chunk index, line range, optional quotation, and optional byte offset **within that source chunk** |
 | `FactReview` | `pending`, `supported`, or `unresolved` review state |
-| `EntityReviewResponse` | Content role, joint applicability decision and supporting quotation |
+| `FactReviewResponse` | Source role, applicability decision, factual verdict, qualifications, and optional additional evidence |
 | `EvidenceSegment` | Numbered source segment with text, line index and byte offset relative to its source window |
 
 `ExtractionCheckpoint` contains several distinct responsibilities:
@@ -142,11 +166,14 @@ The following types live in `src/workflows/chunked_transform.rs`:
 
 A `SourceFact` stores a primary source location and all other retained physical occurrences. Typed assertion groups are reviewed before filenames are assigned. The checkpoint retains original model assertions and review decisions. Incompatible checkpoints require fresh extraction.
 
-Entity review sees the cited occurrence, each target's declaration
-evidence and bounded context. It checks the full assertion and its
-applicability, including conditions, exceptions and negation. The quote must
-match the numbered citation and its original source evidence. Distinct
-occurrences receive independent reviews, including verbatim statements.
+One assertion review contract covers entity and shared claims. The
+review receives the original heading, the extraction locator and
+numbered original fragments, including any logical row or declaration
+fragments required for the interpretation. The positioned primary
+fragment is already bound. Additional proof is checked against exact original source bytes.
+Source authority, factual verdict, applicability and qualification
+completeness independently constrain technical publication. Distinct
+source occurrences receive independent reviews.
 
 Multiple category proposals at the same exact name span remain visible as
 alternatives. The reference target still resolves to that physical
@@ -230,12 +257,32 @@ Derive context transitions deterministically from document order, structural bou
 Tests should cover a message spanning windows, two messages in one window, a clear message termination, ambiguous boundaries, and tableless documents. Avoid adding a separate HTML parser or source reconstruction in aiagents.
 
 
+## Semantic verification
+
+Fact review can cite the original operative segment, declaration excerpts,
+the enclosing heading, aligned header cells, cells connected by explicit
+rowspans, and original proof from a supported relationship at the same
+occurrence. Each review fragment has its own byte range and quotation.
+Physical and logical table evidence retain their separate provenance.
+
+Fact assessments distinguish fully supported, partially supported,
+unsupported, contradicted, ambiguous and insufficient evidence. An exact
+quotation is required for each explicit qualification. Conditions,
+preconditions, exceptions, negation, modality, applicability, time and
+dependencies carry natural-language interpretations. The same format
+represents units and numeric bounds when they restrict the claim. An unresolved
+interpretation withholds full support. Entity scope and source-role review
+remain publication gates. Relationship review uses the same qualification
+and fragment binding and has an additional conflicting outcome.
+
 ## Checkpoints and resume
 
-The workflow uses checkpoint schema 33. It stores applicability and
-relationship requests and decisions alongside independent equivalence
-reviews. Replay rebuilds and checks the requests and original evidence
-before reusing them. The entity-registry diagnostic export uses schema 3. Checkpoint discovery retains the
+The workflow uses checkpoint schema 34. It stores original proposals,
+typed applicability decisions and semantic assessments alongside independent
+equivalence and relationship reviews. Replay rebuilds the applicability and
+relationship worklists and checks original semantic evidence before reusing
+it. The entity-registry diagnostic export uses schema 4. The publication
+manifest uses schema 3 and per-target specifications use schema 2. Checkpoint discovery retains the
 `.v10.checkpoint.json` filename suffix. Use a separate fresh workspace when
 the schema or workflow fingerprint differs.
 

@@ -9,12 +9,16 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 use simplelexer::tablelexer::{DocumentAnalysis, NormalizedTableText, RowKind};
 
-use super::assertion_staging::{AssertionCandidate, CandidateFact, source_window_index};
+use super::assertion_staging::{
+    AssertionCandidate, CandidateFact, OriginalProposal, source_window_index,
+};
 use super::source_tree::original_source_span;
 use crate::utils::stringutils::overlapping_match_offsets;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct EntityProposal {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original: Option<OriginalProposal>,
     pub declaration: Option<DeclarationProposal>,
     pub owners: Vec<EntityLocator>,
     pub owner_mentions: Vec<EntityLocator>,
@@ -25,7 +29,8 @@ pub(super) struct EntityProposal {
 
 impl EntityProposal {
     pub(super) fn is_empty(&self) -> bool {
-        self.declaration.is_none()
+        self.original.is_none()
+            && self.declaration.is_none()
             && self.owners.is_empty()
             && self.owner_mentions.is_empty()
             && self.references.is_empty()
@@ -165,7 +170,7 @@ pub(super) struct EquivalenceReview {
     pub supporting_quote: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum DeclarationOrigin {
     ExtractedAssertion,
@@ -237,12 +242,12 @@ impl RegistrySource<'_, '_> {
             return Some(span);
         }
         // Rewritten HTML has a physical row map. Require one exact, complete
-        // original cell. The rendered view can contain synthetic labels.
+        // original cell in this physical row. A physically present rowspan
+        // origin can name an entity. Covered rows have no copy of that cell.
         let (_, row) = self.analysis.source_row_at(span.start)?;
         let mut cells = row.cells.iter().filter_map(|cell| {
             let literal = self.analysis.source.get(cell.span.start..cell.span.end)?;
-            if cell.rowspan != 1
-                || cell.colspan != 1
+            if cell.colspan != 1
                 || literal.trim() != locator.name
                 || cell.text.trim() != locator.name
             {

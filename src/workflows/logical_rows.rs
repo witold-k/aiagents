@@ -6,13 +6,13 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use simplelexer::tablelexer::{DocumentAnalysis, RowKind, Span, TableType};
 
 #[derive(Debug, Serialize)]
 pub(super) struct SourceFragment<'a> {
-    span: Range<usize>,
-    quote: &'a str,
+    pub span: Range<usize>,
+    pub quote: &'a str,
 }
 
 impl<'a> SourceFragment<'a> {
@@ -26,23 +26,23 @@ impl<'a> SourceFragment<'a> {
 }
 
 #[derive(Debug, Serialize)]
-struct PhysicalCell<'a> {
-    source: SourceFragment<'a>,
-    physical_column: usize,
-    grid_column: usize,
-    rowspan: usize,
-    colspan: usize,
-    header: bool,
+pub(super) struct PhysicalCell<'a> {
+    pub source: SourceFragment<'a>,
+    pub physical_column: usize,
+    pub grid_column: usize,
+    pub rowspan: usize,
+    pub colspan: usize,
+    pub header: bool,
 }
 
 #[derive(Debug, Serialize)]
-struct PhysicalRow<'a> {
-    source: SourceFragment<'a>,
-    grid_row: usize,
-    cells: Vec<PhysicalCell<'a>>,
+pub(super) struct PhysicalRow<'a> {
+    pub source: SourceFragment<'a>,
+    pub grid_row: usize,
+    pub cells: Vec<PhysicalCell<'a>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum RowStatus {
     PhysicalRow,
@@ -56,13 +56,13 @@ pub(super) enum RowStatus {
 #[derive(Debug, Serialize)]
 pub(super) struct LogicalRow<'a> {
     pub status: RowStatus,
-    source_rows: Vec<PhysicalRow<'a>>,
+    pub source_rows: Vec<PhysicalRow<'a>>,
 }
 
 #[derive(Debug, Serialize)]
 pub(super) struct LogicalTable<'a> {
-    source_span: Range<usize>,
-    grid_width: usize,
+    pub source_span: Range<usize>,
+    pub grid_width: usize,
     pub rows: Vec<LogicalRow<'a>>,
 }
 
@@ -114,6 +114,80 @@ pub(super) fn related_cell_spans(
         .flat_map(|physical| &physical.cells)
         .filter(|cell| !cell.header && !cell.source.quote.trim().is_empty())
         .map(|cell| cell.source.span.clone())
+}
+
+/// Cells from earlier physical rows whose explicit rowspan covers the
+/// current physical row in an unambiguous logical group.
+pub(super) fn spanning_cell_spans(
+    tables: &[LogicalTable<'_>],
+    at: usize,
+) -> impl Iterator<Item = Range<usize>> {
+    tables
+        .iter()
+        .filter(move |table| table.source_span.contains(&at))
+        .flat_map(|table| &table.rows)
+        .filter(|row| row.status == RowStatus::ExplicitRowspan)
+        .flat_map(move |row| {
+            let operative = row
+                .source_rows
+                .iter()
+                .find(|row| row.source.span.contains(&at));
+            row.source_rows.iter().flat_map(move |origin| {
+                origin.cells.iter().filter(move |cell| {
+                    !cell.header
+                        && operative.is_some_and(|row| {
+                            origin.grid_row < row.grid_row
+                                && row.grid_row < origin.grid_row + cell.rowspan
+                        })
+                })
+            })
+        })
+        .map(|cell| cell.source.span.clone())
+}
+
+/// Return original header cells overlapping the columns of a resolved body
+/// row. Repeated headers and conflicting grids lack a reliable association.
+pub(super) fn header_cell_spans(
+    tables: &[LogicalTable<'_>],
+    at: usize,
+) -> impl Iterator<Item = Range<usize>> {
+    tables
+        .iter()
+        .filter(move |table| table.source_span.contains(&at))
+        .flat_map(move |table| {
+            let row = table.rows.iter().find(|row| {
+                matches!(
+                    row.status,
+                    RowStatus::PhysicalRow | RowStatus::ExplicitRowspan
+                ) && row
+                    .source_rows
+                    .iter()
+                    .any(|physical| physical.source.span.contains(&at))
+            });
+            let has_repeated_header = table
+                .rows
+                .iter()
+                .any(|row| row.status == RowStatus::RepeatedHeaderCandidate);
+            table
+                .rows
+                .iter()
+                .filter(move |header| !has_repeated_header && header.status == RowStatus::Header)
+                .flat_map(|header| &header.source_rows)
+                .flat_map(|header| &header.cells)
+                .filter(move |header| {
+                    !header.source.quote.trim().is_empty()
+                        && row.is_some_and(|row| {
+                            row.source_rows
+                                .iter()
+                                .flat_map(|physical| &physical.cells)
+                                .any(|cell| {
+                                    header.grid_column < cell.grid_column + cell.colspan
+                                        && cell.grid_column < header.grid_column + header.colspan
+                                })
+                        })
+                })
+                .map(|header| header.source.span.clone())
+        })
 }
 
 /// Each physical cell is emitted once. Its grid interval describes coverage

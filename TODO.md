@@ -20,9 +20,22 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Preserve competing cross-window declaration candidates for references without a declaration locator.
 - [x] Independently review bounded cross-window relationships and explicitly identified distant equivalences.
 - [x] Preserve disconnected declaration, operative, and qualifier spans for relationship review, including explicit logical table cells.
-- [ ] Recover more assertions where the original source establishes an owner but staging supplied unbound declaration locators or omitted every usable mention.
-- [ ] Verify complete assertions across separated prose rules, conditions and exceptions. Evaluate historical, illustrative, and conditional authority before wider publication.
+- [x] Retain malformed proposals and review source-grounded exact names when local owner or declaration binding fails.
+- [x] Record natural-language qualifications and verify claims across declaration, operative and logical table fragments.
+- [ ] Recover more associations when a rule and its owner are separated by an explicit structural link or lack a shared source spelling.
+- [ ] Improve semantic recall and resolve current authority across historical, illustrative and operative excerpts.
 - [ ] Replace legacy message and parameter hints in protocol compatibility diagnostics and the legacy labels in normalized HTML presentation.
+
+### Consolidated semantic representation
+
+- [x] Export the registry, staged assertions, resolved applicability, reviewed relationships and qualifications as a validated graph.
+- [x] Use the graph's supported assertion selection in the compatibility publication adapter.
+- [x] Exercise original table evidence, competing identities, case-sensitive aliases and disconnected proofs in domain-independent fixtures.
+- [ ] Compare qualification completeness and source authority across matched recorded reviews with a stronger model.
+- [x] Record exact original excerpts, scope and raw review replies for the focused technical loss, authority, and qualification evaluation cases.
+- [ ] Validate the [focused cases](tests/workflows/fixtures/semantic-stabilization-cases.json) and corpus projections with complete Devstral weights.
+- [ ] Correct the observed assertion-review authority errors and false qualification-absence decisions before manual merge. The [stabilization report](docs/reviews/semantic_stabilization.md) records the exact source reproductions.
+- [ ] Expand applicability where independent evidence connects operative text to a distant declaration without sharing its name.
 
 ### G8 inventory milestone (2026-11-28)
 

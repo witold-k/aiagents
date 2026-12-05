@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::assertion_staging::{
     AssertionCandidate, AssertionScope, CandidateFact, source_window_index,
 };
-use super::entity_registry::{EntityId, EntityRegistry};
+use super::entity_registry::{EntityId, EntityRegistry, name_offsets};
 
 /// Resolved owner or a shared applicability claim eligible for separate review.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -29,6 +29,7 @@ pub(super) type TargetGroups =
 pub(super) struct UnresolvedAssociation {
     pub candidate: String,
     pub reason: &'static str,
+    pub fact_index: usize,
 }
 
 /// Reconcile independent evidence proposals before reviewing semantic applicability.
@@ -64,6 +65,7 @@ pub(super) fn resolve_assertion_targets(
                 unresolved.push(UnresolvedAssociation {
                     candidate: candidate.id.clone(),
                     reason: "invalid_assertion_locator",
+                    fact_index: index,
                 });
             }
         }
@@ -75,7 +77,7 @@ pub(super) fn resolve_assertion_targets(
         let mut invalid_scope = false;
         let mut entity_scope = false;
         let mut defines_entity = false;
-        for (candidate, fact, _, start, _, index) in &occurrences {
+        for (candidate, fact, _, start, quote, index) in &occurrences {
             let mut owners = registry.owners(&fact.entity, *start);
             if let Some(selection) = reviewed.get(&(candidate.id.as_str(), *index)) {
                 owners = Some(selection.clone());
@@ -88,7 +90,24 @@ pub(super) fn resolve_assertion_targets(
                     proposed.insert(AssertionTarget::Entity(owners));
                 }
                 Some(_) => {}
-                None => invalid = true,
+                None => {
+                    let review_as_literal = matches!(
+                        candidate.scope,
+                        AssertionScope::Document | AssertionScope::Infrastructure
+                    ) && fact.entity.owners.is_empty()
+                        && fact.entity.owner_mentions.is_empty()
+                        && fact.entity.declaration.is_none()
+                        && fact.entity.original.as_ref().is_some_and(|proposal| {
+                            // An ungrounded model label remains diagnostic.
+                            // Preserve a proposed owner if the operative text
+                            // or registry supplies plausible source grounding.
+                            proposal.permits_shared_scope_review(|name| {
+                                name_offsets(quote, name).next().is_some()
+                                    || registry.declarations_named(name).next().is_some()
+                            })
+                        });
+                    invalid |= !review_as_literal;
+                }
             }
             match candidate.scope {
                 AssertionScope::Document => {
@@ -139,14 +158,13 @@ pub(super) fn resolve_assertion_targets(
                     .into_iter()
                     .map(|(_, fact, window, _, _, _)| (window, fact.clone())),
             ),
-            Err(reason) => {
-                unresolved.extend(occurrences.into_iter().map(|(candidate, _, _, _, _, _)| {
-                    UnresolvedAssociation {
-                        candidate: candidate.id.clone(),
-                        reason,
-                    }
-                }))
-            }
+            Err(reason) => unresolved.extend(occurrences.into_iter().map(
+                |(candidate, _, _, _, _, fact_index)| UnresolvedAssociation {
+                    candidate: candidate.id.clone(),
+                    reason,
+                    fact_index,
+                },
+            )),
         }
     }
     (groups, unresolved)

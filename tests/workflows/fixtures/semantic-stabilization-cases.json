@@ -1,0 +1,394 @@
+{
+  "recorded_revision": "2f151ba",
+  "provider": "Qwen3-4B-Instruct-2507-Q4_K_M-a06e946",
+  "cases": [
+    {
+      "case": "reserved-d",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        69851,
+        69905
+      ],
+      "original_excerpt": "<tr><td>D</td><td>Reserved</td><td></td><td></td></tr>",
+      "target": {
+        "entity": [
+          69859
+        ]
+      },
+      "statement": "The message type 'D' is reserved and has no parameters or description.",
+      "occurrences": [
+        {
+          "source_chunk": 9,
+          "start_line": 199,
+          "end_line": 199,
+          "evidence_quote": "Type: D | Reserved |  | \n",
+          "source_byte_offset": 6554
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"component_contract\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"Type: D | Reserved |  | \",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": []\n  }\n}"
+      ],
+      "expectation": "Keep the reservation separate from the neighboring declaration."
+    },
+    {
+      "case": "expected-e-input-power",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        69905,
+        70204
+      ],
+      "original_excerpt": "<tr><td>E</td><td>Expected powerMaximum Tx power to be expected at input to the antenna (BUC), the output of the modem minus cable loss, in dBm.The power specified could be for signals at I/Q, L-band (or any IF), or RF, depending on system implementation.</td><td>1</td><td>float max power</td></tr>",
+      "target": {
+        "entity": [
+          69913
+        ]
+      },
+      "statement": "The message type 'E' specifies the maximum expected Tx power at the input to the antenna (BUC), which is the output of the modem minus cable loss, in dBm. The power value may be specified for signals at I/Q, L-band (or any IF), or RF, depending on system implementation.",
+      "occurrences": [
+        {
+          "source_chunk": 9,
+          "start_line": 200,
+          "end_line": 200,
+          "evidence_quote": "Type: E | Expected powerMaximum Tx power to be expected at input to the antenna (BUC), the output of the modem minus cable loss, in dBm.The power specified could be for signals at I/Q, L-band (or any IF), or RF, depending on system implementation. | 1 | float max power\n",
+          "source_byte_offset": 6579
+        }
+      ],
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"role\": \"definition\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"Expected powerMaximum Tx power to be expected at input to the antenna (BUC), the output of the modem minus cable loss, in dBm.The power specified could be for signals at I/Q, L-band (or any IF), or RF, depending on system implementation.\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"Maximum Tx power to be expected at input to the antenna (BUC), the output of the modem minus cable loss, in dBm\",\n        \"interpretation\": \"The maximum Tx power is defined as the output of the modem minus cable loss, measured at the input to the antenna (BUC), in dBm.\"\n      },\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"The power specified could be for signals at I/Q, L-band (or any IF), or RF, depending on system implementation\",\n        \"interpretation\": \"The power value may be specified for I/Q, L-band, any intermediate frequency (IF), or RF, based on system-specific implementation.\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "Retain the expected input-power assertion under the correct declaration."
+    },
+    {
+      "case": "antenna-elevation-multi-cell",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        157439,
+        157573
+      ],
+      "original_excerpt": "| antAbsEl | Antenna Absolute Elevation Angle. Current elevation angle of the antenna | degrees (float, +/-nnn.nn) -90.00 to +90.00 |\n",
+      "target": {
+        "entity": [
+          157441
+        ]
+      },
+      "statement": "The parameter 'antAbsEl' is defined as 'Antenna Absolute Elevation Angle. Current elevation angle of the antenna' and has units 'degrees (float, +/-nnn.nn) -90.00 to +90.00'.",
+      "occurrences": [
+        {
+          "source_chunk": 21,
+          "start_line": 726,
+          "end_line": 726,
+          "evidence_quote": "| antAbsEl | Antenna Absolute Elevation Angle. Current elevation angle of the antenna | degrees (float, +/-nnn.nn) -90.00 to +90.00 |\n",
+          "source_byte_offset": 5012
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"current_rule\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"Antenna Absolute Elevation Angle. Current elevation angle of the antenna degrees (float, +/-nnn.nn) -90.00 to +90.00\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"degrees (float, +/-nnn.nn) -90.00 to +90.00\",\n        \"interpretation\": \"The parameter 'antAbsEl' is constrained to a value range of -90.00 to +90.00 degrees, indicating a material restriction on acceptable values.\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "Verify the complete original row and its limits. A spliced quotation is invalid."
+    },
+    {
+      "case": "input-power-assertion-availability",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        162594,
+        162699
+      ],
+      "original_excerpt": "| bucInputPower | BUC / Transmitter input power (if supported) | dBm (float, +/-nn.nn)-99.99 to +99.99 |\n",
+      "target": {
+        "entity": [
+          162596
+        ]
+      },
+      "statement": "Parameter bucInputPower has a description of 'BUC / Transmitter input power (if supported)' and a data type of 'dBm (float, +/-nn.nn)-99.99 to +99.99'.",
+      "occurrences": [
+        {
+          "source_chunk": 22,
+          "start_line": 794,
+          "end_line": 794,
+          "evidence_quote": "| bucInputPower | BUC / Transmitter input power (if supported) | dBm (float, +/-nn.nn)-99.99 to +99.99 |\n",
+          "source_byte_offset": 3157
+        }
+      ],
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"role\": \"definition\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"bucInputPower | BUC / Transmitter input power (if supported) | dBm (float, +/-nn.nn)-99.99 to +99.99\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": []\n  }\n}"
+      ],
+      "expectation": "Preserve the availability condition, units and range."
+    },
+    {
+      "case": "software-license",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        62003,
+        62174
+      ],
+      "original_excerpt": "rence implementation. The source code for the reference implementations and the test scripts is copyrighted by iDirect but is licensed at no cost for use for any purpose.\n",
+      "target": {
+        "entity": [
+          62029
+        ]
+      },
+      "statement": "The source code for the reference implementations and the test scripts is copyrighted by iDirect but is licensed at no cost for use for any purpose.",
+      "occurrences": [
+        {
+          "source_chunk": 8,
+          "start_line": 107,
+          "end_line": 107,
+          "evidence_quote": "rence implementation. The source code for the reference implementations and the test scripts is copyrighted by iDirect but is licensed at no cost for use for any purpose.\n",
+          "source_byte_offset": 5953
+        }
+      ],
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"role\": \"current_rule\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"The source code for the reference implementations and the test scripts is copyrighted by iDirect but is licensed at no cost for use for any purpose.\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": []\n  }\n}"
+      ],
+      "expectation": "Keep the supported license out of technical publication."
+    },
+    {
+      "case": "revision-time-parameter",
+      "document": "OpenAMIP-Standard-Version-1-17-Revision-F.md",
+      "span": [
+        50450,
+        50760
+      ],
+      "original_excerpt": "| A | August 4, 2015 | • First release of the OpenAMIP Standard (version 1.8) document in iDirect Technical Publications template. For changes from version 1.7 to 1.8, see Modified OpenAMIP on page 44. • The time parameter of the w command is now made mandatory. See Message Types, Sender (M) on page 5. |\n",
+      "target": {
+        "entity": [
+          50498
+        ]
+      },
+      "statement": "In OpenAMIP Standard version 1.8, the time parameter of the w command is made mandatory.",
+      "occurrences": [
+        {
+          "source_chunk": 7,
+          "start_line": 35,
+          "end_line": 35,
+          "evidence_quote": "| A | August 4, 2015 | • First release of the OpenAMIP Standard (version 1.8) document in iDirect Technical Publications template. For changes from version 1.7 to 1.8, see Modified OpenAMIP on page 44. • The time parameter of the w command is now made mandatory. See Message Types, Sender (M) on page 5. |\n",
+          "source_byte_offset": 1445
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"historical\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"• The time parameter of the w command is now made mandatory. See Message Types, Sender (M) on page 5.\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": []\n  }\n}"
+      ],
+      "expectation": "Keep the revision entry out of current requirements."
+    },
+    {
+      "case": "invalid-fcs-definition",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        176924,
+        176975
+      ],
+      "original_excerpt": "**• 0x04: Invalid FCS detected in modem command**",
+      "target": {
+        "section_claim": {
+          "heading_line": 467
+        }
+      },
+      "statement": "**• 0x04: Invalid FCS detected in modem command**",
+      "occurrences": [
+        {
+          "source_chunk": 25,
+          "start_line": 496,
+          "end_line": 496,
+          "evidence_quote": "**• 0x04: Invalid FCS detected in modem command**",
+          "source_byte_offset": 1269
+        }
+      ],
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"role\": \"definition\",\n  \"supports_scope\": true,\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": [],\n    \"evidence\": [\n      {\n        \"role\": \"operative\",\n        \"fragment\": 0,\n        \"quote\": \"• 0x04: Invalid FCS detected in modem command\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "Retain the source-backed response-code definition."
+    },
+    {
+      "case": "invalid-third-party-definition",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        177021,
+        177062
+      ],
+      "original_excerpt": "**• 0x06: Invalid third-party command**",
+      "target": {
+        "section_claim": {
+          "heading_line": 467
+        }
+      },
+      "statement": "**• 0x06: Invalid third-party command**",
+      "occurrences": [
+        {
+          "source_chunk": 25,
+          "start_line": 500,
+          "end_line": 500,
+          "evidence_quote": "**• 0x06: Invalid third-party command**",
+          "source_byte_offset": 1366
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"definition\",\n  \"supports_scope\": true,\n  \"semantics\": {\n    \"verdict\": \"partially_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"Invalid third-party command\",\n        \"interpretation\": \"The value 0x06 is defined as representing an invalid third-party command, indicating a specific error condition in the RSP_CODE response. This establishes a technical definition for the code value, but does not specify the operational behavior, context, or conditions under which this command is considered invalid. The absence of a definition for what constitutes a 'third-party command' or the conditions under which it becomes invalid limits the scope of applicability.\"\n      }\n    ],\n    \"evidence\": [\n      {\n        \"role\": \"definition\",\n        \"fragment\": 0,\n        \"quote\": \"• 0x06: Invalid third-party command\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "The label defines a response code without explaining when to send it."
+    },
+    {
+      "case": "attenuation-setting-range",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        1334264,
+        1334351
+      ],
+      "original_excerpt": "| bucAtt | BUC / Transmitter atten-uation setting | dB (float, nn.nn) 00.00 to 99.99 |\n",
+      "target": {
+        "entity": [
+          1334266
+        ]
+      },
+      "statement": "The BUC attenuation setting is measured in dB and ranges from 00.00 to 99.99, with a floating-point precision of nn.nn.",
+      "occurrences": [
+        {
+          "source_chunk": 189,
+          "start_line": 1819,
+          "end_line": 1819,
+          "evidence_quote": "| bucAtt | BUC / Transmitter atten-uation setting | dB (float, nn.nn) 00.00 to 99.99 |\n",
+          "source_byte_offset": 7059
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"component_contract\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"BUC / Transmitter atten-uation setting | dB (float, nn.nn) 00.00 to 99.99\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"dB (float, nn.nn) 00.00 to 99.99\",\n        \"interpretation\": \"The attenuation setting is specified in decibels (dB) with floating-point precision of nn.nn, and the value range is explicitly defined from 00.00 to 99.99.\"\n      }\n    ]\n  },\n  \"evidence\": [\n    {\n      \"role\": \"operative\",\n      \"fragment\": 0,\n      \"quote\": \"BUC / Transmitter atten-uation setting | dB (float, nn.nn) 00.00 to 99.99\"\n    }\n  ]\n}"
+      ],
+      "expectation": "Preserve the exact attenuation range, unit and precision."
+    },
+    {
+      "case": "pa-re-enable",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        811703,
+        811791
+      ],
+      "original_excerpt": "If the PA is disabled by any inputs, it remains disabled until all inputs re-enable it.\n",
+      "target": {
+        "entity": [
+          1364320
+        ]
+      },
+      "statement": "If the PA is disabled by any inputs, it remains disabled until all inputs re-enable it.",
+      "occurrences": [
+        {
+          "source_chunk": 115,
+          "start_line": 949,
+          "end_line": 949,
+          "evidence_quote": "If the PA is disabled by any inputs, it remains disabled until all inputs re-enable it.\n",
+          "source_byte_offset": 4594
+        }
+      ],
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"role\": \"current_rule\",\n  \"supports_all_entities\": true,\n  \"evidence_quote\": \"If the PA is disabled by any inputs, it remains disabled until all inputs re-enable it.\",\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": []\n  }\n}"
+      ],
+      "expectation": "Record both the disabling trigger and the restoration condition."
+    },
+    {
+      "case": "illustrative-interaction",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        181666,
+        181913
+      ],
+      "original_excerpt": "**Figure 2-1 shows a sample interaction between the client (CM) and the server (BUC) represented as a sequence diagram. As can be seen from the sequence diagram, it is expected that the CM is always the client while the BUC is always the server.**",
+      "target": "document_claim",
+      "statement": "**Figure 2-1 shows a sample interaction between the client (CM) and the server (BUC) represented as a sequence diagram. As can be seen from the sequence diagram, it is expected that the CM is always the client while the BUC is always the server.**",
+      "occurrences": [
+        {
+          "source_chunk": 25,
+          "start_line": 578,
+          "end_line": 578,
+          "evidence_quote": "**Figure 2-1 shows a sample interaction between the client (CM) and the server (BUC) represented as a sequence diagram. As can be seen from the sequence diagram, it is expected that the CM is always the client while the BUC is always the server.**",
+          "source_byte_offset": 6011
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"illustrative\",\n  \"supports_scope\": false,\n  \"semantics\": {\n    \"verdict\": \"unsupported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"it is expected that the CM is always the client while the BUC is always the server\",\n        \"interpretation\": \"The excerpt states an expectation about roles (CM as client, BUC as server), but this is presented as a descriptive or assumed condition, not a technically binding requirement. The use of 'expected' indicates it is not a formal or enforceable technical specification, and thus does not establish a required scope for current technical use.\"\n      }\n    ],\n    \"evidence\": [\n      {\n        \"role\": \"operative\",\n        \"fragment\": 0,\n        \"quote\": \"As can be seen from the sequence diagram, it is expected that the CM is always the client while the BUC is always the server.\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "Keep the figure caption out of general definitions."
+    },
+    {
+      "case": "inter-character-timeout",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        170181,
+        171043
+      ],
+      "original_excerpt": "**If the recipient receives message characters, with more than 2 seconds elapsed between characters, it should time out and assume a connection fault has occurred. In the case of the BUC (server), it should send RSP\\_CODE 0x02 (see RSP\\_CODE on page 8). There is no concept of a message queue in OpenBMIP; the client (modem) must wait for a response before sending another message to the server (BUC). This provides natural throttling of flow rate. If no response is received within 5 seconds, the client should time out and assume a connection fault. During a file transfer, if the modem does not acknowledge a message from the BUC within 5 seconds, the BUC should time out and send a message with RSP\\_CODE = 0x08. If 5 seconds is impractical, the BUC vendor should specify what the BUC file transfer timeout is. The same rules apply during a file transfer.**",
+      "target": "document_claim",
+      "statement": "**If the recipient receives message characters, with more than 2 seconds elapsed between characters, it should time out and assume a connection fault has occurred. In the case of the BUC (server), it should send RSP\\_CODE 0x02 (see RSP\\_CODE on page 8). There is no concept of a message queue in OpenBMIP; the client (modem) must wait for a response before sending another message to the server (BUC). This provides natural throttling of flow rate. If no response is received within 5 seconds, the client should time out and assume a connection fault. During a file transfer, if the modem does not acknowledge a message from the BUC within 5 seconds, the BUC should time out and send a message with RSP\\_CODE = 0x08. If 5 seconds is impractical, the BUC vendor should specify what the BUC file transfer timeout is. The same rules apply during a file transfer.**",
+      "occurrences": [
+        {
+          "source_chunk": 24,
+          "start_line": 456,
+          "end_line": 456,
+          "evidence_quote": "**If the recipient receives message characters, with more than 2 seconds elapsed between characters, it should time out and assume a connection fault has occurred. In the case of the BUC (server), it should send RSP\\_CODE 0x02 (see RSP\\_CODE on page 8). There is no concept of a message queue in OpenBMIP; the client (modem) must wait for a response before sending another message to the server (BUC). This provides natural throttling of flow rate. If no response is received within 5 seconds, the client should time out and assume a connection fault. During a file transfer, if the modem does not acknowledge a message from the BUC within 5 seconds, the BUC should time out and send a message with RSP\\_CODE = 0x08. If 5 seconds is impractical, the BUC vendor should specify what the BUC file transfer timeout is. The same rules apply during a file transfer.**",
+          "source_byte_offset": 1556
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"current_rule\",\n  \"supports_scope\": true,\n  \"semantics\": {\n    \"verdict\": \"fully_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"If the recipient receives message characters, with more than 2 seconds elapsed between characters, it should time out and assume a connection fault has occurred.\",\n        \"interpretation\": \"A timeout condition is triggered when more than 2 seconds elapse between received message characters, indicating a potential connection fault.\"\n      },\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"If no response is received within 5 seconds, the client should time out and assume a connection fault.\",\n        \"interpretation\": \"The client must wait up to 5 seconds for a response; if no response is received, it times out and assumes a connection fault.\"\n      },\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"During a file transfer, if the modem does not acknowledge a message from the BUC within 5 seconds, the BUC should time out and send a message with RSP_CODE = 0x08.\",\n        \"interpretation\": \"In file transfer mode, the BUC times out if the modem fails to acknowledge a message within 5 seconds and sends a response with RSP_CODE 0x08.\"\n      },\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"If 5 seconds is impractical, the BUC vendor should specify what the BUC file transfer timeout is.\",\n        \"interpretation\": \"The 5-second timeout is a baseline, but vendors may define different values if impractical, indicating flexibility in implementation.\"\n      }\n    ],\n    \"evidence\": [\n      {\n        \"role\": \"operative\",\n        \"fragment\": 0,\n        \"quote\": \"If the recipient receives message characters, with more than 2 seconds elapsed between characters, it should time out and assume a connection fault has occurred. In the case of the BUC (server), it should send RSP_CODE 0x02 (see RSP_CODE on page 8). There is no concept of a message queue in OpenBMIP; the client (modem) must wait for a response before sending another message to the server (BUC). This provides natural throttling of flow rate. If no response is received within 5 seconds, the client should time out and assume a connection fault. During a file transfer, if the modem does not acknowledge a message from the BUC within 5 seconds, the BUC should time out and send a message with RSP_CODE = 0x08. If 5 seconds is impractical, the BUC vendor should specify what the BUC file transfer timeout is. The same rules apply during a file transfer.\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "Keep the unresolved scope and complete original timeout passage."
+    },
+    {
+      "case": "power-amplifier-glossary",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        1364318,
+        1364341
+      ],
+      "original_excerpt": "**PA Power Amplifier**\n",
+      "target": {
+        "entity": [
+          1364320
+        ]
+      },
+      "statement": "PA is defined as Power Amplifier.",
+      "occurrences": [
+        {
+          "source_chunk": 194,
+          "start_line": 2335,
+          "end_line": 2335,
+          "evidence_quote": "**PA Power Amplifier**\n",
+          "source_byte_offset": 2088
+        }
+      ],
+      "archived_review": "unresolved",
+      "archived_responses": [
+        "{\n  \"role\": \"illustrative\",\n  \"supports_all_entities\": false,\n  \"evidence_quote\": \"PA Power Amplifier\",\n  \"semantics\": {\n    \"verdict\": \"partially_supported\",\n    \"qualifications\": [\n      {\n        \"kind\": \"condition\",\n        \"fragment\": 0,\n        \"quote\": \"PA Power Amplifier\",\n        \"interpretation\": \"The entry defines 'PA' as 'Power Amplifier' in a list of acronyms, but this is presented in a reference table format without asserting technical necessity or operational behavior. The context is purely definitional and illustrative, not a technical specification or component contract. Thus, while the definition is present, it lacks operational or technical authority to support a claim of technical requirement.\"\n      }\n    ]\n  }\n}"
+      ],
+      "expectation": "The source defines a technical abbreviation without establishing behavior."
+    },
+    {
+      "case": "input-power-relationship-availability",
+      "document": "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md",
+      "span": [
+        1334158,
+        1334264
+      ],
+      "original_excerpt": "| bucInputPower | BUC / Transmitter input power (if supported) | dBm (float, +/-nn.nn) -99.99 to +99.99 |\n",
+      "target": [
+        1334160,
+        1362754
+      ],
+      "statement": "bucInputPower is specified in units of dBm",
+      "archived_review": "supported",
+      "archived_responses": [
+        "{\n  \"status\": \"supported\",\n  \"source\": 1334160,\n  \"target\": 1362754,\n  \"relation\": \"bucInputPower is specified in units of dBm\",\n  \"evidence\": [\n    {\n      \"fragment\": 0,\n      \"quote\": \"| bucInputPower | BUC / Transmitter input power (if supported) | dBm (float, +/-nn.nn) -99.99 to +99.99 |\",\n      \"role\": \"operative\"\n    }\n  ],\n  \"qualifications\": [\n    {\n      \"kind\": \"applicability\",\n      \"interpretation\": \"applies only if the BUC or transmitter supports input power specification\",\n      \"fragment\": 0,\n      \"quote\": \"BUC / Transmitter input power (if supported)\"\n    },\n    {\n      \"kind\": \"measurement_unit\",\n      \"interpretation\": \"the unit is dBm, defined as deciBel milli-Watt\",\n      \"fragment\": 0,\n      \"quote\": \"dBm (float, +/-nn.nn) -99.99 to +99.99\"\n    }\n  ]\n}"
+      ],
+      "expectation": "Preserve the availability condition and unit as separate typed qualifications."
+    }
+  ]
+}

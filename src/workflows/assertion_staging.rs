@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::entity_registry::{
-    DeclarationProposal, EntityLocator, EntityProposal, ReferenceProposal, name_offset,
+    DeclarationProposal, EntityLocator, EntityProposal, ReferenceProposal, name_offsets,
 };
 use crate::utils::stringutils::overlapping_match_offsets;
 
@@ -99,18 +99,137 @@ struct WindowAssertions<'a> {
 struct WindowAssertion<'a> {
     statement: String,
     segment_id: String,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     scope: Option<&'a serde_json::value::RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     declaration: Option<&'a serde_json::value::RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     owners: Option<&'a serde_json::value::RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     owner_mentions: Option<&'a serde_json::value::RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     aliases: Option<&'a serde_json::value::RawValue>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "present_raw")]
     references: Option<&'a serde_json::value::RawValue>,
+}
+
+fn present_raw<'de, D>(
+    deserializer: D,
+) -> Result<Option<&'de serde_json::value::RawValue>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Deserialize::deserialize(deserializer).map(Some)
+}
+
+/// Model-supplied metadata. The strings contain JSON values, including values
+/// that do not match the exchange schema. This record never supplies facts to
+/// the registry. The original citation and occurrence ID live on the assertion.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub(super) struct OriginalProposal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scope: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    declaration: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owners: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner_mentions: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aliases: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    references: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub issues: Vec<ProposalIssue>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub(super) struct ProposalIssue {
+    pub field: ProposalField,
+    pub reason: ProposalRejection,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum ProposalField {
+    Scope,
+    Declaration,
+    Aliases,
+    Owners,
+    OwnerMentions,
+    References,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum ProposalRejection {
+    InvalidFields,
+    UnknownSegment,
+    NameAbsent,
+    AmbiguousName,
+    ConflictingProposals,
+}
+
+impl OriginalProposal {
+    pub(super) fn permits_shared_scope_review(
+        &self,
+        has_grounded_owner: impl Fn(&str) -> bool,
+    ) -> bool {
+        let names = self.proposed_owner_names();
+        self.aliases.is_none()
+            && names.len() <= 1
+            && names.iter().all(|name| !has_grounded_owner(name))
+            && !self.has_equivalence_proposal(|_| true)
+    }
+
+    pub(super) fn has_equivalence_proposal(
+        &self,
+        include_mention: impl Fn(Option<&str>) -> bool,
+    ) -> bool {
+        self.references
+            .as_deref()
+            .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .is_some_and(|value| {
+                let proposes = |reference: &serde_json::Value| {
+                    let is_equivalence = reference
+                        .get("same_entity")
+                        .and_then(serde_json::Value::as_bool)
+                        == Some(true)
+                        || reference
+                            .get("relation")
+                            .and_then(serde_json::Value::as_str)
+                            == Some("same_entity");
+                    is_equivalence
+                        && include_mention(
+                            reference.get("name").and_then(serde_json::Value::as_str),
+                        )
+                };
+                value
+                    .as_array()
+                    .map_or_else(|| proposes(&value), |items| items.iter().any(proposes))
+            })
+    }
+
+    /// These are search hints only. Every name requires an independently
+    /// positioned mention and a registered source declaration before review.
+    pub(super) fn proposed_owner_names(&self) -> std::collections::BTreeSet<String> {
+        fn objects(raw: Option<&str>) -> impl Iterator<Item = serde_json::Value> {
+            raw.and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+                .into_iter()
+                .flat_map(|value| match value {
+                    serde_json::Value::Array(items) => items,
+                    value => vec![value],
+                })
+        }
+        objects(self.declaration.as_deref())
+            .chain(objects(self.owners.as_deref()))
+            .filter_map(|value| value.get("name")?.as_str().map(str::to_owned))
+            .chain(
+                objects(self.owner_mentions.as_deref())
+                    .filter_map(|value| value.as_str().map(str::to_owned)),
+            )
+            .collect()
+    }
 }
 
 #[derive(Deserialize)]
@@ -140,7 +259,25 @@ struct ReferenceFields {
     same_entity: bool,
 }
 
-pub(super) type StagedAssertions = Result<(Vec<AssertionCandidate>, usize), String>;
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct StagingRejection {
+    request_prefix: String,
+    window: std::ops::Range<usize>,
+    response_entry: usize,
+    proposed_segment: Option<String>,
+    pub reason: StagingRejectionReason,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum StagingRejectionReason {
+    EntryIsNotObject,
+    MalformedEntry,
+    EmptyOrOversizedStatement,
+    UnknownEvidenceSegment,
+}
+
+pub(super) type StagedAssertions = Result<(Vec<AssertionCandidate>, Vec<StagingRejection>), String>;
 
 /// Recover valid siblings from a complete envelope. Only evidence from the
 /// numbered window can enter staging. Scope neither supplies evidence nor
@@ -166,33 +303,76 @@ pub(super) fn stage_window_assertions(
         .map(|segment| (segment.id.as_str(), segment))
         .collect();
     let mut candidates = Vec::new();
-    let mut rejected = 0;
+    let mut rejected = Vec::new();
+    use StagingRejectionReason as StageReject;
     for (index, value) in envelope.facts.into_iter().enumerate() {
-        let stage = || -> Result<_, String> {
+        let mut proposed_segment = None;
+        let mut stage = || -> Result<_, (StagingRejectionReason, String)> {
             if !value.get().starts_with('{') {
-                return Err("Assertion entry must be a JSON object".into());
+                return Err((
+                    StageReject::EntryIsNotObject,
+                    "Assertion entry must be a JSON object".into(),
+                ));
             }
-            let entry: WindowAssertion<'_> = serde_json::from_str(value.get())
-                .map_err(|err| format!("Invalid assertion fields: {err}"))?;
+            let entry: WindowAssertion<'_> = serde_json::from_str(value.get()).map_err(|err| {
+                (
+                    StageReject::MalformedEntry,
+                    format!("Invalid assertion fields: {err}"),
+                )
+            })?;
+            proposed_segment = Some(entry.segment_id.clone());
             let statement = entry.statement.trim();
             if statement.is_empty() || statement.chars().count() > 4_000 {
-                return Err("Empty or oversized assertion".into());
+                return Err((
+                    StageReject::EmptyOrOversizedStatement,
+                    "Empty or oversized assertion".into(),
+                ));
             }
-            let segment = by_id
-                .get(entry.segment_id.as_str())
-                .ok_or_else(|| format!("Unknown segment locator {:?}", entry.segment_id))?;
-            let locate = |segment_id: &str, name: String| {
-                let evidence = by_id.get(segment_id)?;
-                let relative = name_offset(&evidence.text, &name)?;
-                Some(EntityLocator {
-                    name,
-                    offset: range.start + evidence.byte_offset + relative,
-                })
+            let segment = by_id.get(entry.segment_id.as_str()).ok_or_else(|| {
+                (
+                    StageReject::UnknownEvidenceSegment,
+                    format!("Unknown segment locator {:?}", entry.segment_id),
+                )
+            })?;
+            let retain = |raw: &serde_json::value::RawValue| raw.get().to_owned();
+            let mut original = OriginalProposal {
+                scope: entry.scope.map(retain),
+                declaration: entry.declaration.map(retain),
+                owners: entry.owners.map(retain),
+                owner_mentions: entry.owner_mentions.map(retain),
+                aliases: entry.aliases.map(retain),
+                references: entry.references.map(retain),
+                issues: Vec::new(),
+            };
+            use ProposalField as Field;
+            use ProposalRejection as Reject;
+            let mut issues = Vec::new();
+            let mut locate = |field, segment_id: &str, name: String| {
+                let result = (|| {
+                    let evidence = by_id.get(segment_id).ok_or(Reject::UnknownSegment)?;
+                    let mut matches = name_offsets(&evidence.text, &name);
+                    let relative = matches.next().ok_or(Reject::NameAbsent)?;
+                    if matches.next().is_some() {
+                        return Err(Reject::AmbiguousName);
+                    }
+                    drop(matches);
+                    Ok(EntityLocator {
+                        name,
+                        offset: range.start + evidence.byte_offset + relative,
+                    })
+                })();
+                result
+                    .map_err(|reason| issues.push(ProposalIssue { field, reason }))
+                    .ok()
             };
             let scope = entry.scope.map_or(AssertionScope::Unspecified, |raw| {
                 serde_json::from_str(raw.get()).unwrap_or(AssertionScope::Invalid)
             });
             let mut entity = EntityProposal::default();
+            let mut invalid_fields = Vec::new();
+            if scope == AssertionScope::Invalid {
+                invalid_fields.push(Field::Scope);
+            }
             let adjacent_aliases = entry.aliases.map_or_else(
                 || Ok(Vec::<String>::new()),
                 |raw| serde_json::from_str(raw.get()),
@@ -200,7 +380,7 @@ pub(super) fn stage_window_assertions(
             if let Some(raw) = entry.declaration {
                 let proposal = (|| {
                     let fields: DeclarationFields = serde_json::from_str(raw.get()).ok()?;
-                    let primary = locate(&entry.segment_id, fields.name)?;
+                    let primary = locate(Field::Declaration, &entry.segment_id, fields.name)?;
                     let category = fields.category.trim();
                     if category.is_empty() || category.chars().any(char::is_control) {
                         return None;
@@ -222,31 +402,40 @@ pub(super) fn stage_window_assertions(
                             .into_iter()
                             .map(|name| {
                                 (name != primary.name)
-                                    .then(|| locate(&entry.segment_id, name))
+                                    .then(|| locate(Field::Aliases, &entry.segment_id, name))
                                     .flatten()
                             })
                             .collect::<Option<Vec<_>>>()
                     } else {
                         None
                     };
-                    entity.invalid |= aliases.is_none();
+                    if aliases.is_none() {
+                        invalid_fields.push(Field::Aliases);
+                        entity.invalid = true;
+                    }
                     Some(DeclarationProposal {
                         primary,
                         category: category.to_owned(),
                         aliases: aliases.unwrap_or_default(),
                     })
                 })();
-                entity.invalid |= proposal.is_none();
+                if proposal.is_none() {
+                    invalid_fields.push(Field::Declaration);
+                    entity.invalid = true;
+                }
                 entity.declaration = proposal;
             } else {
-                entity.invalid |= !adjacent_aliases.is_ok_and(|aliases| aliases.is_empty());
+                if !adjacent_aliases.is_ok_and(|aliases| aliases.is_empty()) {
+                    invalid_fields.push(Field::Aliases);
+                    entity.invalid = true;
+                }
             }
             if let Some(raw) = entry.owners {
                 let owners = (|| {
                     let owners: Vec<OwnerFields> = serde_json::from_str(raw.get()).ok()?;
                     owners
                         .into_iter()
-                        .map(|owner| locate(&owner.segment_id, owner.name))
+                        .map(|owner| locate(Field::Owners, &owner.segment_id, owner.name))
                         .collect::<Option<Vec<_>>>()
                 })();
                 match owners {
@@ -255,7 +444,10 @@ pub(super) fn stage_window_assertions(
                         owners.dedup();
                         entity.owners = owners;
                     }
-                    _ => entity.invalid = true,
+                    _ => {
+                        invalid_fields.push(Field::Owners);
+                        entity.invalid = true;
+                    }
                 }
             }
             if let Some(raw) = entry.owner_mentions {
@@ -267,7 +459,7 @@ pub(super) fn stage_window_assertions(
                     }
                     names
                         .into_iter()
-                        .map(|name| locate(&entry.segment_id, name))
+                        .map(|name| locate(Field::OwnerMentions, &entry.segment_id, name))
                         .collect::<Option<Vec<_>>>()
                 })();
                 match mentions {
@@ -276,14 +468,26 @@ pub(super) fn stage_window_assertions(
                         mentions.dedup();
                         entity.owner_mentions = mentions;
                     }
-                    None => entity.invalid = true,
+                    None => {
+                        invalid_fields.push(Field::OwnerMentions);
+                        entity.invalid = true;
+                    }
                 }
             }
             if let Some(raw) = entry.references {
-                if let Ok(references) = serde_json::from_str::<Vec<ReferenceFields>>(raw.get()) {
+                if let Ok(references) =
+                    serde_json::from_str::<Vec<&serde_json::value::RawValue>>(raw.get())
+                {
                     for reference in references {
+                        let Ok(reference) =
+                            serde_json::from_str::<ReferenceFields>(reference.get())
+                        else {
+                            entity.invalid_reference = true;
+                            continue;
+                        };
                         // A source mention can request document-wide retrieval.
-                        let mention = locate(&entry.segment_id, reference.name.clone());
+                        let mention =
+                            locate(Field::References, &entry.segment_id, reference.name.clone());
                         let valid_target_name = reference.target_name.as_ref().is_none_or(|name| {
                             !name.is_empty()
                                 && name.trim() == name
@@ -291,6 +495,7 @@ pub(super) fn stage_window_assertions(
                         });
                         let target = reference.segment_id.as_ref().and_then(|segment| {
                             locate(
+                                Field::References,
                                 segment,
                                 reference.target_name.clone().unwrap_or(reference.name),
                             )
@@ -325,6 +530,27 @@ pub(super) fn stage_window_assertions(
                     entity.invalid_reference = true;
                 }
             }
+            if entity.invalid_reference
+                && !issues.iter().any(|issue| issue.field == Field::References)
+            {
+                invalid_fields.push(Field::References);
+            }
+            for field in invalid_fields {
+                if !issues.iter().any(|issue| issue.field == field) {
+                    let reason = if field == Field::OwnerMentions
+                        && (!entity.owners.is_empty() || entity.declaration.is_some())
+                    {
+                        Reject::ConflictingProposals
+                    } else {
+                        Reject::InvalidFields
+                    };
+                    issues.push(ProposalIssue { field, reason });
+                }
+            }
+            original.issues = issues;
+            if original != OriginalProposal::default() {
+                entity.original = Some(original);
+            }
             Ok(AssertionCandidate {
                 id: format!("{id_prefix}{}", offset + candidates.len()),
                 proposed_name: String::new(),
@@ -346,8 +572,14 @@ pub(super) fn stage_window_assertions(
         };
         match stage() {
             Ok(candidate) => candidates.push(candidate),
-            Err(reason) => {
-                rejected += 1;
+            Err((kind, reason)) => {
+                rejected.push(StagingRejection {
+                    request_prefix: id_prefix.to_owned(),
+                    window: range.clone(),
+                    response_entry: index,
+                    proposed_segment,
+                    reason: kind,
+                });
                 println!(
                     "## [CHUNKED] REJECT ASSERTION {id_prefix} byte {} entry {index}: {reason}",
                     range.start

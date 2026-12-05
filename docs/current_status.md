@@ -1,6 +1,94 @@
-# Current project status — 2026-12-04
+# Current project status — 2026-12-05
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
+
+## Semantic stabilization
+
+The stabilization cycle starts at `2f151ba` on
+`feature/consolidated-semantic-ir`. One assertion review contract covers
+shared and entity claims. It supplies the original, positioned primary
+evidence directly and binds only the extra evidence the reviewer
+requires. The IR retains factual judgment, authority and applicability
+independently. The compatibility projection still requires accepted
+technical authority, scope, complete qualifications, and exact
+source proof.
+
+Assertions and relationships share the qualification completeness
+states. Empty lists supply no attestation of absence. A review can
+explicitly record verified absence, verified typed restrictions,
+source-only wording, incomplete extraction, or unresolved meaning.
+Read-only replay accepts the two compatible predecessor fingerprints
+without rewriting their saved semantics. New inference uses the current
+review fingerprint. IR schema 1 and checkpoint schema 34 remain.
+
+Recorded Devstral table-role replies produced identical source-aligned
+projections on master, the milestone, the starting revision and the
+candidate. Both predecessor corpus checkpoints replayed twice with
+unchanged source and checkpoint hashes and byte-identical IR exports.
+Devstral weights were incomplete locally. The fresh matched Qwen3-4B
+comparison retained 96 supported OpenAMIP assertions and recovered
+OpenBMIP from 109 to 148. All four OpenBMIP ordinary relationships are
+supported, including the typed input-power availability condition.
+The 0x06 definition and attenuation range regained support.
+**Not ready for manual merge.** The software license and example
+caption are still accepted as technical definitions, and the fallback
+review replaces material qualification information with verified
+absence for E, the OpenAMIP input-power assertion and the PA rule.
+[Cycle report and local Devstral commands](reviews/semantic_stabilization.md)
+
+## Consolidated Semantic IR at the start of stabilization
+
+The feature branch builds on the unmerged lossless staging milestone.
+Semantic IR schema 1 exports one validated graph of original document
+structure, declaration identities, assertion interpretations, applicable
+targets, reviewed relationships, and typed qualifications. Candidate
+endpoints, withheld assessments and rejected staging remain inspectable.
+Evidence nodes use exact original byte ranges and are shared by graph
+references. The analysis and replay paths emit the same representation.
+The compatibility adapter uses the graph's supported assertion selection.
+
+Fact review records qualification completeness and distinguishes legal and
+informative source authority. Deterministic parsing recovers a single
+unambiguous object wrapper and repairs an incorrect fragment index when
+the supplied quote has exactly one original occurrence in the review
+context. A missing or null qualification list leaves support unresolved.
+An empty list records an explicit absence decision.
+An independently classified, exact original identifier cell can enter the
+existing applicability review where the staging label is absent.
+
+Recorded replays validated both corpus graphs with byte-identical output
+and unchanged source and checkpoint hashes. Fresh runs supported 96
+OpenAMIP and 109 OpenBMIP assertions, compared with 91 and 128 at the
+immediate base. **Not ready for manual merge.** The licensing authority
+error and missing typed availability and PA conditions remain, and the
+OpenBMIP comparison lost technical support.
+
+See the [IR schema](semantic_ir.md) and [cycle review](reviews/consolidated_semantic_ir.md).
+
+## Lossless staging and semantic verification
+
+The feature branch retains original optional proposal fields beside validated
+locators and captures mandatory evidence rejections by occurrence. The
+existing registry can recover ownership from an exact source mention, the
+identifier cell in the same original row or an explicit covering rowspan.
+Review keeps unsupported candidates and requires original evidence before
+accepting applicability. An explicit shared scope can proceed to literal
+review when a malformed model label contributes no grounded owner proposal.
+
+Assertion and relationship reviews retain exact original fragments and
+structured natural-language conditions, exceptions and other
+qualifications. The assertion publication gate requires full semantic
+support and supported current applicability. Checkpoint schema 34, entity
+registry schema 4 and publication manifest schema 3 describe these changes.
+See the [cycle review](reviews/lossless_staging_and_semantic_verification.md).
+
+The matched runs supported 91 OpenAMIP and 128 OpenBMIP facts, compared
+with 93 and 131 on master. Five of 832 matched unresolved occurrences
+newly reached applicability review. E ownership remained correct,
+OpenBMIP recovered the invalid-FCS definition, and the input-power
+relationship now records its availability qualification.
+**Not ready for manual merge.** The runs still lost technical facts and
+exposed regressions in source authority and qualifier completeness.
 
 ## Semantic relationship resolution
 

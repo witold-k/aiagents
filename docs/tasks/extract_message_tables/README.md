@@ -49,7 +49,7 @@ Semantic review uses a bounded, heuristic selection. A source line without extra
 
 ## Output and compatibility
 
-Manifest schema 2 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. A schema 32 or earlier checkpoint requires a fresh extraction in a separate workspace for schema 33.
+Manifest schema 3 lists `facts.json`, `entities.json` and per-target files in `<input-stem>_messages-json`. A run with unresolved findings writes to the sibling `-unverified` destination when any facts pass review. A schema 33 or earlier checkpoint requires a fresh extraction in a separate workspace for schema 34. Per-target fact files use schema 2.
 
 The [task description](../../../task_descriptions/tasks/extract_message_tables.md)
 defines the semantic scope. Primary extraction and coverage share a flat
@@ -60,7 +60,10 @@ document-wide applicability or a supporting-component contract. A fact can propo
 
 The extraction and diagnostic JSON are not yet sufficient evidence that a C++ or Rust parser/serializer can be generated safely. In particular, canonical message identities, field definitions and constraints, encoding rules, conditional relationships, and protocol state need explicit source-backed verification.
 
-The next semantic milestone is cross-window relationship review and verification of operative evidence spanning separated declarations, rules and exceptions.
+Bounded semantic verification retains qualifications alongside original operative,
+declaration and logical table evidence. Remaining work includes recovery when
+the source gives no grounded owner mention, resolving source authority across
+sections, and assessing independent cases where reviewers disagree.
 
 ## References
 
