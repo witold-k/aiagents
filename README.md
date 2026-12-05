@@ -14,6 +14,7 @@ A local-first agent runtime for AI-assisted software engineering. Rust orchestra
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
+- [AIAGENTS4 post-merge review](docs/reviews/aiagents4_post_merge.md) — merged prototype, known semantic defects and next steps
 - [Extraction quality criteria](docs/extraction-quality-audit.md) — protocol-neutral acceptance tests and failure modes
 - [Runtime tests](runtests/README.md) — fixtures and local results
 - [TODO](TODO.md) — pending work

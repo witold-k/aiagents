@@ -4,7 +4,15 @@ This is a hobby project — the journey is the goal. This file is not intended a
 a strict roadmap. It is a reminder of interesting or necessary places to resume
 work after a pause.
 
-## Current milestone: semantic document model and coverage
+## Current milestone: independent-domain validation of the merged AIAGENTS4 prototype
+
+AIAGENTS4 was merged at `37f8e94d`. See the [post-merge review](docs/reviews/aiagents4_post_merge.md).
+The next application is a real ADC datasheet, using the existing generic IR and a separate domain projection. Code generation and workflow/service redesign remain deferred.
+
+- [ ] Validate generic extraction and IR against an independent ADC datasheet; inspect exact register, field, value, unit, access and condition evidence.
+- [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
+
+### Semantic document model and coverage backlog
 
 Build on the merged foundation. Improve completeness and structure before promoting semantic hypotheses to verified knowledge. Reuse existing artifacts and G8/G9/P6 work rather than creating parallel pipelines.
 
@@ -34,14 +42,14 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [ ] Compare qualification completeness and source authority across matched recorded reviews with a stronger model.
 - [x] Record exact original excerpts, scope and raw review replies for the focused technical loss, authority, and qualification evaluation cases.
 - [ ] Validate the [focused cases](tests/workflows/fixtures/semantic-stabilization-cases.json) and corpus projections with complete Devstral weights.
-- [ ] Correct the observed assertion-review authority errors and false qualification-absence decisions before manual merge. The [stabilization report](docs/reviews/semantic_stabilization.md) records the exact source reproductions.
+- [ ] Correct the observed assertion-review authority errors and false qualification-absence decisions in the merged prototype. The [stabilization report](docs/reviews/semantic_stabilization.md) records the exact source reproductions.
 - [ ] Expand applicability where independent evidence connects operative text to a distant declaration without sharing its name.
 
 ### G8 inventory milestone (2026-11-28)
 
 - [x] Activate source-mapped enum and parameter-definition inventories under `AIFIX_LLM_TABLE_ROLES=1`, without legacy fallback.
 - [x] Replay: 31 enum members and 57 parameter definitions matched the legacy inventories; 78 parameter assertion links and 44 literal properties retained after activation.
-- [ ] Before merge: run `just rbuild` and a fresh extraction; verify inventories and inspect any differences. Independent-document validation remains open.
+- [ ] Run local `just rbuild` and fresh intended-model extraction; verify inventories and inspect differences. Independent real-domain validation remains open.
 - [ ] Next branch: generic message declarations, parameter assertion/property header dependencies, and logical row reconstruction. Do not treat source-backed definitions as semantically verified.
 
 ### Ordered work packages
@@ -65,7 +73,7 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 
 ## When returning to this project
 
-1. Finish the G8 inventory milestone checks, then continue generic declarations and coverage work; run `just rbuild` after code changes.
+1. Validate the merged IR on an independent ADC datasheet and run the focused Devstral comparison; run `just rbuild` after code changes.
 2. Triage missing exact statement locators from the supplied checkpoint by cause, without treating paraphrases as missing source evidence.
 3. Complete deterministic scoped-context transitions and document-wide definition ownership, retaining unresolved cases.
 4. Evaluate semantic field definitions against multiple independent documents before designing a verified semantic schema.

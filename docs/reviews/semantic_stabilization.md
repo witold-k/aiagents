@@ -8,6 +8,14 @@ The stabilization implementation commits are `6c4b3e3`, `97626dc`,
 extends the independent conflict fixture. Both prerequisite milestones are included
 in the cumulative feature branch.
 
+## Post-merge note
+
+The maintainer subsequently merged this cumulative milestone at `37f8e94d`.
+The recommendation below remains the historical cycle assessment. For the
+current status see the [post-merge review](aiagents4_post_merge.md).
+The comparison commands below require a checkout of the historical baseline
+`f21d1432`, not the current master; use the merged revision as the candidate.
+
 ## Evidence-matched baseline
 
 Both corpora have identical source hashes across the archived master,

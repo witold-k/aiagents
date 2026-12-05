@@ -2,7 +2,16 @@
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
-## Semantic stabilization
+## Merged AIAGENTS4 prototype
+
+Master `37f8e94d` contains the cumulative lossless staging, semantic graph,
+IR and stabilization changes. The maintainer merged despite the documented
+semantic quality limitations. The architecture milestone is complete as an
+analysis prototype, not a fully verified specification. Next: independent
+ADC datasheet validation and focused Devstral semantic evaluation.
+See the [post-merge review](reviews/aiagents4_post_merge.md).
+
+## Semantic stabilization (historical cycle)
 
 The stabilization cycle starts at `2f151ba` on
 `feature/consolidated-semantic-ir`. One assertion review contract covers
@@ -30,13 +39,13 @@ comparison retained 96 supported OpenAMIP assertions and recovered
 OpenBMIP from 109 to 148. All four OpenBMIP ordinary relationships are
 supported, including the typed input-power availability condition.
 The 0x06 definition and attenuation range regained support.
-**Not ready for manual merge.** The software license and example
+**Historical cycle recommendation: NOT READY.** The software license and example
 caption are still accepted as technical definitions, and the fallback
 review replaces material qualification information with verified
 absence for E, the OpenAMIP input-power assertion and the PA rule.
 [Cycle report and local Devstral commands](reviews/semantic_stabilization.md)
 
-## Consolidated Semantic IR at the start of stabilization
+## Consolidated Semantic IR at the start of stabilization (historical)
 
 The feature branch builds on the unmerged lossless staging milestone.
 Semantic IR schema 1 exports one validated graph of original document
@@ -52,20 +61,20 @@ informative source authority. Deterministic parsing recovers a single
 unambiguous object wrapper and repairs an incorrect fragment index when
 the supplied quote has exactly one original occurrence in the review
 context. A missing or null qualification list leaves support unresolved.
-An empty list records an explicit absence decision.
+In that historical review contract an empty list recorded an explicit absence decision; the current contract requires a separate explicit attestation.
 An independently classified, exact original identifier cell can enter the
 existing applicability review where the staging label is absent.
 
 Recorded replays validated both corpus graphs with byte-identical output
 and unchanged source and checkpoint hashes. Fresh runs supported 96
 OpenAMIP and 109 OpenBMIP assertions, compared with 91 and 128 at the
-immediate base. **Not ready for manual merge.** The licensing authority
+immediate base. **Historical cycle recommendation: NOT READY.** The licensing authority
 error and missing typed availability and PA conditions remain, and the
 OpenBMIP comparison lost technical support.
 
 See the [IR schema](semantic_ir.md) and [cycle review](reviews/consolidated_semantic_ir.md).
 
-## Lossless staging and semantic verification
+## Lossless staging and semantic verification (historical)
 
 The feature branch retains original optional proposal fields beside validated
 locators and captures mandatory evidence rejections by occurrence. The
@@ -87,7 +96,7 @@ with 93 and 131 on master. Five of 832 matched unresolved occurrences
 newly reached applicability review. E ownership remained correct,
 OpenBMIP recovered the invalid-FCS definition, and the input-power
 relationship now records its availability qualification.
-**Not ready for manual merge.** The runs still lost technical facts and
+**Historical cycle recommendation: NOT READY.** The runs still lost technical facts and
 exposed regressions in source authority and qualifier completeness.
 
 ## Semantic relationship resolution

@@ -104,8 +104,13 @@ verified endpoint links. Qualifications use plain-language interpretations.
 A wrong quote fragment index can be recovered only when the exact quote
 identifies one original range across the supplied fragments. An assertion's
 pre-bound primary occurrence supplies initial proof and the reviewer can
-cite each required additional fragment separately. These are review outcomes
-for individual interpretations. Graph integrity checks cover the
+cite each required additional fragment separately. These are model review outcomes
+for individual interpretations. In particular, `verified_absence` is an
+attestation, not an independently proven absence of conditions. Known
+false attestations and source-role errors are documented in the
+[post-merge review](reviews/aiagents4_post_merge.md). Legacy supported
+records may retain `unassessed` completeness during read-only replay;
+consumers must not treat that status as a current qualification review. Graph integrity checks cover the
 representations and references, while semantic coverage depends on the
 quality and completeness of the review.
 
