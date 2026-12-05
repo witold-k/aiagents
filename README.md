@@ -15,6 +15,7 @@ A local-first agent runtime for AI-assisted software engineering. Rust orchestra
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
 - [AIAGENTS4 post-merge review](docs/reviews/aiagents4_post_merge.md) — merged prototype, known semantic defects and next steps
+- [Message implementation readiness](docs/reviews/implementation_ready_message_model.md) — OpenAMIP and OpenBMIP Rust experiments
 - [Extraction quality criteria](docs/extraction-quality-audit.md) — protocol-neutral acceptance tests and failure modes
 - [Runtime tests](runtests/README.md) — fixtures and local results
 - [TODO](TODO.md) — pending work

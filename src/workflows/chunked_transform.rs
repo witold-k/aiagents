@@ -799,7 +799,7 @@ fn render_source_facts(facts: &[SourceFact]) -> String {
 
 /// Stable fingerprint of the source and the prompt/configuration affecting extraction.
 /// This detects accidental changes between runs without requiring another dependency.
-fn extraction_fingerprint(source: &str, prompts: &[&str]) -> String {
+pub(super) fn extraction_fingerprint(source: &str, prompts: &[&str]) -> String {
     let mut hash = 0xcbf29ce484222325_u64;
     for bytes in std::iter::once(source.as_bytes()).chain(prompts.iter().map(|p| p.as_bytes())) {
         for byte in (bytes.len() as u64)

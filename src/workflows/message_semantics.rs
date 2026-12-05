@@ -1,0 +1,488 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Source-reviewed message semantics shared by the Semantic IR and task preparation.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    marker::PhantomData,
+    ops::Range,
+};
+
+use serde::{Deserialize, Deserializer, Serialize, de};
+
+use super::chunked_transform::extraction_fingerprint;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageReview {
+    schema_version: u32,
+    source_fingerprint: String,
+    #[serde(deserialize_with = "unique_records")]
+    evidence: BTreeMap<String, Witness>,
+    #[serde(deserialize_with = "unique_records")]
+    records: BTreeMap<String, Record>,
+}
+
+/// A repeated ID may represent conflicting reviews. Reject replacement by JSON key order.
+pub(super) fn unique_records<'de, D, V>(deserializer: D) -> Result<BTreeMap<String, V>, D::Error>
+where
+    D: Deserializer<'de>,
+    V: Deserialize<'de>,
+{
+    struct UniqueRecords<V>(PhantomData<V>);
+
+    impl<'de, V: Deserialize<'de>> de::Visitor<'de> for UniqueRecords<V> {
+        type Value = BTreeMap<String, V>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("a map with unique semantic IDs")
+        }
+
+        fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut records = BTreeMap::new();
+            while let Some((id, value)) = map.next_entry::<String, V>()? {
+                match records.entry(id) {
+                    std::collections::btree_map::Entry::Vacant(entry) => {
+                        entry.insert(value);
+                    }
+                    std::collections::btree_map::Entry::Occupied(entry) => {
+                        return Err(de::Error::custom(format!("duplicate ID {}", entry.key())));
+                    }
+                }
+            }
+            Ok(records)
+        }
+    }
+
+    deserializer.deserialize_map(UniqueRecords(PhantomData))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Witness {
+    span: Range<usize>,
+    quote: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Record {
+    pub(super) evidence: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(super) requires: BTreeSet<String>,
+    finding: Finding,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+enum Finding {
+    Reviewed { fact: Fact },
+    Absent {},
+    NotApplicable {},
+    Unknown { issue: String },
+    Conflicting { issue: String },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Fact {
+    Message {
+        identifier: Literal,
+        sender: String,
+        receiver: String,
+    },
+    Framing {
+        encoding: String,
+        delimiters: Vec<String>,
+        field_separators: Vec<String>,
+        comment_prefix: Option<String>,
+    },
+    Parameter {
+        message: String,
+        binding: Binding,
+        value: ValueType,
+        presence: Presence,
+        unit: Option<String>,
+    },
+    Cardinality {
+        message: String,
+        minimum: usize,
+        maximum: usize,
+    },
+    Relationship {
+        from: String,
+        to: String,
+        relation: Relation,
+    },
+    Requirement {
+        modality: Modality,
+        applicability: Applicability,
+        effect: Effect,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+enum Literal {
+    Text(String),
+    Integer(i64),
+    Boolean(bool),
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Binding {
+    Position { index: usize },
+    Key { name: String, separator: String },
+    Payload {},
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum ValueType {
+    Decimal {
+        allow_exponent: bool,
+        allow_plus: bool,
+    },
+    Integer {
+        radix: u8,
+        allow_plus: bool,
+    },
+    Enumeration {
+        values: BTreeSet<String>,
+        case_sensitive: bool,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Presence {
+    Required {},
+    Optional {},
+    Conditional {
+        when: Predicate,
+        otherwise: Otherwise,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Otherwise {
+    Optional,
+    Forbidden,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Relation {
+    RespondsTo,
+    ControlsPeriodOf,
+    RequiresPrior,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Modality {
+    Must,
+    Should,
+    May,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Applicability {
+    Unconditional {},
+    When { predicate: Predicate },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Predicate {
+    All { terms: Vec<Predicate> },
+    Any { terms: Vec<Predicate> },
+    Absent { parameter: String },
+    LessThan { parameter: String, context: String },
+    Equals { context: String, value: Literal },
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Effect {
+    ExecuteImmediately {},
+    DisablePeriodicSending {},
+    RequireForSending { message: String },
+    RequireEmptyPayload { nul_optional: bool },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum ReferenceKind {
+    Message,
+    Parameter,
+}
+
+impl ReferenceKind {
+    fn accepts(self, finding: &Finding) -> bool {
+        matches!(
+            (self, finding),
+            (
+                Self::Message,
+                Finding::Reviewed {
+                    fact: Fact::Message { .. }
+                }
+            ) | (
+                Self::Parameter,
+                Finding::Reviewed {
+                    fact: Fact::Parameter { .. }
+                }
+            ) | (_, Finding::Unknown { .. } | Finding::Conflicting { .. })
+        )
+    }
+}
+
+impl Fact {
+    fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
+        match self {
+            Self::Parameter {
+                message,
+                value,
+                presence,
+                binding,
+                ..
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                let valid_value = match value {
+                    ValueType::Integer { radix, .. } => (2..=36).contains(radix),
+                    ValueType::Enumeration {
+                        values,
+                        case_sensitive,
+                    } => {
+                        !values.is_empty()
+                            && !values.contains("")
+                            && (*case_sensitive
+                                || values
+                                    .iter()
+                                    .map(|value| value.to_ascii_lowercase())
+                                    .collect::<BTreeSet<_>>()
+                                    .len()
+                                    == values.len())
+                    }
+                    ValueType::Decimal { .. } => true,
+                };
+                let valid_binding = match binding {
+                    Binding::Key { name, separator } => !name.is_empty() && !separator.is_empty(),
+                    Binding::Position { .. } | Binding::Payload {} => true,
+                };
+                valid_value
+                    && valid_binding
+                    && match presence {
+                        Presence::Conditional { when, .. } => when.references(ids),
+                        _ => true,
+                    }
+            }
+            Self::Cardinality {
+                message,
+                minimum,
+                maximum,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                minimum <= maximum
+            }
+            Self::Relationship { from, to, .. } => {
+                ids.extend([
+                    (from.as_str(), ReferenceKind::Message),
+                    (to.as_str(), ReferenceKind::Message),
+                ]);
+                from != to
+            }
+            Self::Requirement {
+                applicability,
+                effect,
+                ..
+            } => {
+                if let Effect::RequireForSending { message } = effect {
+                    ids.insert((message, ReferenceKind::Message));
+                }
+                match applicability {
+                    Applicability::When { predicate } => predicate.references(ids),
+                    Applicability::Unconditional {} => {
+                        !matches!(effect, Effect::RequireForSending { .. })
+                    }
+                }
+            }
+            Self::Message {
+                sender, receiver, ..
+            } => !sender.is_empty() && !receiver.is_empty(),
+            Self::Framing {
+                encoding,
+                delimiters,
+                ..
+            } => {
+                !encoding.is_empty()
+                    && !delimiters.is_empty()
+                    && delimiters.iter().all(|d| !d.is_empty())
+            }
+        }
+    }
+}
+
+impl Predicate {
+    fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
+        match self {
+            Self::All { terms } | Self::Any { terms } => {
+                !terms.is_empty() && terms.iter().all(|term| term.references(ids))
+            }
+            Self::Absent { parameter } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
+                true
+            }
+            Self::LessThan { parameter, context } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
+                !context.is_empty()
+            }
+            Self::Equals { context, .. } => !context.is_empty(),
+        }
+    }
+}
+
+impl MessageReview {
+    /// Bind exact source excerpts and validate the reviewed records and their references.
+    pub fn from_source(json: &str, source: &str) -> Result<Self, String> {
+        let model: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
+        if model.schema_version != 1
+            || model.source_fingerprint != extraction_fingerprint(source, &[])
+        {
+            return Err("Message review schema or original source fingerprint mismatch".into());
+        }
+        for (id, witness) in &model.evidence {
+            let span = &witness.span;
+            if id != &format!("evidence:{}:{}", span.start, span.end)
+                || witness.quote.trim().is_empty()
+                || source.get(span.clone()) != Some(witness.quote.as_str())
+            {
+                return Err(format!("Invalid exact evidence {id}"));
+            }
+        }
+        if model.records.is_empty() {
+            return Err("Message review contains no semantic records".into());
+        }
+        model.validate_records(|evidence_id| model.evidence.contains_key(evidence_id))?;
+        Ok(model)
+    }
+
+    fn validate_records(&self, evidence_exists: impl Fn(&str) -> bool) -> Result<(), String> {
+        for (id, record) in &self.records {
+            validate_record(id, record, &self.records, &evidence_exists)?;
+        }
+        // Check for cycles and missing references before any task can consume the review.
+        let mut complete = BTreeSet::new();
+        for id in self.records.keys() {
+            self.visit(id, &mut BTreeSet::new(), &mut complete)?;
+        }
+        Ok(())
+    }
+
+    fn visit<'a>(
+        &'a self,
+        id: &'a str,
+        active: &mut BTreeSet<&'a str>,
+        selected: &mut BTreeSet<&'a str>,
+    ) -> Result<(), String> {
+        if selected.contains(id) {
+            return Ok(());
+        }
+        let record = self
+            .records
+            .get(id)
+            .ok_or_else(|| format!("Unknown message semantic record {id}"))?;
+        if !active.insert(id) {
+            return Err(format!("Cyclic message semantic dependency at {id}"));
+        }
+        for dependency in &record.requires {
+            self.visit(dependency, active, selected)?;
+        }
+        active.remove(id);
+        selected.insert(id);
+        Ok(())
+    }
+
+    /// Select a bounded dependency closure. Unresolved prerequisites stop generation.
+    /// Source quotations stay in the review and the IR graph, while tasks carry their IDs.
+    pub fn prepare(&self, required: &[String]) -> Result<String, String> {
+        if required.is_empty() {
+            return Err("Select at least one required record".into());
+        }
+        let mut selected = BTreeSet::new();
+        for id in required {
+            self.visit(id, &mut BTreeSet::new(), &mut selected)?;
+        }
+        let records: BTreeMap<_, _> = selected
+            .into_iter()
+            .map(|id| (id, &self.records[id]))
+            .collect();
+        let blocked: Vec<_> = records
+            .iter()
+            .filter_map(|(id, record)| match &record.finding {
+                Finding::Unknown { issue } | Finding::Conflicting { issue } => {
+                    Some(format!("{id}: {issue}"))
+                }
+                _ => None,
+            })
+            .collect();
+        if !blocked.is_empty() {
+            return Err(format!(
+                "Implementation-critical uncertainty: {}",
+                blocked.join("; ")
+            ));
+        }
+        serde_json::to_string_pretty(&records).map_err(|error| error.to_string())
+    }
+
+    pub(super) fn into_graph_parts(self) -> (BTreeMap<String, Record>, Vec<Range<usize>>) {
+        (
+            self.records,
+            self.evidence
+                .into_values()
+                .map(|witness| witness.span)
+                .collect(),
+        )
+    }
+}
+
+pub(super) fn validate_record(
+    id: &str,
+    record: &Record,
+    records: &BTreeMap<String, Record>,
+    evidence_exists: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+    let mut implicit = BTreeSet::new();
+    let valid = match &record.finding {
+        Finding::Reviewed { fact } => fact.references(&mut implicit) && !record.evidence.is_empty(),
+        Finding::Absent {} | Finding::NotApplicable {} => !record.evidence.is_empty(),
+        Finding::Unknown { issue } => !issue.trim().is_empty(),
+        Finding::Conflicting { issue } => !issue.trim().is_empty() && record.evidence.len() >= 2,
+    };
+    if !id.starts_with("message_semantic:")
+        || id == "message_semantic:"
+        || !valid
+        || !implicit.into_iter().all(|(reference, kind)| {
+            record.requires.contains(reference)
+                && records
+                    .get(reference)
+                    .is_some_and(|target| kind.accepts(&target.finding))
+        })
+        || record
+            .requires
+            .iter()
+            .any(|reference| !records.contains_key(reference))
+        || !record.evidence.iter().all(|id| evidence_exists(id))
+    {
+        return Err(format!("Invalid message semantic record {id}"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_semantics_test.rs"]
+mod tests;

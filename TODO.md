@@ -4,12 +4,12 @@ This is a hobby project — the journey is the goal. This file is not intended a
 a strict roadmap. It is a reminder of interesting or necessary places to resume
 work after a pause.
 
-## Current milestone: independent-domain validation of the merged AIAGENTS4 prototype
+## Current milestone: automatic implementation-ready message semantics
 
 AIAGENTS4 was merged at `37f8e94d`. See the [post-merge review](docs/reviews/aiagents4_post_merge.md).
-The next application is a real ADC datasheet, using the existing generic IR and a separate domain projection. Code generation and workflow/service redesign remain deferred.
+Continue OpenAMIP and OpenBMIP until the message model supports independently verified Rust generation. ADC validation and workflow/service redesign are deferred.
 
-- [ ] Validate generic extraction and IR against an independent ADC datasheet; inspect exact register, field, value, unit, access and condition evidence.
+- [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
 
 ### Semantic document model and coverage backlog
@@ -45,6 +45,22 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [ ] Correct the observed assertion-review authority errors and false qualification-absence decisions in the merged prototype. The [stabilization report](docs/reviews/semantic_stabilization.md) records the exact source reproductions.
 - [ ] Expand applicability where independent evidence connects operative text to a distant declaration without sharing its name.
 
+### Message implementation readiness
+
+Next milestone: automatic implementation-ready message semantics for OpenAMIP and OpenBMIP. Defer ADC and other domains until the message model supports independently verified Rust generation. See the [2026-12-05 clean-run baseline](docs/reviews/implementation_ready_message_model.md#regular-clean-run-baseline-2026-12-05).
+
+- [ ] Establish canonical message identities and project existing assertions and qualifications into typed message records automatically.
+- [ ] Detect missing implementation-critical facts, not only unresolved declared dependencies.
+- [ ] Prepare generation tasks directly from the consolidated IR and evaluate both protocols against independent tests.
+- [ ] Keep protocol-specific evaluation artifacts outside the production tree; historical fixtures remain available at commit `12ec7c9`.
+
+
+- [x] Bind explicitly reviewed message facts to exact original evidence in Semantic IR schema 2.
+- [x] Prepare bounded Rust tasks using dependency closure and block unresolved required facts.
+- [x] Compare fixed OpenAMIP and OpenBMIP Rust suites across diagnostic, typed, and scaffolded generation.
+- [ ] Evaluate automatic typed review over stable message identities, beginning with OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
+- [ ] Model and independently verify version negotiation and transaction state before attempting full frame implementations.
+
 ### G8 inventory milestone (2026-11-28)
 
 - [x] Activate source-mapped enum and parameter-definition inventories under `AIFIX_LLM_TABLE_ROLES=1`, without legacy fallback.
@@ -73,7 +89,7 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 
 ## When returning to this project
 
-1. Validate the merged IR on an independent ADC datasheet and run the focused Devstral comparison; run `just rbuild` after code changes.
+1. Automate typed message semantics for OpenAMIP and OpenBMIP; run `just rbuild` after code changes.
 2. Triage missing exact statement locators from the supplied checkpoint by cause, without treating paraphrases as missing source evidence.
 3. Complete deterministic scoped-context transitions and document-wide definition ownership, retaining unresolved cases.
 4. Evaluate semantic field definitions against multiple independent documents before designing a verified semantic schema.

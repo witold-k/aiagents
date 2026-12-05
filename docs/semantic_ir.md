@@ -172,3 +172,49 @@ The [cooling equipment fixture](../tests/workflows/fixtures/cooling-rack.md)
 exercises a supported 12 L capacity, a contradicted 30 L interpretation,
 a qualified prohibition and two distinct components named `Valve`.
 The relationship candidate retains both possible endpoints.
+
+## Reviewed message semantics
+
+Set AIFIX_MESSAGE_REVIEW_JSON to an explicit review file to export Semantic
+IR schema 2 with a message_semantics map. The original source, checkpoint,
+assertion decisions and graph identifiers retain their formats. With no
+message review, the exporter writes schema 1. Replay with an identical
+review binds the same evidence and orders the records deterministically.
+
+A review has schema_version 1, the existing source-only source_fingerprint,
+a map of exact evidence:<start>:<end> fragments, and a map of
+message_semantic:<id> records. The exporter checks the fingerprint, UTF-8 byte
+ranges and quotes, then reuses or inserts the matching graph evidence nodes.
+An IR record carries the evidence IDs. Record IDs are assigned by the reviewer
+and scoped to the source snapshot. The requires field holds record IDs for
+message references and prerequisites. Task preparation walks this dependency
+closure in stable order and preserves semantic and evidence identifiers. The
+typed record is shared between the IR exporter and task preparation.
+
+| Finding | Evidence and consequence |
+| --- | --- |
+| reviewed | Exact evidence and a typed fact |
+| absent | Evidence-backed review of absence |
+| not_applicable | Evidence-backed finding that the aspect is inapplicable |
+| unknown | Review issue and any available evidence. Blocks a task requiring this record. |
+| conflicting | Review issue and at least two distinct fragments. Blocks a task requiring this record. |
+
+Facts cover message identifiers and roles, framing, positional and keyed
+bindings, required and optional presence, typed conditional presence,
+cardinality, enumerations, relationships, and requirements. A requirement
+explicitly gives unconditional or when-predicate applicability. A typed
+predicate can name a parameter or a runtime context value. Compound
+predicates use nonempty all and any lists. Conditional presence specifies the
+other branch explicitly. Context keys name inputs for a bounded task.
+
+Exact binding validates provenance. Source authority, entailment, and policy
+choices require review. The automatic assertion and relationship verifiers
+still export their original judgments, including unresolved candidates.
+Reviews explicitly declare dependencies. A task requests an unknown or
+conflicting record when that aspect matters. Closure validation checks the
+declared prerequisites.
+
+See the [AIAGENTS5 evaluation](reviews/implementation_ready_message_model.md)
+and the [Rust experiment](https://github.com/witold-k/aiagents/tree/12ec7c9dfd6f750233e1ddcddf3792ae76250951/experiments/message_model/README.md).
+
+The regular OpenAMIP clean run on 2026-12-05 confirmed schema 1 export without reviewed message records (4,334 nodes, 4,790 edges). Automatic population of typed message semantics remains a next-cycle objective. Declared dependency closure is not a completeness check: a missing requirement may have no record to traverse. Task preparation currently consumes the review sidecar rather than the consolidated export. See the [clean-run baseline](reviews/implementation_ready_message_model.md#regular-clean-run-baseline-2026-12-05).

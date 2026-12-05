@@ -14,6 +14,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::workflows::message_semantics::{MessageReview, Record, unique_records, validate_record};
+
 use super::{
     ContentRole, ExtractionCheckpoint, FactOrigin, FactReview, SharedApplicability,
     assertion_staging::{StagingRejectionReason, source_window_index},
@@ -34,6 +36,7 @@ use super::{
 use crate::utils::stringutils::overlapping_match_offsets;
 
 const SCHEMA_VERSION: u32 = 1;
+const MESSAGE_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -41,6 +44,12 @@ pub(super) struct SemanticIr {
     schema_version: u32,
     document: Document,
     graph: SemanticGraph,
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "unique_records"
+    )]
+    message_semantics: BTreeMap<String, Record>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1158,7 +1167,12 @@ impl SemanticIr {
     }
 
     fn validate(&self, source: &str, registry: &EntityRegistry) -> Result<(), String> {
-        if self.schema_version != SCHEMA_VERSION
+        let expected_schema = if self.message_semantics.is_empty() {
+            SCHEMA_VERSION
+        } else {
+            MESSAGE_SCHEMA_VERSION
+        };
+        if self.schema_version != expected_schema
             || self.document.source_bytes != source.len()
             || self.document.source_fingerprint != extraction_fingerprint(source, &[])
         {
@@ -1185,6 +1199,11 @@ impl SemanticIr {
                 }
                 _ => {}
             }
+        }
+        for (id, record) in &self.message_semantics {
+            validate_record(id, record, &self.message_semantics, |evidence| {
+                matches!(nodes.get(evidence), Some(NodeData::Evidence { .. }))
+            })?;
         }
         if !matches!(nodes.get(DOCUMENT), Some(NodeData::DocumentScope)) {
             return Err("Missing document scope".into());
@@ -1617,7 +1636,11 @@ pub(super) struct Export<'a, 'doc> {
 }
 
 impl Export<'_, '_> {
-    fn build(&self, name: &str) -> Result<SemanticIr, String> {
+    fn build_with_review(
+        &self,
+        name: &str,
+        review: Option<MessageReview>,
+    ) -> Result<SemanticIr, String> {
         let source = self.source.analysis.source;
         let mut builder = Builder::default();
         builder.structure(self.tree, self.tables, source)?;
@@ -1625,14 +1648,27 @@ impl Export<'_, '_> {
         let staged = self.staged(&mut builder)?;
         self.assertions(&mut builder, &staged)?;
         self.relationships(&mut builder)?;
+        let mut message_semantics = BTreeMap::new();
+        if let Some(review) = review {
+            let (records, evidence) = review.into_graph_parts();
+            for span in evidence {
+                builder.fragment(span, source)?;
+            }
+            message_semantics = records;
+        }
         let ir = SemanticIr {
-            schema_version: SCHEMA_VERSION,
+            schema_version: if message_semantics.is_empty() {
+                SCHEMA_VERSION
+            } else {
+                MESSAGE_SCHEMA_VERSION
+            },
             document: Document {
                 name: name.into(),
                 source_fingerprint: extraction_fingerprint(source, &[]),
                 source_bytes: source.len(),
             },
             graph: builder.finish(),
+            message_semantics,
         };
         ir.validate(source, self.registry)?;
         Ok(ir)
@@ -1644,7 +1680,13 @@ impl Export<'_, '_> {
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or("Semantic IR needs a UTF-8 filename")?;
-        let ir = self.build(name)?;
+        let review = std::env::var_os("AIFIX_MESSAGE_REVIEW_JSON")
+            .map(|path| {
+                let json = fs::read_to_string(path).map_err(|error| error.to_string())?;
+                MessageReview::from_source(&json, self.source.analysis.source)
+            })
+            .transpose()?;
+        let ir = self.build_with_review(name, review)?;
         let construction_ms = started.elapsed().as_millis();
         let destination = format!("{audit_path}.semantic-ir.json");
         let temporary = format!("{destination}.tmp-{}", std::process::id());

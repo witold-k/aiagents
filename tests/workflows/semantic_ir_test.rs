@@ -26,6 +26,7 @@ fn structural_fixture() -> SemanticIr {
             source_bytes: SOURCE.len(),
         },
         graph: builder.finish(),
+        message_semantics: Default::default(),
     }
 }
 
@@ -178,4 +179,39 @@ fn rejects_verified_applicability_for_an_unresolved_claim() {
             .unwrap_err()
             .contains("incompatible edge")
     );
+}
+
+#[test]
+fn message_semantics_reuse_graph_evidence_and_require_schema_two() {
+    let mut ir = structural_fixture();
+    let evidence = ir
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.data {
+            NodeData::Evidence { quote, .. } if quote == "12 L" => Some(node.id.clone()),
+            _ => None,
+        })
+        .unwrap();
+    ir.message_semantics = serde_json::from_value(serde_json::json!({
+        "message_semantic:reviewed_absence": {
+            "evidence": [&evidence],
+            "finding": {"status": "absent"}
+        }
+    }))
+    .unwrap();
+    let registry = EntityRegistry::default();
+    assert!(ir.validate(SOURCE, &registry).is_err());
+    ir.schema_version = MESSAGE_SCHEMA_VERSION;
+    ir.validate(SOURCE, &registry).unwrap();
+    let json = serde_json::to_string(&ir).unwrap();
+    let restored: SemanticIr = serde_json::from_str(&json).unwrap();
+    restored.validate(SOURCE, &registry).unwrap();
+    assert_eq!(json, serde_json::to_string(&restored).unwrap());
+
+    ir.message_semantics
+        .get_mut("message_semantic:reviewed_absence")
+        .unwrap()
+        .evidence = BTreeSet::from(["evidence:0:1".to_owned()]);
+    assert!(ir.validate(SOURCE, &registry).is_err());
 }

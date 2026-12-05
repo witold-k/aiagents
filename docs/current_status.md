@@ -2,13 +2,26 @@
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
-## Merged AIAGENTS4 prototype
+## AIAGENTS5 message implementation readiness
+
+The generic typed message model and dependency-closed task preparation
+are the current architecture milestone. The bounded reviewed-fact
+experiment passed 4/4 independent checks per protocol with scaffolded
+generation and Qwen3 4B. Automatic extraction remains open. The regular
+OpenAMIP clean run exported schema 1 with 144 supported assertions and
+98 supported qualifications; it did not populate typed message records.
+Protocol-specific experiments are excluded from the current tree.
+See the [AIAGENTS5 review](reviews/implementation_ready_message_model.md).
+
+Next: automate typed message semantics and assess completeness for
+OpenAMIP and OpenBMIP before expanding to ADC or other domains.
+
+## Merged AIAGENTS4 prototype (historical)
 
 Master `37f8e94d` contains the cumulative lossless staging, semantic graph,
 IR and stabilization changes. The maintainer merged despite the documented
 semantic quality limitations. The architecture milestone is complete as an
-analysis prototype, not a fully verified specification. Next: independent
-ADC datasheet validation and focused Devstral semantic evaluation.
+analysis prototype, not a fully verified specification. The earlier ADC validation proposal is deferred; focused semantic evaluation remains relevant.
 See the [post-merge review](reviews/aiagents4_post_merge.md).
 
 ## Semantic stabilization (historical cycle)
