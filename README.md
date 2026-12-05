@@ -4,6 +4,77 @@
 
 A local-first agent runtime for AI-assisted software engineering. Rust orchestrates controlled tools and deterministic build/test checks; LLMs handle constrained interpretation and proposed edits. This is **not a security sandbox**.
 
+## Design philosophy and target architecture
+
+AIAGENTS is intended to evolve from a central agent runtime into a library
+for specialized, independently executable workflows. The goal is not to
+replace classical software engineering with LLM inference, but to combine
+both approaches where each is most appropriate.
+
+### Deterministic first
+
+The ability of an LLM to perform a task does not justify using it for that
+task. A compiler is a useful analogy: even if a model could translate source
+code into machine code, a conventional compiler remains the appropriate tool
+for a formally defined transformation.
+
+- Prefer deterministic algorithms whenever the problem admits a reliable formal solution.
+- Use LLMs for interpretation, ambiguity, discovery and genuinely open-ended decisions.
+- Use the smallest model sufficient for the task; larger models remain valuable for difficult reasoning.
+- Preserve extracted knowledge in explicit, versioned semantic structures instead of repeatedly inferring it.
+- Represent uncertainty, missing information and conflicting evidence explicitly.
+- Validate model proposals independently wherever possible; source anchoring alone does not establish semantic truth.
+- Measure correctness, inference cost, resource consumption and knowledge reuse together.
+
+Model size alone is neither a guarantee nor a measure of trustworthiness.
+Trust should come from inspectable evidence, explicit contracts and independent
+verification. Lower inference and hardware requirements are design goals,
+not yet established system-wide performance guarantees.
+
+### Workflow-centric target architecture
+
+Each specialized workflow should own its domain model, public interface,
+execution policy and tests, and expose an independent binary. AIAGENTS
+should supply reusable library mechanisms rather than know every workflow.
+Shared contracts should be versioned and independent of their producers and
+consumers. Rust APIs and specialized CLIs are the initial target; MCP or
+service interfaces can be added where useful without requiring distributed
+execution.
+
+```mermaid
+flowchart TD
+    P[Protocol workflow] --> C[Shared semantic contracts]
+    R[Register workflow] --> C
+    B[BLT workflow] --> C
+    P --> L[AIAGENTS library]
+    R --> L
+    B --> L
+    L --> I[LLM access, execution, evidence, persistence and verification]
+```
+
+Technical specification processing resembles a semantic compiler: structural
+analysis, knowledge extraction, semantic resolution, typed intermediate
+representations and code generation. Unlike programming languages, natural
+language has no fully defined formal semantics. Model-assisted interpretation
+is therefore necessary in some stages, while sufficiently formalized facts
+should increasingly enable deterministic downstream processing.
+
+### Development direction
+
+1. Complete automatic implementation-ready message semantics and independently
+   verified Rust generation for OpenAMIP and OpenBMIP.
+2. Refactor toward independent workflows and reusable library components,
+   preserving established behavior and regression coverage.
+3. Validate transferability with ADC register descriptions and typed register
+   access generation, initially without a complete device driver.
+4. Apply reusable semantic mechanisms to BLT (build, lint, test and repair).
+5. Explore a general coding agent composed of proven specialized workflows.
+
+Protocol- and device-specific evaluation artifacts must remain separate from
+the generic framework. These are architectural goals, not claims that the
+redesign or later workflows are already implemented. Exact library boundaries
+and interfaces will be determined from actual dependencies during the redesign.
+
 ## Start here
 
 - [Documentation map](docs/README.md) — guides, diagrams, task prompts and historical reports
