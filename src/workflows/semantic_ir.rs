@@ -1633,7 +1633,15 @@ pub fn projected_message_task(
     messages: &[String],
     assess: bool,
 ) -> Result<String, String> {
-    projected_message_task_with_policy(json, source, profile, messages, assess, false)
+    // Preserve the schema-3 discriminator API. New preparation callers pass an explicit policy.
+    projected_message_task_with_policy(
+        json,
+        source,
+        profile,
+        messages,
+        assess,
+        profile == "discriminator",
+    )
 }
 
 /// Prepare an experimental bounded task with an explicit assurance policy.
@@ -1653,7 +1661,7 @@ pub fn projected_message_task_with_policy(
     {
         return ir.formalized_task(profile, messages, assess, allow_model_supported);
     }
-    message_projection::task(&ir, profile, messages, assess)
+    message_projection::task(&ir, profile, messages, assess, allow_model_supported)
 }
 
 impl EdgeKind {
@@ -1850,6 +1858,7 @@ impl SemanticIr {
         let Some(index) = &mut self.message_index else {
             return Ok(());
         };
+        let mut catalogue = BTreeMap::new();
         for (id, review) in reviews {
             let Some(message) = index.get_mut(id) else {
                 continue;
@@ -1858,8 +1867,18 @@ impl SemanticIr {
                 continue;
             };
             if offer.fingerprint() == review.context_fingerprint {
-                if !offer.validates(&review.assessment) {
+                if !offer.validates_review(review) {
                     return Err(format!("Invalid checkpointed wire discriminator for {id}"));
+                }
+                if let Some(decision) = &review.catalogue
+                    && catalogue
+                        .insert(decision.table_start, &decision.column)
+                        .is_some_and(|previous| previous != &decision.column)
+                {
+                    return Err(format!(
+                        "Conflicting checkpointed wire selector columns for table at {}",
+                        decision.table_start
+                    ));
                 }
                 message.wire_discriminator = Some(review.assessment.clone());
             }
@@ -1877,7 +1896,20 @@ impl SemanticIr {
         let Some(index) = &mut self.message_index else {
             return Ok(());
         };
-        let mut selector_columns = BTreeMap::new();
+        let mut selector_columns: BTreeMap<_, _> = reviews
+            .iter()
+            .filter(|(id, _)| {
+                index
+                    .get(*id)
+                    .is_some_and(|message| message.wire_discriminator.is_some())
+            })
+            .filter_map(|(_, review)| {
+                review
+                    .catalogue
+                    .as_ref()
+                    .map(|decision| (decision.table_start, decision.column.clone()))
+            })
+            .collect();
         let mut remaining = limit;
         for (id, message) in index {
             if remaining == 0 {
@@ -1897,6 +1929,7 @@ impl SemanticIr {
                 IdentifierReview {
                     context_fingerprint: offer.fingerprint(),
                     assessment,
+                    catalogue: offer.catalogue_decision(&selector_columns),
                 },
             );
             remaining -= 1;
@@ -2232,9 +2265,12 @@ impl SemanticIr {
                 }
                 continue;
             }
-            let offer = FormalizationOffer::new(self, entity, source).ok_or_else(|| {
-                super::WorkflowResult::Error(format!("No bounded source evidence for {entity}"))
-            })?;
+            let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                println!(
+                    "## [CHUNKED] TYPED MESSAGE BLOCKED: {entity}: no bounded operative source evidence"
+                );
+                continue;
+            };
             if reviews.contains_key(entity)
                 && self
                     .message_semantics

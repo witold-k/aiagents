@@ -80,6 +80,67 @@ fn same_spelling_in_independent_identities_does_not_merge() {
 }
 
 #[test]
+fn catalogue_role_resolves_category_disagreement_without_overriding_identity_conflict() {
+    let mut ir = fixture();
+    let declaration = ir
+        .graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == "declaration:0")
+        .unwrap();
+    let NodeData::Declaration {
+        alternatives,
+        category_disagreement,
+        ..
+    } = &mut declaration.data
+    else {
+        panic!("expected a declaration")
+    };
+    let source = &alternatives[0];
+    alternatives.push(DeclarationAlternative {
+        name: source.name.clone(),
+        name_evidence: source.name_evidence.clone(),
+        declaration_evidence: source.declaration_evidence.clone(),
+        aliases: vec![],
+        category: "application label".into(),
+        origin: DeclarationOrigin::ExtractedAssertion,
+    });
+    *category_disagreement = true;
+    assert_eq!(
+        project(&ir.graph)["entity:0"].identity,
+        Identity::Conflicting
+    );
+    let declaration = ir
+        .graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == "declaration:0")
+        .unwrap();
+    let NodeData::Declaration { alternatives, .. } = &mut declaration.data else {
+        unreachable!()
+    };
+    alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+    assert_eq!(project(&ir.graph)["entity:0"].identity, Identity::Resolved);
+    let declaration = ir
+        .graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == "declaration:0")
+        .unwrap();
+    let NodeData::Declaration {
+        identity_conflict, ..
+    } = &mut declaration.data
+    else {
+        unreachable!()
+    };
+    *identity_conflict = true;
+    assert_eq!(
+        project(&ir.graph)["entity:0"].identity,
+        Identity::Conflicting
+    );
+}
+
+#[test]
 fn a_bound_declaration_cannot_fill_absent_wire_requirements() {
     let json = serde_json::to_string(&fixture()).unwrap();
     let ids = ["entity:0".into()];

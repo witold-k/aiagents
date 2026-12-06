@@ -95,8 +95,15 @@ pub(super) fn project(graph: &SemanticGraph) -> BTreeMap<String, MessageProjecti
             )
         {
             message.declarations.insert(node.id.clone());
+            let catalogue_role = alternatives.iter().any(|alternative| {
+                alternative.origin == DeclarationOrigin::ReviewedOriginalCatalogue
+                    && alternatives
+                        .iter()
+                        .all(|other| other.name == alternative.name)
+            });
             if *identity_conflict
                 || (*category_disagreement
+                    && !catalogue_role
                     && alternatives
                         .iter()
                         .any(|alt| !message_category(&alt.category)))
@@ -151,6 +158,7 @@ enum RequirementStatus {
     Missing,
     Unresolved,
     Conflicting,
+    AssuranceRequired,
 }
 
 const IDENTITY: &[&str] = &["identity"];
@@ -190,6 +198,7 @@ pub(super) fn task(
     profile: &str,
     roots: &[String],
     assess: bool,
+    allow_model_supported: bool,
 ) -> Result<String, String> {
     let requirements = match profile {
         "identity" => IDENTITY,
@@ -223,8 +232,13 @@ pub(super) fn task(
                     }
                 } else if requirement == "wire_discriminator" {
                     match &message.wire_discriminator {
-                        Some(IdentifierAssessment::ModelSupported { .. }) => {
+                        Some(IdentifierAssessment::ModelSupported { .. })
+                            if allow_model_supported =>
+                        {
                             RequirementStatus::Resolved
+                        }
+                        Some(IdentifierAssessment::ModelSupported { .. }) => {
+                            RequirementStatus::AssuranceRequired
                         }
                         Some(IdentifierAssessment::Unresolved { .. }) => {
                             RequirementStatus::Unresolved
@@ -237,7 +251,11 @@ pub(super) fn task(
                     RequirementStatus::Missing
                 };
                 if !matches!(status, RequirementStatus::Resolved) {
-                    blocked.push(format!("{id}/{requirement}"));
+                    blocked.push(if matches!(status, RequirementStatus::AssuranceRequired) {
+                        format!("{id}/{requirement} (explicit model-supported policy required)")
+                    } else {
+                        format!("{id}/{requirement}")
+                    });
                 }
                 (requirement, status)
             })

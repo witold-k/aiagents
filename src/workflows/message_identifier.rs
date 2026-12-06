@@ -68,6 +68,8 @@ pub(in super::super) enum LiteralRole {
 pub(in super::super) struct IdentifierReview {
     pub(in super::super) context_fingerprint: String,
     pub(in super::super) assessment: IdentifierAssessment,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) catalogue: Option<CatalogueDecision>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,11 +104,18 @@ struct VerificationReply {
     literal_role: LiteralRole,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SelectorColumn {
     column: usize,
     encoding: Encoding,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CatalogueDecision {
+    pub(super) table_start: usize,
+    pub(super) column: Option<SelectorColumn>,
 }
 
 fn integer_token(token: &str) -> Option<i64> {
@@ -625,6 +634,40 @@ impl<'a> Offer<'a> {
             }
             IdentifierAssessment::Unresolved { .. } => true,
         }
+    }
+
+    pub(super) fn validates_review(&self, review: &IdentifierReview) -> bool {
+        if let Some(decision) = &review.catalogue {
+            let Some(table) = self
+                .catalogue_table
+                .as_ref()
+                .filter(|table| table.table_start == decision.table_start)
+            else {
+                return false;
+            };
+            let expected = decision
+                .column
+                .as_ref()
+                .and_then(|column| self.project_catalogue(table, column))
+                .unwrap_or(IdentifierAssessment::Unresolved {
+                    issue: IdentifierIssue::NoProposal,
+                });
+            expected == review.assessment
+        } else {
+            self.validates(&review.assessment)
+        }
+    }
+
+    pub(super) fn catalogue_decision(
+        &self,
+        columns: &BTreeMap<usize, Option<SelectorColumn>>,
+    ) -> Option<CatalogueDecision> {
+        let table_start = self.catalogue_table.as_ref()?.table_start;
+        let column = columns.get(&table_start)?.clone();
+        Some(CatalogueDecision {
+            table_start,
+            column,
+        })
     }
 
     pub(super) fn interpret(

@@ -289,7 +289,10 @@ fn discover_with<E>(
             admitted_layouts.entry(layout).or_default().insert(column);
         }
         for (row, candidate) in candidates {
-            if known.contains(&DeclarationId(candidate.offset)) {
+            let id = DeclarationId(candidate.offset);
+            let revisit_category = registry.category_disagreements.contains(&id)
+                && !registry.conflicting_declarations.contains(&id);
+            if known.contains(&id) && !revisit_category {
                 continue;
             }
             let candidate_context = serde_json::json!({

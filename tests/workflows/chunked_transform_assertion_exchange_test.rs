@@ -1915,6 +1915,16 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
     )
     .unwrap();
     assert!(prepared.contains(DEFINITION));
+    let restricted = aiagents::workflows::chunked_transform::projected_message_task_with_policy(
+        std::str::from_utf8(&ir_bytes).unwrap(),
+        &source,
+        "discriminator",
+        std::slice::from_ref(&id),
+        false,
+        false,
+    )
+    .unwrap_err();
+    assert!(restricted.contains("explicit model-supported policy required"));
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
         .env_remove("AIFIX_ANALYSIS_ONLY")
