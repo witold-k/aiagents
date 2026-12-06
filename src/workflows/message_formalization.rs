@@ -7,15 +7,16 @@ use super::*;
 use crate::{
     utils::stringutils::strip_code_fences,
     workflows::message_semantics::{
-        Applicability, Binding, Effect, Fact, Finding, Modality, Predicate, Presence, ValueType,
+        Applicability, Binding, Effect, Fact, Finding, Modality, Otherwise, Predicate, Presence,
+        ValueType,
     },
 };
 
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
 Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
-Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean). Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
-const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For set_state give state (local name) and state_value (integer, text or boolean). Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
+Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
+const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
 const RULE_REVIEW: &str = "Is the proposed rule entailed? Check the exact condition in the quoted clause and verify that the trigger literal belongs to that condition. A cardinality or position value is never a rule trigger. Compare the direct effect and modality against the source. Reply 1 for an entailed rule, 2 otherwise.";
@@ -89,7 +90,17 @@ struct Field {
     values: BTreeSet<String>,
     unit: Option<String>,
     optional: bool,
+    default: Option<Scalar>,
+    condition: Option<FieldCondition>,
     evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct FieldCondition {
+    parameter: String,
+    equals: Scalar,
+    otherwise: Otherwise,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -119,7 +130,11 @@ enum FieldValue {
 struct Rule {
     id: String,
     parameter: String,
-    equals: Scalar,
+    equals: Option<Scalar>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    absent: bool,
+    context_flag: Option<String>,
+    scope_witness: Option<String>,
     modality: Modality,
     effect: RuleEffect,
     state: Option<String>,
@@ -491,6 +506,8 @@ impl<'a> Offer<'a> {
                     values,
                     unit,
                     optional,
+                    default,
+                    condition,
                     ..
                 },
                 Some((id, evidence)),
@@ -522,25 +539,54 @@ impl<'a> Offer<'a> {
                     continue;
                 }
             };
-            required += usize::from(!optional);
+            let presence = match condition {
+                Some(condition) if matches!(binding, Binding::Key { .. }) => {
+                    let Some(parameter) =
+                        local_id(&root, &condition.parameter).filter(|parameter| parameter != &id)
+                    else {
+                        complete = false;
+                        continue;
+                    };
+                    Presence::Conditional {
+                        when: Predicate::ParameterEquals {
+                            parameter,
+                            value: condition.equals.into(),
+                        },
+                        otherwise: condition.otherwise,
+                    }
+                }
+                Some(_) => {
+                    complete = false;
+                    continue;
+                }
+                None if optional => Presence::Optional {},
+                None => Presence::Required {},
+            };
+            let default = default.map(Literal::from);
+            if default.as_ref().is_some_and(|default| {
+                !value.contains_literal(default) || matches!(presence, Presence::Required {})
+            }) {
+                complete = false;
+                continue;
+            }
+            required += usize::from(matches!(presence, Presence::Required {}));
             field_evidence.extend(evidence.iter().cloned());
             fields.insert(id.clone());
             let fact = Fact::Parameter {
                 message: root.clone(),
                 binding,
                 value,
-                presence: if optional {
-                    Presence::Optional {}
-                } else {
-                    Presence::Required {}
-                },
+                presence,
                 unit,
+                default,
             };
+            let mut dependency_ids = fact.dependencies();
+            dependency_ids.insert(operative_id.clone());
             records.insert(
                 id,
                 Record {
                     evidence,
-                    requires: BTreeSet::from([root.clone(), operative_id.clone()]),
+                    requires: dependency_ids,
                     finding: Finding::ModelSupported { fact },
                 },
             );
@@ -564,19 +610,57 @@ impl<'a> Offer<'a> {
                 }),
                 _ => None,
             };
-            let value = rule.equals.into();
+            let predicate = match (&records[&parameter].finding, rule.equals, rule.absent) {
+                (
+                    Finding::ModelSupported {
+                        fact: Fact::Parameter { value: domain, .. },
+                    },
+                    Some(value),
+                    false,
+                ) => {
+                    let value = value.into();
+                    domain
+                        .contains_literal(&value)
+                        .then(|| Predicate::ParameterEquals {
+                            parameter: parameter.clone(),
+                            value,
+                        })
+                }
+                (
+                    Finding::ModelSupported {
+                        fact:
+                            Fact::Parameter {
+                                presence: Presence::Optional {} | Presence::Conditional { .. },
+                                ..
+                            },
+                    },
+                    None,
+                    true,
+                ) => Some(Predicate::Absent {
+                    parameter: parameter.clone(),
+                }),
+                _ => None,
+            };
             if let Some(effect) = effect
-                && matches!(&records[&parameter].finding, Finding::ModelSupported { fact: Fact::Parameter { value: domain, .. } } if domain.contains_literal(&value))
+                && let Some(predicate) = predicate
             {
+                let predicate = if let Some(input) = rule.context_flag {
+                    Predicate::All {
+                        terms: vec![
+                            Predicate::RuntimeFlag {
+                                input,
+                                enabled: true,
+                            },
+                            predicate,
+                        ],
+                    }
+                } else {
+                    predicate
+                };
                 let fact = Fact::BehaviorRule {
                     message: root.clone(),
                     modality: rule.modality,
-                    applicability: Applicability::When {
-                        predicate: Predicate::ParameterEquals {
-                            parameter: parameter.clone(),
-                            value,
-                        },
-                    },
+                    applicability: Applicability::When { predicate },
                     effect,
                 };
                 records.insert(
@@ -785,9 +869,29 @@ impl<'a> Offer<'a> {
                     }
                 }
                 let supports_rule = |rule: &Rule| {
-                    let token = rule.equals.spelling();
-                    rule.witness.trim().len() >= 8
-                        && contains_token(&rule.witness, &token)
+                    let trigger = match (&rule.equals, rule.absent) {
+                        (Some(value), false) => contains_token(&rule.witness, &value.spelling()),
+                        (None, true) => true,
+                        _ => false,
+                    };
+                    let selected_quote = |quote: &str| {
+                        quote.trim().len() >= 8
+                            && rule.evidence.iter().any(|&n| {
+                                n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
+                                    |(_, span)| self.source[(*span).clone()].contains(quote),
+                                )
+                            })
+                    };
+                    let scoped = match (&rule.context_flag, &rule.scope_witness) {
+                        (Some(input), Some(quote)) => {
+                            !input.trim().is_empty() && selected_quote(quote)
+                        }
+                        (None, None) => true,
+                        _ => false,
+                    };
+                    trigger
+                        && scoped
+                        && selected_quote(&rule.witness)
                         && decision.accepted.contains(&rule.parameter)
                         && !rule.evidence.is_empty()
                         && rule.evidence.iter().all(|&n| {
@@ -1004,7 +1108,7 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
     if cardinalities.next().is_some() {
         return None;
     }
-    let mut positions = BTreeSet::new();
+    let mut positions = BTreeMap::new();
     let mut keys = BTreeSet::new();
     let mut payload = false;
     let mut optional = 0;
@@ -1018,7 +1122,9 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
         } = &record.finding
         {
             let unique = match binding {
-                Binding::Position { index } => positions.insert(*index),
+                Binding::Position { index } => positions
+                    .insert(*index, matches!(presence, Presence::Required {}))
+                    .is_none(),
                 Binding::Key { name, .. } => keys.insert(name),
                 Binding::Payload {} if !payload => {
                     payload = true;
@@ -1032,6 +1138,15 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
             match presence {
                 Presence::Required {} => {}
                 Presence::Optional {} => optional += 1,
+                Presence::Conditional {
+                    when: Predicate::ParameterEquals { parameter, value },
+                    ..
+                } if matches!(binding, Binding::Key { .. })
+                    && matches!(records.get(parameter).map(|record| &record.finding),
+                            Some(Finding::ModelSupported { fact: Fact::Parameter { value:domain, .. } }) if domain.contains_literal(value)) =>
+                {
+                    optional += 1
+                }
                 Presence::Conditional { .. } => return None,
             }
             parameters.insert(id.clone());
@@ -1041,7 +1156,11 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
     if parameters.len() != maximum
         || maximum.checked_sub(optional) != Some(minimum)
         || (payload && maximum != 1)
-        || !positions.iter().copied().eq(0..positions.len())
+        || !positions.keys().copied().eq(0..positions.len())
+        || positions
+            .values()
+            .skip_while(|required| **required)
+            .any(|required| *required)
     {
         return None;
     }

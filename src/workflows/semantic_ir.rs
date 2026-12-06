@@ -2029,10 +2029,19 @@ impl SemanticIr {
         }
         let mut roots = Vec::new();
         let mut missing = Vec::new();
+        let mut available = BTreeMap::new();
         for entity in messages.iter().collect::<BTreeSet<_>>() {
             let subject = message_formalization::subject(entity);
             let start = roots.len();
             for (id, record) in &self.message_semantics {
+                if assess
+                    && (id == &subject
+                        || id
+                            .strip_prefix(&subject)
+                            .is_some_and(|tail| tail.starts_with(':')))
+                {
+                    available.insert(id, record);
+                }
                 if matches!((&record.finding, profile),
                     (Finding::ModelSupported { fact: Fact::PayloadContract { message, .. } }, "payload")
                     | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior") if message == &subject
@@ -2058,7 +2067,11 @@ impl SemanticIr {
                 serde_json::from_str::<serde_json::Value>(&json).map_err(|e| e.to_string())?,
                 None,
             ),
-            Err(issue) if assess => (false, serde_json::Value::Null, Some(issue)),
+            Err(issue) if assess => (
+                false,
+                serde_json::to_value(available).map_err(|error| error.to_string())?,
+                Some(issue),
+            ),
             Err(issue) => return Err(issue),
         };
         serde_json::to_string_pretty(&serde_json::json!({

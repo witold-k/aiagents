@@ -124,3 +124,106 @@ fn fabricated_evidence_and_mistyped_rules_are_withheld() {
             .contains_key(&format!("{}:payload_contract", subject(ENTITY)))
     );
 }
+
+fn ir_fixture() -> SemanticIr {
+    let mut builder = Builder::default();
+    builder.node(DOCUMENT, NodeData::DocumentScope).unwrap();
+    let name_evidence = builder.fragment(0..1, SOURCE).unwrap();
+    let declaration_evidence = builder.fragment(0..SOURCE.len(), SOURCE).unwrap();
+    builder.node("entity:0", NodeData::Entity).unwrap();
+    builder
+        .node(
+            "declaration:0",
+            NodeData::Declaration {
+                alternatives: vec![DeclarationAlternative {
+                    category: "message".into(),
+                    origin: DeclarationOrigin::ExtractedAssertion,
+                    name: "R".into(),
+                    name_evidence,
+                    declaration_evidence: declaration_evidence.clone(),
+                    aliases: vec![],
+                }],
+                identity_conflict: false,
+                category_disagreement: false,
+            },
+        )
+        .unwrap();
+    builder.edge("entity:0", "declaration:0", EdgeKind::EntityDeclaration);
+    builder.edge(
+        "declaration:0",
+        &declaration_evidence,
+        EdgeKind::Evidence {
+            role: EvidenceRole::Declaration,
+            declaration: Some(DeclarationId(0)),
+        },
+    );
+    let graph = builder.finish();
+    SemanticIr {
+        schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "sample.md".into(),
+            source_fingerprint: extraction_fingerprint(SOURCE, &[]),
+            source_bytes: SOURCE.len(),
+        },
+        message_index: Some(message_projection::project(&graph)),
+        graph,
+        message_semantics: BTreeMap::new(),
+    }
+}
+
+#[test]
+fn readiness_is_functional_through_the_serialized_ir() {
+    let mut ir = ir_fixture();
+    let review = Offer::new(&ir, ENTITY, SOURCE)
+        .unwrap()
+        .interpret_with(model)
+        .unwrap();
+    ir.apply_formalization(&BTreeMap::from([(ENTITY.to_owned(), review)]), SOURCE)
+        .unwrap();
+    let select = |ir: &SemanticIr, profile, assess, allow| {
+        projected_message_task_with_policy(
+            &serde_json::to_string(ir).unwrap(),
+            SOURCE,
+            profile,
+            &[ENTITY.into()],
+            assess,
+            allow,
+        )
+    };
+    assert!(select(&ir, "payload", false, false).is_err());
+    assert!(select(&ir, "payload", false, true).is_ok());
+    assert!(select(&ir, "behavior", false, true).is_ok());
+    ir.message_semantics
+        .remove(&format!("{}:payload_contract", subject(ENTITY)));
+    assert!(select(&ir, "payload", false, true).is_err());
+    let assessment = select(&ir, "payload", true, true).unwrap();
+    assert!(assessment.contains("logical_integer"));
+    ir.message_semantics
+        .get_mut(&format!("{}:interval", subject(ENTITY)))
+        .unwrap()
+        .evidence = BTreeSet::from(["evidence:0:1".into()]);
+    assert!(
+        select(&ir, "behavior", false, true)
+            .unwrap_err()
+            .contains("Bad fact evidence")
+    );
+}
+
+#[test]
+fn a_count_is_not_a_literal_rule_witness() {
+    let wrong = PROPOSAL.replace("\"equals\":0", "\"equals\":1");
+    let review = offer()
+        .interpret_with(|prompt, data| {
+            if prompt == PROPOSE {
+                Ok(wrong.clone())
+            } else {
+                model(prompt, data)
+            }
+        })
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:suppress", subject(ENTITY)))
+    );
+}

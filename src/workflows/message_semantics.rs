@@ -140,6 +140,8 @@ pub(super) enum Fact {
         value: ValueType,
         presence: Presence,
         unit: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        default: Option<Literal>,
     },
     Cardinality {
         message: String,
@@ -277,6 +279,7 @@ pub(super) enum Predicate {
     Absent { parameter: String },
     LessThan { parameter: String, context: String },
     ParameterEquals { parameter: String, value: Literal },
+    RuntimeFlag { input: String, enabled: bool },
     Equals { context: String, value: Literal },
 }
 
@@ -350,6 +353,7 @@ impl Fact {
                 value,
                 presence,
                 binding,
+                default,
                 ..
             } => {
                 ids.insert((message, ReferenceKind::Message));
@@ -382,6 +386,10 @@ impl Fact {
                 };
                 valid_value
                     && valid_binding
+                    && default.as_ref().is_none_or(|default| {
+                        !matches!(presence, Presence::Required {})
+                            && value.contains_literal(default)
+                    })
                     && match presence {
                         Presence::Conditional { when, .. } => when.references(ids),
                         _ => true,
@@ -461,6 +469,7 @@ impl Predicate {
                 !context.is_empty()
             }
             Self::Equals { context, .. } => !context.is_empty(),
+            Self::RuntimeFlag { input, .. } => !input.trim().is_empty(),
         }
     }
 }
