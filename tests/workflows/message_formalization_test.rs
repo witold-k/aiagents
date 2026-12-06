@@ -74,6 +74,50 @@ fn prior_catalogue_authority_is_reused_and_preserves_assurance() {
 }
 
 #[test]
+fn a_sending_gate_can_be_ready_independently_of_the_payload_layout() {
+    let source = "Send this report only after the supervisor has approved it and the preceding response contains no error.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let base = r#"{"modality":"must","conditions":[{"input":"approved","enabled":true,"witness":"the supervisor has approved it"},{"input":"response_error","enabled":false,"witness":"the preceding response contains no error"}],"evidence":[1]}"#;
+    let root = subject(ENTITY);
+    let gate_id = format!("{root}:rule:sending_gate");
+    for (reply, accepted) in [
+        (base.into(), true),
+        (base.replace("contains no error", "has an error"), false),
+    ] {
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE => r#"{"payload":"partial","fields":[]}"#.into(),
+                    SEND_GATE_PROPOSE => reply.clone(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        assert_eq!(review.records.contains_key(&gate_id), accepted);
+        assert!(
+            !review
+                .records
+                .contains_key(&format!("{root}:payload_contract"))
+        );
+        if accepted {
+            let context =
+                prepare_records_with_policy(&review.records, std::slice::from_ref(&gate_id), true)
+                    .unwrap();
+            assert!(context.contains("require_for_sending"));
+            assert!(context.contains("response_error"));
+        }
+    }
+}
+
+#[test]
 fn a_closed_integer_domain_is_typed_and_mixed_literals_stay_unresolved() {
     let source = "Two fields: code is one of 1, 2, or 3. Label is free text.";
     let span = 0..source.len();

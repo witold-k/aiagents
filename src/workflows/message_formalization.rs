@@ -19,6 +19,8 @@ Payload can be complete, partial or empty. Complete means every logical outgoing
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
 const CAPABILITY_PROPOSE: &str = r#"Look for a request whose outgoing field selects a new setting and which explicitly applies only with a runtime capability. Ignore response data, status confirmation and example values. Return null if the request and its capability are not both documented. Otherwise return this object: {"id":"change_setting","parameter":"approved field id","context_flag":"local boolean capability name","scope_witness":"exact capability clause","modality":"must","effect":"request_value_change","state":"local setting name","witness":"exact request description","evidence":[1,2]}. Do not add a literal value because the effect uses the decoded field. Cite the numbered excerpts containing both exact quotations."#;
+const SEND_GATE_PROPOSE: &str = r#"Find an explicit prerequisite for sending the selected message. Only report external state, prior communications or approvals that the sender must establish before sending this message. Ignore payload rules, periodic or triggered send actions, examples, and what happens after sending. Return exactly {"modality":"must","conditions":[{"input":"short_descriptive_boolean_name","enabled":true,"witness":"exact source clause"}],"evidence":[1]}, where every condition is required together. Use false for an explicitly negated flag. Each witnessed condition needs to be separately identifiable in the numbered source. Return null for no sending gate or uncertain or non-conjunctive prerequisites."#;
+const SEND_GATE_REVIEW: &str = r#"Check the proposed sending gate against the quoted definition of this message. All proposed conditions must be required together for sending, and all prerequisites in the cited rule must be included. Verify the negation and preserve the source modality. Distinguish prerequisites from alternative triggers, illustrative values and response behavior. Return exactly {"entailed":true} or {"entailed":false}."#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
@@ -38,6 +40,7 @@ struct Proposal {
     payload: PayloadCoverage,
     fields: Vec<Field>,
     rule: Option<Rule>,
+    gate: Option<SendGate>,
     fields_well_formed: bool,
 }
 
@@ -59,6 +62,7 @@ impl Proposal {
                 payload: PayloadCoverage::Partial,
                 fields: Vec::new(),
                 rule: None,
+                gate: None,
                 fields_well_formed: false,
             };
         };
@@ -81,6 +85,7 @@ impl Proposal {
             rule: reply
                 .rule
                 .and_then(|rule| serde_json::from_value(rule).ok()),
+            gate: None,
         }
     }
 }
@@ -198,6 +203,22 @@ struct Rule {
     state_value: Option<Scalar>,
     witness: String,
     evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SendGate {
+    modality: Modality,
+    conditions: Vec<GateCondition>,
+    evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct GateCondition {
+    input: String,
+    enabled: bool,
+    witness: String,
 }
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
@@ -589,6 +610,8 @@ impl<'a> Offer<'a> {
                 RULE_PROPOSE,
                 TIMING_PROPOSE,
                 CAPABILITY_PROPOSE,
+                SEND_GATE_PROPOSE,
+                SEND_GATE_REVIEW,
                 AUTHORITY,
                 FIELD_REVIEW,
                 RULE_REVIEW,
@@ -892,6 +915,37 @@ impl<'a> Offer<'a> {
                 );
             }
         }
+        if let Some(gate) = proposal.gate
+            && let Some(evidence) = bind(&gate.evidence)
+        {
+            let terms = gate
+                .conditions
+                .into_iter()
+                .map(|condition| Predicate::RuntimeFlag {
+                    input: condition.input,
+                    enabled: condition.enabled,
+                })
+                .collect();
+            records.insert(
+                format!("{root}:rule:sending_gate"),
+                Record {
+                    evidence,
+                    requires: BTreeSet::from([root.clone(), operative_id.clone()]),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::BehaviorRule {
+                            message: root.clone(),
+                            modality: gate.modality,
+                            applicability: Applicability::When {
+                                predicate: Predicate::All { terms },
+                            },
+                            effect: Effect::RequireForSending {
+                                message: root.clone(),
+                            },
+                        },
+                    },
+                },
+            );
+        }
         if validate_records(&records, |id| self.excerpts.contains_key(id)).is_err() {
             records.retain(|id, _| id == &root);
             record_issue(
@@ -967,7 +1021,7 @@ impl<'a> Offer<'a> {
         self.interpret_with(|prompt, data| {
             let response = if matches!(
                 prompt,
-                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE
+                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE | SEND_GATE_PROPOSE
             ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
@@ -975,7 +1029,7 @@ impl<'a> Offer<'a> {
                     llm.max_tokens().min(1600),
                     0.0,
                 )
-            } else if matches!(prompt, RULE_REVIEW | COVERAGE_REVIEW) {
+            } else if matches!(prompt, RULE_REVIEW | COVERAGE_REVIEW | SEND_GATE_REVIEW) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
                     data,
@@ -1070,6 +1124,62 @@ impl<'a> Offer<'a> {
         };
         let mut proposal = Proposal::parse(&answer);
         proposal.operative = proof;
+        if !proposal.operative.is_empty()
+            && ordered.iter().any(|(id, span)| {
+                if !selected.contains(*id) {
+                    return false;
+                }
+                let text = self.source[(*span).clone()].to_ascii_lowercase();
+                ["sent", "send", "transmit"]
+                    .iter()
+                    .any(|term| text.contains(term))
+                    && ["after", "before", "only when", "only if"]
+                        .iter()
+                        .any(|term| text.contains(term))
+            })
+        {
+            let answer = ask(SEND_GATE_PROPOSE, &context)?;
+            if let Ok(mut gate) = serde_json::from_str::<SendGate>(&strip_code_fences(&answer))
+                && (1..=6).contains(&gate.conditions.len())
+                && gate
+                    .conditions
+                    .iter()
+                    .map(|condition| &condition.input)
+                    .collect::<BTreeSet<_>>()
+                    .len()
+                    == gate.conditions.len()
+                && gate.evidence.iter().all(|index| {
+                    index
+                        .checked_sub(1)
+                        .and_then(|i| ordered.get(i))
+                        .is_some_and(|(id, _)| selected.contains(*id))
+                })
+                && !gate.evidence.is_empty()
+                && gate.conditions.iter().all(|condition| {
+                    if condition.input.trim().is_empty() {
+                        return false;
+                    }
+                    let Some(index) = self.bind_rule_quote(
+                        &ordered,
+                        &selected,
+                        &gate.evidence,
+                        &condition.witness,
+                    ) else {
+                        return false;
+                    };
+                    gate.evidence.insert(index);
+                    true
+                })
+            {
+                let review = format!(
+                    "{context}\nProposed sending gate\n{}",
+                    serde_json::json!(gate)
+                );
+                if ask(SEND_GATE_REVIEW, &review)?.trim() == "1" {
+                    proposal.gate = Some(gate);
+                }
+            }
+        }
         let mut decision = Decision::default();
         if !proposal.operative.is_empty() && proposal.fields.len() <= 8 {
             decision.operative = true;
