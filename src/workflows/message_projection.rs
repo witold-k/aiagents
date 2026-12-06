@@ -19,9 +19,13 @@ pub(super) struct MessageProjection {
 }
 
 impl MessageProjection {
-    pub(super) fn identifier_offer<'a>(&self, graph: &'a SemanticGraph) -> Option<Offer<'a>> {
+    pub(super) fn identifier_offer<'a>(
+        &self,
+        graph: &'a SemanticGraph,
+        source: &'a str,
+    ) -> Option<Offer<'a>> {
         (self.identity == Identity::Resolved)
-            .then(|| Offer::from_graph(graph, &self.declarations, &self.assertions))
+            .then(|| Offer::from_graph(graph, source, &self.declarations, &self.assertions))
             .flatten()
     }
 }
@@ -230,7 +234,9 @@ pub(super) fn task(
                         Some(IdentifierAssessment::ModelSupported { .. }) => {
                             RequirementStatus::Resolved
                         }
-                        Some(IdentifierAssessment::Unresolved) => RequirementStatus::Unresolved,
+                        Some(IdentifierAssessment::Unresolved { .. }) => {
+                            RequirementStatus::Unresolved
+                        }
                         None => RequirementStatus::Missing,
                     }
                 } else {
@@ -268,8 +274,14 @@ pub(super) fn task(
     // claims. Endpoints do not recursively pull in unrelated assertions.
     let mut included = selected.clone();
     for discriminator in discriminators.values() {
-        if let IdentifierAssessment::ModelSupported { proposal, .. } = discriminator {
+        if let IdentifierAssessment::ModelSupported {
+            proposal,
+            header_evidence,
+            ..
+        } = discriminator
+        {
             included.insert(proposal.evidence.as_str());
+            included.extend(header_evidence.as_deref());
         }
     }
     if assess {

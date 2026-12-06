@@ -1855,3 +1855,83 @@ fn cooling_equipment_ir_retains_competing_targets_and_non_operating_source_roles
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
+    const DEFINITION: &str = "The sampler request has wire discriminator READ_8.";
+    let source = format!("# Sampler protocol\n{DEFINITION}\n");
+    let offset = source.find("sampler request").unwrap();
+    let (dir, mut command, output) = run_fixture_with_flags(
+        "message-discriminator",
+        &source,
+        5,
+        true,
+        &[("AIFIX_MESSAGE_IDENTIFIER_LIMIT", "1")],
+        |call, request| match call {
+            0 => json!({"facts":[{"statement":DEFINITION,"segment_id":"S2",
+                "declaration":{"name":"sampler request","category":"request message"}}]})
+            .to_string(),
+            1 => json!({"facts":[]}).to_string(),
+            2 => entity_review(DEFINITION, "definition"),
+            3 => {
+                let (_, after) = request.split_once("evidence:").unwrap();
+                let (coordinates, _) = after.split_once('"').unwrap();
+                assert!(request.contains("structural_headings_by_excerpt"));
+                assert!(request.contains("# Sampler protocol"));
+                json!({"encoding":"text","token":"READ_8","evidence":format!("evidence:{coordinates}")}).to_string()
+            }
+            4 => {
+                assert!(request.contains("PROPOSED DISCRIMINATOR"));
+                assert!(request.contains("READ_8"));
+                json!({"source_role":"current_definition","literal_role":"message_discriminator"})
+                    .to_string()
+            }
+            _ => unreachable!(),
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let id = format!("entity:{offset}");
+    let ir_path = dir.join("audit.json.semantic-ir.json");
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let checkpoint_bytes = fs::read(&checkpoint).unwrap();
+    let ir_bytes = fs::read(&ir_path).unwrap();
+    let ir = read_json(&ir_path);
+    assert_eq!(ir["schema_version"], 3);
+    assert_eq!(
+        ir["message_index"][&id]["wire_discriminator"]["value"]["value"],
+        "READ_8"
+    );
+    let prepared = aiagents::workflows::chunked_transform::projected_message_task(
+        std::str::from_utf8(&ir_bytes).unwrap(),
+        &source,
+        "discriminator",
+        std::slice::from_ref(&id),
+        false,
+    )
+    .unwrap();
+    assert!(prepared.contains(DEFINITION));
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env_remove("AIFIX_ANALYSIS_ONLY")
+        .env_remove("AIFIX_MESSAGE_IDENTIFIER_LIMIT")
+        .env("AIFIX_COVERAGE_AUDIT_JSON", "replay.json")
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&replay.stdout),
+        String::from_utf8_lossy(&replay.stderr)
+    );
+    assert_eq!(fs::read(checkpoint).unwrap(), checkpoint_bytes);
+    assert_eq!(
+        fs::read(dir.join("replay.json.semantic-ir.json")).unwrap(),
+        ir_bytes
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

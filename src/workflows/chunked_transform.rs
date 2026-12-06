@@ -5396,6 +5396,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             let result = ir.interpret_identifiers(
                 &mut checkpoint.message_identifier_reviews,
                 &self.llm_call,
+                &source,
                 message_identifier_limit,
             );
             if let Err(err) = save_checkpoint(&checkpoint_file, &checkpoint) {
@@ -5574,7 +5575,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     );
                 } else {
                     println!("## [CHUNKED] WROTE {}", destination.display());
-                    if let Err(err) = fs::remove_file(&checkpoint_file) {
+                    if !checkpoint.message_identifier_reviews.is_empty() {
+                        println!(
+                            "## [CHUNKED] CHECKPOINT RETAINED: replay requires the discriminator reviews"
+                        );
+                    } else if let Err(err) = fs::remove_file(&checkpoint_file) {
                         return WorkflowResult::Error(format!(
                             "Output published, but cannot remove checkpoint: {err}"
                         ));

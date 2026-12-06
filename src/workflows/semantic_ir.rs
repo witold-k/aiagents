@@ -62,8 +62,21 @@ pub(super) struct SemanticIr {
         deserialize_with = "unique_records"
     )]
     message_semantics: BTreeMap<String, Record>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_message_index"
+    )]
     message_index: Option<BTreeMap<String, MessageProjection>>,
+}
+
+fn deserialize_message_index<'de, D>(
+    deserializer: D,
+) -> Result<Option<BTreeMap<String, MessageProjection>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    unique_records(deserializer).map(Some)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1580,7 +1593,7 @@ impl SemanticIr {
                     .and_then(|entry| entry.wire_discriminator.as_ref())
                 {
                     if message
-                        .identifier_offer(&self.graph)
+                        .identifier_offer(&self.graph, source)
                         .is_none_or(|offer| !offer.validates(assessment))
                     {
                         return Err(format!("Invalid wire discriminator for {id}"));
@@ -1788,7 +1801,10 @@ impl Export<'_, '_> {
             })
             .transpose()?;
         let mut ir = self.build_with_review(name, review, project_messages)?;
-        ir.apply_identifier_reviews(&self.checkpoint.message_identifier_reviews)?;
+        ir.apply_identifier_reviews(
+            &self.checkpoint.message_identifier_reviews,
+            self.source.analysis.source,
+        )?;
         Ok((ir, started.elapsed().as_millis()))
     }
 }
@@ -1797,6 +1813,7 @@ impl SemanticIr {
     fn apply_identifier_reviews(
         &mut self,
         reviews: &BTreeMap<String, IdentifierReview>,
+        source: &str,
     ) -> Result<(), String> {
         let Some(index) = &mut self.message_index else {
             return Ok(());
@@ -1805,7 +1822,7 @@ impl SemanticIr {
             let Some(message) = index.get_mut(id) else {
                 continue;
             };
-            let Some(offer) = message.identifier_offer(&self.graph) else {
+            let Some(offer) = message.identifier_offer(&self.graph, source) else {
                 continue;
             };
             if offer.fingerprint() == review.context_fingerprint {
@@ -1822,6 +1839,7 @@ impl SemanticIr {
         &mut self,
         reviews: &mut BTreeMap<String, IdentifierReview>,
         llm: &LlmCall<'_>,
+        source: &str,
         limit: usize,
     ) -> Result<(), LlmCallResult> {
         let Some(index) = &mut self.message_index else {
@@ -1835,7 +1853,7 @@ impl SemanticIr {
             if message.wire_discriminator.is_some() {
                 continue;
             }
-            let Some(offer) = message.identifier_offer(&self.graph) else {
+            let Some(offer) = message.identifier_offer(&self.graph, source) else {
                 continue;
             };
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
