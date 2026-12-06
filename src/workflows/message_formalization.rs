@@ -29,6 +29,7 @@ const CAPABILITY_PROPOSE: &str = r#"Look for a request whose outgoing field sele
 const SEND_GATE_PROPOSE: &str = r#"List every separately testable prerequisite for sending the selected message. Split atomic checks joined by 'and'. A previously sent request, a prior response without errors, and an external approval are different checks whenever the source mentions each. A received reply is not necessarily a successful reply. Return JSON with modality, conditions (objects with keys input, enabled and witness) and evidence (numbered excerpts). Each input must describe exactly one Boolean check, enabled is its required value, and witness must quote the original clause. Use null if no conjunctive sending gate is clear. Ignore payload rules and alternative send triggers."#;
 const SEND_GATE_REVIEW: &str = r#"Check the sending gate against the quoted definition. All prerequisites must appear as separately testable conditions, so a flag saying 'reply received' does not cover 'success' or that the required request was sent. Reject a condition whose label omits part of its witness. Confirm direction, scope, conjunction and modality. Return exactly {"entailed":true} or {"entailed":false}."#;
 const SEND_GATE_REPAIR: &str = r#"Audit the previously proposed sending gate against the quoted source. Correct its source modality and any missing, merged or misstated prerequisite. Keep each check independently labelled and retain exact original quotations. A condition stated as 'will' can define a requirement when it restricts a protocol operation. Return the corrected JSON using the same structure, or null if no complete conjunction is supported."#;
+const EXPLICIT_SEND_MODAL_REVIEW: &str = r#"The exact definition explicitly uses the stated sending modality. Check that the selected facts preserve it, that each prerequisite before or at sending has its own check, and that no required branch or exception is dropped. A prior request and an error-free reply are distinct. Read the original text to check the scope. Return exactly {"entailed":true} or {"entailed":false}."#;
 const SEND_GATE_GRAMMAR: &str = r#"
 root ::= ws ("null" | "{" ws "\"modality\"" ws ":" ws modality ws "," ws "\"conditions\"" ws ":" ws "[" ws condition (ws "," ws condition)* ws "]" ws "," ws "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]" ws "}") ws
 modality ::= "\"must\"" | "\"should\"" | "\"may\""
@@ -358,6 +359,7 @@ impl Rule {
             Modality::Must => "must",
             Modality::Should => "should",
             Modality::May => "may",
+            Modality::Will => "will",
         };
         let mut claim = if triggers.is_empty() {
             format!("The receiver {modality} {action}.")
@@ -436,6 +438,22 @@ pub(super) struct Offer<'a> {
 fn explicit_case_insensitivity(text: &str) -> bool {
     let lowercase = text.to_ascii_lowercase();
     lowercase.contains("case insensitive") || lowercase.contains("case-insensitive")
+}
+
+fn explicit_send_modality(text: &str) -> Option<Modality> {
+    let lowercase = text.to_ascii_lowercase();
+    let mut modes = [
+        ("will be sent", Modality::Will),
+        ("must be sent", Modality::Must),
+        ("shall be sent", Modality::Must),
+        ("should be sent", Modality::Should),
+        ("may be sent", Modality::May),
+    ]
+    .into_iter()
+    .filter(|(clause, _)| contains_token(&lowercase, clause))
+    .map(|(_, mode)| mode);
+    let first = modes.next()?;
+    modes.all(|other| other == first).then_some(first)
 }
 
 fn response_label(text: &str) -> bool {
@@ -901,10 +919,21 @@ impl<'a> Offer<'a> {
                 },
             ],
         );
+        let mut refinements = Vec::new();
         if self.has_local_empty_row() {
-            extraction_fingerprint(&base, &[EMPTY_PAYLOAD, BLANK_TERMINATOR_REVIEW])
-        } else {
+            refinements.extend([EMPTY_PAYLOAD, BLANK_TERMINATOR_REVIEW]);
+        }
+        if self
+            .excerpts
+            .values()
+            .any(|span| explicit_send_modality(&self.source[span.clone()]).is_some())
+        {
+            refinements.push(EXPLICIT_SEND_MODAL_REVIEW);
+        }
+        if refinements.is_empty() {
             base
+        } else {
+            extraction_fingerprint(&base, &refinements)
         }
     }
 
@@ -1368,6 +1397,7 @@ impl<'a> Offer<'a> {
                     | COVERAGE_REVIEW
                     | RESPONSE_COVERAGE_REVIEW
                     | SEND_GATE_REVIEW
+                    | EXPLICIT_SEND_MODAL_REVIEW
                     | OPEN_DOMAIN_REVIEW
             ) {
                 llm.run_text_step_limited_with_temperature(
@@ -1566,6 +1596,19 @@ impl<'a> Offer<'a> {
                 if !grounded {
                     break;
                 }
+                let mut modes = gate
+                    .conditions
+                    .iter()
+                    .filter_map(|condition| explicit_send_modality(&condition.witness));
+                let explicit = modes
+                    .next()
+                    .filter(|first| modes.all(|other| &other == first));
+                let review_prompt = if let Some(modality) = explicit {
+                    gate.modality = modality;
+                    EXPLICIT_SEND_MODAL_REVIEW
+                } else {
+                    SEND_GATE_REVIEW
+                };
                 let review = format!(
                     "{gate_context}\nProposed sending gate ({:?})\n{}",
                     gate.modality,
@@ -1580,7 +1623,7 @@ impl<'a> Offer<'a> {
                         .collect::<Vec<_>>()
                         .join("\n")
                 );
-                if ask(SEND_GATE_REVIEW, &review)?.trim() == "1" {
+                if ask(review_prompt, &review)?.trim() == "1" {
                     proposal.gate = Some(gate);
                     break;
                 }

@@ -297,6 +297,7 @@ pub(super) enum Modality {
     Must,
     Should,
     May,
+    Will,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

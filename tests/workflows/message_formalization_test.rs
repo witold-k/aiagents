@@ -240,6 +240,42 @@ fn a_sending_gate_can_be_ready_independently_of_the_payload_layout() {
 }
 
 #[test]
+fn an_explicit_sending_modality_is_preserved_instead_of_being_softened() {
+    const SOURCE: &str = "The event will be sent when the controller approves it and after the preceding reply reports no error.";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source: SOURCE,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let review = offer.interpret_with(|prompt, data| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"partial","fields":[]}"#,
+            SEND_GATE_PROPOSE => r#"{"modality":"should","conditions":[{"input":"authorized","enabled":true,"witness":"The event will be sent when the controller approves it"},{"input":"reply_error","enabled":false,"witness":"the preceding reply reports no error"}],"evidence":[1]}"#,
+            EXPLICIT_SEND_MODAL_REVIEW => {
+                assert!(data.contains("Proposed sending gate (Will)"));
+                "1"
+            },
+            SEND_GATE_REVIEW => panic!("the exact asserted modality was lost"),
+            _ => "1",
+        }.into())
+    }).unwrap();
+    let id = format!("{}:rule:sending_gate", subject(ENTITY));
+    assert!(matches!(
+        review.records[&id].finding,
+        Finding::ModelSupported {
+            fact: Fact::BehaviorRule {
+                modality: Modality::Will,
+                ..
+            },
+        }
+    ));
+}
+
+#[test]
 fn a_closed_integer_domain_is_typed_and_mixed_literals_stay_unresolved() {
     let source = "Two fields: code is one of 1, 2, or 3. Label is free text.";
     let span = 0..source.len();
