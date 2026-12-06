@@ -181,6 +181,10 @@ pub(super) enum Binding {
 pub(super) enum ValueType {
     LogicalInteger {},
     LogicalDecimal {},
+    LogicalText {},
+    IntegerEnumeration {
+        values: BTreeSet<i64>,
+    },
     CanonicalEnumeration {
         values: BTreeSet<String>,
     },
@@ -204,6 +208,7 @@ impl ValueType {
             self,
             Self::LogicalInteger {}
                 | Self::LogicalDecimal {}
+                | Self::IntegerEnumeration { .. }
                 | Self::Integer { .. }
                 | Self::Decimal { .. }
         )
@@ -211,6 +216,10 @@ impl ValueType {
 
     pub(super) fn contains_literal(&self, value: &Literal) -> bool {
         match (self, value) {
+            (Self::LogicalText {}, Literal::Text(_)) => true,
+            (Self::IntegerEnumeration { values }, Literal::Integer(value)) => {
+                values.contains(value)
+            }
             (
                 Self::LogicalInteger {}
                 | Self::LogicalDecimal {}
@@ -407,8 +416,10 @@ impl Fact {
                     ValueType::CanonicalEnumeration { values } => {
                         !values.is_empty() && values.iter().all(|value| !value.trim().is_empty())
                     }
+                    ValueType::IntegerEnumeration { values } => !values.is_empty(),
                     ValueType::LogicalInteger {}
                     | ValueType::LogicalDecimal {}
+                    | ValueType::LogicalText {}
                     | ValueType::Decimal { .. } => true,
                 };
                 let valid_binding = match binding {

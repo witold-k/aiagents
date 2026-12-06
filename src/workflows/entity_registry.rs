@@ -175,6 +175,7 @@ pub(super) struct EquivalenceReview {
 pub(super) enum DeclarationOrigin {
     ExtractedAssertion,
     ClassifiedTable,
+    ReviewedOriginalCatalogue,
 }
 
 #[derive(Debug, Serialize)]
@@ -460,7 +461,7 @@ impl EntityRegistry {
                     .collect(),
                 quote: source.analysis.source[declaration.row.clone()].into(),
                 aliases: Vec::new(),
-                origin: DeclarationOrigin::ClassifiedTable,
+                origin: DeclarationOrigin::ReviewedOriginalCatalogue,
             });
         }
         self.resolve_identities(&[]);

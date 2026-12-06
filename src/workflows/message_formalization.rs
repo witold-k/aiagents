@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::{
-    utils::stringutils::strip_code_fences,
+    utils::stringutils::{overlapping_match_offsets, strip_code_fences},
     workflows::message_semantics::{
         Applicability, Binding, Effect, Fact, Finding, Modality, Otherwise, Predicate, Presence,
         ValueType,
@@ -15,18 +15,19 @@ use crate::{
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
 Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
-Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
+Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, text, or enumeration. The values array lists the complete enum domain as numeric literals or exact text tokens, matching the source. It is empty for other fields. Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
+const CAPABILITY_PROPOSE: &str = r#"Look for a request whose outgoing field selects a new setting and which explicitly applies only with a runtime capability. Ignore response data, status confirmation and example values. Return null if the request and its capability are not both documented. Otherwise return this object: {"id":"change_setting","parameter":"approved field id","context_flag":"local boolean capability name","scope_witness":"exact capability clause","modality":"must","effect":"request_value_change","state":"local setting name","witness":"exact request description","evidence":[1,2]}. Do not add a literal value because the effect uses the decoded field. Cite the numbered excerpts containing both exact quotations."#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
-const COVERAGE_REVIEW: &str = "Audit the logical payload field list against the source definition. A count of one and one matching typed field are sufficient when the definition lists no additional fields or constraints. A count marked minimum does not bound optional fields. Behavioral clauses are not extra payload fields. Examples do not define a closed domain. For an empty list require explicit absence. Reply 1 when the source fully describes the supplied field list and 2 for incomplete or uncertain coverage.";
+const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in super::super) struct Review {
-    fingerprint: String,
+    pub(super) fingerprint: String,
     #[serde(deserialize_with = "unique_records")]
     pub(super) records: BTreeMap<String, Record>,
 }
@@ -71,7 +72,11 @@ impl Proposal {
             operative: BTreeSet::new(),
             payload: reply.payload,
             fields_well_formed: fields.len() == expected
-                && reply.extra.keys().all(|key| key == "evidence"),
+                && reply.extra.iter().all(|(key, value)| {
+                    key == "evidence"
+                        || (matches!(key.as_str(), "context_flag" | "scope_witness")
+                            && value.as_str() == Some(""))
+                }),
             fields,
             rule: reply
                 .rule
@@ -88,12 +93,34 @@ struct Field {
     #[serde(rename = "type")]
     value: FieldValue,
     #[serde(default)]
-    values: BTreeSet<String>,
+    values: BTreeSet<Scalar>,
     unit: Option<String>,
     optional: bool,
     default: Option<Scalar>,
     condition: Option<FieldCondition>,
     evidence: BTreeSet<usize>,
+}
+
+impl Field {
+    fn normalize_closed_domain(&mut self) {
+        if self.values.is_empty() {
+            return;
+        }
+        let matches_values = match self.value {
+            FieldValue::Integer => self
+                .values
+                .iter()
+                .all(|value| matches!(value, Scalar::Integer(_))),
+            FieldValue::Text => self
+                .values
+                .iter()
+                .all(|value| matches!(value, Scalar::Text(_))),
+            FieldValue::Decimal | FieldValue::Enumeration => false,
+        };
+        if matches_values {
+            self.value = FieldValue::Enumeration;
+        }
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -149,6 +176,8 @@ fn explicit_keys(source: &str) -> BTreeSet<&str> {
 enum FieldValue {
     Integer,
     Decimal,
+    #[serde(alias = "string")]
+    Text,
     Enumeration,
 }
 
@@ -171,7 +200,7 @@ struct Rule {
     evidence: BTreeSet<usize>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(untagged)]
 enum Scalar {
     Integer(i64),
@@ -196,6 +225,28 @@ impl From<Scalar> for Literal {
             Scalar::Text(value) => Self::Text(value),
             Scalar::Boolean(value) => Self::Boolean(value),
         }
+    }
+}
+
+fn enum_domain(values: BTreeSet<Scalar>) -> Option<ValueType> {
+    match values.first()? {
+        Scalar::Integer(_) => values
+            .into_iter()
+            .map(|value| match value {
+                Scalar::Integer(value) => Some(value),
+                _ => None,
+            })
+            .collect::<Option<_>>()
+            .map(|values| ValueType::IntegerEnumeration { values }),
+        Scalar::Text(_) => values
+            .into_iter()
+            .map(|value| match value {
+                Scalar::Text(value) => Some(value),
+                _ => None,
+            })
+            .collect::<Option<_>>()
+            .map(|values| ValueType::CanonicalEnumeration { values }),
+        Scalar::Boolean(_) => None,
     }
 }
 
@@ -230,11 +281,14 @@ impl Rule {
                     .as_ref()
                     .map_or_else(|| "unspecified".into(), Scalar::spelling)
             ),
-            RuleEffect::RequestValueChange => format!(
-                "request changing {} to the decoded {} value",
-                self.state.as_deref().unwrap_or("unspecified"),
-                self.parameter
-            ),
+            RuleEffect::RequestValueChange => {
+                let state = self.state.as_deref().unwrap_or("unspecified");
+                let capability = self.context_flag.as_deref().unwrap_or("unspecified");
+                return format!(
+                    "This command requests that the receiver change {state} to the supplied {} value. The command applies only when {capability} is present.",
+                    self.parameter
+                );
+            }
         };
         let modality = match self.modality {
             Modality::Must => "must",
@@ -258,7 +312,7 @@ impl Rule {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RuleAssessment {
+struct Entailment {
     entailed: bool,
 }
 
@@ -298,6 +352,7 @@ pub(super) struct Offer<'a> {
     entity: &'a str,
     excerpts: BTreeMap<String, Range<usize>>,
     declaration_proof: BTreeSet<String>,
+    catalogue_proof: BTreeSet<String>,
     occurrences: BTreeMap<String, BTreeSet<String>>,
     prior_authority_conflict: bool,
     source: &'a str,
@@ -322,6 +377,7 @@ impl<'a> Offer<'a> {
         );
         let mut names = BTreeSet::new();
         let mut declaration_proof = BTreeSet::new();
+        let mut catalogue_proof = BTreeSet::new();
         for n in &ir.graph.nodes {
             if declarations.contains(&n.id)
                 && let NodeData::Declaration { alternatives, .. } = &n.data
@@ -329,6 +385,9 @@ impl<'a> Offer<'a> {
                 for a in alternatives {
                     names.insert(a.name.as_str());
                     declaration_proof.insert(a.declaration_evidence.clone());
+                    if a.origin == DeclarationOrigin::ReviewedOriginalCatalogue {
+                        catalogue_proof.insert(a.declaration_evidence.clone());
+                    }
                 }
             }
         }
@@ -485,6 +544,7 @@ impl<'a> Offer<'a> {
             entity,
             excerpts,
             declaration_proof,
+            catalogue_proof,
             occurrences,
             prior_authority_conflict,
             source,
@@ -527,11 +587,19 @@ impl<'a> Offer<'a> {
             &[
                 PROPOSE,
                 RULE_PROPOSE,
+                TIMING_PROPOSE,
+                CAPABILITY_PROPOSE,
                 AUTHORITY,
                 FIELD_REVIEW,
                 RULE_REVIEW,
                 COVERAGE_REVIEW,
                 self.entity,
+                &self
+                    .catalogue_proof
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
                 if self.prior_authority_conflict {
                     "prior authority conflict"
                 } else {
@@ -621,22 +689,27 @@ impl<'a> Offer<'a> {
                 FieldBinding::Key { name, separator } => Binding::Key { name, separator },
             };
             let value = match value {
-                FieldValue::Integer if values.is_empty() => ValueType::LogicalInteger {},
-                FieldValue::Decimal if values.is_empty() => ValueType::LogicalDecimal {},
+                FieldValue::Integer if values.is_empty() => Some(ValueType::LogicalInteger {}),
+                FieldValue::Decimal if values.is_empty() => Some(ValueType::LogicalDecimal {}),
+                FieldValue::Text if values.is_empty() => Some(ValueType::LogicalText {}),
                 FieldValue::Enumeration
                     if !values.is_empty()
                         && values.iter().all(|value| {
                             evidence.iter().any(|id| {
-                                contains_token(&self.source[self.excerpts[id].clone()], value)
+                                contains_token(
+                                    &self.source[self.excerpts[id].clone()],
+                                    &value.spelling(),
+                                )
                             })
                         }) =>
                 {
-                    ValueType::CanonicalEnumeration { values }
+                    enum_domain(values)
                 }
-                _ => {
-                    complete = false;
-                    continue;
-                }
+                _ => None,
+            };
+            let Some(value) = value else {
+                complete = false;
+                continue;
             };
             let presence = match condition {
                 Some(condition) if matches!(binding, Binding::Key { .. }) => {
@@ -892,14 +965,17 @@ impl<'a> Offer<'a> {
 
     pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
         self.interpret_with(|prompt, data| {
-            let response = if matches!(prompt, PROPOSE | RULE_PROPOSE | TIMING_PROPOSE) {
+            let response = if matches!(
+                prompt,
+                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE
+            ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
                     data,
                     llm.max_tokens().min(1600),
                     0.0,
                 )
-            } else if prompt == RULE_REVIEW {
+            } else if matches!(prompt, RULE_REVIEW | COVERAGE_REVIEW) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
                     data,
@@ -907,7 +983,7 @@ impl<'a> Offer<'a> {
                     0.0,
                 )
                 .map(|answer| {
-                    serde_json::from_str::<RuleAssessment>(&strip_code_fences(&answer))
+                    serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
                         .map_or(
                             "2",
                             |assessment| if assessment.entailed { "1" } else { "2" },
@@ -974,7 +1050,7 @@ impl<'a> Offer<'a> {
                     .collect::<Vec<_>>()
                     .join("\n")
             );
-            if ask(AUTHORITY, &input)?.trim() == "1" {
+            if self.catalogue_proof.contains(anchor) || ask(AUTHORITY, &input)?.trim() == "1" {
                 own_definition |= own;
                 selected.extend(local.iter().cloned());
                 if let Some((index, _)) = ordered
@@ -999,12 +1075,14 @@ impl<'a> Offer<'a> {
             decision.operative = true;
             if decision.operative {
                 for field in &mut proposal.fields {
+                    field.normalize_closed_domain();
                     // Models can omit a redundant location. Recover only exact
                     // literal witnesses from already admitted source excerpts.
                     for value in &field.values {
+                        let value = value.spelling();
                         if field.evidence.iter().any(|&n| {
                             n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
-                                |(_, span)| contains_token(&self.source[(*span).clone()], value),
+                                |(_, span)| contains_token(&self.source[(*span).clone()], &value),
                             )
                         }) {
                             continue;
@@ -1014,7 +1092,7 @@ impl<'a> Offer<'a> {
                             .enumerate()
                             .filter(|(_, (id, span))| {
                                 selected.contains(*id)
-                                    && contains_token(&self.source[(*span).clone()], value)
+                                    && contains_token(&self.source[(*span).clone()], &value)
                             })
                             .min_by_key(|(_, (_, span))| span.len())
                         {
@@ -1047,7 +1125,7 @@ impl<'a> Offer<'a> {
                         };
                     }
                     let mut input = format!(
-                        "Cited passages\n{cited}\nClaim\nThe {} outgoing field at position or binding {} has type {:?}, unit {}, and {} presence. Listed enum values: {:?}.",
+                        "Cited passages\n{cited}\nClaim\nThe {} outgoing field at position or binding {} has type {:?}, unit {}, and {} presence. Listed enum values: {}.",
                         if field.optional {
                             "optional"
                         } else {
@@ -1061,8 +1139,11 @@ impl<'a> Offer<'a> {
                         } else {
                             "required"
                         },
-                        field.values
+                        serde_json::json!(field.values)
                     );
+                    if !field.values.is_empty() {
+                        input.push_str(" Verify that the exact literals are the complete domain of this field, not sample values.");
+                    }
                     if let Some(condition) = &field.condition {
                         if !contains_token(&cited, &condition.equals.spelling()) {
                             continue;
@@ -1086,7 +1167,7 @@ impl<'a> Offer<'a> {
                         decision.accepted.insert(field.id.clone());
                     }
                 }
-                let supports_rule = |rule: &Rule| {
+                let bind_rule = |mut rule: Rule| {
                     let copy_request = matches!(rule.effect, RuleEffect::RequestValueChange);
                     let trigger = match (&rule.equals, rule.absent, &rule.before_context) {
                         (Some(value), false, None) => {
@@ -1097,36 +1178,30 @@ impl<'a> Offer<'a> {
                         (None, false, None) => copy_request && rule.context_flag.is_some(),
                         _ => false,
                     };
-                    let selected_quote = |quote: &str| {
-                        quote.trim().len() >= 8
-                            && rule.evidence.iter().any(|&n| {
-                                n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
-                                    |(_, span)| self.source[(*span).clone()].contains(quote),
-                                )
-                            })
-                    };
-                    let scoped = match (&rule.context_flag, &rule.scope_witness) {
-                        (Some(input), Some(quote)) => {
-                            !input.trim().is_empty() && selected_quote(quote)
-                        }
-                        (None, None) => true,
-                        _ => false,
-                    };
-                    trigger
-                        && scoped
-                        && selected_quote(&rule.witness)
-                        && decision.accepted.contains(&rule.parameter)
-                        && !rule.evidence.is_empty()
-                        && rule.evidence.iter().all(|&n| {
+                    if !trigger
+                        || !decision.accepted.contains(&rule.parameter)
+                        || rule.evidence.is_empty()
+                        || !rule.evidence.iter().all(|&n| {
                             n.checked_sub(1)
                                 .and_then(|i| ordered.get(i))
                                 .is_some_and(|(id, _)| selected.contains(*id))
                         })
-                        && rule.evidence.iter().any(|&n| {
-                            n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
-                                |(_, span)| self.source[(*span).clone()].contains(&rule.witness),
-                            )
-                        })
+                    {
+                        return None;
+                    }
+                    let witness =
+                        self.bind_rule_quote(&ordered, &selected, &rule.evidence, &rule.witness)?;
+                    rule.evidence.insert(witness);
+                    match (&rule.context_flag, &rule.scope_witness) {
+                        (Some(input), Some(quote)) if !input.trim().is_empty() => {
+                            let scope =
+                                self.bind_rule_quote(&ordered, &selected, &rule.evidence, quote)?;
+                            rule.evidence.insert(scope);
+                        }
+                        (None, None) => {}
+                        _ => return None,
+                    }
+                    Some(rule)
                 };
                 let approved = serde_json::json!(
                     proposal
@@ -1135,30 +1210,41 @@ impl<'a> Offer<'a> {
                         .filter(|field| decision.accepted.contains(&field.id))
                         .collect::<Vec<_>>()
                 );
-                let mut candidate = proposal.rule.take().filter(&supports_rule);
+                let mut candidate = proposal.rule.take().and_then(&bind_rule);
                 let mut rejected = None;
                 let has_numeric = proposal.fields.iter().any(|field| {
                     matches!(field.value, FieldValue::Integer | FieldValue::Decimal)
                         && decision.accepted.contains(&field.id)
                 });
+                let has_enum = proposal.fields.iter().any(|field| {
+                    matches!(field.value, FieldValue::Enumeration)
+                        && decision.accepted.contains(&field.id)
+                });
+                let specialization = if has_numeric {
+                    Some(TIMING_PROPOSE)
+                } else if has_enum {
+                    Some(CAPABILITY_PROPOSE)
+                } else {
+                    None
+                };
                 for attempt in 0..2 {
                     if candidate.is_none() && !decision.accepted.is_empty() {
                         let revision = rejected.as_ref().map_or_else(String::new, |prior| format!(
                             "\nThe proposed rule was not affirmed. Recheck the trigger, action and modality. Return a replacement only if it preserves what the source says. Prior proposal: {prior}"
                         ));
                         let request = format!("{context}\nApproved fields\n{approved}{revision}");
-                        let prompt = if attempt == 1 && has_numeric {
-                            TIMING_PROPOSE
+                        let prompt = if attempt == 1 {
+                            specialization.unwrap_or(RULE_PROPOSE)
                         } else {
                             RULE_PROPOSE
                         };
                         let answer = ask(prompt, &request)?;
                         candidate = serde_json::from_str::<Rule>(&strip_code_fences(&answer))
                             .ok()
-                            .filter(&supports_rule);
+                            .and_then(&bind_rule);
                     }
                     let Some(rule) = candidate.take() else {
-                        if attempt == 0 && has_numeric {
+                        if attempt == 0 && specialization.is_some() {
                             continue;
                         }
                         break;
@@ -1235,6 +1321,46 @@ impl<'a> Offer<'a> {
             fingerprint: self.fingerprint(),
             records: self.finish(proposal, decision),
         })
+    }
+
+    fn bind_rule_quote(
+        &self,
+        ordered: &[(&str, &Range<usize>)],
+        selected: &BTreeSet<String>,
+        proposed: &BTreeSet<usize>,
+        quote: &str,
+    ) -> Option<usize> {
+        if quote.trim().len() < 8 {
+            return None;
+        }
+        if let Some(index) = proposed.iter().copied().find(|&index| {
+            index
+                .checked_sub(1)
+                .and_then(|i| ordered.get(i))
+                .is_some_and(|(id, span)| {
+                    selected.contains(*id) && self.source[(*span).clone()].contains(quote)
+                })
+        }) {
+            return Some(index);
+        }
+        let mut found = None;
+        for (index, (id, span)) in ordered.iter().enumerate() {
+            if !selected.contains(*id) {
+                continue;
+            }
+            for offset in overlapping_match_offsets(&self.source[(*span).clone()], quote) {
+                let at = span.start + offset;
+                match found {
+                    None => found = Some((at, index + 1, span.len())),
+                    Some((previous, _, length)) if previous == at && span.len() < length => {
+                        found = Some((at, index + 1, span.len()));
+                    }
+                    Some((previous, _, _)) if previous != at => return None,
+                    _ => {}
+                }
+            }
+        }
+        found.map(|(_, index, _)| index)
     }
 
     pub(super) fn supports_evidence(&self, record: &Record) -> bool {

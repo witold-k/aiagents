@@ -15,6 +15,7 @@ fn offer() -> Offer<'static> {
         entity: ENTITY,
         excerpts: BTreeMap::from([(proof.clone(), span)]),
         declaration_proof: BTreeSet::from([proof.clone()]),
+        catalogue_proof: BTreeSet::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
         prior_authority_conflict: false,
         source: SOURCE,
@@ -45,6 +46,105 @@ fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
         .records
         .remove(&format!("{}:interval", subject(ENTITY)));
     assert!(prepare_records_with_policy(&review.records, &[payload, behavior], true).is_err());
+}
+
+#[test]
+fn prior_catalogue_authority_is_reused_and_preserves_assurance() {
+    let mut offer = offer();
+    offer.catalogue_proof.clone_from(&offer.declaration_proof);
+    let review = offer
+        .interpret_with(|prompt, data| {
+            assert_ne!(prompt, AUTHORITY);
+            model(prompt, data)
+        })
+        .unwrap();
+    let root = subject(ENTITY);
+    assert!(matches!(
+        review.records[&root].finding,
+        Finding::Structural {
+            fact: Fact::Subject { .. }
+        }
+    ));
+    assert!(matches!(
+        review.records[&format!("{root}:operative")].finding,
+        Finding::ModelSupported {
+            fact: Fact::OperativeDefinition { .. }
+        }
+    ));
+}
+
+#[test]
+fn a_closed_integer_domain_is_typed_and_mixed_literals_stay_unresolved() {
+    let source = "Two fields: code is one of 1, 2, or 3. Label is free text.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let base = r#"{"payload":"complete","fields":[{"id":"code","at":0,"type":"enumeration","values":[1,2,3],"optional":false,"evidence":[1]},{"id":"label","at":1,"type":"text","optional":false,"evidence":[1]}]}"#;
+    let root = subject(ENTITY);
+    for (spec, ready) in [
+        (base.into(), true),
+        (base.replace("[1,2,3]", r#"[1,2,"3"]"#), false),
+    ] {
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(if prompt == PROPOSE {
+                    spec.clone()
+                } else {
+                    "1".into()
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{root}:payload_contract")),
+            ready
+        );
+        if ready {
+            assert!(matches!(&review.records[&format!("{root}:code")].finding,
+                Finding::ModelSupported { fact: Fact::Parameter { value: ValueType::IntegerEnumeration { values }, .. } } if *values == BTreeSet::from([1, 2, 3])));
+        }
+    }
+}
+
+#[test]
+fn exact_behavior_quote_can_recover_one_wrong_pointer_but_cannot_choose_between_occurrences() {
+    let text = "Declares an action. Unrelated text. Declares an action.";
+    let first = 0..19;
+    let noise = 20..35;
+    let repeated = 36..text.len();
+    let excerpts = [first, noise, repeated].map(|span| (evidence_id(&span), span));
+    let offer = Offer {
+        source: text,
+        excerpts: excerpts.clone().into_iter().collect(),
+        ..offer()
+    };
+    let ordered = offer.ordered();
+    let mut selected = excerpts
+        .iter()
+        .map(|(id, _)| id.clone())
+        .collect::<BTreeSet<_>>();
+    let quote = "Declares an action";
+    let wrong = BTreeSet::from([2]);
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &wrong, quote),
+        None
+    );
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &BTreeSet::from([3]), quote),
+        Some(3)
+    );
+    selected.remove(&excerpts[2].0);
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &wrong, quote),
+        Some(1)
+    );
 }
 
 #[test]
