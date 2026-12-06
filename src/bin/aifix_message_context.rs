@@ -4,7 +4,7 @@
 use std::{env, fs, process::ExitCode};
 
 use aiagents::workflows::{
-    chunked_transform::{prepare_message_ir, projected_message_task},
+    chunked_transform::{prepare_message_ir, projected_message_task_with_policy},
     message_semantics::MessageReview,
 };
 
@@ -14,7 +14,7 @@ fn run() -> Result<(), String> {
         "Usage: aifix_message_context SOURCE REVIEW REQUIRED_ID...\n",
         "       aifix_message_context --ir SOURCE IR REQUIRED_ID...\n",
         "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID...\n",
-        "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID..."
+        "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]"
     );
     let first = args.next().ok_or(usage)?;
     let (mode, profile, source_path) = match first.as_str() {
@@ -31,12 +31,24 @@ fn run() -> Result<(), String> {
     };
     let source = fs::read_to_string(source_path).map_err(|error| error.to_string())?;
     let data = fs::read_to_string(args.next().ok_or(usage)?).map_err(|error| error.to_string())?;
-    let roots = args.collect::<Vec<_>>();
+    let mut roots = args.collect::<Vec<_>>();
+    let allow_model_supported = profile.is_some()
+        && roots
+            .last()
+            .is_some_and(|arg| arg == "--allow-model-supported");
+    if allow_model_supported {
+        roots.pop();
+    }
     let context = match (mode, profile) {
         ("--ir", _) => prepare_message_ir(&data, &source, &roots)?,
-        (_, Some(profile)) => {
-            projected_message_task(&data, &source, &profile, &roots, mode == "--assess-ir")?
-        }
+        (_, Some(profile)) => projected_message_task_with_policy(
+            &data,
+            &source,
+            &profile,
+            &roots,
+            mode == "--assess-ir",
+            allow_model_supported,
+        )?,
         _ => MessageReview::from_source(&data, &source)?.prepare(&roots)?,
     };
     println!("{context}");

@@ -25,6 +25,9 @@ use message_projection::MessageProjection;
 #[path = "message_identifier.rs"]
 pub(super) mod message_identifier;
 use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
+#[path = "message_formalization.rs"]
+pub(super) mod message_formalization;
+use message_formalization::{Offer as FormalizationOffer, Review as FormalizationReview};
 use message_identifier::IdentifierReview;
 
 use super::{
@@ -49,6 +52,7 @@ use crate::utils::stringutils::overlapping_match_offsets;
 const SCHEMA_VERSION: u32 = 1;
 const MESSAGE_SCHEMA_VERSION: u32 = 2;
 const PROJECTED_MESSAGE_SCHEMA_VERSION: u32 = 3;
+const FORMALIZED_MESSAGE_SCHEMA_VERSION: u32 = 4;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1205,7 +1209,7 @@ impl SemanticIr {
         let expected_schema = if self.message_index.is_some() && self.message_semantics.is_empty() {
             PROJECTED_MESSAGE_SCHEMA_VERSION
         } else if self.message_index.is_some() {
-            return Err("Semantic IR mixes projected and reviewed messages".into());
+            FORMALIZED_MESSAGE_SCHEMA_VERSION
         } else if self.message_semantics.is_empty() {
             SCHEMA_VERSION
         } else {
@@ -1605,6 +1609,9 @@ impl SemanticIr {
                 return Err("Message index does not match the consolidated graph".into());
             }
         }
+        if self.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION {
+            self.validate_formalization(source)?;
+        }
         Ok(())
     }
 }
@@ -1624,8 +1631,25 @@ pub fn projected_message_task(
     messages: &[String],
     assess: bool,
 ) -> Result<String, String> {
+    projected_message_task_with_policy(json, source, profile, messages, assess, false)
+}
+
+/// Prepare an experimental bounded task with an explicit assurance policy.
+pub fn projected_message_task_with_policy(
+    json: &str,
+    source: &str,
+    profile: &str,
+    messages: &[String],
+    assess: bool,
+    allow_model_supported: bool,
+) -> Result<String, String> {
     let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
+    if ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
+        && matches!(profile, "payload" | "behavior")
+    {
+        return ir.formalized_task(profile, messages, assess, allow_model_supported);
+    }
     message_projection::task(&ir, profile, messages, assess)
 }
 
@@ -1805,6 +1829,11 @@ impl Export<'_, '_> {
             &self.checkpoint.message_identifier_reviews,
             self.source.analysis.source,
         )?;
+        ir.apply_formalization(
+            &self.checkpoint.message_formalization_reviews,
+            self.source.analysis.source,
+        )?;
+        ir.validate(self.source.analysis.source, self.registry)?;
         Ok((ir, started.elapsed().as_millis()))
     }
 }
@@ -1869,6 +1898,240 @@ impl SemanticIr {
             remaining -= 1;
         }
         Ok(())
+    }
+
+    fn validate_formalization(&self, source: &str) -> Result<(), String> {
+        use crate::workflows::message_semantics::{Fact, Finding};
+        let index = self
+            .message_index
+            .as_ref()
+            .ok_or("Missing projected identities")?;
+        let mut offers = BTreeMap::new();
+        for (id, record) in &self.message_semantics {
+            if let Finding::Structural {
+                fact: Fact::Subject { entity },
+            } = &record.finding
+            {
+                let offer = FormalizationOffer::new(self, entity, source).ok_or_else(|| {
+                    format!("Missing subject's original interpretation evidence {id}")
+                })?;
+                if !offer.supports_evidence(record) {
+                    return Err(format!("Invalid structural subject evidence {id}"));
+                }
+                offers.insert(id, offer);
+            }
+        }
+        for (id, record) in &self.message_semantics {
+            let root = match &record.finding {
+                Finding::Structural {
+                    fact: Fact::Subject { entity },
+                } => {
+                    let message = index.get(entity).ok_or("Unknown formalized identity")?;
+                    if message.resolved_declarations().is_none()
+                        || id != &message_formalization::subject(entity)
+                    {
+                        return Err(format!("Invalid formalized subject {id}"));
+                    }
+                    continue;
+                }
+                Finding::ModelSupported {
+                    fact:
+                        Fact::OperativeDefinition { message }
+                        | Fact::Parameter { message, .. }
+                        | Fact::Cardinality { message, .. }
+                        | Fact::PayloadContract { message, .. }
+                        | Fact::BehaviorRule { message, .. },
+                } => message,
+                _ => return Err(format!("Invalid automatic fact {id}")),
+            };
+            if !id
+                .strip_prefix(root)
+                .is_some_and(|tail| tail.starts_with(':'))
+                || !matches!(
+                    self.message_semantics.get(root).map(|r| &r.finding),
+                    Some(Finding::Structural {
+                        fact: Fact::Subject { .. }
+                    })
+                )
+                || !record.requires.iter().all(|target| {
+                    target == root
+                        || target
+                            .strip_prefix(root)
+                            .is_some_and(|tail| tail.starts_with(':'))
+                })
+            {
+                return Err(format!("Invalid automatic fact ownership {id}"));
+            }
+            if !offers
+                .get(root)
+                .is_some_and(|offer| offer.supports_evidence(record))
+            {
+                return Err(format!("Bad fact evidence for {id}"));
+            }
+            let operative = format!("{root}:operative");
+            if matches!(
+                record.finding,
+                Finding::ModelSupported {
+                    fact: Fact::OperativeDefinition { .. }
+                }
+            ) {
+                if id != &operative {
+                    return Err(format!("Invalid operative definition ID {id}"));
+                }
+            } else if !record.requires.contains(&operative)
+                || !matches!(
+                    self.message_semantics.get(&operative).map(|r| &r.finding),
+                    Some(Finding::ModelSupported {
+                        fact: Fact::OperativeDefinition { .. }
+                    })
+                )
+            {
+                return Err(format!("Missing operative definition for {id}"));
+            }
+            if let Finding::ModelSupported {
+                fact:
+                    Fact::PayloadContract {
+                        parameters,
+                        cardinality,
+                        ..
+                    },
+            } = &record.finding
+            {
+                let scoped = self
+                    .message_semantics
+                    .iter()
+                    .filter(|(id, _)| {
+                        id.strip_prefix(root)
+                            .is_some_and(|tail| tail.starts_with(':'))
+                    })
+                    .map(|(id, r)| (id.clone(), r.clone()))
+                    .collect();
+                if message_formalization::payload_parts(&scoped)
+                    .is_none_or(|(count, fields, _)| &count != cardinality || &fields != parameters)
+                {
+                    return Err(format!("Invalid payload completeness {id}"));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn formalized_task(
+        &self,
+        profile: &str,
+        messages: &[String],
+        assess: bool,
+        allow: bool,
+    ) -> Result<String, String> {
+        use crate::workflows::message_semantics::{Fact, Finding, prepare_records_with_policy};
+        if messages.is_empty() {
+            return Err("Select at least one message identity".into());
+        }
+        let mut roots = Vec::new();
+        let mut missing = Vec::new();
+        for entity in messages.iter().collect::<BTreeSet<_>>() {
+            let subject = message_formalization::subject(entity);
+            let start = roots.len();
+            for (id, record) in &self.message_semantics {
+                if matches!((&record.finding, profile),
+                    (Finding::ModelSupported { fact: Fact::PayloadContract { message, .. } }, "payload")
+                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior") if message == &subject
+                ) {
+                    roots.push(id.clone());
+                }
+            }
+            if roots.len() == start {
+                missing.push(format!("{entity}/{profile}"));
+            }
+        }
+        let result = if missing.is_empty() {
+            prepare_records_with_policy(&self.message_semantics, &roots, allow)
+        } else {
+            Err(format!(
+                "Missing complete semantic requirements: {}",
+                missing.join(", ")
+            ))
+        };
+        let (ready, records, issue) = match result {
+            Ok(json) => (
+                true,
+                serde_json::from_str::<serde_json::Value>(&json).map_err(|e| e.to_string())?,
+                None,
+            ),
+            Err(issue) if assess => (false, serde_json::Value::Null, Some(issue)),
+            Err(issue) => return Err(issue),
+        };
+        serde_json::to_string_pretty(&serde_json::json!({
+            "profile":profile, "ready":ready, "issue":issue, "records":records,
+            "source_fingerprint":self.document.source_fingerprint,
+            "assurance_policy": if allow {"model_supported"} else {"reviewed"},
+            "implementation_scope": if profile == "payload" {"logical outgoing payload values, transport and tokenization supplied by caller"} else {"selected source-supported rules only"},
+            "implementation_policy": {"integer_api": "i64", "decimal_api": "finite_f64", "enumeration_api": "exact_canonical_values", "malformed_values": "reject"},
+        })).map_err(|e| e.to_string())
+    }
+
+    fn apply_formalization(
+        &mut self,
+        reviews: &BTreeMap<String, FormalizationReview>,
+        source: &str,
+    ) -> Result<(), String> {
+        let mut evidence = BTreeMap::new();
+        for (entity, review) in reviews {
+            let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                continue;
+            };
+            let bound = offer.bind(review)?;
+            if bound.is_empty() {
+                continue;
+            }
+            evidence.extend(bound.into_iter().map(|n| (n.id.clone(), n)));
+            self.message_semantics.extend(review.records.clone());
+        }
+        if !self.message_semantics.is_empty() && self.message_index.is_some() {
+            self.schema_version = FORMALIZED_MESSAGE_SCHEMA_VERSION;
+            let existing: BTreeSet<_> = self.graph.nodes.iter().map(|n| n.id.clone()).collect();
+            self.graph.nodes.extend(
+                evidence
+                    .into_iter()
+                    .filter_map(|(id, n)| (!existing.contains(&id)).then_some(n)),
+            );
+            self.graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
+        }
+        Ok(())
+    }
+
+    pub(super) fn interpret_message_semantics(
+        &mut self,
+        reviews: &mut BTreeMap<String, FormalizationReview>,
+        llm: &LlmCall<'_>,
+        source: &str,
+        targets: &str,
+    ) -> Result<(), super::WorkflowResult> {
+        for entity in targets
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect::<BTreeSet<_>>()
+        {
+            let offer = FormalizationOffer::new(self, entity, source).ok_or_else(|| {
+                super::WorkflowResult::Error(format!("No bounded source evidence for {entity}"))
+            })?;
+            if reviews.contains_key(entity)
+                && self
+                    .message_semantics
+                    .contains_key(&message_formalization::subject(entity))
+            {
+                continue;
+            }
+            println!("## [CHUNKED] TYPED MESSAGE REVIEW: {entity}");
+            let review = offer
+                .interpret(llm)
+                .map_err(super::WorkflowResult::LlmCallResult)?;
+            reviews.insert(entity.into(), review);
+        }
+        self.apply_formalization(reviews, source)
+            .and_then(|_| self.validate_graph(source, None))
+            .map_err(super::WorkflowResult::Error)
     }
 
     pub(super) fn write(&self, audit_path: &str, construction_ms: u128) -> Result<(), String> {

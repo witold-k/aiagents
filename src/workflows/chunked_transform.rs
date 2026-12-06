@@ -23,6 +23,8 @@ mod extraction_quality;
 mod llm_structure;
 #[path = "logical_rows.rs"]
 mod logical_rows;
+#[path = "message_discovery.rs"]
+mod message_discovery;
 #[path = "message_identity.rs"]
 mod message_identity;
 #[path = "protocol_model.rs"]
@@ -33,7 +35,9 @@ mod scope_resolution;
 mod semantic_evidence;
 #[path = "semantic_ir.rs"]
 mod semantic_ir;
-pub use semantic_ir::{prepare_message_ir, projected_message_task};
+pub use semantic_ir::{
+    prepare_message_ir, projected_message_task, projected_message_task_with_policy,
+};
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;
 #[path = "source_tree.rs"]
@@ -100,6 +104,10 @@ struct ExtractionCheckpoint {
     relationship_reviews: Vec<document_relationships::RelationshipReview>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     message_identifier_reviews: BTreeMap<String, semantic_ir::message_identifier::IdentifierReview>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    message_formalization_reviews: BTreeMap<String, semantic_ir::message_formalization::Review>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    original_message_declarations: Option<Vec<entity_registry::TableDeclaration>>,
 }
 
 /// Assertions share an applicability target independently of output layout.
@@ -1633,19 +1641,20 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let message_identifier_limit = match std::env::var("AIFIX_MESSAGE_IDENTIFIER_LIMIT") {
-            Ok(raw) => match raw.parse::<usize>() {
-                Ok(limit) => limit,
-                Err(error) => {
-                    return WorkflowResult::Error(format!(
-                        "AIFIX_MESSAGE_IDENTIFIER_LIMIT: {error}"
-                    ));
-                }
-            },
-            Err(std::env::VarError::NotPresent) => 0,
-            Err(error) => {
-                return WorkflowResult::Error(format!("AIFIX_MESSAGE_IDENTIFIER_LIMIT: {error}"));
-            }
+        let read_limit = |name| match std::env::var(name) {
+            Ok(raw) => raw
+                .parse::<usize>()
+                .map_err(|error| format!("{name}: {error}")),
+            Err(std::env::VarError::NotPresent) => Ok(0),
+            Err(error) => Err(format!("{name}: {error}")),
+        };
+        let message_identifier_limit = match read_limit("AIFIX_MESSAGE_IDENTIFIER_LIMIT") {
+            Ok(limit) => limit,
+            Err(error) => return WorkflowResult::Error(error),
+        };
+        let message_discovery_limit = match read_limit("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT") {
+            Ok(limit) => limit,
+            Err(error) => return WorkflowResult::Error(error),
         };
         let analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
             Ok(enabled) => enabled,
@@ -1834,6 +1843,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 applicability_reviews: Vec::new(),
                 relationship_reviews: Vec::new(),
                 message_identifier_reviews: BTreeMap::new(),
+                message_formalization_reviews: BTreeMap::new(),
+                original_message_declarations: None,
             },
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -3916,6 +3927,38 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             &registry_source,
             &checkpoint.table_declarations,
         );
+        if message_discovery_limit > 0
+            && !aifix_identity_replay
+            && !checkpoint.assertions_resolved
+            && checkpoint.equivalence_reviews.is_empty()
+            && checkpoint.applicability_reviews.is_empty()
+            && checkpoint.original_message_declarations.is_none()
+        {
+            let admitted = match message_discovery::discover(
+                &registry,
+                &logical_tables,
+                &source_analysis,
+                &self.llm_call,
+                message_discovery_limit,
+            ) {
+                Ok(admitted) => admitted,
+                Err(error) => return WorkflowResult::LlmCallResult(error),
+            };
+            println!(
+                "## [CHUNKED] ORIGINAL MESSAGE DECLARATIONS: {}",
+                admitted.len()
+            );
+            checkpoint.original_message_declarations = Some(admitted);
+            if let Err(error) = save_checkpoint(&checkpoint_file, &checkpoint) {
+                return WorkflowResult::Error(error);
+            }
+        }
+        if let Some(declarations) = &checkpoint.original_message_declarations
+            && let Err(error) =
+                registry.register_original_table_messages(declarations, &registry_source)
+        {
+            return WorkflowResult::Error(error);
+        }
         let mut references =
             registry.references(&checkpoint.candidates, &source_starts, &registry_source);
         let equivalences = entity_registry::EntityRegistry::equivalence_candidates(&references);
@@ -5406,6 +5449,22 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 return WorkflowResult::LlmCallResult(err);
             }
         }
+        if let Ok(targets) = std::env::var("AIFIX_FORMALIZE_MESSAGES")
+            && !targets.trim().is_empty()
+        {
+            let result = ir.interpret_message_semantics(
+                &mut checkpoint.message_formalization_reviews,
+                &self.llm_call,
+                &source,
+                &targets,
+            );
+            if let Err(error) = save_checkpoint(&checkpoint_file, &checkpoint) {
+                return WorkflowResult::Error(error);
+            }
+            if let Err(error) = result {
+                return error;
+            }
+        }
         if let Err(error) = ir.write(&audit_output, construction_ms) {
             return WorkflowResult::Error(format!("Cannot export Semantic IR: {error}"));
         }
@@ -5575,7 +5634,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     );
                 } else {
                     println!("## [CHUNKED] WROTE {}", destination.display());
-                    if !checkpoint.message_identifier_reviews.is_empty() {
+                    if !checkpoint.message_identifier_reviews.is_empty()
+                        || !checkpoint.message_formalization_reviews.is_empty()
+                    {
                         println!(
                             "## [CHUNKED] CHECKPOINT RETAINED: replay requires the discriminator reviews"
                         );

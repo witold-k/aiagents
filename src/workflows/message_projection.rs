@@ -5,6 +5,7 @@
 
 use super::message_identifier::{IdentifierAssessment, Offer};
 use super::*;
+use crate::workflows::message_semantics::message_category;
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,6 +20,10 @@ pub(super) struct MessageProjection {
 }
 
 impl MessageProjection {
+    pub(super) fn resolved_declarations(&self) -> Option<&BTreeSet<String>> {
+        (self.identity == Identity::Resolved).then_some(&self.declarations)
+    }
+
     pub(super) fn identifier_offer<'a>(
         &self,
         graph: &'a SemanticGraph,
@@ -36,19 +41,6 @@ enum Identity {
     Resolved,
     Unresolved,
     Conflicting,
-}
-
-fn message_category(category: &str) -> bool {
-    [
-        "message",
-        "message type",
-        "command",
-        "message command",
-        "request message",
-        "response message",
-    ]
-    .iter()
-    .any(|label| category.eq_ignore_ascii_case(label))
 }
 
 pub(super) fn project(graph: &SemanticGraph) -> BTreeMap<String, MessageProjection> {

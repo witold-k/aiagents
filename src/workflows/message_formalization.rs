@@ -1,0 +1,1053 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Bounded formalization over already extracted message identities.
+
+use super::*;
+use crate::{
+    utils::stringutils::strip_code_fences,
+    workflows::message_semantics::{
+        Applicability, Binding, Effect, Fact, Finding, Modality, Predicate, Presence, ValueType,
+    },
+};
+
+const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
+Return JSON only, in this shape (illustrative values):
+{"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
+Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean). Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
+const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For set_state give state (local name) and state_value (integer, text or boolean). Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
+const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
+const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
+const RULE_REVIEW: &str = "Is the proposed rule entailed? Check the exact condition in the quoted clause and verify that the trigger literal belongs to that condition. A cardinality or position value is never a rule trigger. Compare the direct effect and modality against the source. Reply 1 for an entailed rule, 2 otherwise.";
+const COVERAGE_REVIEW: &str = "Audit the logical payload field list against the source definition. A count of one and one matching typed field are sufficient when the definition lists no additional fields or constraints. A count marked minimum does not bound optional fields. Behavioral clauses are not extra payload fields. Examples do not define a closed domain. For an empty list require explicit absence. Reply 1 when the source fully describes the supplied field list and 2 for incomplete or uncertain coverage.";
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in super::super) struct Review {
+    fingerprint: String,
+    #[serde(deserialize_with = "unique_records")]
+    pub(super) records: BTreeMap<String, Record>,
+}
+
+#[derive(Serialize)]
+struct Proposal {
+    operative: BTreeSet<usize>,
+    payload: PayloadCoverage,
+    fields: Vec<Field>,
+    rule: Option<Rule>,
+    fields_well_formed: bool,
+}
+
+#[derive(Deserialize)]
+struct ProposalReply {
+    payload: PayloadCoverage,
+    fields: Vec<serde_json::Value>,
+    rule: Option<serde_json::Value>,
+    #[serde(flatten)]
+    extra: BTreeMap<String, serde_json::Value>,
+}
+
+impl Proposal {
+    fn parse(answer: &str) -> Self {
+        let reply = serde_json::from_str::<ProposalReply>(&strip_code_fences(answer)).ok();
+        let Some(reply) = reply else {
+            return Self {
+                operative: BTreeSet::new(),
+                payload: PayloadCoverage::Partial,
+                fields: Vec::new(),
+                rule: None,
+                fields_well_formed: false,
+            };
+        };
+        let expected = reply.fields.len();
+        let fields: Vec<_> = reply
+            .fields
+            .into_iter()
+            .filter_map(|field| serde_json::from_value(field).ok())
+            .collect();
+        Self {
+            operative: BTreeSet::new(),
+            payload: reply.payload,
+            fields_well_formed: fields.len() == expected
+                && reply.extra.keys().all(|key| key == "evidence"),
+            fields,
+            rule: reply
+                .rule
+                .and_then(|rule| serde_json::from_value(rule).ok()),
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Field {
+    id: String,
+    at: FieldBinding,
+    #[serde(rename = "type")]
+    value: FieldValue,
+    #[serde(default)]
+    values: BTreeSet<String>,
+    unit: Option<String>,
+    optional: bool,
+    evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum FieldBinding {
+    Position(usize),
+    Whole(Whole),
+    Key { name: String, separator: String },
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Whole {
+    Whole,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum FieldValue {
+    Integer,
+    Decimal,
+    Enumeration,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Rule {
+    id: String,
+    parameter: String,
+    equals: Scalar,
+    modality: Modality,
+    effect: RuleEffect,
+    state: Option<String>,
+    state_value: Option<Scalar>,
+    witness: String,
+    evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Scalar {
+    Integer(i64),
+    Text(String),
+    Boolean(bool),
+}
+
+impl Scalar {
+    fn spelling(&self) -> String {
+        match self {
+            Self::Integer(value) => value.to_string(),
+            Self::Text(value) => value.clone(),
+            Self::Boolean(value) => value.to_string(),
+        }
+    }
+}
+
+impl From<Scalar> for Literal {
+    fn from(value: Scalar) -> Self {
+        match value {
+            Scalar::Integer(value) => Self::Integer(value),
+            Scalar::Text(value) => Self::Text(value),
+            Scalar::Boolean(value) => Self::Boolean(value),
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum RuleEffect {
+    DisablePeriodicSending,
+    ExecuteImmediately,
+    SetState,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum PayloadCoverage {
+    Complete,
+    Partial,
+    Empty,
+}
+
+#[derive(Default)]
+struct Decision {
+    operative: bool,
+    complete_payload: bool,
+    accepted: BTreeSet<String>,
+}
+
+pub(super) fn subject(entity: &str) -> String {
+    format!("message_semantic:{entity}")
+}
+
+pub(super) struct Offer<'a> {
+    entity: &'a str,
+    excerpts: BTreeMap<String, Range<usize>>,
+    declaration_proof: BTreeSet<String>,
+    occurrences: BTreeMap<String, BTreeSet<String>>,
+    prior_authority_conflict: bool,
+    source: &'a str,
+}
+
+fn evidence_id(span: &Range<usize>) -> String {
+    format!("evidence:{}:{}", span.start, span.end)
+}
+
+impl<'a> Offer<'a> {
+    pub(super) fn new(ir: &SemanticIr, entity: &'a str, source: &'a str) -> Option<Self> {
+        let message = ir.message_index.as_ref()?.get(entity)?;
+        let declarations = message.resolved_declarations()?;
+        use super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
+        let prior_authority_conflict = matches!(
+            message.wire_discriminator,
+            Some(IdentifierAssessment::Unresolved {
+                issue: IdentifierIssue::SourceAuthority {
+                    role: SourceRole::Example | SourceRole::Historical | SourceRole::Reserved
+                }
+            })
+        );
+        let mut names = BTreeSet::new();
+        let mut declaration_proof = BTreeSet::new();
+        for n in &ir.graph.nodes {
+            if declarations.contains(&n.id)
+                && let NodeData::Declaration { alternatives, .. } = &n.data
+            {
+                for a in alternatives {
+                    names.insert(a.name.as_str());
+                    declaration_proof.insert(a.declaration_evidence.clone());
+                }
+            }
+        }
+        let applicable: BTreeSet<_> = ir
+            .graph
+            .edges
+            .iter()
+            .filter(|edge| {
+                edge.to == entity && edge.relation == (EdgeKind::Applicability { verified: true })
+            })
+            .map(|edge| edge.from.as_str())
+            .collect();
+        let proofs: BTreeSet<_> = ir
+            .graph
+            .edges
+            .iter()
+            .filter(|edge| {
+                applicable.contains(edge.from.as_str())
+                    && matches!(
+                        edge.relation,
+                        EdgeKind::Evidence {
+                            role: EvidenceRole::Operative
+                                | EvidenceRole::Condition
+                                | EvidenceRole::Exception
+                                | EvidenceRole::Qualification,
+                            ..
+                        }
+                    )
+            })
+            .map(|edge| edge.to.as_str())
+            .collect();
+        let mut excerpts = BTreeMap::new();
+        let mut anchors = Vec::new();
+        // An exact repeated table cell is a retrieval cue, never an identity merge.
+        let cells: BTreeSet<_> = ir
+            .graph
+            .edges
+            .iter()
+            .filter_map(|edge| {
+                matches!(
+                    edge.relation,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::TableCell,
+                        ..
+                    }
+                )
+                .then_some(edge.to.as_str())
+            })
+            .collect();
+        for n in &ir.graph.nodes {
+            if let NodeData::Evidence { span, quote } = &n.data {
+                if declaration_proof.contains(&n.id) || proofs.contains(n.id.as_str()) {
+                    excerpts.insert(n.id.clone(), span.clone());
+                    anchors.push(span.clone());
+                } else if cells.contains(n.id.as_str())
+                    && names.contains(quote.trim())
+                    && quote.trim().chars().count() > 1
+                {
+                    anchors.push(span.clone());
+                }
+            }
+        }
+        if declaration_proof.is_empty()
+            || !declaration_proof.iter().all(|id| excerpts.contains_key(id))
+        {
+            return None;
+        }
+        // Keep small tables whole. For large tables use only the appropriate row
+        // group, including rows covered by a spanning declaration cell.
+        let mut occurrences = BTreeMap::new();
+        for anchor in anchors {
+            let anchor_id = evidence_id(&anchor);
+            let mut local = BTreeMap::from([(anchor_id.clone(), anchor.clone())]);
+            let surrounding = ir
+                .graph
+                .nodes
+                .iter()
+                .filter_map(|n| match &n.data {
+                    NodeData::Table { span, .. }
+                        if span.start <= anchor.start && anchor.end <= span.end =>
+                    {
+                        Some(span)
+                    }
+                    _ => None,
+                })
+                .min_by_key(|span| span.len());
+            if let Some(table) = surrounding {
+                let contained_rows = ir
+                    .graph
+                    .nodes
+                    .iter()
+                    .filter(|n| {
+                        let NodeData::Evidence { span, .. } = &n.data else {
+                            return false;
+                        };
+                        table.start <= span.start
+                            && table.end >= span.end
+                            && ir.graph.edges.iter().any(|e| {
+                                e.to == n.id
+                                    && matches!(
+                                        e.relation,
+                                        EdgeKind::Evidence {
+                                            role: EvidenceRole::TableRow,
+                                            ..
+                                        }
+                                    )
+                            })
+                    })
+                    .take(13)
+                    .count();
+                if table.len() <= 3000 && contained_rows <= 12 {
+                    local.insert(evidence_id(table), table.clone());
+                } else {
+                    add_logical_row(&ir.graph, &anchor, &mut local);
+                }
+            }
+            if let Some(section) = ir
+                .graph
+                .nodes
+                .iter()
+                .filter_map(|n| match &n.data {
+                    NodeData::Section { span, .. }
+                        if span.start <= anchor.start && anchor.end <= span.end =>
+                    {
+                        Some(span)
+                    }
+                    _ => None,
+                })
+                .min_by_key(|span| span.len())
+            {
+                let heading = source.get(section.clone())?.lines().next()?;
+                let span = section.start..section.start + heading.len();
+                local.insert(evidence_id(&span), span);
+                if surrounding.is_some_and(|table| table.len() <= 3000) {
+                    for n in &ir.graph.nodes {
+                        if let NodeData::Block {
+                            block_kind: StructuralBlock::Prose,
+                            span,
+                        } = &n.data
+                            && section.start <= span.start
+                            && span.end <= section.end
+                            && span.len() <= 1500
+                            && span.start.abs_diff(anchor.start) < 4500
+                        {
+                            local.insert(evidence_id(span), span.clone());
+                        }
+                    }
+                }
+            }
+            occurrences.insert(anchor_id, local.keys().cloned().collect());
+            excerpts.extend(local);
+        }
+        (excerpts.values().map(Range::len).sum::<usize>() <= 18000).then_some(Self {
+            entity,
+            excerpts,
+            declaration_proof,
+            occurrences,
+            prior_authority_conflict,
+            source,
+        })
+    }
+
+    fn ordered(&self) -> Vec<(&str, &Range<usize>)> {
+        let mut excerpts: Vec<_> = self
+            .excerpts
+            .iter()
+            .map(|(id, span)| (id.as_str(), span))
+            .collect();
+        excerpts.sort_unstable_by_key(|(_, span)| (span.start, span.end));
+        excerpts
+    }
+
+    fn context(&self, selected: Option<&BTreeSet<String>>) -> String {
+        let excerpts: Vec<_> = self
+            .ordered()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, (id, _))| selected.is_none_or(|allowed| allowed.contains(*id)))
+            .filter_map(|(index, (_, span))| {
+                self.source
+                    .get(span.clone())
+                    .map(|text| serde_json::json!({"n":index + 1,"text":text}))
+            })
+            .collect();
+        let proofs = self
+            .declaration_proof
+            .iter()
+            .filter_map(|id| self.source.get(self.excerpts[id].clone()))
+            .collect::<Vec<_>>();
+        serde_json::json!({"selected_declaration":proofs,"numbered_excerpts":excerpts}).to_string()
+    }
+
+    pub(super) fn fingerprint(&self) -> String {
+        extraction_fingerprint(
+            &self.context(None),
+            &[
+                PROPOSE,
+                RULE_PROPOSE,
+                AUTHORITY,
+                FIELD_REVIEW,
+                RULE_REVIEW,
+                COVERAGE_REVIEW,
+                self.entity,
+                if self.prior_authority_conflict {
+                    "prior authority conflict"
+                } else {
+                    ""
+                },
+            ],
+        )
+    }
+
+    fn finish(&self, proposal: Proposal, decision: Decision) -> BTreeMap<String, Record> {
+        let root = subject(self.entity);
+        let mut records = BTreeMap::from([(
+            root.clone(),
+            Record {
+                evidence: self.declaration_proof.clone(),
+                requires: BTreeSet::new(),
+                finding: Finding::Structural {
+                    fact: Fact::Subject {
+                        entity: self.entity.into(),
+                    },
+                },
+            },
+        )]);
+        let ordered = self.ordered();
+        let bind = |refs: &BTreeSet<usize>| -> Option<BTreeSet<String>> {
+            if refs.is_empty() {
+                return None;
+            }
+            refs.iter()
+                .map(|&n| ordered.get(n.checked_sub(1)?).map(|(id, _)| (*id).into()))
+                .collect()
+        };
+        let Some(operative) = bind(&proposal.operative).filter(|_| decision.operative) else {
+            return records;
+        };
+        let operative_id = format!("{root}:operative");
+        records.insert(
+            operative_id.clone(),
+            Record {
+                evidence: operative.clone(),
+                requires: BTreeSet::from([root.clone()]),
+                finding: Finding::ModelSupported {
+                    fact: Fact::OperativeDefinition {
+                        message: root.clone(),
+                    },
+                },
+            },
+        );
+        let mut counts = BTreeMap::new();
+        for field in &proposal.fields {
+            *counts.entry(field.id.clone()).or_insert(0) += 1;
+        }
+        if let Some(rule) = &proposal.rule {
+            *counts.entry(rule.id.clone()).or_insert(0) += 1;
+        }
+        let mut complete =
+            proposal.payload != PayloadCoverage::Partial && decision.complete_payload;
+        let mut fields = BTreeSet::new();
+        let mut field_evidence = operative;
+        let mut required = 0;
+        for field in proposal.fields {
+            let accepted = decision.accepted.contains(&field.id) && counts[&field.id] == 1;
+            let resolved = local_id(&root, &field.id).zip(bind(&field.evidence));
+            let (
+                Field {
+                    at,
+                    value,
+                    values,
+                    unit,
+                    optional,
+                    ..
+                },
+                Some((id, evidence)),
+            ) = (field, resolved.filter(|_| accepted))
+            else {
+                complete = false;
+                continue;
+            };
+            let binding = match at {
+                FieldBinding::Position(index) => Binding::Position { index },
+                FieldBinding::Whole(_) => Binding::Payload {},
+                FieldBinding::Key { name, separator } => Binding::Key { name, separator },
+            };
+            let value = match value {
+                FieldValue::Integer if values.is_empty() => ValueType::LogicalInteger {},
+                FieldValue::Decimal if values.is_empty() => ValueType::LogicalDecimal {},
+                FieldValue::Enumeration
+                    if !values.is_empty()
+                        && values.iter().all(|value| {
+                            evidence.iter().any(|id| {
+                                contains_token(&self.source[self.excerpts[id].clone()], value)
+                            })
+                        }) =>
+                {
+                    ValueType::CanonicalEnumeration { values }
+                }
+                _ => {
+                    complete = false;
+                    continue;
+                }
+            };
+            required += usize::from(!optional);
+            field_evidence.extend(evidence.iter().cloned());
+            fields.insert(id.clone());
+            let fact = Fact::Parameter {
+                message: root.clone(),
+                binding,
+                value,
+                presence: if optional {
+                    Presence::Optional {}
+                } else {
+                    Presence::Required {}
+                },
+                unit,
+            };
+            records.insert(
+                id,
+                Record {
+                    evidence,
+                    requires: BTreeSet::from([root.clone(), operative_id.clone()]),
+                    finding: Finding::ModelSupported { fact },
+                },
+            );
+        }
+        if let Some(rule) = proposal.rule
+            && decision.accepted.contains(&rule.id)
+            && counts[&rule.id] == 1
+            && let Some(id) = local_id(&root, &rule.id)
+            && let Some(parameter) =
+                local_id(&root, &rule.parameter).filter(|id| fields.contains(id))
+            && let Some(evidence) = bind(&rule.evidence)
+        {
+            let effect = match (rule.effect, rule.state, rule.state_value) {
+                (RuleEffect::DisablePeriodicSending, None, None) => {
+                    Some(Effect::DisablePeriodicSending {})
+                }
+                (RuleEffect::ExecuteImmediately, None, None) => Some(Effect::ExecuteImmediately {}),
+                (RuleEffect::SetState, Some(state), Some(value)) => Some(Effect::SetState {
+                    state,
+                    value: value.into(),
+                }),
+                _ => None,
+            };
+            let value = rule.equals.into();
+            if let Some(effect) = effect
+                && matches!(&records[&parameter].finding, Finding::ModelSupported { fact: Fact::Parameter { value: domain, .. } } if domain.contains_literal(&value))
+            {
+                let fact = Fact::BehaviorRule {
+                    message: root.clone(),
+                    modality: rule.modality,
+                    applicability: Applicability::When {
+                        predicate: Predicate::ParameterEquals {
+                            parameter: parameter.clone(),
+                            value,
+                        },
+                    },
+                    effect,
+                };
+                records.insert(
+                    id,
+                    Record {
+                        evidence,
+                        requires: BTreeSet::from([root.clone(), operative_id.clone(), parameter]),
+                        finding: Finding::ModelSupported { fact },
+                    },
+                );
+            }
+        }
+        if validate_records(&records, |id| self.excerpts.contains_key(id)).is_err() {
+            records.retain(|id, _| id == &root);
+            return records;
+        }
+        if complete && (fields.is_empty() == (proposal.payload == PayloadCoverage::Empty)) {
+            let cardinality_id = format!("{root}:cardinality");
+            let fact = Fact::Cardinality {
+                message: root.clone(),
+                minimum: required,
+                maximum: fields.len(),
+            };
+            records.insert(
+                cardinality_id.clone(),
+                Record {
+                    evidence: field_evidence.clone(),
+                    requires: BTreeSet::from([root.clone(), operative_id.clone()]),
+                    finding: Finding::ModelSupported { fact },
+                },
+            );
+            if payload_parts(&records).is_some() {
+                let fact = Fact::PayloadContract {
+                    message: root.clone(),
+                    parameters: fields,
+                    cardinality: cardinality_id.clone(),
+                };
+                let mut requires = fact.dependencies();
+                requires.insert(operative_id);
+                records.insert(
+                    format!("{root}:payload_contract"),
+                    Record {
+                        evidence: field_evidence,
+                        requires,
+                        finding: Finding::ModelSupported { fact },
+                    },
+                );
+            } else {
+                records.remove(&cardinality_id);
+            }
+        }
+        records
+    }
+
+    pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
+        self.interpret_with(|prompt, data| {
+            let response = if matches!(prompt, PROPOSE | RULE_PROPOSE) {
+                llm.run_text_step_limited_with_temperature(
+                    prompt,
+                    data,
+                    llm.max_tokens().min(1600),
+                    0.0,
+                )
+            } else {
+                llm.run_text_choice_step(prompt, data, 2)
+            };
+            match response {
+                Ok(answer) => Ok(answer),
+                Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+                Err(error) => Err(error),
+            }
+        })
+    }
+
+    fn interpret_with<E>(
+        &self,
+        mut ask: impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Review, E> {
+        let mut proof = BTreeSet::new();
+        let mut selected = BTreeSet::new();
+        let ordered = self.ordered();
+        let mut own_definition = false;
+        for (anchor, local) in self
+            .occurrences
+            .iter()
+            .filter(|(id, _)| self.declaration_proof.contains(*id))
+            .chain(
+                self.occurrences
+                    .iter()
+                    .filter(|(id, _)| !self.declaration_proof.contains(*id)),
+            )
+        {
+            let own = self.declaration_proof.contains(anchor);
+            if self.prior_authority_conflict || (!own && !own_definition) {
+                break;
+            }
+            let span = &self.excerpts[anchor];
+            let start = self
+                .source
+                .ceil_char_boundary(span.start.saturating_sub(850));
+            let preceding = &self.source[start..span.start];
+            let passage = ordered
+                .iter()
+                .filter(|(id, span)| local.contains(*id) && span.len() > 0)
+                .filter(|(id, span)| {
+                    !ordered.iter().any(|(other, outer)| {
+                        id != other
+                            && local.contains(*other)
+                            && outer.start <= span.start
+                            && outer.end >= span.end
+                    })
+                })
+                .filter_map(|(_, span)| self.source.get((*span).clone()))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let input = format!(
+                "Selected identity anchor\n{}\nCandidate passage (including enclosing table or prose)\n{passage}\nEarlier source (context only)\n{preceding}",
+                self.declaration_proof
+                    .iter()
+                    .map(|id| &self.source[self.excerpts[id].clone()])
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            if ask(AUTHORITY, &input)?.trim() == "1" {
+                own_definition |= own;
+                selected.extend(local.iter().cloned());
+                if let Some((index, _)) = ordered
+                    .iter()
+                    .enumerate()
+                    .find(|(_, (id, _))| *id == anchor)
+                {
+                    proof.insert(index + 1);
+                }
+            }
+        }
+        let context = self.context(Some(&selected));
+        let answer = if proof.is_empty() {
+            String::new()
+        } else {
+            ask(PROPOSE, &context)?
+        };
+        let mut proposal = Proposal::parse(&answer);
+        proposal.operative = proof;
+        let mut decision = Decision::default();
+        if !proposal.operative.is_empty() && proposal.fields.len() <= 8 {
+            decision.operative = true;
+            if decision.operative {
+                for field in &mut proposal.fields {
+                    // Models can omit a redundant location. Recover only exact
+                    // literal witnesses from already admitted source excerpts.
+                    for value in &field.values {
+                        if field.evidence.iter().any(|&n| {
+                            n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
+                                |(_, span)| contains_token(&self.source[(*span).clone()], value),
+                            )
+                        }) {
+                            continue;
+                        }
+                        if let Some((index, _)) = ordered
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, (id, span))| {
+                                selected.contains(*id)
+                                    && contains_token(&self.source[(*span).clone()], value)
+                            })
+                            .min_by_key(|(_, (_, span))| span.len())
+                        {
+                            field.evidence.insert(index + 1);
+                        }
+                    }
+                    field.unit = field.unit.take().filter(|unit| !unit.trim().is_empty());
+                    if field.evidence.iter().any(|&n| {
+                        n.checked_sub(1)
+                            .and_then(|i| ordered.get(i))
+                            .is_none_or(|(id, _)| !selected.contains(*id))
+                    }) {
+                        continue;
+                    }
+                    let cited = field
+                        .evidence
+                        .iter()
+                        .filter_map(|&n| ordered.get(n - 1))
+                        .map(|(_, span)| &self.source[(*span).clone()])
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    let input = format!(
+                        "Cited passages\n{cited}\nClaim\nThe {} outgoing field at position or binding {} has type {:?}, unit {}, and {} presence. Listed enum values: {:?}.",
+                        if field.optional {
+                            "optional"
+                        } else {
+                            "required"
+                        },
+                        serde_json::json!(field.at),
+                        field.value,
+                        field.unit.as_deref().unwrap_or("unspecified"),
+                        if field.optional {
+                            "optional"
+                        } else {
+                            "required"
+                        },
+                        field.values
+                    );
+
+                    if ask(FIELD_REVIEW, &input)?.trim() == "1" {
+                        decision.accepted.insert(field.id.clone());
+                    }
+                }
+                let supports_rule = |rule: &Rule| {
+                    let token = rule.equals.spelling();
+                    rule.witness.trim().len() >= 8
+                        && contains_token(&rule.witness, &token)
+                        && decision.accepted.contains(&rule.parameter)
+                        && !rule.evidence.is_empty()
+                        && rule.evidence.iter().all(|&n| {
+                            n.checked_sub(1)
+                                .and_then(|i| ordered.get(i))
+                                .is_some_and(|(id, _)| selected.contains(*id))
+                        })
+                        && rule.evidence.iter().any(|&n| {
+                            n.checked_sub(1).and_then(|i| ordered.get(i)).is_some_and(
+                                |(_, span)| self.source[(*span).clone()].contains(&rule.witness),
+                            )
+                        })
+                };
+                if proposal
+                    .rule
+                    .as_ref()
+                    .is_none_or(|rule| !supports_rule(rule))
+                    && !decision.accepted.is_empty()
+                {
+                    let approved = proposal
+                        .fields
+                        .iter()
+                        .filter(|field| decision.accepted.contains(&field.id))
+                        .collect::<Vec<_>>();
+                    let request = format!(
+                        "{context}\nApproved fields\n{}",
+                        serde_json::json!(approved)
+                    );
+                    let answer = ask(RULE_PROPOSE, &request)?;
+                    proposal.rule = serde_json::from_str::<Rule>(&strip_code_fences(&answer)).ok();
+                }
+                if let Some(rule) = &proposal.rule
+                    && supports_rule(rule)
+                {
+                    let input = format!(
+                        "{context}\nProposed behavior\n{}\nPayload fields\n{}",
+                        serde_json::json!(rule),
+                        serde_json::json!(proposal.fields)
+                    );
+                    if ask(RULE_REVIEW, &input)?.trim() == "1" {
+                        decision.accepted.insert(rule.id.clone());
+                    }
+                }
+                if proposal.fields_well_formed
+                    && (proposal.payload == PayloadCoverage::Empty || !proposal.fields.is_empty())
+                    && proposal
+                        .fields
+                        .iter()
+                        .all(|field| decision.accepted.contains(&field.id))
+                {
+                    let typed_fields: Vec<_> = proposal
+                        .fields
+                        .iter()
+                        .map(|field| {
+                            format!(
+                                "{} {:?} value, unit {}",
+                                if field.optional {
+                                    "optional"
+                                } else {
+                                    "required"
+                                },
+                                field.value,
+                                field.unit.as_deref().unwrap_or("unspecified")
+                            )
+                        })
+                        .collect();
+                    let input = format!(
+                        "{context}\nThe bounded decoder would consume {} outgoing field(s): {}.\nDeclared literal domains: {}",
+                        proposal.fields.len(),
+                        typed_fields.join(", "),
+                        serde_json::json!(
+                            proposal
+                                .fields
+                                .iter()
+                                .map(|f| &f.values)
+                                .collect::<Vec<_>>()
+                        )
+                    );
+                    decision.complete_payload = ask(COVERAGE_REVIEW, &input)?.trim() == "1";
+                    if decision.complete_payload && !proposal.fields.is_empty() {
+                        proposal.payload = PayloadCoverage::Complete;
+                    }
+                }
+            }
+        }
+        Ok(Review {
+            fingerprint: self.fingerprint(),
+            records: self.finish(proposal, decision),
+        })
+    }
+
+    pub(super) fn supports_evidence(&self, record: &Record) -> bool {
+        match record.finding {
+            Finding::Structural { .. } => record.evidence == self.declaration_proof,
+            _ => record
+                .evidence
+                .iter()
+                .all(|id| self.excerpts.contains_key(id)),
+        }
+    }
+
+    pub(super) fn bind(&self, review: &Review) -> Result<Vec<Node>, String> {
+        if review.fingerprint != self.fingerprint() {
+            return Ok(Vec::new());
+        }
+        validate_records(&review.records, |id| self.excerpts.contains_key(id))?;
+        let referenced: BTreeSet<_> = review
+            .records
+            .values()
+            .flat_map(|record| &record.evidence)
+            .collect();
+        referenced
+            .into_iter()
+            .map(|id| {
+                let span = self.excerpts[id].clone();
+                let quote = self
+                    .source
+                    .get(span.clone())
+                    .ok_or_else(|| format!("Invalid evidence {id}"))?
+                    .into();
+                Ok(Node {
+                    id: id.clone(),
+                    data: NodeData::Evidence { span, quote },
+                })
+            })
+            .collect()
+    }
+}
+
+fn contains_token(text: &str, value: &str) -> bool {
+    let word = |character: char| character.is_alphanumeric() || character == '_';
+    !value.is_empty()
+        && text.match_indices(value).any(|(start, token)| {
+            !text[..start].chars().next_back().is_some_and(word)
+                && !text[start + token.len()..].chars().next().is_some_and(word)
+        })
+}
+
+fn local_id(root: &str, name: &str) -> Option<String> {
+    (!name.is_empty()
+        && name.len() <= 48
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        && !matches!(name, "operative" | "cardinality" | "payload_contract"))
+    .then(|| format!("{root}:{name}"))
+}
+
+fn add_logical_row(
+    graph: &SemanticGraph,
+    anchor: &Range<usize>,
+    excerpts: &mut BTreeMap<String, Range<usize>>,
+) {
+    let ids: BTreeMap<_, _> = graph
+        .nodes
+        .iter()
+        .map(|n| (n.id.as_str(), &n.data))
+        .collect();
+    let row_evidence: Vec<_> = graph
+        .edges
+        .iter()
+        .filter_map(|e| {
+            if matches!(
+                e.relation,
+                EdgeKind::Evidence {
+                    role: EvidenceRole::TableRow,
+                    ..
+                }
+            ) && let Some(NodeData::Evidence { span, .. }) = ids.get(e.to.as_str())
+            {
+                return Some((e.from.as_str(), span));
+            }
+            None
+        })
+        .collect();
+    if let Some((row, span)) = row_evidence
+        .iter()
+        .find(|(_, span)| span.start <= anchor.start && anchor.end <= span.end)
+    {
+        excerpts.insert(evidence_id(span), (*span).clone());
+        let Some(parent) = graph
+            .edges
+            .iter()
+            .find(|e| e.relation == EdgeKind::Contains && e.to == *row)
+        else {
+            return;
+        };
+        for edge in graph
+            .edges
+            .iter()
+            .filter(|e| e.relation == EdgeKind::Contains && e.from == parent.from)
+        {
+            if let Some((_, span)) = row_evidence.iter().find(|(row, _)| *row == edge.to) {
+                excerpts.insert(evidence_id(span), (*span).clone());
+            }
+        }
+    }
+}
+
+type PayloadParts = (String, BTreeSet<String>, BTreeSet<String>);
+
+pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<PayloadParts> {
+    let mut cardinalities = records
+        .iter()
+        .filter_map(|(id, record)| match &record.finding {
+            Finding::ModelSupported {
+                fact: Fact::Cardinality {
+                    minimum, maximum, ..
+                },
+            } => Some((id, *minimum, *maximum, &record.evidence)),
+            _ => None,
+        });
+    let (cardinality, minimum, maximum, proof) = cardinalities.next()?;
+    if cardinalities.next().is_some() {
+        return None;
+    }
+    let mut positions = BTreeSet::new();
+    let mut keys = BTreeSet::new();
+    let mut payload = false;
+    let mut optional = 0;
+    let mut parameters = BTreeSet::new();
+    let mut evidence = proof.clone();
+    for (id, record) in records {
+        if let Finding::ModelSupported {
+            fact: Fact::Parameter {
+                binding, presence, ..
+            },
+        } = &record.finding
+        {
+            let unique = match binding {
+                Binding::Position { index } => positions.insert(*index),
+                Binding::Key { name, .. } => keys.insert(name),
+                Binding::Payload {} if !payload => {
+                    payload = true;
+                    true
+                }
+                Binding::Payload {} => false,
+            };
+            if !unique {
+                return None;
+            }
+            match presence {
+                Presence::Required {} => {}
+                Presence::Optional {} => optional += 1,
+                Presence::Conditional { .. } => return None,
+            }
+            parameters.insert(id.clone());
+            evidence.extend(record.evidence.iter().cloned());
+        }
+    }
+    if parameters.len() != maximum
+        || maximum.checked_sub(optional) != Some(minimum)
+        || (payload && maximum != 1)
+        || !positions.iter().copied().eq(0..positions.len())
+    {
+        return None;
+    }
+    Some((cardinality.clone(), parameters, evidence))
+}
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_formalization_test.rs"]
+mod tests;

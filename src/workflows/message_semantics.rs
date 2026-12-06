@@ -14,6 +14,19 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 
 use super::chunked_transform::extraction_fingerprint;
 
+pub(super) fn message_category(category: &str) -> bool {
+    [
+        "message",
+        "message type",
+        "command",
+        "message command",
+        "request message",
+        "response message",
+    ]
+    .iter()
+    .any(|label| category.eq_ignore_ascii_case(label))
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageReview {
@@ -66,19 +79,21 @@ struct Witness {
     quote: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Record {
     pub(super) evidence: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(super) requires: BTreeSet<String>,
-    finding: Finding,
+    pub(super) finding: Finding,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
-enum Finding {
+pub(super) enum Finding {
     Reviewed { fact: Fact },
+    ModelSupported { fact: Fact },
+    Structural { fact: Fact },
     Absent {},
     NotApplicable {},
     Missing { issue: String },
@@ -88,9 +103,26 @@ enum Finding {
     Conflicting { issue: String },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Fact {
+pub(super) enum Fact {
+    Subject {
+        entity: String,
+    },
+    OperativeDefinition {
+        message: String,
+    },
+    PayloadContract {
+        message: String,
+        parameters: BTreeSet<String>,
+        cardinality: String,
+    },
+    BehaviorRule {
+        message: String,
+        modality: Modality,
+        applicability: Applicability,
+        effect: Effect,
+    },
     Message {
         identifier: Literal,
         sender: String,
@@ -134,17 +166,22 @@ pub(super) enum Literal {
     Boolean(bool),
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Binding {
+pub(super) enum Binding {
     Position { index: usize },
     Key { name: String, separator: String },
     Payload {},
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum ValueType {
+pub(super) enum ValueType {
+    LogicalInteger {},
+    LogicalDecimal {},
+    CanonicalEnumeration {
+        values: BTreeSet<String>,
+    },
     Decimal {
         allow_exponent: bool,
         allow_plus: bool,
@@ -159,9 +196,41 @@ enum ValueType {
     },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+impl ValueType {
+    pub(super) fn contains_literal(&self, value: &Literal) -> bool {
+        match (self, value) {
+            (
+                Self::LogicalInteger {}
+                | Self::LogicalDecimal {}
+                | Self::Integer { .. }
+                | Self::Decimal { .. },
+                Literal::Integer(_),
+            ) => true,
+            (
+                Self::CanonicalEnumeration { values }
+                | Self::Enumeration {
+                    values,
+                    case_sensitive: true,
+                },
+                Literal::Text(value),
+            ) => values.contains(value),
+            (
+                Self::Enumeration {
+                    values,
+                    case_sensitive: false,
+                },
+                Literal::Text(value),
+            ) => values
+                .iter()
+                .any(|member| member.eq_ignore_ascii_case(value)),
+            _ => false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Presence {
+pub(super) enum Presence {
     Required {},
     Optional {},
     Conditional {
@@ -170,90 +239,112 @@ enum Presence {
     },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Otherwise {
+pub(super) enum Otherwise {
     Optional,
     Forbidden,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Relation {
+pub(super) enum Relation {
     RespondsTo,
     ControlsPeriodOf,
     RequiresPrior,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Modality {
+pub(super) enum Modality {
     Must,
     Should,
     May,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Applicability {
+pub(super) enum Applicability {
     Unconditional {},
     When { predicate: Predicate },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-enum Predicate {
+pub(super) enum Predicate {
     All { terms: Vec<Predicate> },
     Any { terms: Vec<Predicate> },
     Absent { parameter: String },
     LessThan { parameter: String, context: String },
+    ParameterEquals { parameter: String, value: Literal },
     Equals { context: String, value: Literal },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Effect {
+pub(super) enum Effect {
     ExecuteImmediately {},
     DisablePeriodicSending {},
     RequireForSending { message: String },
     RequireEmptyPayload { nul_optional: bool },
+    SetState { state: String, value: Literal },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum ReferenceKind {
     Message,
     Parameter,
+    Cardinality,
 }
 
 impl ReferenceKind {
     fn accepts(self, finding: &Finding) -> bool {
-        matches!(
-            (self, finding),
-            (
-                Self::Message,
-                Finding::Reviewed {
-                    fact: Fact::Message { .. }
-                }
-            ) | (
-                Self::Parameter,
-                Finding::Reviewed {
-                    fact: Fact::Parameter { .. }
-                }
-            ) | (
-                _,
-                Finding::Missing { .. }
-                    | Finding::Unknown { .. }
-                    | Finding::Conflicting { .. }
-                    | Finding::UnsupportedAssumption { .. }
-                    | Finding::ImplementationDecision { .. }
-            )
-        )
+        match finding {
+            Finding::Reviewed { fact }
+            | Finding::ModelSupported { fact }
+            | Finding::Structural { fact } => matches!(
+                (self, fact),
+                (Self::Message, Fact::Message { .. } | Fact::Subject { .. })
+                    | (Self::Parameter, Fact::Parameter { .. })
+                    | (Self::Cardinality, Fact::Cardinality { .. })
+            ),
+            Finding::Absent {} | Finding::NotApplicable {} => false,
+            _ => true,
+        }
     }
 }
 
 impl Fact {
     fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
         match self {
+            Self::Subject { entity } => !entity.is_empty(),
+            Self::OperativeDefinition { message } => {
+                ids.insert((message, ReferenceKind::Message));
+                true
+            }
+            Self::PayloadContract {
+                message,
+                parameters,
+                cardinality,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                ids.insert((cardinality, ReferenceKind::Cardinality));
+                ids.extend(
+                    parameters
+                        .iter()
+                        .map(|id| (id.as_str(), ReferenceKind::Parameter)),
+                );
+                true
+            }
+            Self::BehaviorRule {
+                message,
+                applicability,
+                effect,
+                ..
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                Self::requirement_references(applicability, effect, ids)
+            }
             Self::Parameter {
                 message,
                 value,
@@ -278,7 +369,12 @@ impl Fact {
                                     .len()
                                     == values.len())
                     }
-                    ValueType::Decimal { .. } => true,
+                    ValueType::CanonicalEnumeration { values } => {
+                        !values.is_empty() && values.iter().all(|value| !value.trim().is_empty())
+                    }
+                    ValueType::LogicalInteger {}
+                    | ValueType::LogicalDecimal {}
+                    | ValueType::Decimal { .. } => true,
                 };
                 let valid_binding = match binding {
                     Binding::Key { name, separator } => !name.is_empty() && !separator.is_empty(),
@@ -310,17 +406,7 @@ impl Fact {
                 applicability,
                 effect,
                 ..
-            } => {
-                if let Effect::RequireForSending { message } = effect {
-                    ids.insert((message, ReferenceKind::Message));
-                }
-                match applicability {
-                    Applicability::When { predicate } => predicate.references(ids),
-                    Applicability::Unconditional {} => {
-                        !matches!(effect, Effect::RequireForSending { .. })
-                    }
-                }
-            }
+            } => Self::requirement_references(applicability, effect, ids),
             Self::Message {
                 sender, receiver, ..
             } => !sender.is_empty() && !receiver.is_empty(),
@@ -335,6 +421,29 @@ impl Fact {
             }
         }
     }
+    fn requirement_references<'a>(
+        applicability: &'a Applicability,
+        effect: &'a Effect,
+        ids: &mut BTreeSet<(&'a str, ReferenceKind)>,
+    ) -> bool {
+        match effect {
+            Effect::RequireForSending { message } => {
+                ids.insert((message, ReferenceKind::Message));
+            }
+            Effect::SetState { state, .. } if state.trim().is_empty() => return false,
+            _ => {}
+        }
+        match applicability {
+            Applicability::When { predicate } => predicate.references(ids),
+            Applicability::Unconditional {} => !matches!(effect, Effect::RequireForSending { .. }),
+        }
+    }
+
+    pub(super) fn dependencies(&self) -> BTreeSet<String> {
+        let mut ids = BTreeSet::new();
+        self.references(&mut ids);
+        ids.into_iter().map(|(id, _)| id.into()).collect()
+    }
 }
 
 impl Predicate {
@@ -343,7 +452,7 @@ impl Predicate {
             Self::All { terms } | Self::Any { terms } => {
                 !terms.is_empty() && terms.iter().all(|term| term.references(ids))
             }
-            Self::Absent { parameter } => {
+            Self::Absent { parameter } | Self::ParameterEquals { parameter, .. } => {
                 ids.insert((parameter, ReferenceKind::Parameter));
                 true
             }
@@ -441,6 +550,14 @@ pub(super) fn prepare_records(
     records: &BTreeMap<String, Record>,
     required: &[String],
 ) -> Result<String, String> {
+    prepare_records_with_policy(records, required, false)
+}
+
+pub(super) fn prepare_records_with_policy(
+    records: &BTreeMap<String, Record>,
+    required: &[String],
+    allow_model_supported: bool,
+) -> Result<String, String> {
     if required.is_empty() {
         return Err("Select at least one required record".into());
     }
@@ -452,6 +569,9 @@ pub(super) fn prepare_records(
     let blocked: Vec<_> = records
         .iter()
         .filter_map(|(id, record)| match &record.finding {
+            Finding::ModelSupported { .. } if !allow_model_supported => {
+                Some(format!("{id}: explicit model-supported policy required"))
+            }
             Finding::Missing { issue }
             | Finding::Unknown { issue }
             | Finding::UnsupportedAssumption { issue }
@@ -477,7 +597,14 @@ fn validate_record(
 ) -> Result<(), String> {
     let mut implicit = BTreeSet::new();
     let valid = match &record.finding {
-        Finding::Reviewed { fact } => fact.references(&mut implicit) && !record.evidence.is_empty(),
+        Finding::Reviewed { fact } | Finding::ModelSupported { fact } => {
+            fact.references(&mut implicit) && !record.evidence.is_empty()
+        }
+        Finding::Structural { fact } => {
+            matches!(fact, Fact::Subject { .. })
+                && fact.references(&mut implicit)
+                && !record.evidence.is_empty()
+        }
         Finding::Absent {} | Finding::NotApplicable {} => !record.evidence.is_empty(),
         Finding::Missing { issue } | Finding::Unknown { issue } => !issue.trim().is_empty(),
         Finding::UnsupportedAssumption { issue } | Finding::ImplementationDecision { issue } => {
