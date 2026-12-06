@@ -1,6 +1,16 @@
-# Current project status — 2026-12-05
+# Current project status — 2026-12-06
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
+
+## AIAGENTS6 automatic message semantics
+
+Normal Semantic IR export projects declarative message candidates and linked
+source records. An optional bounded review proposes and checks a single
+wire discriminator against exact evidence. The context CLI validates
+the original source and IR and reports missing implementation requirements
+for a selected task profile. Payload and behavior formalization remain
+open, including declaration recall for the historical pilots.
+[AIAGENTS6 evaluation](reviews/automated_message_semantics.md)
 
 ## AIAGENTS5 message implementation readiness
 
@@ -12,9 +22,6 @@ OpenAMIP clean run exported schema 1 with 144 supported assertions and
 98 supported qualifications; it did not populate typed message records.
 Protocol-specific experiments are excluded from the current tree.
 See the [AIAGENTS5 review](reviews/implementation_ready_message_model.md).
-
-Next: automate typed message semantics and assess completeness for
-OpenAMIP and OpenBMIP before expanding to ADC or other domains.
 
 ## Merged AIAGENTS4 prototype (historical)
 

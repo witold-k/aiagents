@@ -127,11 +127,12 @@ tasks and experimental source-grounded document extraction. Task selection
 does not imply a complete implementation; consult the [task maturity index](docs/tasks/README.md).
 
 The extraction workflow preserves original source spans, declarations,
-assertions, applicability, qualifications and relationship hypotheses in a
-versioned Semantic IR. Reviewed typed message semantics and bounded task
-preparation are available; automatic implementation-ready extraction remains
-the next milestone. The bounded OpenAMIP/OpenBMIP generation experiments
-used reviewed facts and scaffolding, not a fully automatic pipeline.
+assertions, applicability, qualifications and relationships in a versioned
+Semantic IR. The normal workflow indexes source-backed message candidates
+by registry identity. It can optionally formalize exact wire discriminators
+with bounded model review. Task preparation reads the IR directly and
+blocks payload, wire and behavior profiles when required semantics are
+missing. [Semantic IR and message task preparation](docs/semantic_ir.md#automatic-message-projection)
 
 ```sh
 aifix -t extract_message_tables -a document.md

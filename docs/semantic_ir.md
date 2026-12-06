@@ -148,9 +148,9 @@ replay with their corresponding exact source and review fingerprints.
 Resume and fresh inference use the current review fingerprint. Earlier
 checkpoint schemas require a fresh run in a separate workspace.
 Relationship completeness and partial proof fields are additive. The
-export remains Semantic IR schema 1. The compatibility manifest and
-per-target specification versions remain 3 and 2. Raw review responses
-stay in checkpoint and review diagnostics.
+graph shape is shared by Semantic IR schemas 1, 2 and 3. The compatibility
+manifest and per-target specification versions remain 3 and 2. Raw review
+responses for the assertion pipeline stay in checkpoint and review diagnostics.
 
 ### Read supported records and their evidence
 
@@ -177,9 +177,14 @@ The relationship candidate retains both possible endpoints.
 
 Set AIFIX_MESSAGE_REVIEW_JSON to an explicit review file to export Semantic
 IR schema 2 with a message_semantics map. The original source, checkpoint,
-assertion decisions and graph identifiers retain their formats. With no
-message review, the exporter writes schema 1. Replay with an identical
-review binds the same evidence and orders the records deterministically.
+assertion decisions and graph identifiers retain their formats. Replay with
+an identical review binds the same evidence and orders the records
+deterministically. The context CLI accepts either the historical review
+file or the validated schema 2 IR.
+
+```sh
+aifix_message_context --ir document.md audit.json.semantic-ir.json message_semantic:rule
+```
 
 A review has schema_version 1, the existing source-only source_fingerprint,
 a map of exact evidence:<start>:<end> fragments, and a map of
@@ -196,7 +201,10 @@ typed record is shared between the IR exporter and task preparation.
 | reviewed | Exact evidence and a typed fact |
 | absent | Evidence-backed review of absence |
 | not_applicable | Evidence-backed finding that the aspect is inapplicable |
-| unknown | Review issue and any available evidence. Blocks a task requiring this record. |
+| missing | Required aspect has no recorded resolution. Blocks task preparation. |
+| unknown | Review issue and any available evidence. Blocks task preparation. |
+| unsupported_assumption | The proposed assumption lacks source support. A citation records the scope of the judgment. Blocks task preparation. |
+| implementation_decision | The source delegates a decision. A citation records the scope of the finding. Blocks preparation until the task supplies a policy. |
 | conflicting | Review issue and at least two distinct fragments. Blocks a task requiring this record. |
 
 Facts cover message identifiers and roles, framing, positional and keyed
@@ -217,4 +225,56 @@ declared prerequisites.
 See the [AIAGENTS5 evaluation](reviews/implementation_ready_message_model.md)
 and the [Rust experiment](https://github.com/witold-k/aiagents/tree/12ec7c9dfd6f750233e1ddcddf3792ae76250951/experiments/message_model/README.md).
 
-The regular OpenAMIP clean run on 2026-12-05 confirmed schema 1 export without reviewed message records (4,334 nodes, 4,790 edges). Automatic population of typed message semantics remains a next-cycle objective. Declared dependency closure is not a completeness check: a missing requirement may have no record to traverse. Task preparation currently consumes the review sidecar rather than the consolidated export. See the [clean-run baseline](reviews/implementation_ready_message_model.md#regular-clean-run-baseline-2026-12-05).
+## Automatic message projection
+
+Schema 3 adds `message_index` when the declaration registry contains
+message-category candidates. Enabled by default, it uses existing entity IDs
+and falls back to occurrence-specific declaration IDs for unresolved
+identities. The index references declaration, assertion, relationship and
+candidate graph nodes. It retains separate identities with the same spelling.
+A resolved identity means registry membership. Category, wire meaning, and
+implementation applicability need their own evidence. Exact names and
+aliases are read from their original declaration nodes.
+
+`AIFIX_MESSAGE_IDENTIFIER_LIMIT=N` enables up to N new discriminator reviews
+on a fresh or normal resumed run. The default limit is zero. Each review
+uses a bounded set of declaration and applicable assertion evidence,
+including original table rows, cell positions, nearby headings and
+qualifier excerpts when available. It first requests one exact text token
+or non-negative integer code. A second request checks current source
+authority and wire meaning. Table findings require a unique same-column
+heading witness. A separate authority check runs when a table cell lacks
+corroborating operative proof on a supported graph assertion. A text token from a table must equal a declared name or established
+alias byte for byte. Unsupported or incomplete proposals retain a reason.
+The resulting `model_supported` finding records the selected source token,
+literal value, and evidence IDs. It carries a model assessment of the
+source, with accuracy measured separately in corpus evaluation.
+
+The workflow saves attempted outcomes in an optional schema 34 checkpoint
+field, keyed by projected identity and fingerprinted interpretation context.
+Identity replay uses compatible saved findings and makes no requests for
+this stage. A stale context withholds the saved finding. Exports with no
+projected candidates remain schema 1. Set
+`AIFIX_PROJECT_MESSAGE_SEMANTICS=0` for schema 1 compatibility.
+`AIFIX_MESSAGE_REVIEW_JSON` selects the independent schema 2 review export.
+
+```sh
+AIFIX_MESSAGE_IDENTIFIER_LIMIT=16 aifix -t extract_message_tables -a document.md
+jq -r '.message_index | keys[]' audit.json.semantic-ir.json
+aifix_message_context --assess-ir wire document.md audit.json.semantic-ir.json entity:123
+aifix_message_context --prepare-ir discriminator document.md audit.json.semantic-ir.json entity:123
+```
+
+Profiles are `identity`, `discriminator`, `payload`, `wire` and `behavior`.
+Assessment reports each profile's required aspects and their statuses with
+a graph slice. Preparation exits with a blocking diagnostic for a missing,
+unresolved or conflicting aspect. The discriminator profile covers a
+single wire literal and makes no claim about framing or implementation of
+the message. Payload, wire and behavior profiles reserve distinct
+requirements for bindings, value domains, constraints, timing, state and
+error behavior. Those facts still require formalization. Document-wide
+rules and relationships can remain elsewhere in the graph even when the
+index has no verified applicability link.
+
+The [AIAGENTS6 evaluation](reviews/automated_message_semantics.md) covers
+scope, measured accuracy, replay and the unresolved pilot work.
