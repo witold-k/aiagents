@@ -11,6 +11,37 @@ fn offer() -> Offer<'static> {
         headers: BTreeMap::new(),
         names: BTreeSet::new(),
         operative_evidence: BTreeSet::new(),
+        catalogue_evidence: BTreeSet::new(),
+    }
+}
+
+#[test]
+fn reviewed_catalogue_reuses_authority_but_still_checks_literal_meaning() {
+    let evidence = "evidence:30:31";
+    let offer = Offer {
+        context: "Original table excerpt".into(),
+        evidence: BTreeMap::from([(evidence, "7")]),
+        headers: BTreeMap::from([(evidence, BTreeSet::from(["evidence:5:16"]))]),
+        catalogue_evidence: BTreeSet::from([evidence]),
+        ..offer()
+    };
+    for (role, expected) in [("message_discriminator", true), ("count", false)] {
+        let assessment = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    INTERPRET => {
+                        r#"{"encoding":"integer","token":"7","evidence":"evidence:30:31"}"#.into()
+                    }
+                    CATALOGUE_MEANING => serde_json::json!({"literal_role":role}).to_string(),
+                    _ => panic!("the catalogue already has an authority review"),
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            matches!(assessment, IdentifierAssessment::ModelSupported { .. }),
+            expected
+        );
+        assert!(offer.validates(&assessment));
     }
 }
 
@@ -97,6 +128,7 @@ fn table_interpretation_checks_case_and_same_column_header_evidence() {
         evidence: BTreeMap::from([("evidence:30:31", "c"), ("evidence:32:33", "C")]),
         names: BTreeSet::from(["C"]),
         operative_evidence: BTreeSet::new(),
+        catalogue_evidence: BTreeSet::new(),
         row_cells: BTreeMap::from([("evidence:30:33", vec!["evidence:30:31", "evidence:32:33"])]),
         headers: BTreeMap::from([
             ("evidence:30:31", BTreeSet::from(["evidence:5:16"])),
