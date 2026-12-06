@@ -98,6 +98,15 @@ fn unknown_authority_or_incomplete_coverage_withholds_the_payload() {
                 .records
                 .contains_key(&format!("{}:payload_contract", subject(ENTITY)))
         );
+        let scope = if declined == AUTHORITY {
+            "authority"
+        } else {
+            "payload"
+        };
+        assert!(matches!(
+            review.records[&format!("{}:{scope}_issue", subject(ENTITY))].finding,
+            Finding::Unknown { .. }
+        ));
     }
 }
 

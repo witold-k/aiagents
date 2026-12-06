@@ -199,6 +199,19 @@ pub(super) fn subject(entity: &str) -> String {
     format!("message_semantic:{entity}")
 }
 
+fn record_issue(records: &mut BTreeMap<String, Record>, root: &str, scope: &str, issue: &str) {
+    records.insert(
+        format!("{root}:{scope}_issue"),
+        Record {
+            evidence: records[root].evidence.clone(),
+            requires: BTreeSet::from([root.into()]),
+            finding: Finding::Unknown {
+                issue: issue.into(),
+            },
+        },
+    );
+}
+
 pub(super) struct Offer<'a> {
     entity: &'a str,
     excerpts: BTreeMap<String, Range<usize>>,
@@ -470,6 +483,12 @@ impl<'a> Offer<'a> {
                 .collect()
         };
         let Some(operative) = bind(&proposal.operative).filter(|_| decision.operative) else {
+            let issue = if self.prior_authority_conflict {
+                "A previous authority review identified a non-operative occurrence"
+            } else {
+                "No operative definition was established from the original occurrence"
+            };
+            record_issue(&mut records, &root, "authority", issue);
             return records;
         };
         let operative_id = format!("{root}:operative");
@@ -684,6 +703,12 @@ impl<'a> Offer<'a> {
         }
         if validate_records(&records, |id| self.excerpts.contains_key(id)).is_err() {
             records.retain(|id, _| id == &root);
+            record_issue(
+                &mut records,
+                &root,
+                "authority",
+                "Proposed facts have invalid or cyclic typed dependencies",
+            );
             return records;
         }
         if complete && (fields.is_empty() == (proposal.payload == PayloadCoverage::Empty)) {
@@ -704,7 +729,7 @@ impl<'a> Offer<'a> {
             if payload_parts(&records).is_some() {
                 let fact = Fact::PayloadContract {
                     message: root.clone(),
-                    parameters: fields,
+                    parameters: fields.clone(),
                     cardinality: cardinality_id.clone(),
                 };
                 let mut requires = fact.dependencies();
@@ -720,6 +745,29 @@ impl<'a> Offer<'a> {
             } else {
                 records.remove(&cardinality_id);
             }
+        }
+        if !records.contains_key(&format!("{root}:payload_contract")) {
+            let issue = if fields.is_empty() {
+                "Neither an explicit empty payload nor supported input fields were established"
+            } else {
+                "The proposed fields do not establish exhaustive outgoing payload semantics"
+            };
+            record_issue(&mut records, &root, "payload", issue);
+        }
+        if !records.values().any(|r| {
+            matches!(
+                r.finding,
+                Finding::ModelSupported {
+                    fact: Fact::BehaviorRule { .. }
+                }
+            )
+        }) {
+            record_issue(
+                &mut records,
+                &root,
+                "behavior",
+                "No supported bounded behavior with a grounded condition and effect was established",
+            );
         }
         records
     }
@@ -855,7 +903,7 @@ impl<'a> Offer<'a> {
                         .map(|(_, span)| &self.source[(*span).clone()])
                         .collect::<Vec<_>>()
                         .join("\n");
-                    let input = format!(
+                    let mut input = format!(
                         "Cited passages\n{cited}\nClaim\nThe {} outgoing field at position or binding {} has type {:?}, unit {}, and {} presence. Listed enum values: {:?}.",
                         if field.optional {
                             "optional"
@@ -872,6 +920,24 @@ impl<'a> Offer<'a> {
                         },
                         field.values
                     );
+                    if let Some(condition) = &field.condition {
+                        if !contains_token(&cited, &condition.equals.spelling()) {
+                            continue;
+                        }
+                        input.push_str(&format!(
+                            "\nThe field is required only when this condition holds: {}. Verify the trigger and behavior when the condition is false.",
+                            serde_json::json!(condition)
+                        ));
+                    }
+                    if let Some(default) = &field.default {
+                        if !contains_token(&cited, &default.spelling()) {
+                            continue;
+                        }
+                        input.push_str(&format!(
+                            "\nVerify the specified value when this field is omitted: {}.",
+                            serde_json::json!(default)
+                        ));
+                    }
 
                     if ask(FIELD_REVIEW, &input)?.trim() == "1" {
                         decision.accepted.insert(field.id.clone());
@@ -971,7 +1037,7 @@ impl<'a> Offer<'a> {
                             )
                         })
                         .collect();
-                    let input = format!(
+                    let mut input = format!(
                         "{context}\nThe bounded decoder would consume {} outgoing field(s): {}.\nDeclared literal domains: {}",
                         proposal.fields.len(),
                         typed_fields.join(", "),
@@ -983,6 +1049,16 @@ impl<'a> Offer<'a> {
                                 .collect::<Vec<_>>()
                         )
                     );
+                    if proposal
+                        .fields
+                        .iter()
+                        .any(|field| field.condition.is_some() || field.default.is_some())
+                    {
+                        input.push_str(&format!(
+                            "\nVerify the complete conditional presence and default rules: {}",
+                            serde_json::json!(proposal.fields)
+                        ));
+                    }
                     decision.complete_payload = ask(COVERAGE_REVIEW, &input)?.trim() == "1";
                     if decision.complete_payload && !proposal.fields.is_empty() {
                         proposal.payload = PayloadCoverage::Complete;
@@ -998,12 +1074,16 @@ impl<'a> Offer<'a> {
 
     pub(super) fn supports_evidence(&self, record: &Record) -> bool {
         match record.finding {
-            Finding::Structural { .. } => record.evidence == self.declaration_proof,
+            Finding::Structural { .. } => self.supports_subject_evidence(record),
             _ => record
                 .evidence
                 .iter()
                 .all(|id| self.excerpts.contains_key(id)),
         }
+    }
+
+    pub(super) fn supports_subject_evidence(&self, record: &Record) -> bool {
+        record.evidence == self.declaration_proof
     }
 
     pub(super) fn bind(&self, review: &Review) -> Result<Vec<Node>, String> {
@@ -1049,7 +1129,15 @@ fn local_id(root: &str, name: &str) -> Option<String> {
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        && !matches!(name, "operative" | "cardinality" | "payload_contract"))
+        && !matches!(
+            name,
+            "operative"
+                | "cardinality"
+                | "payload_contract"
+                | "authority_issue"
+                | "payload_issue"
+                | "behavior_issue"
+        ))
     .then(|| format!("{root}:{name}"))
 }
 

@@ -1918,7 +1918,7 @@ impl SemanticIr {
                 if !offer.supports_evidence(record) {
                     return Err(format!("Invalid structural subject evidence {id}"));
                 }
-                offers.insert(id, offer);
+                offers.insert(id.as_str(), offer);
             }
         }
         for (id, record) in &self.message_semantics {
@@ -1942,6 +1942,22 @@ impl SemanticIr {
                         | Fact::PayloadContract { message, .. }
                         | Fact::BehaviorRule { message, .. },
                 } => message,
+                Finding::Unknown { .. } => {
+                    let Some((root, scope)) = id.rsplit_once(':') else {
+                        return Err(format!("Invalid automatic issue {id}"));
+                    };
+                    if !matches!(
+                        scope,
+                        "authority_issue" | "payload_issue" | "behavior_issue"
+                    ) || record.requires != BTreeSet::from([root.to_owned()])
+                        || !offers
+                            .get(root)
+                            .is_some_and(|offer| offer.supports_subject_evidence(record))
+                    {
+                        return Err(format!("Invalid automatic issue {id}"));
+                    }
+                    continue;
+                }
                 _ => return Err(format!("Invalid automatic fact {id}")),
             };
             if !id
@@ -1963,7 +1979,7 @@ impl SemanticIr {
                 return Err(format!("Invalid automatic fact ownership {id}"));
             }
             if !offers
-                .get(root)
+                .get(root.as_str())
                 .is_some_and(|offer| offer.supports_evidence(record))
             {
                 return Err(format!("Bad fact evidence for {id}"));
@@ -2050,7 +2066,21 @@ impl SemanticIr {
                 }
             }
             if roots.len() == start {
-                missing.push(format!("{entity}/{profile}"));
+                let issue = [
+                    format!("{subject}:authority_issue"),
+                    format!("{subject}:{profile}_issue"),
+                ]
+                .iter()
+                .find_map(|id| {
+                    match self.message_semantics.get(id).map(|record| &record.finding) {
+                        Some(Finding::Unknown { issue }) => Some(issue.as_str()),
+                        _ => None,
+                    }
+                });
+                missing.push(match issue {
+                    Some(issue) => format!("{entity}/{profile} ({issue})"),
+                    None => format!("{entity}/{profile}"),
+                });
             }
         }
         let result = if missing.is_empty() {
