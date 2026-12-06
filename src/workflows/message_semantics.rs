@@ -291,6 +291,7 @@ pub(super) enum Effect {
     RequireForSending { message: String },
     RequireEmptyPayload { nul_optional: bool },
     SetState { state: String, value: Literal },
+    RequestValueChange { state: String, parameter: String },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -439,6 +440,12 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
             }
             Effect::SetState { state, .. } if state.trim().is_empty() => return false,
+            Effect::RequestValueChange { state, parameter } => {
+                if state.trim().is_empty() {
+                    return false;
+                }
+                ids.insert((parameter, ReferenceKind::Parameter));
+            }
             _ => {}
         }
         match applicability {

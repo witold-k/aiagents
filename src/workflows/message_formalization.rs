@@ -16,10 +16,10 @@ const PROPOSE: &str = r#"Extract only outgoing logical payload values of the sel
 Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
 Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
-const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
+const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
-const RULE_REVIEW: &str = "Is the proposed rule entailed? Check the exact condition in the quoted clause and verify that the trigger literal belongs to that condition. A cardinality or position value is never a rule trigger. Compare the direct effect and modality against the source. Reply 1 for an entailed rule, 2 otherwise.";
+const RULE_REVIEW: &str = "Is the proposed rule entailed? Check the exact condition in the quoted clause and verify that the trigger literal belongs to that condition. A cardinality or position value is never a rule trigger. For request_value_change verify that the request uses the named field value as the new state, and that the cited scope is a necessary condition. Compare the direct effect and modality against the source. Reply 1 for an entailed rule, 2 otherwise.";
 const COVERAGE_REVIEW: &str = "Audit the logical payload field list against the source definition. A count of one and one matching typed field are sufficient when the definition lists no additional fields or constraints. A count marked minimum does not bound optional fields. Behavioral clauses are not extra payload fields. Examples do not define a closed domain. For an empty list require explicit absence. Reply 1 when the source fully describes the supplied field list and 2 for incomplete or uncertain coverage.";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,6 +177,7 @@ enum RuleEffect {
     DisablePeriodicSending,
     ExecuteImmediately,
     SetState,
+    RequestValueChange,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -599,6 +600,7 @@ impl<'a> Offer<'a> {
                 local_id(&root, &rule.parameter).filter(|id| fields.contains(id))
             && let Some(evidence) = bind(&rule.evidence)
         {
+            let copy_request = matches!(rule.effect, RuleEffect::RequestValueChange);
             let effect = match (rule.effect, rule.state, rule.state_value) {
                 (RuleEffect::DisablePeriodicSending, None, None) => {
                     Some(Effect::DisablePeriodicSending {})
@@ -608,6 +610,14 @@ impl<'a> Offer<'a> {
                     state,
                     value: value.into(),
                 }),
+                (RuleEffect::RequestValueChange, Some(state), None)
+                    if rule.equals.is_none() && !rule.absent =>
+                {
+                    Some(Effect::RequestValueChange {
+                        state,
+                        parameter: parameter.clone(),
+                    })
+                }
                 _ => None,
             };
             let predicate = match (&records[&parameter].finding, rule.equals, rule.absent) {
@@ -641,22 +651,21 @@ impl<'a> Offer<'a> {
                 }),
                 _ => None,
             };
+            let context = rule.context_flag.map(|input| Predicate::RuntimeFlag {
+                input,
+                enabled: true,
+            });
+            let predicate = match (context, predicate, copy_request) {
+                (Some(context), Some(predicate), false) => Some(Predicate::All {
+                    terms: vec![context, predicate],
+                }),
+                (Some(context), None, true) => Some(context),
+                (None, predicate, false) => predicate,
+                _ => None,
+            };
             if let Some(effect) = effect
                 && let Some(predicate) = predicate
             {
-                let predicate = if let Some(input) = rule.context_flag {
-                    Predicate::All {
-                        terms: vec![
-                            Predicate::RuntimeFlag {
-                                input,
-                                enabled: true,
-                            },
-                            predicate,
-                        ],
-                    }
-                } else {
-                    predicate
-                };
                 let fact = Fact::BehaviorRule {
                     message: root.clone(),
                     modality: rule.modality,
@@ -869,9 +878,13 @@ impl<'a> Offer<'a> {
                     }
                 }
                 let supports_rule = |rule: &Rule| {
+                    let copy_request = matches!(rule.effect, RuleEffect::RequestValueChange);
                     let trigger = match (&rule.equals, rule.absent) {
-                        (Some(value), false) => contains_token(&rule.witness, &value.spelling()),
-                        (None, true) => true,
+                        (Some(value), false) => {
+                            !copy_request && contains_token(&rule.witness, &value.spelling())
+                        }
+                        (None, true) => !copy_request,
+                        (None, false) => copy_request && rule.context_flag.is_some(),
                         _ => false,
                     };
                     let selected_quote = |quote: &str| {
