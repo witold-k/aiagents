@@ -29,7 +29,7 @@ fn model(prompt: &str, _: &str) -> Result<String, ()> {
 fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
     let mut review = offer().interpret_with(model).unwrap();
     let payload = format!("{}:payload_contract", subject(ENTITY));
-    let behavior = format!("{}:suppress", subject(ENTITY));
+    let behavior = format!("{}:rule:suppress", subject(ENTITY));
     assert!(
         prepare_records_with_policy(&review.records, std::slice::from_ref(&payload), false)
             .is_err()
@@ -45,6 +45,35 @@ fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
         .records
         .remove(&format!("{}:interval", subject(ENTITY)));
     assert!(prepare_records_with_policy(&review.records, &[payload, behavior], true).is_err());
+}
+
+#[test]
+fn exact_key_placeholder_corrects_a_positional_proposal() {
+    let source = "No positional values. The optional key is limit=&lt;integer limit&gt;.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let review = offer.interpret_with(|prompt, data| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"complete","fields":[{"id":"limit","at":0,"type":"integer","optional":true,"evidence":[1]}]}"#.into(),
+            FIELD_REVIEW | COVERAGE_REVIEW => {
+                assert!(data.contains(r#""name":"limit","separator":"="#));
+                "1".into()
+            }
+            _ => "1".into(),
+        })
+    }).unwrap();
+    let field = &review.records[&format!("{}:limit", subject(ENTITY))];
+    assert!(
+        matches!(&field.finding, Finding::ModelSupported { fact: Fact::Parameter { binding: Binding::Key { name, separator }, .. } } if name == "limit" && separator == "=")
+    );
+    assert!(explicit_keys("mode=auto or <td colspan=\"2\"> and 0=<reserved>").is_empty());
 }
 
 #[test]
@@ -67,7 +96,7 @@ fn numeric_runtime_comparison_preserves_units_and_the_optional_field_branch() {
             _ => "1".into(),
         })
     }).unwrap();
-    let id = format!("{}:execute", subject(ENTITY));
+    let id = format!("{}:rule:execute", subject(ENTITY));
     let context =
         prepare_records_with_policy(&review.records, std::slice::from_ref(&id), true).unwrap();
     assert!(context.contains("less_than"));
@@ -106,7 +135,7 @@ fn a_runtime_guard_can_control_an_effect_using_the_decoded_value() {
         ..offer()
     };
     let complete = r#"{"id":"change","parameter":"interval","context_flag":"switching_enabled","scope_witness":"Only use with switching enabled.","modality":"must","effect":"request_value_change","state":"category","witness":"Set advisory category to the selected value.","evidence":[1]}"#;
-    let behavior = format!("{}:change", subject(ENTITY));
+    let behavior = format!("{}:rule:change", subject(ENTITY));
     for (witness, accepted) in [
         ("Only use with switching enabled.", true),
         ("fabricated capability", false),
@@ -207,7 +236,7 @@ fn fabricated_evidence_and_mistyped_rules_are_withheld() {
     assert!(
         !review
             .records
-            .contains_key(&format!("{}:suppress", subject(ENTITY)))
+            .contains_key(&format!("{}:rule:suppress", subject(ENTITY)))
     );
     let fake = PROPOSAL.replace("\"evidence\":[1]", "\"evidence\":[9]");
     let review = offer()
@@ -319,6 +348,6 @@ fn a_count_is_not_a_literal_rule_witness() {
     assert!(
         !review
             .records
-            .contains_key(&format!("{}:suppress", subject(ENTITY)))
+            .contains_key(&format!("{}:rule:suppress", subject(ENTITY)))
     );
 }

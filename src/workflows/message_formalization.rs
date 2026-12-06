@@ -17,9 +17,10 @@ Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
 Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, or enumeration. Every field supplies its values array (empty for numeric fields). Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
+const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
-const RULE_REVIEW: &str = "Is the proposed rule entailed? Check the exact condition in the quoted clause and verify that the trigger literal belongs to that condition. A cardinality or position value is never a rule trigger. For request_value_change verify that the request uses the named field value as the new state, and that the cited scope is a necessary condition. For before_context check that the clause compares the field with the runtime value and verify any alternative absence trigger. Compare the direct effect and modality against the source. Reply 1 for an entailed rule, 2 otherwise.";
+const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = "Audit the logical payload field list against the source definition. A count of one and one matching typed field are sufficient when the definition lists no additional fields or constraints. A count marked minimum does not bound optional fields. Behavioral clauses are not extra payload fields. Examples do not define a closed domain. For an empty list require explicit absence. Reply 1 when the source fully describes the supplied field list and 2 for incomplete or uncertain coverage.";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -117,6 +118,32 @@ enum Whole {
     Whole,
 }
 
+fn explicit_keys(source: &str) -> BTreeSet<&str> {
+    source
+        .match_indices('=')
+        .filter_map(|(offset, _)| {
+            let value = source[offset + 1..].trim_start();
+            let (start, end) = if value.starts_with("&lt;") {
+                ("&lt;", "&gt;")
+            } else {
+                ("<", ">")
+            };
+            let (placeholder, _) = value.strip_prefix(start)?.split_once(end)?;
+            if placeholder.trim().is_empty() || placeholder.contains(['\n', '<', '>', '|', '=']) {
+                return None;
+            }
+            let prefix = &source[..offset];
+            let key = prefix
+                .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '_' | '-' | '.'))
+                .next()?;
+            key.as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic)
+                .then_some(key)
+        })
+        .collect()
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum FieldValue {
@@ -179,6 +206,60 @@ enum RuleEffect {
     ExecuteImmediately,
     SetState,
     RequestValueChange,
+}
+
+impl Rule {
+    fn claim(&self) -> String {
+        let mut triggers = Vec::new();
+        if self.absent {
+            triggers.push(format!("{} is omitted", self.parameter));
+        }
+        if let Some(value) = &self.equals {
+            triggers.push(format!("{} equals {}", self.parameter, value.spelling()));
+        }
+        if let Some(context) = &self.before_context {
+            triggers.push(format!("{} is earlier than {context}", self.parameter));
+        }
+        let action = match self.effect {
+            RuleEffect::DisablePeriodicSending => "suppress periodic repeats".into(),
+            RuleEffect::ExecuteImmediately => "execute immediately".into(),
+            RuleEffect::SetState => format!(
+                "set state {} to {}",
+                self.state.as_deref().unwrap_or("unspecified"),
+                self.state_value
+                    .as_ref()
+                    .map_or_else(|| "unspecified".into(), Scalar::spelling)
+            ),
+            RuleEffect::RequestValueChange => format!(
+                "request changing {} to the decoded {} value",
+                self.state.as_deref().unwrap_or("unspecified"),
+                self.parameter
+            ),
+        };
+        let modality = match self.modality {
+            Modality::Must => "must",
+            Modality::Should => "should",
+            Modality::May => "may",
+        };
+        let mut claim = if triggers.is_empty() {
+            format!("The receiver {modality} {action}.")
+        } else {
+            format!(
+                "When {}, the receiver {modality} {action}.",
+                triggers.join(" or ")
+            )
+        };
+        if let Some(input) = &self.context_flag {
+            claim.push_str(&format!(" This rule applies only when {input} is true."));
+        }
+        claim
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RuleAssessment {
+    entailed: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -509,9 +590,6 @@ impl<'a> Offer<'a> {
         for field in &proposal.fields {
             *counts.entry(field.id.clone()).or_insert(0) += 1;
         }
-        if let Some(rule) = &proposal.rule {
-            *counts.entry(rule.id.clone()).or_insert(0) += 1;
-        }
         let mut complete =
             proposal.payload != PayloadCoverage::Partial && decision.complete_payload;
         let mut fields = BTreeSet::new();
@@ -613,9 +691,7 @@ impl<'a> Offer<'a> {
             );
         }
         if let Some(rule) = proposal.rule
-            && decision.accepted.contains(&rule.id)
-            && counts[&rule.id] == 1
-            && let Some(id) = local_id(&root, &rule.id)
+            && let Some(id) = local_id(&format!("{root}:rule"), &rule.id)
             && let Some(parameter) =
                 local_id(&root, &rule.parameter).filter(|id| fields.contains(id))
             && let Some(evidence) = bind(&rule.evidence)
@@ -816,13 +892,28 @@ impl<'a> Offer<'a> {
 
     pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
         self.interpret_with(|prompt, data| {
-            let response = if matches!(prompt, PROPOSE | RULE_PROPOSE) {
+            let response = if matches!(prompt, PROPOSE | RULE_PROPOSE | TIMING_PROPOSE) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
                     data,
                     llm.max_tokens().min(1600),
                     0.0,
                 )
+            } else if prompt == RULE_REVIEW {
+                llm.run_text_step_limited_with_temperature(
+                    prompt,
+                    data,
+                    llm.max_tokens().min(120),
+                    0.0,
+                )
+                .map(|answer| {
+                    serde_json::from_str::<RuleAssessment>(&strip_code_fences(&answer))
+                        .map_or(
+                            "2",
+                            |assessment| if assessment.entailed { "1" } else { "2" },
+                        )
+                        .into()
+                })
             } else {
                 llm.run_text_choice_step(prompt, data, 2)
             };
@@ -945,6 +1036,16 @@ impl<'a> Offer<'a> {
                         .map(|(_, span)| &self.source[(*span).clone()])
                         .collect::<Vec<_>>()
                         .join("\n");
+                    // A notation such as name=<type> explicitly states the key.
+                    // Correct a conflicting positional proposal only with an exact name match.
+                    if !matches!(field.at, FieldBinding::Key { .. })
+                        && explicit_keys(&cited).contains(field.id.as_str())
+                    {
+                        field.at = FieldBinding::Key {
+                            name: field.id.clone(),
+                            separator: "=".into(),
+                        };
+                    }
                     let mut input = format!(
                         "Cited passages\n{cited}\nClaim\nThe {} outgoing field at position or binding {} has type {:?}, unit {}, and {} presence. Listed enum values: {:?}.",
                         if field.optional {
@@ -1027,35 +1128,56 @@ impl<'a> Offer<'a> {
                             )
                         })
                 };
-                if proposal
-                    .rule
-                    .as_ref()
-                    .is_none_or(|rule| !supports_rule(rule))
-                    && !decision.accepted.is_empty()
-                {
-                    let approved = proposal
+                let approved = serde_json::json!(
+                    proposal
                         .fields
                         .iter()
                         .filter(|field| decision.accepted.contains(&field.id))
-                        .collect::<Vec<_>>();
-                    let request = format!(
-                        "{context}\nApproved fields\n{}",
-                        serde_json::json!(approved)
-                    );
-                    let answer = ask(RULE_PROPOSE, &request)?;
-                    proposal.rule = serde_json::from_str::<Rule>(&strip_code_fences(&answer)).ok();
-                }
-                if let Some(rule) = &proposal.rule
-                    && supports_rule(rule)
-                {
+                        .collect::<Vec<_>>()
+                );
+                let mut candidate = proposal.rule.take().filter(&supports_rule);
+                let mut rejected = None;
+                let has_numeric = proposal.fields.iter().any(|field| {
+                    matches!(field.value, FieldValue::Integer | FieldValue::Decimal)
+                        && decision.accepted.contains(&field.id)
+                });
+                for attempt in 0..2 {
+                    if candidate.is_none() && !decision.accepted.is_empty() {
+                        let revision = rejected.as_ref().map_or_else(String::new, |prior| format!(
+                            "\nThe proposed rule was not affirmed. Recheck the trigger, action and modality. Return a replacement only if it preserves what the source says. Prior proposal: {prior}"
+                        ));
+                        let request = format!("{context}\nApproved fields\n{approved}{revision}");
+                        let prompt = if attempt == 1 && has_numeric {
+                            TIMING_PROPOSE
+                        } else {
+                            RULE_PROPOSE
+                        };
+                        let answer = ask(prompt, &request)?;
+                        candidate = serde_json::from_str::<Rule>(&strip_code_fences(&answer))
+                            .ok()
+                            .filter(&supports_rule);
+                    }
+                    let Some(rule) = candidate.take() else {
+                        if attempt == 0 && has_numeric {
+                            continue;
+                        }
+                        break;
+                    };
+                    let proposed = serde_json::json!(rule);
+                    if rejected.as_ref() == Some(&proposed) {
+                        break;
+                    }
                     let input = format!(
-                        "{context}\nProposed behavior\n{}\nPayload fields\n{}",
-                        serde_json::json!(rule),
-                        serde_json::json!(proposal.fields)
+                        "{context}\nExact source condition: {}\nCapability clause: {}\nProposed behavior: {}",
+                        rule.witness,
+                        rule.scope_witness.as_deref().unwrap_or("none proposed"),
+                        rule.claim()
                     );
                     if ask(RULE_REVIEW, &input)?.trim() == "1" {
-                        decision.accepted.insert(rule.id.clone());
+                        proposal.rule = Some(rule);
+                        break;
                     }
+                    rejected = Some(proposed);
                 }
                 if proposal.fields_well_formed
                     && (proposal.payload == PayloadCoverage::Empty || !proposal.fields.is_empty())
@@ -1092,13 +1214,13 @@ impl<'a> Offer<'a> {
                                 .collect::<Vec<_>>()
                         )
                     );
-                    if proposal
-                        .fields
-                        .iter()
-                        .any(|field| field.condition.is_some() || field.default.is_some())
-                    {
+                    if proposal.fields.iter().any(|field| {
+                        field.condition.is_some()
+                            || field.default.is_some()
+                            || matches!(field.at, FieldBinding::Key { .. })
+                    }) {
                         input.push_str(&format!(
-                            "\nVerify the complete conditional presence and default rules: {}",
+                            "\nVerify the actual positional or keyed binding, conditional presence and default rules: {}",
                             serde_json::json!(proposal.fields)
                         ));
                     }
