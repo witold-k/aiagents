@@ -1877,6 +1877,7 @@ impl SemanticIr {
         let Some(index) = &mut self.message_index else {
             return Ok(());
         };
+        let mut selector_columns = BTreeMap::new();
         let mut remaining = limit;
         for (id, message) in index {
             if remaining == 0 {
@@ -1889,7 +1890,7 @@ impl SemanticIr {
                 continue;
             };
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
-            let assessment = offer.interpret(llm)?;
+            let assessment = offer.interpret(llm, &mut selector_columns)?;
             message.wire_discriminator = Some(assessment.clone());
             reviews.insert(
                 id.clone(),

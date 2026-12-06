@@ -11,37 +11,109 @@ fn offer() -> Offer<'static> {
         headers: BTreeMap::new(),
         names: BTreeSet::new(),
         operative_evidence: BTreeSet::new(),
-        catalogue_evidence: BTreeSet::new(),
+        catalogue_table: None,
     }
 }
 
 #[test]
-fn reviewed_catalogue_reuses_authority_but_still_checks_literal_meaning() {
-    let evidence = "evidence:30:31";
+fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
+    let evidence = "evidence:30:38";
+    let selector_header = "evidence:5:16";
+    let cell = |row, column, evidence, quote| TableCell {
+        row,
+        column,
+        column_span: 1,
+        evidence,
+        quote,
+    };
+    let mut table = TableContext {
+        table_start: 4,
+        leading_row_and_headers: vec![cell(0, 1, selector_header, "Command code")],
+        cited_row: vec![
+            cell(1, 0, "evidence:20:24", "SEND"),
+            cell(1, 1, evidence, "7 (0x07)"),
+            cell(1, 2, "evidence:40:41", "2"),
+        ],
+    };
     let offer = Offer {
         context: "Original table excerpt".into(),
-        evidence: BTreeMap::from([(evidence, "7")]),
-        headers: BTreeMap::from([(evidence, BTreeSet::from(["evidence:5:16"]))]),
-        catalogue_evidence: BTreeSet::from([evidence]),
+        evidence: BTreeMap::from([(evidence, "7 (0x07)")]),
+        headers: BTreeMap::from([(evidence, BTreeSet::from([selector_header]))]),
         ..offer()
     };
-    for (role, expected) in [("message_discriminator", true), ("count", false)] {
-        let assessment = offer
-            .interpret_with(|prompt, _| {
-                Ok::<_, ()>(match prompt {
-                    INTERPRET => {
-                        r#"{"encoding":"integer","token":"7","evidence":"evidence:30:31"}"#.into()
-                    }
-                    CATALOGUE_MEANING => serde_json::json!({"literal_role":role}).to_string(),
-                    _ => panic!("the catalogue already has an authority review"),
-                })
+    let mut columns = BTreeMap::new();
+    let assessment = offer
+        .interpret_catalogue(&table, &mut columns, |prompt, _| {
+            Ok::<_, ()>(match prompt {
+                SELECTOR_COLUMN => r#"{"column":1,"encoding":"integer"}"#.into(),
+                _ => panic!("the catalogue already has an authority review"),
+            })
+        })
+        .unwrap();
+    assert!(matches!(
+        assessment,
+        IdentifierAssessment::ModelSupported {
+            value: Literal::Integer(7),
+            ..
+        }
+    ));
+    assert!(offer.validates(&assessment));
+    assert_eq!(
+        offer.interpret_catalogue(&table, &mut columns, |_, _| Err(
+            "unnecessary model request"
+        )),
+        Ok(assessment)
+    );
+    table.cited_row[1].quote = "7 (0x08)";
+    assert!(matches!(
+        offer.interpret_catalogue(&table, &mut columns, |_, _| Err(
+            "unnecessary model request"
+        )),
+        Ok(IdentifierAssessment::Unresolved { .. })
+    ));
+}
+
+#[test]
+fn repeated_selector_retrieves_one_definition_and_withholds_ambiguous_rows() {
+    let catalogue = "## Catalogue\n| Code | Function |\n| --- | --- |\n| 7 | READ |\n\n";
+    let definition = "## Read input\n| Field | Description |\n| --- | --- |\n| Code | 7 (0x07) |\n| Function | GETINPUT |\n\n";
+    for (source, unique) in [
+        (format!("{catalogue}{definition}"), true),
+        (format!("{catalogue}{definition}{definition}"), false),
+    ] {
+        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&source);
+        let tables = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+        let mut builder = Builder::default();
+        builder
+            .structure(&SourceTree::parse(&source), &tables, &source)
+            .unwrap();
+        let graph = builder.finish();
+        let header_evidence = graph
+            .nodes
+            .iter()
+            .find_map(|node| match &node.data {
+                NodeData::Evidence { span, quote }
+                    if span.start < catalogue.len() && quote == "Code" =>
+                {
+                    Some(node.id.clone())
+                }
+                _ => None,
             })
             .unwrap();
-        assert_eq!(
-            matches!(assessment, IdentifierAssessment::ModelSupported { .. }),
-            expected
-        );
-        assert!(offer.validates(&assessment));
+        let assessment = IdentifierAssessment::ModelSupported {
+            proposal: Proposal {
+                encoding: Encoding::Integer,
+                token: "7".into(),
+                evidence: String::new(),
+            },
+            value: Literal::Integer(7),
+            header_evidence: Some(header_evidence),
+        };
+        let row = catalogue_definition_row(&graph, &assessment);
+        assert_eq!(row.is_some(), unique);
+        if let Some(span) = row {
+            assert!(source[span].contains("| Code | 7 (0x07) |"));
+        }
     }
 }
 
@@ -128,7 +200,7 @@ fn table_interpretation_checks_case_and_same_column_header_evidence() {
         evidence: BTreeMap::from([("evidence:30:31", "c"), ("evidence:32:33", "C")]),
         names: BTreeSet::from(["C"]),
         operative_evidence: BTreeSet::new(),
-        catalogue_evidence: BTreeSet::new(),
+        catalogue_table: None,
         row_cells: BTreeMap::from([("evidence:30:33", vec!["evidence:30:31", "evidence:32:33"])]),
         headers: BTreeMap::from([
             ("evidence:30:31", BTreeSet::from(["evidence:5:16"])),
