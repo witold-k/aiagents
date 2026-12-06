@@ -19,9 +19,20 @@ Payload can be complete, partial or empty. Complete means every logical outgoing
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
 const CAPABILITY_PROPOSE: &str = r#"Look for a request whose outgoing field selects a new setting and which explicitly applies only with a runtime capability. Ignore response data, status confirmation and example values. Return null if the request and its capability are not both documented. Otherwise return this object: {"id":"change_setting","parameter":"approved field id","context_flag":"local boolean capability name","scope_witness":"exact capability clause","modality":"must","effect":"request_value_change","state":"local setting name","witness":"exact request description","evidence":[1,2]}. Do not add a literal value because the effect uses the decoded field. Cite the numbered excerpts containing both exact quotations."#;
-const SEND_GATE_PROPOSE: &str = r#"Find an explicit prerequisite for sending the selected message. Only report external state, prior communications or approvals that the sender must establish before sending this message. Ignore payload rules, periodic or triggered send actions, examples, and what happens after sending. Return exactly {"modality":"must","conditions":[{"input":"short_descriptive_boolean_name","enabled":true,"witness":"exact source clause"}],"evidence":[1]}, where every condition is required together. Use false for an explicitly negated flag. Each witnessed condition needs to be separately identifiable in the numbered source. Return null for no sending gate or uncertain or non-conjunctive prerequisites."#;
-const SEND_GATE_REVIEW: &str = r#"Check the proposed sending gate against the quoted definition of this message. All proposed conditions must be required together for sending, and all prerequisites in the cited rule must be included. Verify the negation and preserve the source modality. Distinguish prerequisites from alternative triggers, illustrative values and response behavior. Return exactly {"entailed":true} or {"entailed":false}."#;
+const SEND_GATE_PROPOSE: &str = r#"List every separately testable prerequisite for sending the selected message. Split atomic checks joined by 'and'. A previously sent request, a prior response without errors, and an external approval are different checks whenever the source mentions each. A received reply is not necessarily a successful reply. Return JSON with modality, conditions (objects with keys input, enabled and witness) and evidence (numbered excerpts). Each input must describe exactly one Boolean check, enabled is its required value, and witness must quote the original clause. Use null if no conjunctive sending gate is clear. Ignore payload rules and alternative send triggers."#;
+const SEND_GATE_REVIEW: &str = r#"Check the sending gate against the quoted definition. All prerequisites must appear as separately testable conditions, so a flag saying 'reply received' does not cover 'success' or that the required request was sent. Reject a condition whose label omits part of its witness. Confirm direction, scope, conjunction and modality. Return exactly {"entailed":true} or {"entailed":false}."#;
+const SEND_GATE_REPAIR: &str = r#"Audit the previously proposed sending gate against the quoted source. Correct its source modality and any missing, merged or misstated prerequisite. Keep each check independently labelled and retain exact original quotations. A condition stated as 'will' can define a requirement when it restricts a protocol operation. Return the corrected JSON using the same structure, or null if no complete conjunction is supported."#;
+const SEND_GATE_GRAMMAR: &str = r#"
+root ::= ws ("null" | "{" ws "\"modality\"" ws ":" ws modality ws "," ws "\"conditions\"" ws ":" ws "[" ws condition (ws "," ws condition)* ws "]" ws "," ws "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]" ws "}") ws
+modality ::= "\"must\"" | "\"should\"" | "\"may\""
+condition ::= "{" ws "\"input\"" ws ":" ws name ws "," ws "\"enabled\"" ws ":" ws ("true" | "false") ws "," ws "\"witness\"" ws ":" ws string ws "}"
+name ::= "\"" [a-zA-Z] [a-zA-Z0-9_-]* "\""
+string ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt])* "\""
+number ::= [1-9] [0-9]*
+ws ::= [ \t\n\r]*
+"#;
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
+const SELECTOR_AUTHORITY: &str = "Determine whether this key-value table supplies the current payload definition for the candidate wire code. The table restates the reviewed code. Read the section title and purpose relative to the catalogue reference. If the code and referenced section match, differing printed names should remain separate while this passage supplies payload evidence for the code. Reply 1 for an operative payload definition in the referenced section, or 2 for an example, a different section or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
@@ -374,6 +385,8 @@ pub(super) struct Offer<'a> {
     excerpts: BTreeMap<String, Range<usize>>,
     declaration_proof: BTreeSet<String>,
     catalogue_proof: BTreeSet<String>,
+    selector_anchors: BTreeSet<String>,
+    names: BTreeSet<String>,
     occurrences: BTreeMap<String, BTreeSet<String>>,
     prior_authority_conflict: bool,
     source: &'a str,
@@ -385,7 +398,8 @@ fn evidence_id(span: &Range<usize>) -> String {
 
 impl<'a> Offer<'a> {
     pub(super) fn new(ir: &SemanticIr, entity: &'a str, source: &'a str) -> Option<Self> {
-        let message = ir.message_index.as_ref()?.get(entity)?;
+        let index = ir.message_index.as_ref()?;
+        let message = index.get(entity)?;
         let declarations = message.resolved_declarations()?;
         use super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
         let prior_authority_conflict = matches!(
@@ -396,7 +410,13 @@ impl<'a> Offer<'a> {
                 }
             })
         );
+        let other_declarations: BTreeSet<_> = index
+            .iter()
+            .filter(|(other, _)| other.as_str() != entity)
+            .flat_map(|(_, message)| message.declarations.iter())
+            .collect();
         let mut names = BTreeSet::new();
+        let mut competing_names = BTreeSet::new();
         let mut declaration_proof = BTreeSet::new();
         let mut catalogue_proof = BTreeSet::new();
         for n in &ir.graph.nodes {
@@ -410,6 +430,15 @@ impl<'a> Offer<'a> {
                         catalogue_proof.insert(a.declaration_evidence.clone());
                     }
                 }
+            }
+            if other_declarations.contains(&n.id)
+                && let NodeData::Declaration { alternatives, .. } = &n.data
+            {
+                competing_names.extend(
+                    alternatives
+                        .iter()
+                        .map(|alternative| alternative.name.as_str()),
+                );
             }
         }
         let applicable: BTreeSet<_> = ir
@@ -465,6 +494,7 @@ impl<'a> Offer<'a> {
                     anchors.push(span.clone());
                 } else if cells.contains(n.id.as_str())
                     && names.contains(quote.trim())
+                    && !competing_names.contains(quote.trim())
                     && quote.trim().chars().count() > 1
                 {
                     anchors.push(span.clone());
@@ -475,6 +505,23 @@ impl<'a> Offer<'a> {
             || !declaration_proof.iter().all(|id| excerpts.contains_key(id))
         {
             return None;
+        }
+        let mut selector_anchors = BTreeSet::new();
+        if !catalogue_proof.is_empty()
+            && let Some(span) = message.wire_discriminator.as_ref().and_then(|assessment| {
+                super::message_identifier::catalogue_definition_row(&ir.graph, assessment)
+            })
+            && let Some(title) = enclosing_title(&ir.graph, source, &span)
+            && catalogue_proof.iter().any(|id| {
+                let excerpt = &source[excerpts[id].clone()];
+                contains_token(
+                    &excerpt.split_whitespace().collect::<Vec<_>>().join(" "),
+                    &title,
+                )
+            })
+        {
+            selector_anchors.insert(evidence_id(&span));
+            anchors.push(span);
         }
         // Keep small tables whole. For large tables use only the appropriate row
         // group, including rows covered by a spanning declaration cell.
@@ -566,6 +613,8 @@ impl<'a> Offer<'a> {
             excerpts,
             declaration_proof,
             catalogue_proof,
+            selector_anchors,
+            names: names.into_iter().map(str::to_owned).collect(),
             occurrences,
             prior_authority_conflict,
             source,
@@ -612,6 +661,9 @@ impl<'a> Offer<'a> {
                 CAPABILITY_PROPOSE,
                 SEND_GATE_PROPOSE,
                 SEND_GATE_REVIEW,
+                SEND_GATE_REPAIR,
+                SEND_GATE_GRAMMAR,
+                SELECTOR_AUTHORITY,
                 AUTHORITY,
                 FIELD_REVIEW,
                 RULE_REVIEW,
@@ -887,6 +939,7 @@ impl<'a> Offer<'a> {
             let context = rule.context_flag.map(|input| Predicate::RuntimeFlag {
                 input,
                 enabled: true,
+                source_condition: rule.scope_witness,
             });
             let predicate = match (context, predicate, copy_request) {
                 (Some(context), Some(predicate), false) => Some(Predicate::All {
@@ -924,6 +977,7 @@ impl<'a> Offer<'a> {
                 .map(|condition| Predicate::RuntimeFlag {
                     input: condition.input,
                     enabled: condition.enabled,
+                    source_condition: Some(condition.witness),
                 })
                 .collect();
             records.insert(
@@ -1019,9 +1073,16 @@ impl<'a> Offer<'a> {
 
     pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
         self.interpret_with(|prompt, data| {
-            let response = if matches!(
+            let response = if matches!(prompt, SEND_GATE_PROPOSE | SEND_GATE_REPAIR) {
+                llm.run_text_grammar_step(
+                    prompt,
+                    data,
+                    llm.max_tokens().min(900),
+                    SEND_GATE_GRAMMAR,
+                )
+            } else if matches!(
                 prompt,
-                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE | SEND_GATE_PROPOSE
+                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE
             ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
@@ -1104,7 +1165,13 @@ impl<'a> Offer<'a> {
                     .collect::<Vec<_>>()
                     .join("\n")
             );
-            if self.catalogue_proof.contains(anchor) || ask(AUTHORITY, &input)?.trim() == "1" {
+            let authority_prompt = if self.selector_anchors.contains(anchor) {
+                SELECTOR_AUTHORITY
+            } else {
+                AUTHORITY
+            };
+            if self.catalogue_proof.contains(anchor) || ask(authority_prompt, &input)?.trim() == "1"
+            {
                 own_definition |= own;
                 selected.extend(local.iter().cloned());
                 if let Some((index, _)) = ordered
@@ -1124,59 +1191,73 @@ impl<'a> Offer<'a> {
         };
         let mut proposal = Proposal::parse(&answer);
         proposal.operative = proof;
-        if !proposal.operative.is_empty()
-            && ordered.iter().any(|(id, span)| {
+        let gate_excerpts = ordered
+            .iter()
+            .filter_map(|(id, span)| {
                 if !selected.contains(*id) {
-                    return false;
+                    return None;
                 }
                 let text = self.source[(*span).clone()].to_ascii_lowercase();
-                ["sent", "send", "transmit"]
+                (["sent", "send", "transmit"]
                     .iter()
                     .any(|term| text.contains(term))
                     && ["after", "before", "only when", "only if"]
                         .iter()
-                        .any(|term| text.contains(term))
+                        .any(|term| text.contains(term)))
+                .then_some((*id).to_owned())
             })
-        {
-            let answer = ask(SEND_GATE_PROPOSE, &context)?;
-            if let Ok(mut gate) = serde_json::from_str::<SendGate>(&strip_code_fences(&answer))
-                && (1..=6).contains(&gate.conditions.len())
-                && gate
-                    .conditions
-                    .iter()
-                    .map(|condition| &condition.input)
-                    .collect::<BTreeSet<_>>()
-                    .len()
-                    == gate.conditions.len()
-                && gate.evidence.iter().all(|index| {
-                    index
-                        .checked_sub(1)
-                        .and_then(|i| ordered.get(i))
-                        .is_some_and(|(id, _)| selected.contains(*id))
-                })
-                && !gate.evidence.is_empty()
-                && gate.conditions.iter().all(|condition| {
-                    if condition.input.trim().is_empty() {
-                        return false;
-                    }
-                    let Some(index) = self.bind_rule_quote(
-                        &ordered,
-                        &selected,
-                        &gate.evidence,
-                        &condition.witness,
-                    ) else {
-                        return false;
-                    };
-                    gate.evidence.insert(index);
-                    true
-                })
-            {
+            .collect::<BTreeSet<_>>();
+        if !proposal.operative.is_empty() && !gate_excerpts.is_empty() {
+            let gate_context = self.context(Some(&gate_excerpts));
+            let mut answer = ask(SEND_GATE_PROPOSE, &gate_context)?;
+            for attempt in 0..2 {
+                let Ok(mut gate) = serde_json::from_str::<SendGate>(&strip_code_fences(&answer))
+                else {
+                    break;
+                };
+                let grounded = (1..=6).contains(&gate.conditions.len())
+                    && gate
+                        .conditions
+                        .iter()
+                        .map(|condition| &condition.input)
+                        .collect::<BTreeSet<_>>()
+                        .len()
+                        == gate.conditions.len()
+                    && gate.evidence.iter().all(|index| {
+                        index
+                            .checked_sub(1)
+                            .and_then(|i| ordered.get(i))
+                            .is_some_and(|(id, _)| gate_excerpts.contains(*id))
+                    })
+                    && !gate.evidence.is_empty()
+                    && gate.conditions.iter().all(|condition| {
+                        if condition.input.trim().is_empty() {
+                            return false;
+                        }
+                        let Some(index) = self.bind_rule_quote(
+                            &ordered,
+                            &gate_excerpts,
+                            &gate.evidence,
+                            &condition.witness,
+                        ) else {
+                            return false;
+                        };
+                        gate.evidence.insert(index);
+                        true
+                    });
+                if !grounded {
+                    break;
+                }
                 let review = format!(
-                    "{context}\nProposed sending gate\n{}",
+                    "{gate_context}\nProposed sending gate\n{}",
                     serde_json::json!(gate)
                 );
                 if ask(SEND_GATE_REVIEW, &review)?.trim() == "1" {
                     proposal.gate = Some(gate);
+                    break;
+                }
+                if attempt == 0 {
+                    answer = ask(SEND_GATE_REPAIR, &review)?;
                 }
             }
         }
@@ -1185,6 +1266,17 @@ impl<'a> Offer<'a> {
             decision.operative = true;
             if decision.operative {
                 for field in &mut proposal.fields {
+                    if !field.evidence.iter().any(|index| {
+                        index
+                            .checked_sub(1)
+                            .and_then(|i| ordered.get(i))
+                            .is_some_and(|(id, span)| {
+                                selected.contains(*id)
+                                    && !self.names.contains(self.source[(*span).clone()].trim())
+                            })
+                    }) {
+                        continue;
+                    }
                     field.normalize_closed_domain();
                     // Models can omit a redundant location. Recover only exact
                     // literal witnesses from already admitted source excerpts.
@@ -1474,13 +1566,34 @@ impl<'a> Offer<'a> {
     }
 
     pub(super) fn supports_evidence(&self, record: &Record) -> bool {
-        match record.finding {
-            Finding::Structural { .. } => self.supports_subject_evidence(record),
-            _ => record
-                .evidence
-                .iter()
-                .all(|id| self.excerpts.contains_key(id)),
+        if matches!(record.finding, Finding::Structural { .. }) {
+            return self.supports_subject_evidence(record);
         }
+        if !record
+            .evidence
+            .iter()
+            .all(|id| self.excerpts.contains_key(id))
+        {
+            return false;
+        }
+        if let Finding::ModelSupported {
+            fact:
+                Fact::BehaviorRule {
+                    applicability: Applicability::When { predicate },
+                    ..
+                },
+        } = &record.finding
+        {
+            let mut conditions = Vec::new();
+            predicate.source_conditions(&mut conditions);
+            return conditions.iter().all(|condition| {
+                record
+                    .evidence
+                    .iter()
+                    .any(|id| self.source[self.excerpts[id].clone()].contains(condition))
+            });
+        }
+        true
     }
 
     pub(super) fn supports_subject_evidence(&self, record: &Record) -> bool {
@@ -1513,6 +1626,32 @@ impl<'a> Offer<'a> {
             })
             .collect()
     }
+}
+
+fn enclosing_title(graph: &SemanticGraph, source: &str, anchor: &Range<usize>) -> Option<String> {
+    let span = graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Section { span, .. }
+                if span.start <= anchor.start && anchor.end <= span.end =>
+            {
+                Some(span)
+            }
+            _ => None,
+        })
+        .min_by_key(|span| span.len())?;
+    let title = source
+        .get(span.clone())?
+        .lines()
+        .next()?
+        .trim()
+        .trim_start_matches('#')
+        .trim_start_matches(|c: char| c.is_whitespace() || c.is_ascii_digit() || c == '.')
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    (title.len() >= 8).then_some(title)
 }
 
 fn contains_token(text: &str, value: &str) -> bool {

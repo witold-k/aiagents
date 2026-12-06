@@ -16,6 +16,8 @@ fn offer() -> Offer<'static> {
         excerpts: BTreeMap::from([(proof.clone(), span)]),
         declaration_proof: BTreeSet::from([proof.clone()]),
         catalogue_proof: BTreeSet::new(),
+        selector_anchors: BTreeSet::new(),
+        names: BTreeSet::from(["R".into()]),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
         prior_authority_conflict: false,
         source: SOURCE,

@@ -11,7 +11,7 @@ use crate::workflows::message_semantics::message_category;
 #[serde(deny_unknown_fields)]
 pub(super) struct MessageProjection {
     identity: Identity,
-    declarations: BTreeSet<String>,
+    pub(super) declarations: BTreeSet<String>,
     assertions: BTreeSet<String>,
     relationships: BTreeSet<String>,
     candidates: BTreeSet<String>,

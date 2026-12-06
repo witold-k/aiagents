@@ -315,6 +315,8 @@ pub(super) enum Predicate {
     RuntimeFlag {
         input: String,
         enabled: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_condition: Option<String>,
     },
     Equals {
         context: String,
@@ -503,6 +505,21 @@ impl Fact {
 }
 
 impl Predicate {
+    pub(super) fn source_conditions<'a>(&'a self, results: &mut Vec<&'a str>) {
+        match self {
+            Self::All { terms } | Self::Any { terms } => {
+                for term in terms {
+                    term.source_conditions(results);
+                }
+            }
+            Self::RuntimeFlag {
+                source_condition: Some(condition),
+                ..
+            } => results.push(condition),
+            _ => {}
+        }
+    }
+
     fn matches_parameters(&self, records: &BTreeMap<String, Record>) -> bool {
         let field = |parameter: &str| match records.get(parameter).map(|r| &r.finding) {
             Some(Finding::ModelSupported {
@@ -552,7 +569,16 @@ impl Predicate {
                     && unit.as_ref().is_none_or(|unit| !unit.trim().is_empty())
             }
             Self::Equals { context, .. } => !context.is_empty(),
-            Self::RuntimeFlag { input, .. } => !input.trim().is_empty(),
+            Self::RuntimeFlag {
+                input,
+                source_condition,
+                ..
+            } => {
+                !input.trim().is_empty()
+                    && source_condition
+                        .as_ref()
+                        .is_none_or(|condition| !condition.trim().is_empty())
+            }
         }
     }
 }
