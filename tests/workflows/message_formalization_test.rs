@@ -18,6 +18,7 @@ fn offer() -> Offer<'static> {
         catalogue_proof: BTreeSet::new(),
         selector_anchors: BTreeSet::new(),
         names: BTreeSet::from(["R".into()]),
+        empty_rows: Vec::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
         prior_authority_conflict: false,
         source: SOURCE,
@@ -48,6 +49,74 @@ fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
         .records
         .remove(&format!("{}:interval", subject(ENTITY)));
     assert!(prepare_records_with_policy(&review.records, &[payload, behavior], true).is_err());
+}
+
+#[test]
+fn a_special_numeric_value_does_not_make_an_open_integer_an_enumeration() {
+    let response = PROPOSAL.replace(r#""type":"integer""#, r#""type":"integer","values":[0]"#);
+    let review = offer()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(
+                match prompt {
+                    PROPOSE => response.as_str(),
+                    FIELD_REVIEW => "2",
+                    _ => "1",
+                }
+                .into(),
+            )
+        })
+        .unwrap();
+    let root = subject(ENTITY);
+    assert!(matches!(
+        review.records[&format!("{root}:interval")].finding,
+        Finding::ModelSupported {
+            fact: Fact::Parameter {
+                value: ValueType::LogicalInteger {},
+                ..
+            }
+        }
+    ));
+    assert!(
+        review
+            .records
+            .contains_key(&format!("{root}:rule:suppress"))
+    );
+}
+
+#[test]
+fn an_empty_payload_witness_binds_the_outgoing_label_to_the_same_original_row() {
+    let source =
+        "<tr><td>Request body</td><td>{ }</td></tr><tr><td>Reply body</td><td>{answer}</td></tr>";
+    let span = 0..source.len();
+    let first = 0..source.find("</tr>").unwrap() + "</tr>".len();
+    assert!(contains_empty_braces(&source[first.clone()]));
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        empty_rows: vec![first],
+        ..offer()
+    };
+    for (label, accepted) in [("Request body", true), ("Reply body", false)] {
+        let response = serde_json::json!({"label":label,"evidence":1}).to_string();
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE => r#"{"payload":"partial","fields":[]}"#.into(),
+                    EMPTY_PAYLOAD => response.clone(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{}:payload_contract", subject(ENTITY))),
+            accepted
+        );
+    }
 }
 
 #[test]

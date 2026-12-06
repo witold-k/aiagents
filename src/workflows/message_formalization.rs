@@ -16,6 +16,7 @@ const PROPOSE: &str = r#"Extract only outgoing logical payload values of the sel
 Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
 Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, text, or enumeration. The values array lists the complete enum domain as numeric literals or exact text tokens, matching the source. It is empty for other fields. Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
+const EMPTY_PAYLOAD: &str = r#"Inspect the original definition of this message for an explicitly empty outgoing payload. A response body marked empty does not count. A table must explicitly label an outgoing request slot as having no fields. If the empty payload is explicit, return {"label":"exact original label of the outgoing slot","evidence":1} for the numbered excerpt containing the label and the explicit empty braces on the same row. Otherwise return null. Do not infer absence from the command name or purpose."#;
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
 const CAPABILITY_PROPOSE: &str = r#"Look for a request whose outgoing field selects a new setting and which explicitly applies only with a runtime capability. Ignore response data, status confirmation and example values. Return null if the request and its capability are not both documented. Otherwise return this object: {"id":"change_setting","parameter":"approved field id","context_flag":"local boolean capability name","scope_witness":"exact capability clause","modality":"must","effect":"request_value_change","state":"local setting name","witness":"exact request description","evidence":[1,2]}. Do not add a literal value because the effect uses the decoded field. Cite the numbered excerpts containing both exact quotations."#;
@@ -34,6 +35,7 @@ ws ::= [ \t\n\r]*
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const SELECTOR_AUTHORITY: &str = "Determine whether this key-value table supplies the current payload definition for the candidate wire code. The table restates the reviewed code. Read the section title and purpose relative to the catalogue reference. If the code and referenced section match, differing printed names should remain separate while this passage supplies payload evidence for the code. Reply 1 for an operative payload definition in the referenced section, or 2 for an example, a different section or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
+const OPEN_DOMAIN_REVIEW: &str = r#"Check the proposed open logical field against the cited source. An explicitly declared integer can have special values without becoming an enumeration. Confirm the type, binding, presence and units. Treat the field as open only when the source does not limit it to the listed values. Return exactly {"entailed":true} or {"entailed":false}."#;
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
 
@@ -62,6 +64,13 @@ struct ProposalReply {
     rule: Option<serde_json::Value>,
     #[serde(flatten)]
     extra: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EmptyPayloadWitness {
+    label: String,
+    evidence: usize,
 }
 
 impl Proposal {
@@ -118,9 +127,9 @@ struct Field {
 }
 
 impl Field {
-    fn normalize_closed_domain(&mut self) {
+    fn normalize_closed_domain(&mut self) -> Option<FieldValue> {
         if self.values.is_empty() {
-            return;
+            return None;
         }
         let matches_values = match self.value {
             FieldValue::Integer => self
@@ -134,8 +143,11 @@ impl Field {
             FieldValue::Decimal | FieldValue::Enumeration => false,
         };
         if matches_values {
+            let original = self.value;
             self.value = FieldValue::Enumeration;
+            return Some(original);
         }
+        None
     }
 }
 
@@ -187,7 +199,7 @@ fn explicit_keys(source: &str) -> BTreeSet<&str> {
         .collect()
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum FieldValue {
     Integer,
@@ -387,6 +399,7 @@ pub(super) struct Offer<'a> {
     catalogue_proof: BTreeSet<String>,
     selector_anchors: BTreeSet<String>,
     names: BTreeSet<String>,
+    empty_rows: Vec<Range<usize>>,
     occurrences: BTreeMap<String, BTreeSet<String>>,
     prior_authority_conflict: bool,
     source: &'a str,
@@ -501,6 +514,34 @@ impl<'a> Offer<'a> {
                 }
             }
         }
+        let row_evidence: BTreeSet<_> = ir
+            .graph
+            .edges
+            .iter()
+            .filter_map(|edge| {
+                matches!(
+                    edge.relation,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::TableRow,
+                        ..
+                    }
+                )
+                .then_some(edge.to.as_str())
+            })
+            .collect();
+        let empty_rows = ir
+            .graph
+            .nodes
+            .iter()
+            .filter_map(|node| match &node.data {
+                NodeData::Evidence { span, quote }
+                    if row_evidence.contains(node.id.as_str()) && contains_empty_braces(quote) =>
+                {
+                    Some(span.clone())
+                }
+                _ => None,
+            })
+            .collect();
         if declaration_proof.is_empty()
             || !declaration_proof.iter().all(|id| excerpts.contains_key(id))
         {
@@ -615,6 +656,7 @@ impl<'a> Offer<'a> {
             catalogue_proof,
             selector_anchors,
             names: names.into_iter().map(str::to_owned).collect(),
+            empty_rows,
             occurrences,
             prior_authority_conflict,
             source,
@@ -656,6 +698,7 @@ impl<'a> Offer<'a> {
             &self.context(None),
             &[
                 PROPOSE,
+                EMPTY_PAYLOAD,
                 RULE_PROPOSE,
                 TIMING_PROPOSE,
                 CAPABILITY_PROPOSE,
@@ -666,6 +709,7 @@ impl<'a> Offer<'a> {
                 SELECTOR_AUTHORITY,
                 AUTHORITY,
                 FIELD_REVIEW,
+                OPEN_DOMAIN_REVIEW,
                 RULE_REVIEW,
                 COVERAGE_REVIEW,
                 self.entity,
@@ -1082,7 +1126,7 @@ impl<'a> Offer<'a> {
                 )
             } else if matches!(
                 prompt,
-                PROPOSE | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE
+                PROPOSE | EMPTY_PAYLOAD | RULE_PROPOSE | TIMING_PROPOSE | CAPABILITY_PROPOSE
             ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
@@ -1090,7 +1134,10 @@ impl<'a> Offer<'a> {
                     llm.max_tokens().min(1600),
                     0.0,
                 )
-            } else if matches!(prompt, RULE_REVIEW | COVERAGE_REVIEW | SEND_GATE_REVIEW) {
+            } else if matches!(
+                prompt,
+                RULE_REVIEW | COVERAGE_REVIEW | SEND_GATE_REVIEW | OPEN_DOMAIN_REVIEW
+            ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
                     data,
@@ -1191,6 +1238,40 @@ impl<'a> Offer<'a> {
         };
         let mut proposal = Proposal::parse(&answer);
         proposal.operative = proof;
+        if !proposal.operative.is_empty() && proposal.payload != PayloadCoverage::Empty {
+            let candidates: BTreeSet<_> = ordered
+                .iter()
+                .filter_map(|(id, span)| {
+                    (selected.contains(*id)
+                        && self
+                            .empty_rows
+                            .iter()
+                            .any(|row| span.start <= row.start && row.end <= span.end))
+                    .then_some((*id).to_owned())
+                })
+                .collect();
+            if !candidates.is_empty() {
+                let context = self.context(Some(&candidates));
+                let reply = ask(EMPTY_PAYLOAD, &context)?;
+                if let Ok(witness) =
+                    serde_json::from_str::<EmptyPayloadWitness>(&strip_code_fences(&reply))
+                    && let Some((id, span)) =
+                        witness.evidence.checked_sub(1).and_then(|i| ordered.get(i))
+                    && candidates.contains(*id)
+                    && !witness.label.trim().is_empty()
+                    && self.empty_rows.iter().any(|row| {
+                        span.start <= row.start
+                            && row.end <= span.end
+                            && contains_token(&self.source[row.clone()], &witness.label)
+                    })
+                {
+                    proposal.payload = PayloadCoverage::Empty;
+                    proposal.fields.clear();
+                    proposal.fields_well_formed = true;
+                    proposal.operative.insert(witness.evidence);
+                }
+            }
+        }
         let gate_excerpts = ordered
             .iter()
             .filter_map(|(id, span)| {
@@ -1249,15 +1330,31 @@ impl<'a> Offer<'a> {
                     break;
                 }
                 let review = format!(
-                    "{gate_context}\nProposed sending gate\n{}",
-                    serde_json::json!(gate)
+                    "{gate_context}\nProposed sending gate ({:?})\n{}",
+                    gate.modality,
+                    gate.conditions
+                        .iter()
+                        .map(|condition| format!(
+                            "{} = {}. Original words: {}",
+                            condition.input.replace('_', " "),
+                            condition.enabled,
+                            condition.witness
+                        ))
+                        .collect::<Vec<_>>()
+                        .join("\n")
                 );
                 if ask(SEND_GATE_REVIEW, &review)?.trim() == "1" {
                     proposal.gate = Some(gate);
                     break;
                 }
                 if attempt == 0 {
-                    answer = ask(SEND_GATE_REPAIR, &review)?;
+                    answer = ask(
+                        SEND_GATE_REPAIR,
+                        &format!(
+                            "{review}\nOriginal proposed JSON\n{}",
+                            serde_json::json!(gate)
+                        ),
+                    )?;
                 }
             }
         }
@@ -1277,7 +1374,7 @@ impl<'a> Offer<'a> {
                     }) {
                         continue;
                     }
-                    field.normalize_closed_domain();
+                    let original_value = field.normalize_closed_domain();
                     // Models can omit a redundant location. Recover only exact
                     // literal witnesses from already admitted source excerpts.
                     for value in &field.values {
@@ -1367,6 +1464,23 @@ impl<'a> Offer<'a> {
 
                     if ask(FIELD_REVIEW, &input)?.trim() == "1" {
                         decision.accepted.insert(field.id.clone());
+                    } else if let Some(original) = original_value {
+                        let wider = format!(
+                            "Cited definition\n{cited}\nProposed field: {original:?}, {} presence, binding {}, unit {}. The source also mentions the values {}.",
+                            if field.optional {
+                                "optional"
+                            } else {
+                                "required"
+                            },
+                            serde_json::json!(field.at),
+                            field.unit.as_deref().unwrap_or("unspecified"),
+                            serde_json::json!(field.values)
+                        );
+                        if ask(OPEN_DOMAIN_REVIEW, &wider)?.trim() == "1" {
+                            field.value = original;
+                            field.values.clear();
+                            decision.accepted.insert(field.id.clone());
+                        }
                     }
                 }
                 let bind_rule = |mut rule: Rule| {
@@ -1652,6 +1766,11 @@ fn enclosing_title(graph: &SemanticGraph, source: &str, anchor: &Range<usize>) -
         .collect::<Vec<_>>()
         .join(" ");
     (title.len() >= 8).then_some(title)
+}
+
+fn contains_empty_braces(text: &str) -> bool {
+    text.match_indices('{')
+        .any(|(offset, _)| text[offset + 1..].trim_start().starts_with('}'))
 }
 
 fn contains_token(text: &str, value: &str) -> bool {
