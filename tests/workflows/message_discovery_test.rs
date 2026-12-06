@@ -133,7 +133,11 @@ fn matching_headers_retrieve_unseeded_tables_for_separate_authority_review() {
         |prompt, context| {
             Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
                 reviewed_tables += 1;
-                !context.contains("Another worked example")
+                let context: serde_json::Value = serde_json::from_str(context).unwrap();
+                !context["local_heading"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Another worked example")
             } else {
                 context.contains("\"candidate_cell\":\"REPEAT\"")
             })

@@ -9,13 +9,23 @@ use super::{
 };
 use crate::{
     runtimetools::llmcall::{LlmCall, LlmCallResult},
+    utils::stringutils::strip_code_fences,
     workflows::message_semantics::message_category,
 };
+use serde::Deserialize;
 use simplelexer::tablelexer::DocumentAnalysis;
 use std::collections::{BTreeMap, BTreeSet};
 
-const TABLE_AUTHORITY: &str = "Does the indicated column of this current specification table identify the separate messages defined by the rows? The sample and heading are source data. Reject worked frame breakdowns, examples, history, tables of parameter values, and columns that name attributes instead of messages. Return 1 only for an operative declaration table with this identifier column, 2 otherwise.";
-const ROW_AUTHORITY: &str = "In this admitted declaration table, does the exact indicated cell name an operative message in its row? Return 1 for an actual message definition or normative catalogue entry, 2 for a repeated header, continuation, reserved code, reference, example, or uncertainty.";
+const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current list of command names or a table defining message types has role catalogue. Individual fields of one example frame, a revision changelog and parameter value tables have role other. The nearest heading provides context. An ancestor heading only matters if its subject applies to this table. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing the message names or labels, or {"role":"other"}. Use other if uncertain."#;
+const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue. A row that defines this candidate or lists its command name is a declaration. Judge whether this row itself is reserved or unassigned. A header, continuation, actual example, or reference to a different message is other. Return exactly {"role":"declaration"} or {"role":"other"}. Use other if uncertain."#;
+
+#[derive(Deserialize)]
+#[serde(tag = "role", rename_all = "snake_case", deny_unknown_fields)]
+enum Authority {
+    Catalogue { identifier_column: usize },
+    Declaration,
+    Other,
+}
 
 fn name(cell: &PhysicalCell<'_>) -> Option<EntityLocator> {
     let literal = cell.source.quote.trim();
@@ -114,8 +124,24 @@ pub(super) fn discover(
         tables,
         analysis,
         limit,
-        |prompt, context| match llm.run_text_choice_step(prompt, context, 2) {
-            Ok(answer) => Ok(answer.trim() == "1"),
+        |prompt, context| match llm.run_text_step_limited_with_temperature(
+            prompt,
+            context,
+            llm.max_tokens().min(160),
+            0.0,
+        ) {
+            Ok(answer) => Ok(
+                match serde_json::from_str::<Authority>(&strip_code_fences(&answer)) {
+                    Ok(Authority::Catalogue { identifier_column }) if prompt == TABLE_AUTHORITY => {
+                        serde_json::from_str::<serde_json::Value>(context).is_ok_and(|value| {
+                            value["identifier_grid_column"].as_u64()
+                                == u64::try_from(identifier_column).ok()
+                        })
+                    }
+                    Ok(Authority::Declaration) if prompt == ROW_AUTHORITY => true,
+                    _ => false,
+                },
+            ),
             Err(LlmCallResult::BlankTextCompletion) => Ok(false),
             Err(error) => Err(error),
         },
@@ -171,6 +197,18 @@ fn discover_with<E>(
         let Some(column) = column else { continue };
         let candidates: Vec<_> = body_rows(table)
             .filter(|r| r.cells.len() <= 20)
+            .filter(|row| {
+                !header_rows
+                    .iter()
+                    .any(|header| header.grid_row == row.grid_row)
+            })
+            .filter(|row| {
+                header_layout(&[*row]).is_none_or(|row_layout| {
+                    layout
+                        .as_ref()
+                        .is_none_or(|headers| !headers.contains(&row_layout[0]))
+                })
+            })
             .filter_map(|row| {
                 let cell = row
                     .cells
@@ -184,22 +222,45 @@ fn discover_with<E>(
             continue;
         }
         evaluated += 1;
-        let headings: Vec<_> = analysis
-            .heading_path_at(table.source_span.start)
+        let heading_path = analysis.heading_path_at(table.source_span.start);
+        let section_content_start = heading_path
+            .last()
+            .map_or(0, |&i| analysis.headings[i].span.end);
+        let headings: Vec<_> = heading_path
             .into_iter()
             .filter_map(|i| {
                 let span = analysis.headings[i].span;
                 analysis.source.get(span.start..span.end)
             })
             .collect();
+        let (local_heading, ancestor_headings) = headings
+            .split_last()
+            .map_or((None, &[][..]), |(local, ancestors)| {
+                (Some(*local), ancestors)
+            });
+        let start = analysis.source.ceil_char_boundary(
+            table
+                .source_span
+                .start
+                .saturating_sub(1000)
+                .max(section_content_start),
+        );
+        let introduction = &analysis.source[start..table.source_span.start];
         let headers: Vec<_> = header_rows.into_iter().map(evidence_row).collect();
         let sample: Vec<_> = candidates
             .iter()
             .take(4)
             .map(|(row, _)| evidence_row(row))
             .collect();
+        let bound_seeds: Vec<_> = candidates
+            .iter()
+            .filter(|(_, locator)| seeds.contains(&DeclarationId(locator.offset)))
+            .take(3)
+            .map(|(row, _)| evidence_row(row))
+            .collect();
         let context = serde_json::json!({
-            "heading_context":headings,"header_rows":headers,"identifier_grid_column":column,"body_sample":sample,
+            "local_heading":local_heading,"ancestor_headings":ancestor_headings,"table_introduction":introduction,
+            "header_rows":headers,"identifier_grid_column":column,"body_sample":sample,"already_declared_name_rows":bound_seeds,
         }).to_string();
         if !ask(TABLE_AUTHORITY, &context)? {
             continue;
@@ -212,7 +273,8 @@ fn discover_with<E>(
                 continue;
             }
             let candidate_context = serde_json::json!({
-                "heading_context":headings,"headers":headers,"identifier_grid_column":column,
+                "local_heading":local_heading,"table_introduction":introduction,
+                "headers":headers,"identifier_grid_column":column,
                 "candidate_cell":candidate.name,"row":evidence_row(row)
             })
             .to_string();
