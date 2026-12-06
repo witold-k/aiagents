@@ -148,3 +148,35 @@ fn matching_headers_retrieve_unseeded_tables_for_separate_authority_review() {
     assert_eq!(declarations.len(), 1);
     assert_eq!(declarations[0].name, anchor(&analysis, "REPEAT").name);
 }
+
+#[test]
+fn unresolved_continuation_does_not_hide_a_complete_physical_definition() {
+    let analysis = DocumentAnalysis::parse(SOURCE);
+    let mut tables = logical_rows::reconstruct(&analysis);
+    let table = tables
+        .iter_mut()
+        .find(|table| {
+            table
+                .rows
+                .iter()
+                .flat_map(|row| &row.source_rows)
+                .any(|row| row.cells.iter().any(|cell| cell.source.quote == "SEED"))
+        })
+        .unwrap();
+    for row in &mut table.rows {
+        if row.source_rows.iter().any(|physical| {
+            physical
+                .cells
+                .iter()
+                .any(|cell| cell.source.quote == "SEED")
+        }) {
+            row.status = RowStatus::Unresolved;
+        }
+    }
+    let offered: Vec<_> = body_rows(table)
+        .flat_map(|row| &row.cells)
+        .map(|cell| cell.source.quote)
+        .collect();
+    assert!(offered.contains(&"SEED"));
+    assert!(!offered.contains(&"allowed value zero"));
+}

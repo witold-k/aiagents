@@ -41,16 +41,36 @@ fn name(cell: &PhysicalCell<'_>) -> Option<EntityLocator> {
 fn body_rows<'a, 'doc>(
     table: &'a LogicalTable<'doc>,
 ) -> impl Iterator<Item = &'a PhysicalRow<'doc>> {
-    table
-        .rows
-        .iter()
-        .filter(|row| {
-            matches!(
-                row.status,
-                RowStatus::PhysicalRow | RowStatus::ExplicitRowspan
-            )
-        })
-        .flat_map(|row| &row.source_rows)
+    table.rows.iter().flat_map(|logical| {
+        logical
+            .source_rows
+            .iter()
+            .filter(|row| match logical.status {
+                RowStatus::PhysicalRow | RowStatus::ExplicitRowspan => true,
+                // An uncertain continuation does not erase the first physical definition.
+                // Require a row with every grid column explicitly present before offering it.
+                RowStatus::Unresolved => {
+                    let mut end = 0;
+                    let complete = row.cells.iter().all(|cell| {
+                        if cell.grid_column != end {
+                            return false;
+                        }
+                        end += cell.colspan;
+                        true
+                    }) && end == table.grid_width;
+                    // A name plus an isolated annotation is insufficient for recovery.
+                    complete
+                        && row
+                            .cells
+                            .iter()
+                            .filter(|cell| !cell.source.quote.trim().is_empty())
+                            .take(3)
+                            .count()
+                            == 3
+                }
+                _ => false,
+            })
+    })
 }
 
 fn evidence_row(row: &PhysicalRow<'_>) -> serde_json::Value {
