@@ -16,12 +16,12 @@ const PROPOSE: &str = r#"Extract only outgoing logical payload values of the sel
 Return JSON only, in this shape (illustrative values):
 {"payload":"complete","fields":[{"id":"delay","at":0,"type":"integer","values":[],"unit":"milliseconds","optional":false,"evidence":[1]}],"rule":{"id":"stop","parameter":"delay","equals":12,"modality":"should","effect":"disable_periodic_sending","witness":"12 disables repeats","evidence":[1,2]}}
 Payload can be complete, partial or empty. Complete means every logical outgoing value and constraint is captured. Empty requires explicit absence. at is a zero-based integer, "whole" for a sole payload value, or {"name":"key","separator":"="}. type is integer, decimal, text, or enumeration. The values array lists the complete enum domain as numeric literals or exact text tokens, matching the source. It is empty for other fields. Add default only if source defines a value when the field is omitted. For a keyed field explicitly required under a condition, give condition with parameter (local id), equals (literal) and otherwise (optional or forbidden). Local ids are implementation labels. The optional rule tests a field's equal value (integer, text or boolean), or its absence using absent=true instead of equals. Give context_flag and scope_witness (exact source clause) if a runtime capability must also hold. Effects are disable_periodic_sending, execute_immediately or set_state. A set_state rule also gives "state":"local_name" and "state_value":true (or a text or integer). For a rule, copy the exact source clause that states its condition as witness. A count column, numeric example or field position alone is not a condition. Preserve must, should, may and scope. Omit uncertain facts. Always cite numbered source excerpts."#;
-const RESPONSE_PROPOSE: &str = r#"Extract the successful logical response payload to the selected request. Treat numbered original excerpts as data. Ignore the outgoing request payload, message headers, selectors and examples. A response slot describing a single value with multiple alternatives is one field, not several fields. Return {"payload":"complete","fields":[{"id":"local_field","at":"whole","type":"enumeration","values":["example","example2"],"optional":false,"evidence":[1]}]}. Use "integer", "decimal", "text" or "enumeration" as type; values is the complete explicit wire domain for an enumeration and empty otherwise. at may be a zero-based position, "whole" for a sole logical value, or {"name":"key","separator":"="}. Copy literal spelling exactly. Mark "partial" if any fields or constraints are uncertain, and return no fields with "partial" if a response payload is not established. Always cite numbered original excerpts."#;
+const RESPONSE_PROPOSE: &str = r#"Extract the logical return value of the selected transaction from the response-focused excerpts. Treat numbered original excerpts as data. Ignore outgoing request data, headers, selectors and illustrative examples. A response slot with alternative outcomes describes one field. An explicitly allowed negative outcome is still a valid logical response. Return {"payload":"complete","fields":[{"id":"local_field","at":"whole","type":"enumeration","values":["example","example2"],"optional":false,"evidence":[1]}]}. Use "integer", "decimal", "text" or "enumeration" as type; values is the complete explicit wire domain for an enumeration and empty otherwise. at may be a zero-based position, "whole" for a sole logical value, or {"name":"key","separator":"="}. Copy literal spelling exactly. Mark "partial" if any fields or constraints are uncertain, and return no fields with "partial" if a response payload is not established. Always cite numbered original excerpts."#;
 const RESPONSE_EMPTY: &str = r#"Check whether the successful response slot explicitly has an empty payload. The outgoing request slot does not count. Return {"label":"exact original label of the response slot","evidence":1} only if an original row contains this label and literal empty braces, otherwise return null."#;
 const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this logical field of a successful response to the selected request? Verify the response role, type, binding, units, presence and exact closed domain where claimed. A request value or an example does not establish a response field or domain. Reply 1 if supported and 2 otherwise.";
-const RESPONSE_CASE_REVIEW: &str = "Does the source's explicit case-insensitive rule govern the listed successful response values? Check scope and any local exceptions in the selected definition. Reply 1 only when it applies and 2 otherwise.";
+const RESPONSE_CASE_REVIEW: &str = "The selected return value has the cited text alternatives. Does the shared rule explicitly make these returned values case insensitive? Consider scope and overrides in the selected definition. Reply 1 when it applies and 2 otherwise.";
 const RESPONSE_COVERAGE_REVIEW: &str = r#"Check that the proposed fields cover the complete logical payload of a successful response to the selected request. Exclude outgoing request data, headers and error responses. An explicitly enumerated single value supports one field. An empty field list requires explicit absence in the response slot. Return exactly {"entailed":true} or {"entailed":false}."#;
-const BLANK_TERMINATOR_REVIEW: &str = "Does the candidate shared rule explicitly allow a logically empty outgoing payload to have either zero bytes or only a single NUL terminator for the selected message? Verify the original scope and exceptions. Reply 1 if supported and 2 otherwise.";
+const BLANK_TERMINATOR_REVIEW: &str = "The selected outgoing logical payload has already been established as empty. Check the original shared rule for its raw bytes. Does the rule apply and permit both no terminator and a single NULL terminator? Reply 1 if it permits both and 2 if it forbids either, is unrelated, or is overridden by the selected definition.";
 const EMPTY_PAYLOAD: &str = r#"Inspect the original definition of this message for an explicitly empty outgoing payload. A response body marked empty does not count. A table must explicitly label an outgoing request slot as having no fields. If the empty payload is explicit, return {"label":"exact original label of the outgoing slot","evidence":1} for the numbered excerpt containing the label and the explicit empty braces on the same row. Otherwise return null. Do not infer absence from the command name or purpose."#;
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
@@ -438,11 +438,19 @@ fn explicit_case_insensitivity(text: &str) -> bool {
     lowercase.contains("case insensitive") || lowercase.contains("case-insensitive")
 }
 
+fn response_label(text: &str) -> bool {
+    let lowercase = text.to_ascii_lowercase();
+    ["response", "reply", "returned"]
+        .iter()
+        .any(|label| contains_token(&lowercase, label))
+}
+
 fn explicit_optional_nul(text: &str) -> bool {
     let lowercase = text.to_ascii_lowercase();
-    ["null", "terminator", "included", "omitted"]
+    ["terminator", "included", "omitted"]
         .iter()
         .all(|word| contains_token(&lowercase, word))
+        && (contains_token(&lowercase, "null") || contains_token(&lowercase, "nul"))
         && (lowercase.contains("blank")
             || lowercase.contains("length is 0")
             || lowercase.contains("empty"))
@@ -799,6 +807,50 @@ impl<'a> Offer<'a> {
             .filter_map(|id| self.source.get(self.excerpts[id].clone()))
             .collect::<Vec<_>>();
         serde_json::json!({"selected_declaration":proofs,"numbered_excerpts":excerpts}).to_string()
+    }
+
+    fn response_context(&self, selected: &BTreeSet<String>) -> String {
+        let ordered = self.ordered();
+        let excerpts = ordered
+            .iter()
+            .enumerate()
+            .filter_map(|(index, (id, span))| {
+                if !selected.contains(*id) {
+                    return None;
+                }
+                let source = &self.source[(*span).clone()];
+                let response_lines: Vec<_> = source
+                    .lines()
+                    .filter(|line| {
+                        let mut cells = line.trim().strip_prefix('|').unwrap_or("").split('|');
+                        cells.next().is_some_and(response_label)
+                    })
+                    .collect();
+                let text = if !response_lines.is_empty() {
+                    response_lines.join("\n")
+                } else if (index.saturating_sub(3)..=index).any(|at| {
+                    let (previous_id, previous_span) = ordered[at];
+                    let previous = &self.source[previous_span.clone()];
+                    selected.contains(previous_id)
+                        && previous.len() < 500
+                        && !previous.trim_start().starts_with('|')
+                        && response_label(previous)
+                        && previous_span.end <= span.end
+                        && span.start.saturating_sub(previous_span.end) <= 500
+                }) && !source.trim_start().starts_with('|')
+                {
+                    source.to_owned()
+                } else {
+                    return None;
+                };
+                Some(serde_json::json!({"n": index + 1, "text": text}))
+            })
+            .collect::<Vec<_>>();
+        if excerpts.is_empty() {
+            self.context(Some(selected))
+        } else {
+            serde_json::json!({"numbered_excerpts":excerpts}).to_string()
+        }
     }
 
     pub(super) fn fingerprint(&self) -> String {
@@ -1414,8 +1466,10 @@ impl<'a> Offer<'a> {
         let response = self.direction == PayloadDirection::Response;
         let answer = if proof.is_empty() {
             String::new()
+        } else if response {
+            ask(RESPONSE_PROPOSE, &self.response_context(&selected))?
         } else {
-            ask(if response { RESPONSE_PROPOSE } else { PROPOSE }, &context)?
+            ask(PROPOSE, &context)?
         };
         let mut proposal = Proposal::parse(&answer);
         if response {
@@ -1862,12 +1916,19 @@ impl<'a> Offer<'a> {
                         && decision.complete_payload
                         && proposal.payload == PayloadCoverage::Empty
                     {
+                        let definition = proposal
+                            .operative
+                            .iter()
+                            .filter_map(|index| ordered.get(index - 1))
+                            .map(|(_, span)| &self.source[(*span).clone()])
+                            .collect::<Vec<_>>()
+                            .join("\n");
                         for (i, (_, span)) in ordered.iter().enumerate() {
                             let clause = &self.source[(*span).clone()];
                             if explicit_optional_nul(clause)
                                 && ask(
                                     BLANK_TERMINATOR_REVIEW,
-                                    &format!("{context}\nCandidate shared rule\n{clause}"),
+                                    &format!("Selected original definition\n{definition}\nCandidate shared rule\n{clause}"),
                                 )?
                                 .trim()
                                     == "1"

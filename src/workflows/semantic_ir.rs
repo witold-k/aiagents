@@ -2093,9 +2093,13 @@ impl SemanticIr {
                     })
                     .map(|(id, r)| (id.clone(), r.clone()))
                     .collect();
-                if message_formalization::payload_parts(&scoped)
-                    .is_none_or(|(count, fields, _)| &count != cardinality || &fields != parameters)
-                {
+                if message_formalization::payload_parts(&scoped).is_none_or(
+                    |(count, fields, evidence)| {
+                        &count != cardinality
+                            || &fields != parameters
+                            || evidence != record.evidence
+                    },
+                ) {
                     return Err(format!("Invalid payload completeness {id}"));
                 }
             }

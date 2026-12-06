@@ -562,6 +562,24 @@ fn ir_fixture(source: &str) -> SemanticIr {
 }
 
 #[test]
+fn response_proposal_can_slice_a_table_without_losing_source_indices() {
+    const SOURCE: &str =
+        "| Field | Data |\n| Request body | {irrelevant} |\n| Response body | {accept/deny} |\n";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let response = Offer {
+        source: SOURCE,
+        direction: PayloadDirection::Response,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        ..offer()
+    };
+    let view = response.response_context(&BTreeSet::from([proof]));
+    assert!(view.contains(r#""n":1"#));
+    assert!(view.contains("| Response body | {accept/deny} |"));
+    assert!(!view.contains("irrelevant"));
+}
+
+#[test]
 fn response_fields_cannot_satisfy_an_outgoing_payload_task() {
     const TRANSACTION: &str = "R request DATA: {integer}. Successful response DATA: {accept/deny}. Response values are case-insensitive.";
     let mut ir = ir_fixture(TRANSACTION);
