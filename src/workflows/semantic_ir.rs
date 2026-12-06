@@ -14,7 +14,18 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::workflows::message_semantics::{MessageReview, Record, unique_records, validate_record};
+use crate::workflows::message_semantics::{
+    Literal, MessageReview, Record, prepare_records, unique_records, validate_records,
+};
+
+#[path = "message_projection.rs"]
+mod message_projection;
+use message_projection::MessageProjection;
+
+#[path = "message_identifier.rs"]
+pub(super) mod message_identifier;
+use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
+use message_identifier::IdentifierReview;
 
 use super::{
     ContentRole, ExtractionCheckpoint, FactOrigin, FactReview, SharedApplicability,
@@ -37,6 +48,7 @@ use crate::utils::stringutils::overlapping_match_offsets;
 
 const SCHEMA_VERSION: u32 = 1;
 const MESSAGE_SCHEMA_VERSION: u32 = 2;
+const PROJECTED_MESSAGE_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +62,8 @@ pub(super) struct SemanticIr {
         deserialize_with = "unique_records"
     )]
     message_semantics: BTreeMap<String, Record>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    message_index: Option<BTreeMap<String, MessageProjection>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1167,7 +1181,19 @@ impl SemanticIr {
     }
 
     fn validate(&self, source: &str, registry: &EntityRegistry) -> Result<(), String> {
-        let expected_schema = if self.message_semantics.is_empty() {
+        self.validate_graph(source, Some(registry))
+    }
+
+    fn validate_graph(
+        &self,
+        source: &str,
+        registry: Option<&EntityRegistry>,
+    ) -> Result<(), String> {
+        let expected_schema = if self.message_index.is_some() && self.message_semantics.is_empty() {
+            PROJECTED_MESSAGE_SCHEMA_VERSION
+        } else if self.message_index.is_some() {
+            return Err("Semantic IR mixes projected and reviewed messages".into());
+        } else if self.message_semantics.is_empty() {
             SCHEMA_VERSION
         } else {
             MESSAGE_SCHEMA_VERSION
@@ -1200,11 +1226,9 @@ impl SemanticIr {
                 _ => {}
             }
         }
-        for (id, record) in &self.message_semantics {
-            validate_record(id, record, &self.message_semantics, |evidence| {
-                matches!(nodes.get(evidence), Some(NodeData::Evidence { .. }))
-            })?;
-        }
+        validate_records(&self.message_semantics, |evidence| {
+            matches!(nodes.get(evidence), Some(NodeData::Evidence { .. }))
+        })?;
         if !matches!(nodes.get(DOCUMENT), Some(NodeData::DocumentScope)) {
             return Err("Missing document scope".into());
         }
@@ -1253,11 +1277,11 @@ impl SemanticIr {
                 role,
             } = edge.relation
             {
-                let declared = registry.declarations.get(&id).is_some_and(|alternatives| {
-                    alternatives.iter().any(|alternative| {
-                        matches!(to, NodeData::Evidence {span, quote} if span == &alternative.source_span && quote == &alternative.quote)
-                    })
-                });
+                let declared = matches!(
+                    nodes.get(declaration_id(id).as_str()),
+                    Some(NodeData::Declaration { alternatives, .. })
+                        if alternatives.iter().any(|alternative| alternative.declaration_evidence == edge.to)
+                );
                 if role != EvidenceRole::Declaration || !declared {
                     return Err(format!("Invalid declaration evidence {edge:?}"));
                 }
@@ -1278,13 +1302,13 @@ impl SemanticIr {
         // The graph uses the independently reviewed registry as the authority for
         // membership. Ordinary semantic edges cannot change these identities.
         let expected_entities: BTreeSet<_> = registry
-            .entities
-            .keys()
+            .into_iter()
+            .flat_map(|registry| registry.entities.keys())
             .map(|id| format!("entity:{}", id.0))
             .collect();
         let expected_declarations: BTreeSet<_> = registry
-            .declarations
-            .keys()
+            .into_iter()
+            .flat_map(|registry| registry.declarations.keys())
             .copied()
             .map(declaration_id)
             .collect();
@@ -1317,7 +1341,7 @@ impl SemanticIr {
                 ) && proof_at(&edge.to).is_some_and(|(_, quote)| !quote.trim().is_empty())
             });
             match data {
-                NodeData::Entity if !expected_entities.contains(id) => {
+                NodeData::Entity if registry.is_some() && !expected_entities.contains(id) => {
                     return Err(format!("Unexpected entity {id}"));
                 }
                 NodeData::Declaration { alternatives, .. } => {
@@ -1325,11 +1349,36 @@ impl SemanticIr {
                         .strip_prefix("declaration:")
                         .and_then(|value| value.parse::<usize>().ok())
                         .map(DeclarationId);
-                    let Some(declaration) =
-                        declaration.filter(|_| expected_declarations.contains(id))
+                    let Some(declaration) = declaration
+                        .filter(|_| registry.is_none() || expected_declarations.contains(id))
                     else {
                         return Err(format!("Unexpected declaration {id}"));
                     };
+                    if alternatives.is_empty()
+                        || alternatives.iter().any(|alternative| {
+                            proof_at(&alternative.name_evidence).is_none_or(|(span, quote)| {
+                                span.start != declaration.0
+                                    || quote != &alternative.name
+                                    || quote.trim().is_empty()
+                            }) || proof_at(&alternative.declaration_evidence)
+                                .is_none_or(|(_, quote)| quote.trim().is_empty())
+                                || !links.iter().any(|edge| {
+                                    edge.to == alternative.declaration_evidence
+                                        && edge.relation
+                                            == (EdgeKind::Evidence {
+                                                role: EvidenceRole::Declaration,
+                                                declaration: Some(declaration),
+                                            })
+                                })
+                                || alternative.aliases.iter().any(|alias| {
+                                    proof_at(&alias.evidence)
+                                        .is_none_or(|(_, quote)| quote != &alias.name)
+                                })
+                        })
+                    {
+                        return Err(format!("Invalid declaration evidence for {id}"));
+                    }
+                    let Some(registry) = registry else { continue };
                     let expected_owner = registry
                         .entity_for(declaration)
                         .map(|id| format!("entity:{}", id.0));
@@ -1523,8 +1572,48 @@ impl SemanticIr {
         {
             return Err("Graph dropped an entity or declaration".into());
         }
+        if let Some(index) = &self.message_index {
+            let mut projected = message_projection::project(&self.graph);
+            for (id, message) in &mut projected {
+                if let Some(assessment) = index
+                    .get(id)
+                    .and_then(|entry| entry.wire_discriminator.as_ref())
+                {
+                    if message
+                        .identifier_offer(&self.graph)
+                        .is_none_or(|offer| !offer.validates(assessment))
+                    {
+                        return Err(format!("Invalid wire discriminator for {id}"));
+                    }
+                    message.wire_discriminator = Some(assessment.clone());
+                }
+            }
+            if index.is_empty() || index != &projected {
+                return Err("Message index does not match the consolidated graph".into());
+            }
+        }
         Ok(())
     }
+}
+
+/// Validate the source and graph before preparing an implementation task.
+pub fn prepare_message_ir(json: &str, source: &str, required: &[String]) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    prepare_records(&ir.message_semantics, required)
+}
+
+/// Assess or prepare a bounded task over automatically projected identities.
+pub fn projected_message_task(
+    json: &str,
+    source: &str,
+    profile: &str,
+    messages: &[String],
+    assess: bool,
+) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    message_projection::task(&ir, profile, messages, assess)
 }
 
 impl EdgeKind {
@@ -1640,6 +1729,7 @@ impl Export<'_, '_> {
         &self,
         name: &str,
         review: Option<MessageReview>,
+        project_messages: bool,
     ) -> Result<SemanticIr, String> {
         let source = self.source.analysis.source;
         let mut builder = Builder::default();
@@ -1656,8 +1746,14 @@ impl Export<'_, '_> {
             }
             message_semantics = records;
         }
+        let graph = builder.finish();
+        let message_index = (project_messages && message_semantics.is_empty())
+            .then(|| message_projection::project(&graph))
+            .filter(|index| !index.is_empty());
         let ir = SemanticIr {
-            schema_version: if message_semantics.is_empty() {
+            schema_version: if message_index.is_some() {
+                PROJECTED_MESSAGE_SCHEMA_VERSION
+            } else if message_semantics.is_empty() {
                 SCHEMA_VERSION
             } else {
                 MESSAGE_SCHEMA_VERSION
@@ -1667,14 +1763,19 @@ impl Export<'_, '_> {
                 source_fingerprint: extraction_fingerprint(source, &[]),
                 source_bytes: source.len(),
             },
-            graph: builder.finish(),
+            graph,
             message_semantics,
+            message_index,
         };
         ir.validate(source, self.registry)?;
         Ok(ir)
     }
 
-    pub(super) fn write(&self, audit_path: &str, input: &Path) -> Result<SemanticIr, String> {
+    pub(super) fn build_for(
+        &self,
+        input: &Path,
+        project_messages: bool,
+    ) -> Result<(SemanticIr, u128), String> {
         let started = Instant::now();
         let name = input
             .file_name()
@@ -1686,8 +1787,73 @@ impl Export<'_, '_> {
                 MessageReview::from_source(&json, self.source.analysis.source)
             })
             .transpose()?;
-        let ir = self.build_with_review(name, review)?;
-        let construction_ms = started.elapsed().as_millis();
+        let mut ir = self.build_with_review(name, review, project_messages)?;
+        ir.apply_identifier_reviews(&self.checkpoint.message_identifier_reviews)?;
+        Ok((ir, started.elapsed().as_millis()))
+    }
+}
+
+impl SemanticIr {
+    fn apply_identifier_reviews(
+        &mut self,
+        reviews: &BTreeMap<String, IdentifierReview>,
+    ) -> Result<(), String> {
+        let Some(index) = &mut self.message_index else {
+            return Ok(());
+        };
+        for (id, review) in reviews {
+            let Some(message) = index.get_mut(id) else {
+                continue;
+            };
+            let Some(offer) = message.identifier_offer(&self.graph) else {
+                continue;
+            };
+            if offer.fingerprint() == review.context_fingerprint {
+                if !offer.validates(&review.assessment) {
+                    return Err(format!("Invalid checkpointed wire discriminator for {id}"));
+                }
+                message.wire_discriminator = Some(review.assessment.clone());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn interpret_identifiers(
+        &mut self,
+        reviews: &mut BTreeMap<String, IdentifierReview>,
+        llm: &LlmCall<'_>,
+        limit: usize,
+    ) -> Result<(), LlmCallResult> {
+        let Some(index) = &mut self.message_index else {
+            return Ok(());
+        };
+        let mut remaining = limit;
+        for (id, message) in index {
+            if remaining == 0 {
+                break;
+            }
+            if message.wire_discriminator.is_some() {
+                continue;
+            }
+            let Some(offer) = message.identifier_offer(&self.graph) else {
+                continue;
+            };
+            println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
+            let assessment = offer.interpret(llm)?;
+            message.wire_discriminator = Some(assessment.clone());
+            reviews.insert(
+                id.clone(),
+                IdentifierReview {
+                    context_fingerprint: offer.fingerprint(),
+                    assessment,
+                },
+            );
+            remaining -= 1;
+        }
+        Ok(())
+    }
+
+    pub(super) fn write(&self, audit_path: &str, construction_ms: u128) -> Result<(), String> {
         let destination = format!("{audit_path}.semantic-ir.json");
         let temporary = format!("{destination}.tmp-{}", std::process::id());
         let mut output = BufWriter::new(
@@ -1698,7 +1864,7 @@ impl Export<'_, '_> {
                 .map_err(|error| error.to_string())?,
         );
         let mut publish = || -> Result<u64, String> {
-            serde_json::to_writer(&mut output, &ir).map_err(|error| error.to_string())?;
+            serde_json::to_writer(&mut output, self).map_err(|error| error.to_string())?;
             output
                 .write_all(b"\n")
                 .and_then(|()| output.flush())
@@ -1716,10 +1882,10 @@ impl Export<'_, '_> {
         })?;
         println!(
             "## [CHUNKED] SEMANTIC IR VALIDATED: nodes={} edges={} construction_ms={construction_ms} bytes={bytes} output={destination}",
-            ir.graph.nodes.len(),
-            ir.graph.edges.len()
+            self.graph.nodes.len(),
+            self.graph.edges.len()
         );
-        Ok(ir)
+        Ok(())
     }
 }
 

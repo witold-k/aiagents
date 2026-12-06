@@ -81,7 +81,10 @@ enum Finding {
     Reviewed { fact: Fact },
     Absent {},
     NotApplicable {},
+    Missing { issue: String },
     Unknown { issue: String },
+    UnsupportedAssumption { issue: String },
+    ImplementationDecision { issue: String },
     Conflicting { issue: String },
 }
 
@@ -123,9 +126,9 @@ enum Fact {
     },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-enum Literal {
+pub(super) enum Literal {
     Text(String),
     Integer(i64),
     Boolean(bool),
@@ -236,7 +239,14 @@ impl ReferenceKind {
                 Finding::Reviewed {
                     fact: Fact::Parameter { .. }
                 }
-            ) | (_, Finding::Unknown { .. } | Finding::Conflicting { .. })
+            ) | (
+                _,
+                Finding::Missing { .. }
+                    | Finding::Unknown { .. }
+                    | Finding::Conflicting { .. }
+                    | Finding::UnsupportedAssumption { .. }
+                    | Finding::ImplementationDecision { .. }
+            )
         )
     }
 }
@@ -372,71 +382,13 @@ impl MessageReview {
     }
 
     fn validate_records(&self, evidence_exists: impl Fn(&str) -> bool) -> Result<(), String> {
-        for (id, record) in &self.records {
-            validate_record(id, record, &self.records, &evidence_exists)?;
-        }
-        // Check for cycles and missing references before any task can consume the review.
-        let mut complete = BTreeSet::new();
-        for id in self.records.keys() {
-            self.visit(id, &mut BTreeSet::new(), &mut complete)?;
-        }
-        Ok(())
-    }
-
-    fn visit<'a>(
-        &'a self,
-        id: &'a str,
-        active: &mut BTreeSet<&'a str>,
-        selected: &mut BTreeSet<&'a str>,
-    ) -> Result<(), String> {
-        if selected.contains(id) {
-            return Ok(());
-        }
-        let record = self
-            .records
-            .get(id)
-            .ok_or_else(|| format!("Unknown message semantic record {id}"))?;
-        if !active.insert(id) {
-            return Err(format!("Cyclic message semantic dependency at {id}"));
-        }
-        for dependency in &record.requires {
-            self.visit(dependency, active, selected)?;
-        }
-        active.remove(id);
-        selected.insert(id);
-        Ok(())
+        validate_records(&self.records, evidence_exists)
     }
 
     /// Select a bounded dependency closure. Unresolved prerequisites stop generation.
     /// Source quotations stay in the review and the IR graph, while tasks carry their IDs.
     pub fn prepare(&self, required: &[String]) -> Result<String, String> {
-        if required.is_empty() {
-            return Err("Select at least one required record".into());
-        }
-        let mut selected = BTreeSet::new();
-        for id in required {
-            self.visit(id, &mut BTreeSet::new(), &mut selected)?;
-        }
-        let records: BTreeMap<_, _> = selected
-            .into_iter()
-            .map(|id| (id, &self.records[id]))
-            .collect();
-        let blocked: Vec<_> = records
-            .iter()
-            .filter_map(|(id, record)| match &record.finding {
-                Finding::Unknown { issue } | Finding::Conflicting { issue } => {
-                    Some(format!("{id}: {issue}"))
-                }
-                _ => None,
-            })
-            .collect();
-        if !blocked.is_empty() {
-            return Err(format!(
-                "Implementation-critical uncertainty: {}",
-                blocked.join("; ")
-            ));
-        }
-        serde_json::to_string_pretty(&records).map_err(|error| error.to_string())
+        prepare_records(&self.records, required)
     }
 
     pub(super) fn into_graph_parts(self) -> (BTreeMap<String, Record>, Vec<Range<usize>>) {
@@ -450,7 +402,74 @@ impl MessageReview {
     }
 }
 
-pub(super) fn validate_record(
+pub(super) fn validate_records(
+    records: &BTreeMap<String, Record>,
+    evidence_exists: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+    let mut complete = BTreeSet::new();
+    for (id, record) in records {
+        validate_record(id, record, records, &evidence_exists)?;
+        visit(records, id, &mut BTreeSet::new(), &mut complete)?;
+    }
+    Ok(())
+}
+
+fn visit<'a>(
+    records: &'a BTreeMap<String, Record>,
+    id: &'a str,
+    active: &mut BTreeSet<&'a str>,
+    selected: &mut BTreeSet<&'a str>,
+) -> Result<(), String> {
+    if selected.contains(id) {
+        return Ok(());
+    }
+    let record = records
+        .get(id)
+        .ok_or_else(|| format!("Unknown message semantic record {id}"))?;
+    if !active.insert(id) {
+        return Err(format!("Cyclic message semantic dependency at {id}"));
+    }
+    for dependency in &record.requires {
+        visit(records, dependency, active, selected)?;
+    }
+    active.remove(id);
+    selected.insert(id);
+    Ok(())
+}
+
+pub(super) fn prepare_records(
+    records: &BTreeMap<String, Record>,
+    required: &[String],
+) -> Result<String, String> {
+    if required.is_empty() {
+        return Err("Select at least one required record".into());
+    }
+    let mut selected = BTreeSet::new();
+    for id in required {
+        visit(records, id, &mut BTreeSet::new(), &mut selected)?;
+    }
+    let records: BTreeMap<_, _> = selected.into_iter().map(|id| (id, &records[id])).collect();
+    let blocked: Vec<_> = records
+        .iter()
+        .filter_map(|(id, record)| match &record.finding {
+            Finding::Missing { issue }
+            | Finding::Unknown { issue }
+            | Finding::UnsupportedAssumption { issue }
+            | Finding::ImplementationDecision { issue }
+            | Finding::Conflicting { issue } => Some(format!("{id}: {issue}")),
+            _ => None,
+        })
+        .collect();
+    if !blocked.is_empty() {
+        return Err(format!(
+            "Implementation-critical uncertainty: {}",
+            blocked.join("; ")
+        ));
+    }
+    serde_json::to_string_pretty(&records).map_err(|error| error.to_string())
+}
+
+fn validate_record(
     id: &str,
     record: &Record,
     records: &BTreeMap<String, Record>,
@@ -460,7 +479,10 @@ pub(super) fn validate_record(
     let valid = match &record.finding {
         Finding::Reviewed { fact } => fact.references(&mut implicit) && !record.evidence.is_empty(),
         Finding::Absent {} | Finding::NotApplicable {} => !record.evidence.is_empty(),
-        Finding::Unknown { issue } => !issue.trim().is_empty(),
+        Finding::Missing { issue } | Finding::Unknown { issue } => !issue.trim().is_empty(),
+        Finding::UnsupportedAssumption { issue } | Finding::ImplementationDecision { issue } => {
+            !issue.trim().is_empty() && !record.evidence.is_empty()
+        }
         Finding::Conflicting { issue } => !issue.trim().is_empty() && record.evidence.len() >= 2,
     };
     if !id.starts_with("message_semantic:")

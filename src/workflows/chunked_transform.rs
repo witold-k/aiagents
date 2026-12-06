@@ -33,6 +33,7 @@ mod scope_resolution;
 mod semantic_evidence;
 #[path = "semantic_ir.rs"]
 mod semantic_ir;
+pub use semantic_ir::{prepare_message_ir, projected_message_task};
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;
 #[path = "source_tree.rs"]
@@ -97,6 +98,8 @@ struct ExtractionCheckpoint {
     equivalence_reviews: Vec<entity_registry::EquivalenceReview>,
     applicability_reviews: Vec<document_applicability::ApplicabilityReview>,
     relationship_reviews: Vec<document_relationships::RelationshipReview>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    message_identifier_reviews: BTreeMap<String, semantic_ir::message_identifier::IdentifierReview>,
 }
 
 /// Assertions share an applicability target independently of output layout.
@@ -1630,6 +1633,20 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
+        let message_identifier_limit = match std::env::var("AIFIX_MESSAGE_IDENTIFIER_LIMIT") {
+            Ok(raw) => match raw.parse::<usize>() {
+                Ok(limit) => limit,
+                Err(error) => {
+                    return WorkflowResult::Error(format!(
+                        "AIFIX_MESSAGE_IDENTIFIER_LIMIT: {error}"
+                    ));
+                }
+            },
+            Err(std::env::VarError::NotPresent) => 0,
+            Err(error) => {
+                return WorkflowResult::Error(format!("AIFIX_MESSAGE_IDENTIFIER_LIMIT: {error}"));
+            }
+        };
         let analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
@@ -1816,6 +1833,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 equivalence_reviews: Vec::new(),
                 applicability_reviews: Vec::new(),
                 relationship_reviews: Vec::new(),
+                message_identifier_reviews: BTreeMap::new(),
             },
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -4236,7 +4254,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Checkpoint assertion review has invalid semantic evidence".into(),
             );
         }
-        let export_ir = |checkpoint| {
+        let project_messages = match read_flag("AIFIX_PROJECT_MESSAGE_SEMANTICS", true) {
+            Ok(enabled) => enabled,
+            Err(error) => return WorkflowResult::Error(error),
+        };
+        let build_ir = |checkpoint| {
             semantic_ir::Export {
                 checkpoint,
                 source: &registry_source,
@@ -4249,10 +4271,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 retrieval: &applicability_retrieval,
                 references: &references,
             }
-            .write(&audit_output, &input)
+            .build_for(&input, project_messages)
         };
         if aifix_identity_replay {
-            if let Err(error) = export_ir(&checkpoint) {
+            if let Err(error) = build_ir(&checkpoint)
+                .and_then(|(ir, construction_ms)| ir.write(&audit_output, construction_ms))
+            {
                 return WorkflowResult::Error(format!("Cannot export replay Semantic IR: {error}"));
             }
             // Shadow-only structural replay. All positions are in the original
@@ -5362,12 +5386,28 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             eprintln!("## [CHUNKED] ENTITY REGISTRY: cannot write {registry_path}: {error}");
         }
 
-        let ir = match export_ir(&checkpoint) {
+        let (mut ir, construction_ms) = match build_ir(&checkpoint) {
             Ok(ir) => ir,
             Err(error) => {
                 return WorkflowResult::Error(format!("Cannot export Semantic IR: {error}"));
             }
         };
+        if message_identifier_limit > 0 {
+            let result = ir.interpret_identifiers(
+                &mut checkpoint.message_identifier_reviews,
+                &self.llm_call,
+                message_identifier_limit,
+            );
+            if let Err(err) = save_checkpoint(&checkpoint_file, &checkpoint) {
+                return WorkflowResult::Error(err);
+            }
+            if let Err(err) = result {
+                return WorkflowResult::LlmCallResult(err);
+            }
+        }
+        if let Err(error) = ir.write(&audit_output, construction_ms) {
+            return WorkflowResult::Error(format!("Cannot export Semantic IR: {error}"));
+        }
         if analysis_only {
             println!(
                 "## [CHUNKED] ANALYSIS ONLY: retained {candidate_facts} staged assertion occurrences and {} typed groups at {}",

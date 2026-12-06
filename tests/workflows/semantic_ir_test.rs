@@ -27,6 +27,7 @@ fn structural_fixture() -> SemanticIr {
         },
         graph: builder.finish(),
         message_semantics: Default::default(),
+        message_index: None,
     }
 }
 
