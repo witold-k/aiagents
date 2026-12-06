@@ -30,7 +30,10 @@ fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
     let mut review = offer().interpret_with(model).unwrap();
     let payload = format!("{}:payload_contract", subject(ENTITY));
     let behavior = format!("{}:suppress", subject(ENTITY));
-    assert!(prepare_records_with_policy(&review.records, &[payload.clone()], false).is_err());
+    assert!(
+        prepare_records_with_policy(&review.records, std::slice::from_ref(&payload), false)
+            .is_err()
+    );
     let ready =
         prepare_records_with_policy(&review.records, &[payload.clone(), behavior.clone()], true)
             .unwrap();
@@ -42,6 +45,52 @@ fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
         .records
         .remove(&format!("{}:interval", subject(ENTITY)));
     assert!(prepare_records_with_policy(&review.records, &[payload, behavior], true).is_err());
+}
+
+#[test]
+fn numeric_runtime_comparison_preserves_units_and_the_optional_field_branch() {
+    let rule = r#"{"id":"execute","parameter":"time","absent":true,"before_context":"now","modality":"must","effect":"execute_immediately","witness":"If no time is given, or the time is past, execute immediately.","evidence":[1]}"#;
+    let source = "The optional time is a decimal in epoch seconds. If no time is given, or the time is past, execute immediately.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let mut review = offer.interpret_with(|prompt, _| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"complete","fields":[{"id":"time","at":{"name":"time","separator":"="},"type":"decimal","unit":"epoch seconds","optional":true,"evidence":[1]}]}"#.into(),
+            RULE_PROPOSE => rule.into(),
+            _ => "1".into(),
+        })
+    }).unwrap();
+    let id = format!("{}:execute", subject(ENTITY));
+    let context =
+        prepare_records_with_policy(&review.records, std::slice::from_ref(&id), true).unwrap();
+    assert!(context.contains("less_than"));
+    assert!(context.contains("absent"));
+    assert!(context.contains("epoch seconds"));
+    let Finding::ModelSupported {
+        fact:
+            Fact::BehaviorRule {
+                applicability:
+                    Applicability::When {
+                        predicate: Predicate::Any { terms },
+                    },
+                ..
+            },
+    } = &mut review.records.get_mut(&id).unwrap().finding
+    else {
+        panic!("expected a disjunction")
+    };
+    let Predicate::LessThan { unit, .. } = &mut terms[1] else {
+        panic!("expected a typed numeric comparison")
+    };
+    *unit = Some("wrong clock scale".into());
+    assert!(offer.bind(&review).is_err());
 }
 
 #[test]

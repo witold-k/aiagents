@@ -199,6 +199,16 @@ pub(super) enum ValueType {
 }
 
 impl ValueType {
+    pub(super) fn is_numeric(&self) -> bool {
+        matches!(
+            self,
+            Self::LogicalInteger {}
+                | Self::LogicalDecimal {}
+                | Self::Integer { .. }
+                | Self::Decimal { .. }
+        )
+    }
+
     pub(super) fn contains_literal(&self, value: &Literal) -> bool {
         match (self, value) {
             (
@@ -274,13 +284,33 @@ pub(super) enum Applicability {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Predicate {
-    All { terms: Vec<Predicate> },
-    Any { terms: Vec<Predicate> },
-    Absent { parameter: String },
-    LessThan { parameter: String, context: String },
-    ParameterEquals { parameter: String, value: Literal },
-    RuntimeFlag { input: String, enabled: bool },
-    Equals { context: String, value: Literal },
+    All {
+        terms: Vec<Predicate>,
+    },
+    Any {
+        terms: Vec<Predicate>,
+    },
+    Absent {
+        parameter: String,
+    },
+    LessThan {
+        parameter: String,
+        context: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unit: Option<String>,
+    },
+    ParameterEquals {
+        parameter: String,
+        value: Literal,
+    },
+    RuntimeFlag {
+        input: String,
+        enabled: bool,
+    },
+    Equals {
+        context: String,
+        value: Literal,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -462,6 +492,36 @@ impl Fact {
 }
 
 impl Predicate {
+    fn matches_parameters(&self, records: &BTreeMap<String, Record>) -> bool {
+        let field = |parameter: &str| match records.get(parameter).map(|r| &r.finding) {
+            Some(Finding::ModelSupported {
+                fact:
+                    Fact::Parameter {
+                        value,
+                        presence,
+                        unit,
+                        ..
+                    },
+            }) => Some((value, presence, unit)),
+            _ => None,
+        };
+        match self {
+            Self::All { terms } | Self::Any { terms } => {
+                terms.iter().all(|term| term.matches_parameters(records))
+            }
+            Self::Absent { parameter } => field(parameter)
+                .is_some_and(|(_, presence, _)| !matches!(presence, Presence::Required {})),
+            Self::ParameterEquals { parameter, value } => {
+                field(parameter).is_some_and(|(domain, _, _)| domain.contains_literal(value))
+            }
+            Self::LessThan {
+                parameter, unit, ..
+            } => field(parameter)
+                .is_some_and(|(domain, _, field_unit)| domain.is_numeric() && field_unit == unit),
+            Self::RuntimeFlag { .. } | Self::Equals { .. } => true,
+        }
+    }
+
     fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
         match self {
             Self::All { terms } | Self::Any { terms } => {
@@ -471,9 +531,14 @@ impl Predicate {
                 ids.insert((parameter, ReferenceKind::Parameter));
                 true
             }
-            Self::LessThan { parameter, context } => {
+            Self::LessThan {
+                parameter,
+                context,
+                unit,
+            } => {
                 ids.insert((parameter, ReferenceKind::Parameter));
-                !context.is_empty()
+                !context.trim().is_empty()
+                    && unit.as_ref().is_none_or(|unit| !unit.trim().is_empty())
             }
             Self::Equals { context, .. } => !context.is_empty(),
             Self::RuntimeFlag { input, .. } => !input.trim().is_empty(),
@@ -613,8 +678,24 @@ fn validate_record(
 ) -> Result<(), String> {
     let mut implicit = BTreeSet::new();
     let valid = match &record.finding {
-        Finding::Reviewed { fact } | Finding::ModelSupported { fact } => {
-            fact.references(&mut implicit) && !record.evidence.is_empty()
+        Finding::Reviewed { fact } => fact.references(&mut implicit) && !record.evidence.is_empty(),
+        Finding::ModelSupported { fact } => {
+            fact.references(&mut implicit)
+                && !record.evidence.is_empty()
+                && match fact {
+                    Fact::BehaviorRule {
+                        applicability: Applicability::When { predicate },
+                        ..
+                    }
+                    | Fact::Parameter {
+                        presence:
+                            Presence::Conditional {
+                                when: predicate, ..
+                            },
+                        ..
+                    } => predicate.matches_parameters(records),
+                    _ => true,
+                }
         }
         Finding::Structural { fact } => {
             matches!(fact, Fact::Subject { .. })
