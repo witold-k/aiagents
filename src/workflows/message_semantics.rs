@@ -108,6 +108,8 @@ pub(super) enum Finding {
 pub(super) enum Fact {
     Subject {
         entity: String,
+        #[serde(default, skip_serializing_if = "PayloadDirection::is_outgoing")]
+        direction: PayloadDirection,
     },
     OperativeDefinition {
         message: String,
@@ -158,6 +160,20 @@ pub(super) enum Fact {
         applicability: Applicability,
         effect: Effect,
     },
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum PayloadDirection {
+    #[default]
+    Outgoing,
+    Response,
+}
+
+impl PayloadDirection {
+    fn is_outgoing(&self) -> bool {
+        *self == Self::Outgoing
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -362,7 +378,7 @@ impl ReferenceKind {
 impl Fact {
     fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
         match self {
-            Self::Subject { entity } => !entity.is_empty(),
+            Self::Subject { entity, .. } => !entity.is_empty(),
             Self::OperativeDefinition { message } => {
                 ids.insert((message, ReferenceKind::Message));
                 true

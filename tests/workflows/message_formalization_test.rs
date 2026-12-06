@@ -13,6 +13,7 @@ fn offer() -> Offer<'static> {
     let proof = evidence_id(&span);
     Offer {
         entity: ENTITY,
+        direction: PayloadDirection::Outgoing,
         excerpts: BTreeMap::from([(proof.clone(), span)]),
         declaration_proof: BTreeSet::from([proof.clone()]),
         catalogue_proof: BTreeSet::new(),
@@ -99,8 +100,12 @@ fn an_empty_payload_witness_binds_the_outgoing_label_to_the_same_original_row() 
         empty_rows: vec![first],
         ..offer()
     };
-    for (label, accepted) in [("Request body", true), ("Reply body", false)] {
-        let response = serde_json::json!({"label":label,"evidence":1}).to_string();
+    for (label, evidence, accepted) in [
+        ("Request body", 1, true),
+        ("Request body", 9, true),
+        ("Reply body", 1, false),
+    ] {
+        let response = serde_json::json!({"label":label,"evidence":evidence}).to_string();
         let review = offer
             .interpret_with(|prompt, _| {
                 Ok::<_, ()>(match prompt {
@@ -464,11 +469,11 @@ fn fabricated_evidence_and_mistyped_rules_are_withheld() {
     );
 }
 
-fn ir_fixture() -> SemanticIr {
+fn ir_fixture(source: &str) -> SemanticIr {
     let mut builder = Builder::default();
     builder.node(DOCUMENT, NodeData::DocumentScope).unwrap();
-    let name_evidence = builder.fragment(0..1, SOURCE).unwrap();
-    let declaration_evidence = builder.fragment(0..SOURCE.len(), SOURCE).unwrap();
+    let name_evidence = builder.fragment(0..1, source).unwrap();
+    let declaration_evidence = builder.fragment(0..source.len(), source).unwrap();
     builder.node("entity:0", NodeData::Entity).unwrap();
     builder
         .node(
@@ -501,8 +506,8 @@ fn ir_fixture() -> SemanticIr {
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "sample.md".into(),
-            source_fingerprint: extraction_fingerprint(SOURCE, &[]),
-            source_bytes: SOURCE.len(),
+            source_fingerprint: extraction_fingerprint(source, &[]),
+            source_bytes: source.len(),
         },
         message_index: Some(message_projection::project(&graph)),
         graph,
@@ -511,8 +516,46 @@ fn ir_fixture() -> SemanticIr {
 }
 
 #[test]
+fn response_fields_cannot_satisfy_an_outgoing_payload_task() {
+    const TRANSACTION: &str = "R request DATA: {integer}. Successful response DATA: {accept/deny}. Response values are case-insensitive.";
+    let mut ir = ir_fixture(TRANSACTION);
+    let response_target = format!("{ENTITY}@response");
+    let review = Offer::new(&ir, &response_target, TRANSACTION)
+        .unwrap()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(match prompt {
+                RESPONSE_PROPOSE => r#"{"payload":"complete","fields":[{"id":"decision","at":"whole","type":"enumeration","values":["accept","deny"],"optional":false,"evidence":[1]}]}"#,
+                AUTHORITY | RESPONSE_FIELD_REVIEW | RESPONSE_COVERAGE_REVIEW | RESPONSE_CASE_REVIEW => "1",
+                _ => panic!("unexpected response prompt {prompt}"),
+            }.into())
+        })
+        .unwrap();
+    ir.apply_formalization(&BTreeMap::from([(response_target, review)]), TRANSACTION)
+        .unwrap();
+    let json = serde_json::to_string(&ir).unwrap();
+    let select = |scope, allow| {
+        projected_message_task_with_policy(
+            &json,
+            TRANSACTION,
+            scope,
+            &[ENTITY.into()],
+            false,
+            allow,
+        )
+    };
+    let response = select("response_payload", true).unwrap();
+    assert!(response.contains("accept"));
+    assert!(response.contains("deny"));
+    assert!(response.contains(r#""case_sensitive": false"#));
+    assert!(response.contains(r#""direction": "response""#));
+    assert!(select("response_payload", false).is_err());
+    assert!(select("payload", true).is_err());
+    assert!(select("behavior", true).is_err());
+}
+
+#[test]
 fn readiness_is_functional_through_the_serialized_ir() {
-    let mut ir = ir_fixture();
+    let mut ir = ir_fixture(SOURCE);
     let review = Offer::new(&ir, ENTITY, SOURCE)
         .unwrap()
         .interpret_with(model)

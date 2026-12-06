@@ -1655,7 +1655,7 @@ pub fn projected_message_task_with_policy(
 ) -> Result<String, String> {
     let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
-    if matches!(profile, "framing" | "framed_payload")
+    if matches!(profile, "framing" | "framed_payload" | "response_payload")
         || (ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
             && matches!(profile, "payload" | "behavior"))
     {
@@ -1946,12 +1946,13 @@ impl SemanticIr {
         let mut offers = BTreeMap::new();
         for (id, record) in &self.message_semantics {
             if let Finding::Structural {
-                fact: Fact::Subject { entity },
+                fact: Fact::Subject { entity, direction },
             } = &record.finding
             {
-                let offer = FormalizationOffer::new(self, entity, source).ok_or_else(|| {
-                    format!("Missing subject's original interpretation evidence {id}")
-                })?;
+                let offer = FormalizationOffer::with_direction(self, entity, source, *direction)
+                    .ok_or_else(|| {
+                        format!("Missing subject's original interpretation evidence {id}")
+                    })?;
                 if !offer.supports_evidence(record) {
                     return Err(format!("Invalid structural subject evidence {id}"));
                 }
@@ -1969,11 +1970,11 @@ impl SemanticIr {
             }
             let root = match &record.finding {
                 Finding::Structural {
-                    fact: Fact::Subject { entity },
+                    fact: Fact::Subject { entity, direction },
                 } => {
                     let message = index.get(entity).ok_or("Unknown formalized identity")?;
                     if message.resolved_declarations().is_none()
-                        || id != &message_formalization::subject(entity)
+                        || id != &message_formalization::subject_for(entity, *direction)
                     {
                         return Err(format!("Invalid formalized subject {id}"));
                     }
@@ -2084,13 +2085,25 @@ impl SemanticIr {
         assess: bool,
         allow: bool,
     ) -> Result<String, String> {
-        use crate::workflows::message_semantics::{Fact, Finding, prepare_records_with_policy};
+        use crate::workflows::message_semantics::{
+            Fact, Finding, PayloadDirection, prepare_records_with_policy,
+        };
         if messages.is_empty() {
             return Err("Select at least one message identity".into());
         }
         let framing_only = profile == "framing";
         let framed = profile == "framed_payload";
-        let semantic_scope = if framed { "payload" } else { profile };
+        let response = profile == "response_payload";
+        let semantic_scope = if framed || response {
+            "payload"
+        } else {
+            profile
+        };
+        let direction = if response {
+            PayloadDirection::Response
+        } else {
+            PayloadDirection::Outgoing
+        };
         if framing_only && messages != [message_framing::TARGET] {
             return Err("Document-level framing requires the document target".into());
         }
@@ -2111,7 +2124,7 @@ impl SemanticIr {
             .filter(|_| !framing_only)
             .collect::<BTreeSet<_>>()
         {
-            let subject = message_formalization::subject(entity);
+            let subject = message_formalization::subject_for(entity, direction);
             let start = roots.len();
             for (id, record) in &self.message_semantics {
                 if assess
@@ -2192,6 +2205,7 @@ impl SemanticIr {
             "assurance_policy": if allow {"model_supported"} else {"reviewed"},
             "implementation_scope": match profile {
                 "payload" => "logical outgoing payload values, transport and tokenization supplied by caller",
+                "response_payload" => "logical response payload values, transaction and tokenization supplied by caller",
                 "framing" => "shared source-defined text message framing",
                 "framed_payload" => "selected outgoing text messages including their discriminators and shared framing",
                 _ => "selected source-supported rules only",
@@ -2271,10 +2285,7 @@ impl SemanticIr {
                 );
                 continue;
             };
-            if reviews.contains_key(entity)
-                && self
-                    .message_semantics
-                    .contains_key(&message_formalization::subject(entity))
+            if reviews.contains_key(entity) && self.message_semantics.contains_key(&offer.subject())
             {
                 continue;
             }
