@@ -27,6 +27,8 @@ pub(super) mod message_identifier;
 use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
 #[path = "message_formalization.rs"]
 pub(super) mod message_formalization;
+#[path = "message_framing.rs"]
+mod message_framing;
 use message_formalization::{Offer as FormalizationOffer, Review as FormalizationReview};
 use message_identifier::IdentifierReview;
 
@@ -1645,8 +1647,9 @@ pub fn projected_message_task_with_policy(
 ) -> Result<String, String> {
     let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
-    if ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
-        && matches!(profile, "payload" | "behavior")
+    if matches!(profile, "framing" | "framed_payload")
+        || (ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
+            && matches!(profile, "payload" | "behavior"))
     {
         return ir.formalized_task(profile, messages, assess, allow_model_supported);
     }
@@ -1922,6 +1925,14 @@ impl SemanticIr {
             }
         }
         for (id, record) in &self.message_semantics {
+            if id == message_framing::RECORD {
+                if !message_framing::Offer::new(self, source)
+                    .is_some_and(|offer| offer.supports_record(record))
+                {
+                    return Err("Invalid original syntax evidence for document framing".into());
+                }
+                continue;
+            }
             let root = match &record.finding {
                 Finding::Structural {
                     fact: Fact::Subject { entity },
@@ -2043,10 +2054,29 @@ impl SemanticIr {
         if messages.is_empty() {
             return Err("Select at least one message identity".into());
         }
+        let framing_only = profile == "framing";
+        let framed = profile == "framed_payload";
+        let semantic_scope = if framed { "payload" } else { profile };
+        if framing_only && messages != [message_framing::TARGET] {
+            return Err("Document-level framing requires the document target".into());
+        }
         let mut roots = Vec::new();
         let mut missing = Vec::new();
         let mut available = BTreeMap::new();
-        for entity in messages.iter().collect::<BTreeSet<_>>() {
+        let mut discriminators = BTreeMap::new();
+        if framing_only || framed {
+            if let Some(record) = self.message_semantics.get(message_framing::RECORD) {
+                roots.push(message_framing::RECORD.to_owned());
+                available.insert(message_framing::RECORD, record);
+            } else {
+                missing.push("document/framing".into());
+            }
+        }
+        for entity in messages
+            .iter()
+            .filter(|_| !framing_only)
+            .collect::<BTreeSet<_>>()
+        {
             let subject = message_formalization::subject(entity);
             let start = roots.len();
             for (id, record) in &self.message_semantics {
@@ -2056,19 +2086,37 @@ impl SemanticIr {
                             .strip_prefix(&subject)
                             .is_some_and(|tail| tail.starts_with(':')))
                 {
-                    available.insert(id, record);
+                    available.insert(id.as_str(), record);
                 }
-                if matches!((&record.finding, profile),
+                if matches!((&record.finding, semantic_scope),
                     (Finding::ModelSupported { fact: Fact::PayloadContract { message, .. } }, "payload")
                     | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior") if message == &subject
                 ) {
                     roots.push(id.clone());
                 }
             }
+            if framed {
+                let discriminator = self
+                    .message_index
+                    .as_ref()
+                    .and_then(|index| index.get(entity))
+                    .and_then(|message| message.wire_discriminator.as_ref());
+                match discriminator {
+                    Some(
+                        assessment @ message_identifier::IdentifierAssessment::ModelSupported {
+                            value: Literal::Text(_),
+                            ..
+                        },
+                    ) => {
+                        discriminators.insert(entity, assessment);
+                    }
+                    _ => missing.push(format!("{entity}/text wire discriminator")),
+                }
+            }
             if roots.len() == start {
                 let issue = [
                     format!("{subject}:authority_issue"),
-                    format!("{subject}:{profile}_issue"),
+                    format!("{subject}:{semantic_scope}_issue"),
                 ]
                 .iter()
                 .find_map(|id| {
@@ -2104,13 +2152,22 @@ impl SemanticIr {
             ),
             Err(issue) => return Err(issue),
         };
-        serde_json::to_string_pretty(&serde_json::json!({
+        let mut context = serde_json::json!({
             "profile":profile, "ready":ready, "issue":issue, "records":records,
             "source_fingerprint":self.document.source_fingerprint,
             "assurance_policy": if allow {"model_supported"} else {"reviewed"},
-            "implementation_scope": if profile == "payload" {"logical outgoing payload values, transport and tokenization supplied by caller"} else {"selected source-supported rules only"},
+            "implementation_scope": match profile {
+                "payload" => "logical outgoing payload values, transport and tokenization supplied by caller",
+                "framing" => "shared source-defined text message framing",
+                "framed_payload" => "selected outgoing text messages including their discriminators and shared framing",
+                _ => "selected source-supported rules only",
+            },
             "implementation_policy": {"integer_api": "i64", "decimal_api": "finite_f64", "enumeration_api": "exact_canonical_values", "malformed_values": "reject"},
-        })).map_err(|e| e.to_string())
+        });
+        if framed {
+            context["wire_discriminators"] = serde_json::json!(discriminators);
+        }
+        serde_json::to_string_pretty(&context).map_err(|e| e.to_string())
     }
 
     fn apply_formalization(
@@ -2120,10 +2177,16 @@ impl SemanticIr {
     ) -> Result<(), String> {
         let mut evidence = BTreeMap::new();
         for (entity, review) in reviews {
-            let Some(offer) = FormalizationOffer::new(self, entity, source) else {
-                continue;
+            let bound = if entity == message_framing::TARGET {
+                message_framing::Offer::new(self, source)
+                    .ok_or("Missing original syntax evidence for document framing")?
+                    .bind(review)?
+            } else {
+                let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                    continue;
+                };
+                offer.bind(review)?
             };
-            let bound = offer.bind(review)?;
             if bound.is_empty() {
                 continue;
             }
@@ -2156,6 +2219,18 @@ impl SemanticIr {
             .filter(|s| !s.is_empty())
             .collect::<BTreeSet<_>>()
         {
+            if entity == message_framing::TARGET {
+                if !reviews.contains_key(entity)
+                    && let Some(offer) = message_framing::Offer::new(self, source)
+                {
+                    println!("## [CHUNKED] DOCUMENT FRAMING REVIEW");
+                    let review = offer
+                        .interpret(llm)
+                        .map_err(super::WorkflowResult::LlmCallResult)?;
+                    reviews.insert(entity.into(), review);
+                }
+                continue;
+            }
             let offer = FormalizationOffer::new(self, entity, source).ok_or_else(|| {
                 super::WorkflowResult::Error(format!("No bounded source evidence for {entity}"))
             })?;
