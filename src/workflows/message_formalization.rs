@@ -21,6 +21,7 @@ const RESPONSE_EMPTY: &str = r#"Check whether the successful response slot expli
 const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this logical field of a successful response to the selected request? Verify the response role, type, binding, units, presence and exact closed domain where claimed. A request value or an example does not establish a response field or domain. Reply 1 if supported and 2 otherwise.";
 const RESPONSE_CASE_REVIEW: &str = "Does the source's explicit case-insensitive rule govern the listed successful response values? Check scope and any local exceptions in the selected definition. Reply 1 only when it applies and 2 otherwise.";
 const RESPONSE_COVERAGE_REVIEW: &str = r#"Check that the proposed fields cover the complete logical payload of a successful response to the selected request. Exclude outgoing request data, headers and error responses. An explicitly enumerated single value supports one field. An empty field list requires explicit absence in the response slot. Return exactly {"entailed":true} or {"entailed":false}."#;
+const BLANK_TERMINATOR_REVIEW: &str = "Does the candidate shared rule explicitly allow a logically empty outgoing payload to have either zero bytes or only a single NUL terminator for the selected message? Verify the original scope and exceptions. Reply 1 if supported and 2 otherwise.";
 const EMPTY_PAYLOAD: &str = r#"Inspect the original definition of this message for an explicitly empty outgoing payload. A response body marked empty does not count. A table must explicitly label an outgoing request slot as having no fields. If the empty payload is explicit, return {"label":"exact original label of the outgoing slot","evidence":1} for the numbered excerpt containing the label and the explicit empty braces on the same row. Otherwise return null. Do not infer absence from the command name or purpose."#;
 const RULE_PROPOSE: &str = r#"Find one explicitly supported conditional behavioral rule for the selected message using the approved payload fields and cited source. The application of a request to one option can be isolated from unrelated behaviors. Model a requested or advisory action rather than guarantee a physical state if other conditions apply. Return only a single JSON object with id, parameter (one approved local field id), equals (integer, text or boolean), modality (must, should or may), effect (disable_periodic_sending, execute_immediately or set_state), witness (verbatim clause spelling out the exact condition), and evidence (numbered excerpts). For an explicit absence test use absent=true instead of equals. For a numeric field strictly before a runtime value use before_context, a local input name, instead of equals. Set absent=true alongside before_context only if the clause triggers on absent OR strictly earlier. For a source-required runtime capability add context_flag (local boolean input name) and scope_witness (exact source clause). For set_state give state (local name) and state_value (integer, text or boolean). If the operative definition says the validated parameter is the requested new state, use request_value_change with state (local name), omit equals, absent and state_value, and supply its required runtime capability. In this case witness must quote the requested transition. Use null when the available facts cannot express a precise rule. Preserve the source conditions and outcome."#;
 const TIMING_PROPOSE: &str = r#"Look only for when a numeric payload value requires immediate execution because its time is earlier than the current clock. Identify the approved field by its exact local id. Use absent=true only if omitting the same field also requires immediate execution. For example, return {"id":"early","parameter":"timestamp","before_context":"now","absent":true,"modality":"must","effect":"execute_immediately","witness":"the exact complete clause from the source","evidence":[1]}. Keep the original modality and numbered source. Return null if the source does not establish this rule."#;
@@ -59,6 +60,7 @@ struct Proposal {
     fields: Vec<Field>,
     rule: Option<Rule>,
     gate: Option<SendGate>,
+    blank_terminator: Option<usize>,
     fields_well_formed: bool,
 }
 
@@ -88,6 +90,7 @@ impl Proposal {
                 fields: Vec::new(),
                 rule: None,
                 gate: None,
+                blank_terminator: None,
                 fields_well_formed: false,
             };
         };
@@ -111,6 +114,7 @@ impl Proposal {
                 .rule
                 .and_then(|rule| serde_json::from_value(rule).ok()),
             gate: None,
+            blank_terminator: None,
         }
     }
 }
@@ -434,6 +438,16 @@ fn explicit_case_insensitivity(text: &str) -> bool {
     lowercase.contains("case insensitive") || lowercase.contains("case-insensitive")
 }
 
+fn explicit_optional_nul(text: &str) -> bool {
+    let lowercase = text.to_ascii_lowercase();
+    ["null", "terminator", "included", "omitted"]
+        .iter()
+        .all(|word| contains_token(&lowercase, word))
+        && (lowercase.contains("blank")
+            || lowercase.contains("length is 0")
+            || lowercase.contains("empty"))
+}
+
 fn evidence_id(span: &Range<usize>) -> String {
     format!("evidence:{}:{}", span.start, span.end)
 }
@@ -572,7 +586,7 @@ impl<'a> Offer<'a> {
                 .then_some(edge.to.as_str())
             })
             .collect();
-        let empty_rows = ir
+        let empty_rows: Vec<_> = ir
             .graph
             .nodes
             .iter()
@@ -713,6 +727,31 @@ impl<'a> Offer<'a> {
                 excerpts.insert(evidence_id(span), span.clone());
             }
         }
+        if direction == PayloadDirection::Outgoing
+            && empty_rows.iter().any(|row| {
+                excerpts
+                    .values()
+                    .any(|span| span.start <= row.start && row.end <= span.end)
+            })
+        {
+            for span in ir
+                .graph
+                .nodes
+                .iter()
+                .filter_map(|node| match &node.data {
+                    NodeData::Block {
+                        block_kind: StructuralBlock::Prose,
+                        span,
+                    } if span.len() <= 1500 && explicit_optional_nul(source.get(span.clone())?) => {
+                        Some(span)
+                    }
+                    _ => None,
+                })
+                .take(4)
+            {
+                excerpts.insert(evidence_id(span), span.clone());
+            }
+        }
         (excerpts.values().map(Range::len).sum::<usize>() <= 18000).then_some(Self {
             entity,
             direction,
@@ -778,7 +817,7 @@ impl<'a> Offer<'a> {
                 ],
             );
         }
-        extraction_fingerprint(
+        let base = extraction_fingerprint(
             &self.context(None),
             &[
                 PROPOSE,
@@ -809,7 +848,21 @@ impl<'a> Offer<'a> {
                     ""
                 },
             ],
-        )
+        );
+        if self.has_local_empty_row() {
+            extraction_fingerprint(&base, &[EMPTY_PAYLOAD, BLANK_TERMINATOR_REVIEW])
+        } else {
+            base
+        }
+    }
+
+    fn has_local_empty_row(&self) -> bool {
+        self.empty_rows.iter().any(|row| {
+            self.occurrences.values().flatten().any(|id| {
+                let span = &self.excerpts[id];
+                span.start <= row.start && row.end <= span.end
+            })
+        })
     }
 
     fn finish(&self, proposal: Proposal, decision: Decision) -> BTreeMap<String, Record> {
@@ -1175,7 +1228,34 @@ impl<'a> Offer<'a> {
                 records.remove(&cardinality_id);
             }
         }
-        if !records.contains_key(&format!("{root}:payload_contract")) {
+        let contract = format!("{root}:payload_contract");
+        if records.contains_key(&contract)
+            && proposal.payload == PayloadCoverage::Empty
+            && let Some(evidence) = proposal
+                .blank_terminator
+                .and_then(|index| bind(&BTreeSet::from([index])))
+        {
+            records.insert(
+                format!("{root}:rule:blank_terminator"),
+                Record {
+                    evidence,
+                    requires: BTreeSet::from([
+                        root.clone(),
+                        format!("{root}:operative"),
+                        contract.clone(),
+                    ]),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::BehaviorRule {
+                            message: root.clone(),
+                            modality: Modality::Must,
+                            applicability: Applicability::Unconditional {},
+                            effect: Effect::RequireEmptyPayload { nul_optional: true },
+                        },
+                    },
+                },
+            );
+        }
+        if !records.contains_key(&contract) {
             let issue = if fields.is_empty() {
                 "Neither an explicit empty payload nor supported input fields were established"
             } else if self.direction == PayloadDirection::Response {
@@ -1778,6 +1858,25 @@ impl<'a> Offer<'a> {
                     )?
                     .trim()
                         == "1";
+                    if !response
+                        && decision.complete_payload
+                        && proposal.payload == PayloadCoverage::Empty
+                    {
+                        for (i, (_, span)) in ordered.iter().enumerate() {
+                            let clause = &self.source[(*span).clone()];
+                            if explicit_optional_nul(clause)
+                                && ask(
+                                    BLANK_TERMINATOR_REVIEW,
+                                    &format!("{context}\nCandidate shared rule\n{clause}"),
+                                )?
+                                .trim()
+                                    == "1"
+                            {
+                                proposal.blank_terminator = Some(i + 1);
+                                break;
+                            }
+                        }
+                    }
                     if decision.complete_payload && !proposal.fields.is_empty() {
                         proposal.payload = PayloadCoverage::Complete;
                     }
@@ -1898,6 +1997,21 @@ impl<'a> Offer<'a> {
                 && record.evidence.iter().any(|id| {
                     explicit_case_insensitivity(&self.source[self.excerpts[id].clone()])
                 });
+        }
+        if matches!(
+            &record.finding,
+            Finding::ModelSupported {
+                fact: Fact::BehaviorRule {
+                    effect: Effect::RequireEmptyPayload { nul_optional: true },
+                    ..
+                }
+            }
+        ) {
+            return self.direction == PayloadDirection::Outgoing
+                && record
+                    .evidence
+                    .iter()
+                    .any(|id| explicit_optional_nul(&self.source[self.excerpts[id].clone()]));
         }
         if let Finding::ModelSupported {
             fact:

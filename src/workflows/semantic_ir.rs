@@ -1655,9 +1655,11 @@ pub fn projected_message_task_with_policy(
 ) -> Result<String, String> {
     let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
-    if matches!(profile, "framing" | "framed_payload" | "response_payload")
-        || (ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
-            && matches!(profile, "payload" | "behavior"))
+    if matches!(
+        profile,
+        "framing" | "framed_payload" | "response_payload" | "empty_wire_payload"
+    ) || (ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
+        && matches!(profile, "payload" | "behavior"))
     {
         return ir.formalized_task(profile, messages, assess, allow_model_supported);
     }
@@ -1938,7 +1940,7 @@ impl SemanticIr {
     }
 
     fn validate_formalization(&self, source: &str) -> Result<(), String> {
-        use crate::workflows::message_semantics::{Fact, Finding};
+        use crate::workflows::message_semantics::{Applicability, Effect, Fact, Finding, Modality};
         let index = self
             .message_index
             .as_ref()
@@ -2052,6 +2054,29 @@ impl SemanticIr {
             }
             if let Finding::ModelSupported {
                 fact:
+                    Fact::BehaviorRule {
+                        effect: Effect::RequireEmptyPayload { nul_optional },
+                        applicability,
+                        modality,
+                        ..
+                    },
+            } = &record.finding
+            {
+                let contract = format!("{root}:payload_contract");
+                if !nul_optional
+                    || *modality != Modality::Must
+                    || !matches!(applicability, Applicability::Unconditional {})
+                    || !record.requires.contains(&contract)
+                    || !matches!(
+                        self.message_semantics.get(&contract).map(|r| &r.finding),
+                        Some(Finding::ModelSupported { fact: Fact::PayloadContract { parameters, .. } }) if parameters.is_empty()
+                    )
+                {
+                    return Err(format!("Missing complete empty payload contract for {id}"));
+                }
+            }
+            if let Finding::ModelSupported {
+                fact:
                     Fact::PayloadContract {
                         parameters,
                         cardinality,
@@ -2086,7 +2111,7 @@ impl SemanticIr {
         allow: bool,
     ) -> Result<String, String> {
         use crate::workflows::message_semantics::{
-            Fact, Finding, PayloadDirection, prepare_records_with_policy,
+            Effect, Fact, Finding, PayloadDirection, prepare_records_with_policy,
         };
         if messages.is_empty() {
             return Err("Select at least one message identity".into());
@@ -2094,6 +2119,7 @@ impl SemanticIr {
         let framing_only = profile == "framing";
         let framed = profile == "framed_payload";
         let response = profile == "response_payload";
+        let empty_wire = profile == "empty_wire_payload";
         let semantic_scope = if framed || response {
             "payload"
         } else {
@@ -2137,12 +2163,13 @@ impl SemanticIr {
                 }
                 if matches!((&record.finding, semantic_scope),
                     (Finding::ModelSupported { fact: Fact::PayloadContract { message, .. } }, "payload")
-                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior") if message == &subject
+                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior")
+                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, effect: Effect::RequireEmptyPayload { .. }, .. } }, "empty_wire_payload") if message == &subject
                 ) {
                     roots.push(id.clone());
                 }
             }
-            if framed {
+            if framed || empty_wire {
                 let discriminator = self
                     .message_index
                     .as_ref()
@@ -2151,13 +2178,19 @@ impl SemanticIr {
                 match discriminator {
                     Some(
                         assessment @ message_identifier::IdentifierAssessment::ModelSupported {
-                            value: Literal::Text(_),
+                            value,
                             ..
                         },
-                    ) => {
+                    ) if (framed && matches!(value, Literal::Text(_)))
+                        || (empty_wire
+                            && matches!(value, Literal::Integer(_) | Literal::Text(_))) =>
+                    {
                         discriminators.insert(entity, assessment);
                     }
-                    _ => missing.push(format!("{entity}/text wire discriminator")),
+                    _ => missing.push(format!(
+                        "{entity}/{}wire discriminator",
+                        if framed { "text " } else { "" }
+                    )),
                 }
             }
             if roots.len() == start {
@@ -2208,11 +2241,12 @@ impl SemanticIr {
                 "response_payload" => "logical response payload values, transaction and tokenization supplied by caller",
                 "framing" => "shared source-defined text message framing",
                 "framed_payload" => "selected outgoing text messages including their discriminators and shared framing",
+                "empty_wire_payload" => "selector and raw empty payload bytes, transport headers supplied by caller",
                 _ => "selected source-supported rules only",
             },
             "implementation_policy": {"integer_api": "i64", "decimal_api": "finite_f64", "enumeration_api": "exact_canonical_values", "malformed_values": "reject"},
         });
-        if framed {
+        if framed || empty_wire {
             context["wire_discriminators"] = serde_json::json!(discriminators);
         }
         serde_json::to_string_pretty(&context).map_err(|e| e.to_string())

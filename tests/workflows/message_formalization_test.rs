@@ -125,6 +125,52 @@ fn an_empty_payload_witness_binds_the_outgoing_label_to_the_same_original_row() 
 }
 
 #[test]
+fn an_optional_terminator_requires_a_complete_empty_payload_and_its_own_evidence() {
+    const SOURCE: &str = "R has no outgoing arguments. If the payload is blank, the NULL terminator may be included or omitted.";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source: SOURCE,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let get_review = |confirm_encoding: bool| {
+        offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(
+                    match prompt {
+                        PROPOSE => r#"{"payload":"empty","fields":[]}"#,
+                        BLANK_TERMINATOR_REVIEW if !confirm_encoding => "2",
+                        _ => "1",
+                    }
+                    .into(),
+                )
+            })
+            .unwrap()
+    };
+    let root = subject(ENTITY);
+    let rule = format!("{root}:rule:blank_terminator");
+    let payload = format!("{root}:payload_contract");
+    let mut review = get_review(true);
+    assert!(matches!(
+        review.records[&rule].finding,
+        Finding::ModelSupported {
+            fact: Fact::BehaviorRule {
+                effect: Effect::RequireEmptyPayload { nul_optional: true },
+                ..
+            },
+        }
+    ));
+    assert!(review.records[&rule].requires.contains(&payload));
+    assert!(offer.supports_evidence(&review.records[&rule]));
+    assert!(!get_review(false).records.contains_key(&rule));
+    review.records.remove(&payload);
+    assert!(prepare_records_with_policy(&review.records, &[rule], true).is_err());
+}
+
+#[test]
 fn prior_catalogue_authority_is_reused_and_preserves_assurance() {
     let mut offer = offer();
     offer.catalogue_proof.clone_from(&offer.declaration_proof);
