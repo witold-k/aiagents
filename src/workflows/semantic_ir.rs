@@ -1858,6 +1858,7 @@ impl Export<'_, '_> {
         self.assertions(&mut builder, &staged)?;
         self.relationships(&mut builder)?;
         let mut message_semantics = BTreeMap::new();
+        let canonical_review = review.as_ref().is_some_and(MessageReview::is_canonical);
         if let Some(review) = review {
             let (records, evidence) = review.into_graph_parts();
             for span in evidence {
@@ -1866,11 +1867,17 @@ impl Export<'_, '_> {
             message_semantics = records;
         }
         let graph = builder.finish();
-        let message_index = (project_messages && message_semantics.is_empty())
+        let message_index = (project_messages
+            && (message_semantics.is_empty() || canonical_review))
             .then(|| message_projection::project(&graph))
             .filter(|index| !index.is_empty());
+        if canonical_review && message_index.is_none() {
+            return Err("Canonical message review requires projected message identities".into());
+        }
         let ir = SemanticIr {
-            schema_version: if message_index.is_some() {
+            schema_version: if canonical_review {
+                FORMALIZED_MESSAGE_SCHEMA_VERSION
+            } else if message_index.is_some() {
                 PROJECTED_MESSAGE_SCHEMA_VERSION
             } else if message_semantics.is_empty() {
                 SCHEMA_VERSION
@@ -1886,7 +1893,11 @@ impl Export<'_, '_> {
             message_semantics,
             message_index,
         };
-        ir.validate(source, self.registry)?;
+        // A canonical review can cite a detailed definition located by a
+        // saved selector. Validate it after those selectors have been bound.
+        if !canonical_review {
+            ir.validate(source, self.registry)?;
+        }
         Ok(ir)
     }
 
@@ -2014,6 +2025,17 @@ impl SemanticIr {
             .message_index
             .as_ref()
             .ok_or("Missing projected identities")?;
+        let mut spans = BTreeMap::new();
+        if self
+            .message_semantics
+            .values()
+            .any(|r| r.finding.is_reviewed())
+        {
+            spans.extend(self.graph.nodes.iter().filter_map(|n| match &n.data {
+                NodeData::Evidence { span, .. } => Some((n.id.as_str(), span)),
+                _ => None,
+            }));
+        }
         let mut offers = BTreeMap::new();
         for (id, record) in &self.message_semantics {
             if let Finding::Structural {
@@ -2051,7 +2073,18 @@ impl SemanticIr {
                     }
                     continue;
                 }
-                Finding::ModelSupported {
+                Finding::Reviewed {
+                    fact: Fact::Relationship { from: message, .. },
+                }
+                | Finding::Reviewed {
+                    fact:
+                        Fact::OperativeDefinition { message }
+                        | Fact::Parameter { message, .. }
+                        | Fact::Cardinality { message, .. }
+                        | Fact::PayloadContract { message, .. }
+                        | Fact::BehaviorRule { message, .. },
+                }
+                | Finding::ModelSupported {
                     fact:
                         Fact::OperativeDefinition { message }
                         | Fact::Parameter { message, .. }
@@ -2075,7 +2108,14 @@ impl SemanticIr {
                     }
                     continue;
                 }
-                _ => return Err(format!("Invalid automatic fact {id}")),
+                _ => return Err(format!("Invalid canonical fact {id}")),
+            };
+            let relation_target = match record.finding.supported_fact() {
+                Some(Fact::Relationship { to, .. }) if offers.contains_key(to.as_str()) => Some(to),
+                Some(Fact::Relationship { .. }) => {
+                    return Err(format!("Missing canonical relationship target for {id}"));
+                }
+                _ => None,
             };
             if !id
                 .strip_prefix(root)
@@ -2088,48 +2128,53 @@ impl SemanticIr {
                 )
                 || !record.requires.iter().all(|target| {
                     target == root
+                        || relation_target == Some(target)
                         || target
                             .strip_prefix(root)
                             .is_some_and(|tail| tail.starts_with(':'))
                 })
             {
-                return Err(format!("Invalid automatic fact ownership {id}"));
+                return Err(format!("Invalid canonical fact ownership {id}"));
             }
-            if !offers
-                .get(root.as_str())
-                .is_some_and(|offer| offer.supports_evidence(record))
-            {
-                return Err(format!("Bad fact evidence for {id}"));
-            }
-            let operative = format!("{root}:operative");
+            let operative_id = format!("{root}:operative");
+            let reviewed = record.finding.is_reviewed();
+            let operative = self.message_semantics.get(&operative_id).filter(|r| {
+                r.finding.is_reviewed() == reviewed
+                    && matches!(
+                        r.finding.supported_fact(),
+                        Some(Fact::OperativeDefinition { .. })
+                    )
+            });
+            let Some(operative) = operative else {
+                return Err(format!(
+                    "Missing operative definition with matching assurance for {id}"
+                ));
+            };
             if matches!(
-                record.finding,
-                Finding::ModelSupported {
-                    fact: Fact::OperativeDefinition { .. }
-                }
+                record.finding.supported_fact(),
+                Some(Fact::OperativeDefinition { .. })
             ) {
-                if id != &operative {
+                if id != &operative_id {
                     return Err(format!("Invalid operative definition ID {id}"));
                 }
-            } else if !record.requires.contains(&operative)
-                || !matches!(
-                    self.message_semantics.get(&operative).map(|r| &r.finding),
-                    Some(Finding::ModelSupported {
-                        fact: Fact::OperativeDefinition { .. }
-                    })
-                )
-            {
+            } else if !record.requires.contains(&operative_id) {
                 return Err(format!("Missing operative definition for {id}"));
             }
-            if let Finding::ModelSupported {
-                fact:
-                    Fact::BehaviorRule {
-                        effect: Effect::RequireEmptyPayload { nul_optional },
-                        applicability,
-                        modality,
-                        ..
-                    },
-            } = &record.finding
+            if !offers.get(root.as_str()).is_some_and(|offer| {
+                if reviewed {
+                    offer.supports_reviewed_evidence(record, operative, &spans)
+                } else {
+                    offer.supports_evidence(record)
+                }
+            }) {
+                return Err(format!("Bad fact evidence for {id}"));
+            }
+            if let Some(Fact::BehaviorRule {
+                effect: Effect::RequireEmptyPayload { nul_optional },
+                applicability,
+                modality,
+                ..
+            }) = record.finding.supported_fact()
             {
                 let contract = format!("{root}:payload_contract");
                 if !nul_optional
@@ -2137,21 +2182,18 @@ impl SemanticIr {
                     || !matches!(applicability, Applicability::Unconditional {})
                     || !record.requires.contains(&contract)
                     || !matches!(
-                        self.message_semantics.get(&contract).map(|r| &r.finding),
-                        Some(Finding::ModelSupported { fact: Fact::PayloadContract { parameters, .. } }) if parameters.is_empty()
+                        self.message_semantics.get(&contract).and_then(|r| r.finding.supported_fact()),
+                        Some(Fact::PayloadContract { parameters, .. }) if parameters.is_empty()
                     )
                 {
                     return Err(format!("Missing complete empty payload contract for {id}"));
                 }
             }
-            if let Finding::ModelSupported {
-                fact:
-                    Fact::PayloadContract {
-                        parameters,
-                        cardinality,
-                        ..
-                    },
-            } = &record.finding
+            if let Some(Fact::PayloadContract {
+                parameters,
+                cardinality,
+                ..
+            }) = record.finding.supported_fact()
             {
                 let scoped = self
                     .message_semantics
@@ -2234,10 +2276,10 @@ impl SemanticIr {
                 {
                     available.insert(id.as_str(), record);
                 }
-                if matches!((&record.finding, semantic_scope),
-                    (Finding::ModelSupported { fact: Fact::PayloadContract { message, .. } }, "payload")
-                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, .. } }, "behavior")
-                    | (Finding::ModelSupported { fact: Fact::BehaviorRule { message, effect: Effect::RequireEmptyPayload { .. }, .. } }, "empty_wire_payload") if message == &subject
+                if matches!((record.finding.supported_fact(), semantic_scope),
+                    (Some(Fact::PayloadContract { message, .. }), "payload")
+                    | (Some(Fact::BehaviorRule { message, .. }), "behavior")
+                    | (Some(Fact::BehaviorRule { message, effect: Effect::RequireEmptyPayload { .. }, .. }), "empty_wire_payload") if message == &subject
                 ) {
                     roots.push(id.clone());
                 }
@@ -2345,6 +2387,14 @@ impl SemanticIr {
                 let Some(offer) = FormalizationOffer::new(self, entity, source) else {
                     continue;
                 };
+                if self.has_formalized_subject(&offer.subject()) {
+                    continue;
+                }
+                if review.records.values().any(|r| r.finding.is_reviewed()) {
+                    return Err(format!(
+                        "Automatic review contains independently reviewed facts for {entity}"
+                    ));
+                }
                 offer.bind(review)?
             };
             if bound.is_empty() {
@@ -2364,6 +2414,14 @@ impl SemanticIr {
             self.graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
         }
         Ok(())
+    }
+
+    fn has_formalized_subject(&self, subject: &str) -> bool {
+        let prefix = format!("{subject}:");
+        self.message_semantics
+            .range(prefix.clone()..)
+            .next()
+            .is_some_and(|(id, _)| id.starts_with(&prefix))
     }
 
     pub(super) fn interpret_message_semantics(
@@ -2397,8 +2455,7 @@ impl SemanticIr {
                 );
                 continue;
             };
-            if reviews.contains_key(entity) && self.message_semantics.contains_key(&offer.subject())
-            {
+            if self.has_formalized_subject(&offer.subject()) {
                 continue;
             }
             println!("## [CHUNKED] TYPED MESSAGE REVIEW: {entity}");

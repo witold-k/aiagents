@@ -230,7 +230,7 @@ fn ownership_status(
     entity: &str,
     allow_model_supported: bool,
 ) -> RequirementStatus {
-    use crate::workflows::message_semantics::{Fact, Finding};
+    use crate::workflows::message_semantics::Fact;
     if ir.schema_version != FORMALIZED_MESSAGE_SCHEMA_VERSION {
         return RequirementStatus::Missing;
     }
@@ -248,19 +248,15 @@ fn ownership_status(
         .range(prefix.clone()..)
         .take_while(|(id, _)| id.starts_with(&prefix))
     {
-        match &record.finding {
-            Finding::ModelSupported {
-                fact: Fact::PayloadContract { message, .. },
-            } if message == &subject => {
-                return if allow_model_supported {
+        match record.finding.supported_fact() {
+            Some(Fact::PayloadContract { message, .. }) if message == &subject => {
+                return if record.finding.is_reviewed() || allow_model_supported {
                     RequirementStatus::Resolved
                 } else {
                     RequirementStatus::AssuranceRequired
                 };
             }
-            Finding::ModelSupported {
-                fact: Fact::Parameter { message, .. },
-            } if message == &subject => unresolved = true,
+            Some(Fact::Parameter { message, .. }) if message == &subject => unresolved = true,
             _ => {}
         }
     }
@@ -289,7 +285,7 @@ struct InventoryEntry<'a> {
     wire_generation_ready: bool,
 }
 
-// Automatic IR validates the subject IDs, dependencies and original
+// Canonical IR validates the subject IDs, dependencies and original
 // evidence of typed records. Standalone sidecar IDs are a different namespace.
 fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
     use crate::workflows::message_semantics::{Fact, Finding};
@@ -311,16 +307,18 @@ fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
         }
     }
     for (id, record) in &ir.message_semantics {
-        let subject = match &record.finding {
-            Finding::ModelSupported {
-                fact:
-                    Fact::Parameter { message, .. }
-                    | Fact::PayloadContract { message, .. }
-                    | Fact::Cardinality { message, .. }
-                    | Fact::BehaviorRule { message, .. }
-                    | Fact::OperativeDefinition { message },
-            } => Some(message.as_str()),
-            Finding::Unknown { .. } if record.requires.len() == 1 => {
+        let subject = match record.finding.supported_fact() {
+            Some(
+                Fact::Parameter { message, .. }
+                | Fact::PayloadContract { message, .. }
+                | Fact::Cardinality { message, .. }
+                | Fact::BehaviorRule { message, .. }
+                | Fact::OperativeDefinition { message }
+                | Fact::Relationship { from: message, .. },
+            ) => Some(message.as_str()),
+            _ if matches!(record.finding, Finding::Unknown { .. })
+                && record.requires.len() == 1 =>
+            {
                 record.requires.first().map(String::as_str)
             }
             _ => None,
@@ -336,7 +334,7 @@ fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
 }
 
 pub(super) fn inspect(ir: &SemanticIr, machine_readable: bool) -> Result<String, String> {
-    use crate::workflows::message_semantics::{Fact, Finding};
+    use crate::workflows::message_semantics::Fact;
     use std::fmt::Write;
 
     let nodes: BTreeMap<_, _> = ir
@@ -397,10 +395,8 @@ pub(super) fn inspect(ir: &SemanticIr, machine_readable: bool) -> Result<String,
             .iter()
             .filter_map(|(&id, &record)| {
                 matches!(
-                    record.finding,
-                    Finding::ModelSupported {
-                        fact: Fact::Parameter { .. }
-                    }
+                    record.finding.supported_fact(),
+                    Some(Fact::Parameter { .. })
                 )
                 .then_some((id, record))
             })

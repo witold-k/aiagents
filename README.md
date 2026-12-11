@@ -85,6 +85,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
+- [AIAGENTS8 semantic consolidation](docs/reviews/semantic_message_consolidation8.md) — corrected request and response payloads, canonical ownership review and Rust verification
 - [AIAGENTS4 post-merge review](docs/reviews/aiagents4_post_merge.md) — merged prototype, known semantic defects and next steps
 - [AIAGENTS7 automatic formalization](docs/reviews/automated_message_semantics7.md) — schema-4 payload/behaviour facts and independently verified Rust
 - [Message implementation readiness](docs/reviews/implementation_ready_message_model.md) — OpenAMIP and OpenBMIP Rust experiments
@@ -133,9 +134,9 @@ Semantic IR. The normal workflow indexes source-backed message candidates
 by registry identity. It can optionally formalize wire discriminators and,
 without a reviewed sidecar, typed framing, payload contracts, parameters
 and bounded behaviour rules. Automatic facts stay `model_supported` with
-exact evidence. Task preparation reads the IR directly, requires an
-explicit assurance policy, and blocks payload, wire and behavior profiles
-when required semantics are missing.
+exact evidence. An explicit canonical review can bind independently checked
+facts to the same message identities. Task preparation requires opt-in for
+model-supported facts and blocks profiles whose required semantics are missing.
 [Semantic IR and message task preparation](docs/semantic_ir.md#automatic-message-formalization)
 
 ```sh

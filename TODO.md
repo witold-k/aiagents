@@ -52,6 +52,8 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Index message declarations by registry identity in normal Semantic IR exports, with separate unresolved and conflicting identities.
 - [x] Validate canonical declaration groups against their reviewed equivalence evidence and expose per-message inventory and readiness in text and JSON.
 - [x] Permit bounded catalogue discovery when extraction has supplied no seed declaration. Require independent table and row decisions before admission.
+- [x] Keep request and response empty-slot proofs separate and retain optional response values supported by the detailed declaration.
+- [x] Bind explicitly reviewed positional, keyed and whole-payload facts to canonical identities and require the complete bounded contract before task preparation.
 - [ ] Bind shared and unassigned parameter inventory rows to canonical messages only where original evidence supports explicit ownership.
 - [ ] Compare suspected identity pairs against original declarations, protocol roles and applicability in matched offline and bounded model-backed runs.
 - [x] Prepare bounded tasks directly from the consolidated IR and report required aspects with no formalization.
@@ -60,6 +62,7 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Formalize framing, outgoing payload contracts, positional and keyed bindings, typed domains, cardinality, presence and bounded behavior rules as schema-4 records. Keep each automatic fact `model_supported` with exact evidence and explicit unresolved issues.
 - [x] Prepare typed payload, framed-payload and behavior tasks from automatic IR only, and independently verify generated OpenAMIP and OpenBMIP Rust in an external sandbox.
 - [ ] Extend automatic coverage to the full OpenAMIP and OpenBMIP pilot, including OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
+- [ ] Resolve the IFL calibration cause field and the success-response and framing rules needed for independently verified OpenBMIP wire generation.
 - [ ] Independently score discriminator recall, payload completeness and behavior accuracy across the complete specifications rather than representative messages.
 - [ ] Model and independently verify version negotiation and transaction state before attempting full frame implementations.
 

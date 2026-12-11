@@ -104,6 +104,19 @@ pub(super) enum Finding {
     Conflicting { issue: String },
 }
 
+impl Finding {
+    pub(super) fn supported_fact(&self) -> Option<&Fact> {
+        match self {
+            Self::Reviewed { fact } | Self::ModelSupported { fact } => Some(fact),
+            _ => None,
+        }
+    }
+
+    pub(super) fn is_reviewed(&self) -> bool {
+        matches!(self, Self::Reviewed { .. })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Fact {
@@ -539,15 +552,15 @@ impl Predicate {
     }
 
     fn matches_parameters(&self, records: &BTreeMap<String, Record>) -> bool {
-        let field = |parameter: &str| match records.get(parameter).map(|r| &r.finding) {
-            Some(Finding::ModelSupported {
-                fact:
-                    Fact::Parameter {
-                        value,
-                        presence,
-                        unit,
-                        ..
-                    },
+        let field = |parameter: &str| match records
+            .get(parameter)
+            .and_then(|record| record.finding.supported_fact())
+        {
+            Some(Fact::Parameter {
+                value,
+                presence,
+                unit,
+                ..
             }) => Some((value, presence, unit)),
             _ => None,
         };
@@ -605,7 +618,7 @@ impl MessageReview {
     /// Bind exact source excerpts and validate the reviewed records and their references.
     pub fn from_source(json: &str, source: &str) -> Result<Self, String> {
         let model: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
-        if model.schema_version != 1
+        if !matches!(model.schema_version, 1 | 2)
             || model.source_fingerprint != extraction_fingerprint(source, &[])
         {
             return Err("Message review schema or original source fingerprint mismatch".into());
@@ -622,8 +635,29 @@ impl MessageReview {
         if model.records.is_empty() {
             return Err("Message review contains no semantic records".into());
         }
+        if model.is_canonical()
+            && (!model.records.values().any(|r| {
+                matches!(
+                    r.finding,
+                    Finding::Structural {
+                        fact: Fact::Subject { .. }
+                    }
+                )
+            }) || model.records.values().any(|r| {
+                !matches!(
+                    r.finding,
+                    Finding::Structural { .. } | Finding::Reviewed { .. } | Finding::Unknown { .. }
+                )
+            }))
+        {
+            return Err("Canonical message review requires structural subjects and explicit reviewed findings".into());
+        }
         model.validate_records(|evidence_id| model.evidence.contains_key(evidence_id))?;
         Ok(model)
+    }
+
+    pub(super) fn is_canonical(&self) -> bool {
+        self.schema_version == 2
     }
 
     fn validate_records(&self, evidence_exists: impl Fn(&str) -> bool) -> Result<(), String> {
@@ -633,6 +667,11 @@ impl MessageReview {
     /// Select a bounded dependency closure. Unresolved prerequisites stop generation.
     /// Source quotations stay in the review and the IR graph, while tasks carry their IDs.
     pub fn prepare(&self, required: &[String]) -> Result<String, String> {
+        if self.is_canonical() {
+            return Err(
+                "Canonical message reviews require a source-validated Semantic IR export".into(),
+            );
+        }
         prepare_records(&self.records, required)
     }
 
@@ -733,8 +772,7 @@ fn validate_record(
 ) -> Result<(), String> {
     let mut implicit = BTreeSet::new();
     let valid = match &record.finding {
-        Finding::Reviewed { fact } => fact.references(&mut implicit) && !record.evidence.is_empty(),
-        Finding::ModelSupported { fact } => {
+        Finding::Reviewed { fact } | Finding::ModelSupported { fact } => {
             fact.references(&mut implicit)
                 && !record.evidence.is_empty()
                 && match fact {

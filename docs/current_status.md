@@ -1,6 +1,20 @@
-# Current project status — 2026-12-10
+# Current project status — 2026-12-11
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
+
+## AIAGENTS8 semantic consolidation
+
+The bounded OpenBMIP replay with fresh Qwen3 4B reviews resolved the Set
+Polarization request to one required value and its response to one optional
+value. The Get Polarization request remains explicitly empty. Its successful
+response required independent review in this comparison. Canonical reviews
+also bound the OpenAMIP interval and execution-time parameters and the
+relationship between the interval message and the report it governs.
+
+The reviewed facts passed the existing bounded payload gates. Five
+deterministically generated Rust contexts passed source-derived suites in the
+external verifier. Full-wire preparation remains blocked.
+[AIAGENTS8 evaluation](reviews/semantic_message_consolidation8.md)
 
 ## AIAGENTS7 automatic message formalization and verified generation
 

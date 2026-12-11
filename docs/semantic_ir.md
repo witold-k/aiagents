@@ -176,18 +176,18 @@ The relationship candidate retains both possible endpoints.
 
 ## Reviewed message semantics
 
-Set AIFIX_MESSAGE_REVIEW_JSON to an explicit review file to export Semantic
-IR schema 2 with a message_semantics map. The original source, checkpoint,
-assertion decisions and graph identifiers retain their formats. Replay with
-an identical review binds the same evidence and orders the records
-deterministically. The context CLI accepts either the historical review
-file or the validated schema 2 IR.
+Set `AIFIX_MESSAGE_REVIEW_JSON` to an explicit review file. The file's
+`schema_version` selects legacy standalone review (version 1, exported as
+IR schema 2) or canonical review (version 2, exported as IR schema 4).
+Replay with identical inputs binds the same evidence and orders the
+records deterministically. The context CLI accepts legacy review files
+directly and accepts canonical reviews through a validated IR export.
 
 ```sh
 aifix_message_context --ir document.md audit.json.semantic-ir.json message_semantic:rule
 ```
 
-A review has schema_version 1, the existing source-only source_fingerprint,
+Both review files use the existing source-only `source_fingerprint`,
 a map of exact evidence:<start>:<end> fragments, and a map of
 message_semantic:<id> records. The exporter checks the fingerprint, UTF-8 byte
 ranges and quotes, then reuses or inserts the matching graph evidence nodes.
@@ -223,6 +223,27 @@ Reviews explicitly declare dependencies. A task requests an unknown or
 conflicting record when that aspect matters. Closure validation checks the
 declared prerequisites.
 
+For a canonical review, use `message_semantic:entity:<offset>` for an
+outgoing structural subject and `message_semantic:response:entity:<offset>`
+for a successful response subject. Each subject must reference its exact
+projected declarations. A reviewed `<subject>:operative` record must cite
+a declaration and identify the bounded occurrence supplying the facts.
+Additional facts depend on the operative record and cite exact original
+excerpts or subspans within the cited occurrence's offered source context.
+A reviewed relationship may reference a second validated canonical
+subject. A reviewed payload contract must pass the same exhaustive
+cardinality, uniqueness and binding checks as an automatic contract.
+Independently reviewed facts for a subject take precedence when that
+direction also has a saved automatic review. The checkpoint retains the
+original automatic findings. A relationship destination with only a
+structural subject can still receive its own automatic facts.
+
+```sh
+AIFIX_IDENTITY_REPLAY=1 AIFIX_MESSAGE_REVIEW_JSON=review.json \
+  aifix -t extract_message_tables -a document.md
+aifix_message_context --prepare-ir payload document.md coverage-audit.json.semantic-ir.json entity:123
+```
+
 See the [AIAGENTS5 evaluation](reviews/implementation_ready_message_model.md)
 and the [Rust experiment](https://github.com/witold-k/aiagents/tree/12ec7c9dfd6f750233e1ddcddf3792ae76250951/experiments/message_model/README.md).
 
@@ -257,7 +278,7 @@ Identity replay uses compatible saved findings and makes no requests for
 this stage. A stale context withholds the saved finding. Exports with no
 projected candidates remain schema 1. Set
 `AIFIX_PROJECT_MESSAGE_SEMANTICS=0` for schema 1 compatibility.
-`AIFIX_MESSAGE_REVIEW_JSON` selects the independent schema 2 review export.
+`AIFIX_MESSAGE_REVIEW_JSON` can attach a canonical review to projected messages.
 
 ```sh
 AIFIX_MESSAGE_IDENTIFIER_LIMIT=16 aifix -t extract_message_tables -a document.md
@@ -279,9 +300,8 @@ in the graph even when the index has no verified applicability link.
 
 ## Automatic message formalization
 
-Schema 4 adds `message_semantics` records built without a reviewed sidecar.
-The stage is bounded to selected message identities and to document-level
-framing. It formalizes:
+Schema 4 supports bounded automatic formalization for selected message
+identities and document-level framing. It formalizes:
 
 - document framing (encoding, line delimiters, field separators and
   comment prefix) from original syntax evidence;
@@ -289,8 +309,15 @@ framing. It formalizes:
 - outgoing and response payload contracts, cardinality, positional and
   keyed parameters, typed value domains, presence, units and defaults;
 - behaviour rules with modality, applicability predicates and effects;
-- explicit empty outgoing payloads and special scalar values when the
-  source states them.
+- explicitly empty outgoing or response payloads and source-defined
+  special scalar values.
+
+An empty value in a table requires a separate original label and a cell
+whose entire value is empty braces. The exact row must survive a bounded
+direction review. A competing response label can rule out a request row
+as response evidence. Response-focused context retains local prose that
+qualifies optionality or casing. When an empty alternative accompanies a
+value, the complete contract must represent the optional value.
 
 Each record carries exact evidence IDs and a finding status. Automatic
 facts are `model_supported`; they are never written as `reviewed`.
@@ -352,9 +379,9 @@ aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.j
 The summary reports declarations, same-spelling peers, supported assertions,
 candidates, relationships and full-wire readiness. JSON includes exact source
 witnesses, equivalence reviews, unbound references, qualifications, wire
-discriminator reviews and canonical subjects' typed records. Owned payload parameters come from
-validated automatic IR parameter records and retain their model assurance,
-binding, presence, value and evidence. Outgoing and response records retain
+discriminator reviews and canonical subjects' typed records. Owned payload
+parameters retain their assurance, binding, presence, value and evidence.
+Outgoing and response records retain
 their distinct subject IDs. Shared or unmatched inventory rows still require
 an explicit, independently supported message binding. A partial set of
 parameters leaves ownership and binding unresolved for the full-wire profile.
