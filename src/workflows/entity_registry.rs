@@ -396,13 +396,10 @@ impl EntityRegistry {
         let alternatives = self.declarations.entry(id).or_default();
         // A second description of the same exact physical name may disagree
         // about category without supplying evidence of a second identity.
-        if alternatives
-            .iter()
-            .any(|previous| {
-                normalize_category_label(&previous.category)
-                    != normalize_category_label(&occurrence.category)
-            })
-        {
+        if alternatives.iter().any(|previous| {
+            normalize_category_label(&previous.category)
+                != normalize_category_label(&occurrence.category)
+        }) {
             self.category_disagreements.insert(id);
         }
         if alternatives.iter().any(|previous| {

@@ -142,6 +142,7 @@ when required semantics are missing.
 aifix -t extract_message_tables -a document.md
 # Inspect a completed checkpoint without new inference by default:
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
+aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.json
 ```
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),

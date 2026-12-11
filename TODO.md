@@ -50,6 +50,10 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Normalize classifier category spelling (ASCII case, whitespace and underscores) for registry comparison and message selection while retaining original labels and evidence. Corpus regression verification remains outstanding.
 
 - [x] Index message declarations by registry identity in normal Semantic IR exports, with separate unresolved and conflicting identities.
+- [x] Validate canonical declaration groups against their reviewed equivalence evidence and expose per-message inventory and readiness in text and JSON.
+- [x] Permit bounded catalogue discovery when extraction has supplied no seed declaration. Require independent table and row decisions before admission.
+- [ ] Bind shared and unassigned parameter inventory rows to canonical messages only where original evidence supports explicit ownership.
+- [ ] Compare suspected identity pairs against original declarations, protocol roles and applicability in matched offline and bounded model-backed runs.
 - [x] Prepare bounded tasks directly from the consolidated IR and report required aspects with no formalization.
 - [x] Evaluate automatic wire-discriminator review for both protocols using exact table evidence and scoped source context.
 - [x] Recover representative operative declarations and bind exact wire selectors from original catalogue evidence. Treat revision entries and worked examples as retrieval context.

@@ -1254,6 +1254,7 @@ impl SemanticIr {
         let mut edges = BTreeSet::new();
         let mut outgoing = BTreeMap::<_, Vec<_>>::new();
         let mut membership = BTreeMap::new();
+        let mut reviewed_equivalences = BTreeMap::<_, Vec<_>>::new();
         let mut parents = BTreeMap::new();
         for edge in &self.graph.edges {
             let from = nodes
@@ -1539,25 +1540,41 @@ impl SemanticIr {
                         ));
                     }
                 }
-                NodeData::Equivalence {
-                    status: EquivalenceStatus::Supported,
-                } if !operative
-                    || count(EdgeKind::EquivalenceSource) != 1
-                    || count(EdgeKind::EquivalenceTarget) != 1
-                    || links
-                        .iter()
-                        .find(|edge| edge.relation == EdgeKind::EquivalenceSource)
-                        .zip(
-                            links
-                                .iter()
-                                .find(|edge| edge.relation == EdgeKind::EquivalenceTarget),
-                        )
-                        .is_none_or(|(a, b)| {
-                            !membership.contains_key(a.to.as_str())
-                                || membership.get(a.to.as_str()) != membership.get(b.to.as_str())
-                        }) =>
-                {
-                    return Err(format!("Invalid reviewed equivalence {id}"));
+                NodeData::Equivalence { status } => {
+                    let endpoint = |kind| {
+                        links
+                            .iter()
+                            .filter(move |edge| edge.relation == kind)
+                            .map(|edge| edge.to.as_str())
+                    };
+                    let (mut sources, mut targets) = (
+                        endpoint(EdgeKind::EquivalenceSource),
+                        endpoint(EdgeKind::EquivalenceTarget),
+                    );
+                    let Some((from, to)) = sources.next().zip(targets.next()) else {
+                        return Err(format!("Missing reviewed equivalence endpoints: {id}"));
+                    };
+                    if from == to || sources.next().is_some() || targets.next().is_some() {
+                        return Err(format!("Invalid reviewed equivalence endpoints: {id}"));
+                    }
+                    let same_entity = membership
+                        .get(from)
+                        .is_some_and(|entity| membership.get(to) == Some(entity));
+                    match status {
+                        EquivalenceStatus::Supported if same_entity && operative => {
+                            reviewed_equivalences.entry(from).or_default().push(to);
+                            reviewed_equivalences.entry(to).or_default().push(from);
+                        }
+                        EquivalenceStatus::Supported => {
+                            return Err(format!("Invalid reviewed equivalence {id}"));
+                        }
+                        _ if same_entity => {
+                            return Err(format!(
+                                "Withheld equivalence inside resolved identity: {id}"
+                            ));
+                        }
+                        _ => {}
+                    }
                 }
                 NodeData::Qualification {
                     interpretation,
@@ -1582,6 +1599,47 @@ impl SemanticIr {
                     ));
                 }
                 _ => {}
+            }
+        }
+        // An imported graph must prove membership without access to the
+        // checkpoint registry. A group is valid only if all of its declarations
+        // are connected by independently reviewed equivalences.
+        let mut components = BTreeMap::new();
+        let mut visited = BTreeSet::new();
+        for (&declaration, &entity) in &membership {
+            if visited.contains(declaration) {
+                continue;
+            }
+            if components.contains_key(entity) {
+                return Err(format!(
+                    "Entity {entity} joins declarations without reviewed equivalence"
+                ));
+            }
+            let mut pending = vec![declaration];
+            let mut first_offset = usize::MAX;
+            while let Some(next) = pending.pop() {
+                if visited.insert(next) {
+                    let offset = next
+                        .strip_prefix("declaration:")
+                        .and_then(|offset| offset.parse::<usize>().ok())
+                        .ok_or_else(|| format!("Invalid declaration anchor {next}"))?;
+                    first_offset = first_offset.min(offset);
+                    if let Some(neighbors) = reviewed_equivalences.get(next) {
+                        pending.extend(neighbors);
+                    }
+                }
+            }
+            components.insert(entity, first_offset);
+        }
+        for (&id, data) in &nodes {
+            if matches!(data, NodeData::Entity)
+                && components
+                    .get(id)
+                    .is_none_or(|offset| id != format!("entity:{offset}"))
+            {
+                return Err(format!(
+                    "Entity {id} lacks its canonical declaration anchor"
+                ));
             }
         }
         if expected_entities
@@ -1664,6 +1722,17 @@ pub fn projected_message_task_with_policy(
         return ir.formalized_task(profile, messages, assess, allow_model_supported);
     }
     message_projection::task(&ir, profile, messages, assess, allow_model_supported)
+}
+
+/// Inspect a document's validated message inventory and its readiness.
+pub fn inspect_message_ir(
+    json: &str,
+    source: &str,
+    machine_readable: bool,
+) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    message_projection::inspect(&ir, machine_readable)
 }
 
 impl EdgeKind {
@@ -2197,18 +2266,23 @@ impl SemanticIr {
                     )),
                 }
             }
-            if roots.len() == start {
-                let issue = [
-                    format!("{subject}:authority_issue"),
-                    format!("{subject}:{semantic_scope}_issue"),
-                ]
-                .iter()
-                .find_map(|id| {
-                    match self.message_semantics.get(id).map(|record| &record.finding) {
-                        Some(Finding::Unknown { issue }) => Some(issue.as_str()),
-                        _ => None,
-                    }
-                });
+            let issue_scope = if empty_wire {
+                "payload"
+            } else {
+                semantic_scope
+            };
+            let issue = [
+                format!("{subject}:authority_issue"),
+                format!("{subject}:{issue_scope}_issue"),
+            ]
+            .iter()
+            .find_map(|id| {
+                match self.message_semantics.get(id).map(|record| &record.finding) {
+                    Some(Finding::Unknown { issue }) => Some(issue.as_str()),
+                    _ => None,
+                }
+            });
+            if roots.len() == start || issue.is_some() {
                 missing.push(match issue {
                     Some(issue) => format!("{entity}/{profile} ({issue})"),
                     None => format!("{entity}/{profile}"),

@@ -322,3 +322,53 @@ generator and sandboxed verifier are described in the
 
 The [AIAGENTS6 evaluation](reviews/automated_message_semantics.md) covers
 the preceding discriminator-only stage and its measured accuracy.
+
+## Canonical message inventory
+
+Each physical declaration is anchored at the byte offset of its original
+name. Multiple extraction or classification alternatives at that offset
+remain attached to the declaration. The registry starts with these local
+identities and groups distinct occurrences through independently reviewed
+equivalence links. The lowest original declaration offset identifies a
+resolved group. A withheld review inside a proposed group prevents that
+group from resolving. Exact spellings and aliases are case-sensitive.
+Matching spellings alone flag a retrieval ambiguity.
+
+The Semantic IR validator also checks this invariant when loading an
+export for inspection or task preparation. Every declaration in a
+multi-occurrence entity must be reachable through supported equivalence
+edges with original operative evidence. The entity ID must match the lowest
+numeric name offset in its group. Projected identity tasks carry the
+equivalence edges, their evidence and all declarations of the selected
+identity.
+
+Inspect an export with its exact original source.
+
+```sh
+aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.json
+aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.json --json
+```
+
+The summary reports declarations, same-spelling peers, supported assertions,
+candidates, relationships and full-wire readiness. JSON includes exact source
+witnesses, equivalence reviews, unbound references, qualifications, wire
+discriminator reviews and canonical subjects' typed records. Owned payload parameters come from
+validated automatic IR parameter records and retain their model assurance,
+binding, presence, value and evidence. Outgoing and response records retain
+their distinct subject IDs. Shared or unmatched inventory rows still require
+an explicit, independently supported message binding. A partial set of
+parameters leaves ownership and binding unresolved for the full-wire profile.
+An accepted automatic payload contract requires explicit model assurance.
+An unresolved authority or payload issue blocks preparation of the affected
+typed task even when a contract is present.
+
+The optional fresh-run catalogue discovery stage
+(`AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`) prioritizes tables with exact
+original anchor cells and separately reviews table authority and each
+candidate row. When budget remains, tables without an anchor or previously
+admitted layout can be reviewed if the reviewer supplies a valid grid column.
+A headerless table's first physical row remains eligible for row review.
+A reviewed declaration can clarify a prior non-message classification of the
+same exact cell. Reserved entries, references, examples and uncertain rows
+stay out of this admission path. Existing completed checkpoints replay
+their saved decisions with the same schema.

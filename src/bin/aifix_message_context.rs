@@ -4,7 +4,9 @@
 use std::{env, fs, process::ExitCode};
 
 use aiagents::workflows::{
-    chunked_transform::{prepare_message_ir, projected_message_task_with_policy},
+    chunked_transform::{
+        inspect_message_ir, prepare_message_ir, projected_message_task_with_policy,
+    },
     message_semantics::MessageReview,
 };
 
@@ -13,6 +15,7 @@ fn run() -> Result<(), String> {
     let usage = concat!(
         "Usage: aifix_message_context SOURCE REVIEW REQUIRED_ID...\n",
         "       aifix_message_context --ir SOURCE IR REQUIRED_ID...\n",
+        "       aifix_message_context --inspect-ir SOURCE IR [--json]\n",
         "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID...\n",
         "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]"
     );
@@ -22,7 +25,7 @@ fn run() -> Result<(), String> {
             let profile = args.next().ok_or(usage)?;
             (first.as_str(), Some(profile), args.next().ok_or(usage)?)
         }
-        "--ir" => (first.as_str(), None, args.next().ok_or(usage)?),
+        "--ir" | "--inspect-ir" => (first.as_str(), None, args.next().ok_or(usage)?),
         "--help" | "-h" => {
             println!("{usage}");
             return Ok(());
@@ -40,6 +43,11 @@ fn run() -> Result<(), String> {
         roots.pop();
     }
     let context = match (mode, profile) {
+        ("--inspect-ir", _) => match roots.as_slice() {
+            [] => inspect_message_ir(&data, &source, false)?,
+            [flag] if flag == "--json" => inspect_message_ir(&data, &source, true)?,
+            _ => return Err(usage.into()),
+        },
         ("--ir", _) => prepare_message_ir(&data, &source, &roots)?,
         (_, Some(profile)) => projected_message_task_with_policy(
             &data,

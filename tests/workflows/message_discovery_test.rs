@@ -58,12 +58,23 @@ fn discovery_uses_the_original_grid_and_rejects_an_embedded_example_table() {
     let declarations = discover_with(&registry, &tables, &analysis, 2, |prompt, context| {
         if prompt == TABLE_AUTHORITY {
             return Ok::<_, ()>(
-                context.contains("Current definitions")
-                    && context.contains("\"identifier_grid_column\":0"),
+                if context.contains("Current definitions")
+                    && context.contains("\"identifier_grid_column\":0")
+                {
+                    Authority::Catalogue {
+                        identifier_column: 0,
+                    }
+                } else {
+                    Authority::Other
+                },
             );
         }
         assert_eq!(prompt, ROW_AUTHORITY);
-        Ok(context.contains("\"candidate_cell\":\"SCAN\""))
+        Ok(if context.contains("\"candidate_cell\":\"SCAN\"") {
+            Authority::Declaration
+        } else {
+            Authority::Other
+        })
     })
     .unwrap();
     assert_eq!(declarations.len(), 1);
@@ -134,17 +145,30 @@ fn matching_headers_retrieve_unseeded_tables_for_separate_authority_review() {
             Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
                 reviewed_tables += 1;
                 let context: serde_json::Value = serde_json::from_str(context).unwrap();
-                !context["local_heading"]
+                if context["local_heading"]
                     .as_str()
                     .unwrap()
-                    .contains("Another worked example")
+                    .contains("Definitions")
+                    || context["local_heading"]
+                        .as_str()
+                        .unwrap()
+                        .contains("definitions")
+                {
+                    Authority::Catalogue {
+                        identifier_column: 0,
+                    }
+                } else {
+                    Authority::Other
+                }
+            } else if context.contains("\"candidate_cell\":\"REPEAT\"") {
+                Authority::Declaration
             } else {
-                context.contains("\"candidate_cell\":\"REPEAT\"")
+                Authority::Other
             })
         },
     )
     .unwrap();
-    assert_eq!(reviewed_tables, 3);
+    assert_eq!(reviewed_tables, 4);
     assert_eq!(declarations.len(), 1);
     assert_eq!(declarations[0].name, anchor(&analysis, "REPEAT").name);
 }
@@ -179,4 +203,66 @@ fn unresolved_continuation_does_not_hide_a_complete_physical_definition() {
         .collect();
     assert!(offered.contains(&"SEED"));
     assert!(!offered.contains(&"allowed value zero"));
+}
+
+#[test]
+fn admits_an_unseeded_catalogue_with_an_independent_row_review() {
+    let source = "# Inventory\n\n| Purpose | Designator |\n| --- | --- |\n| Reads state | Query-λ |\n| Unassigned | Future |\n| See an older entry | Previous |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let rows = discover_with(
+        &EntityRegistry::default(),
+        &tables,
+        &analysis,
+        1,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+                assert!(context["identifier_grid_column"].is_null());
+                Authority::Catalogue {
+                    identifier_column: 1,
+                }
+            } else {
+                match context["candidate_cell"].as_str().unwrap() {
+                    "Query-λ" => Authority::Declaration,
+                    "Future" => Authority::Reserved,
+                    "Previous" => Authority::Reference,
+                    other => panic!("unexpected candidate {other}"),
+                }
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].name.name, "Query-λ");
+    assert_eq!(rows[0].name.offset, source.find("Query-λ").unwrap());
+}
+
+#[test]
+fn first_physical_row_of_a_headerless_catalogue_remains_eligible() {
+    let source =
+        "# Control notifications\n\n<table><tr><td>Query</td><td>Reads state</td></tr></table>\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let rows = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+                assert_eq!(context["header_rows"], serde_json::json!([]));
+                assert_eq!(context["body_sample"][0]["cells"][0]["text"], "Query");
+                Authority::Catalogue {
+                    identifier_column: 0,
+                }
+            } else {
+                assert_eq!(context["candidate_cell"], "Query");
+                Authority::Declaration
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].name.offset, source.find("Query").unwrap());
 }
