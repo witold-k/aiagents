@@ -1,0 +1,711 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+use super::*;
+use crate::workflows::message_semantics::prepare_records_with_policy;
+
+const SOURCE: &str = "R takes one interval in seconds. 0 suppresses repeats.";
+const ENTITY: &str = "entity:0";
+const PROPOSAL: &str = r#"{"payload":"complete","fields":[{"id":"interval","at":0,"type":"integer","unit":"seconds","optional":false,"evidence":[1]}],"rule":{"id":"suppress","parameter":"interval","equals":0,"modality":"must","effect":"disable_periodic_sending","witness":"0 suppresses repeats","evidence":[1]}}"#;
+
+fn offer() -> Offer<'static> {
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    Offer {
+        entity: ENTITY,
+        direction: PayloadDirection::Outgoing,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        catalogue_proof: BTreeSet::new(),
+        selector_anchors: BTreeSet::new(),
+        names: BTreeSet::from(["R".into()]),
+        empty_rows: Vec::new(),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        prior_authority_conflict: false,
+        source: SOURCE,
+    }
+}
+
+fn model(prompt: &str, _: &str) -> Result<String, ()> {
+    Ok(if prompt == PROPOSE { PROPOSAL } else { "1" }.into())
+}
+
+#[test]
+fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
+    let mut review = offer().interpret_with(model).unwrap();
+    let payload = format!("{}:payload_contract", subject(ENTITY));
+    let behavior = format!("{}:rule:suppress", subject(ENTITY));
+    assert!(
+        prepare_records_with_policy(&review.records, std::slice::from_ref(&payload), false)
+            .is_err()
+    );
+    let ready =
+        prepare_records_with_policy(&review.records, &[payload.clone(), behavior.clone()], true)
+            .unwrap();
+    assert!(ready.contains("model_supported"));
+    assert!(ready.contains("logical_integer"));
+    assert!(ready.contains("parameter_equals"));
+    assert_eq!(offer().bind(&review).unwrap().len(), 1);
+    review
+        .records
+        .remove(&format!("{}:interval", subject(ENTITY)));
+    assert!(prepare_records_with_policy(&review.records, &[payload, behavior], true).is_err());
+}
+
+#[test]
+fn a_special_numeric_value_does_not_make_an_open_integer_an_enumeration() {
+    let response = PROPOSAL.replace(r#""type":"integer""#, r#""type":"integer","values":[0]"#);
+    let review = offer()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(
+                match prompt {
+                    PROPOSE => response.as_str(),
+                    FIELD_REVIEW => "2",
+                    _ => "1",
+                }
+                .into(),
+            )
+        })
+        .unwrap();
+    let root = subject(ENTITY);
+    assert!(matches!(
+        review.records[&format!("{root}:interval")].finding,
+        Finding::ModelSupported {
+            fact: Fact::Parameter {
+                value: ValueType::LogicalInteger {},
+                ..
+            }
+        }
+    ));
+    assert!(
+        review
+            .records
+            .contains_key(&format!("{root}:rule:suppress"))
+    );
+}
+
+#[test]
+fn an_empty_payload_witness_binds_the_outgoing_label_to_the_same_original_row() {
+    let source =
+        "<tr><td>Request body</td><td>{ }</td></tr><tr><td>Reply body</td><td>{answer}</td></tr>";
+    let span = 0..source.len();
+    let first = 0..source.find("</tr>").unwrap() + "</tr>".len();
+    assert!(contains_empty_braces(&source[first.clone()]));
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        empty_rows: vec![first],
+        ..offer()
+    };
+    for (label, evidence, accepted) in [
+        ("Request body", 1, true),
+        ("Request body", 9, true),
+        ("Reply body", 1, false),
+    ] {
+        let response = serde_json::json!({"label":label,"evidence":evidence}).to_string();
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE => r#"{"payload":"partial","fields":[]}"#.into(),
+                    EMPTY_PAYLOAD => response.clone(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{}:payload_contract", subject(ENTITY))),
+            accepted
+        );
+    }
+}
+
+#[test]
+fn an_optional_terminator_requires_a_complete_empty_payload_and_its_own_evidence() {
+    const SOURCE: &str = "R has no outgoing arguments. If the payload is blank, the NULL terminator may be included or omitted.";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source: SOURCE,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let get_review = |confirm_encoding: bool| {
+        offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(
+                    match prompt {
+                        PROPOSE => r#"{"payload":"empty","fields":[]}"#,
+                        BLANK_TERMINATOR_REVIEW if !confirm_encoding => "2",
+                        _ => "1",
+                    }
+                    .into(),
+                )
+            })
+            .unwrap()
+    };
+    let root = subject(ENTITY);
+    let rule = format!("{root}:rule:blank_terminator");
+    let payload = format!("{root}:payload_contract");
+    let mut review = get_review(true);
+    assert!(matches!(
+        review.records[&rule].finding,
+        Finding::ModelSupported {
+            fact: Fact::BehaviorRule {
+                effect: Effect::RequireEmptyPayload { nul_optional: true },
+                ..
+            },
+        }
+    ));
+    assert!(review.records[&rule].requires.contains(&payload));
+    assert!(offer.supports_evidence(&review.records[&rule]));
+    assert!(!get_review(false).records.contains_key(&rule));
+    review.records.remove(&payload);
+    assert!(prepare_records_with_policy(&review.records, &[rule], true).is_err());
+}
+
+#[test]
+fn prior_catalogue_authority_is_reused_and_preserves_assurance() {
+    let mut offer = offer();
+    offer.catalogue_proof.clone_from(&offer.declaration_proof);
+    let review = offer
+        .interpret_with(|prompt, data| {
+            assert_ne!(prompt, AUTHORITY);
+            model(prompt, data)
+        })
+        .unwrap();
+    let root = subject(ENTITY);
+    assert!(matches!(
+        review.records[&root].finding,
+        Finding::Structural {
+            fact: Fact::Subject { .. }
+        }
+    ));
+    assert!(matches!(
+        review.records[&format!("{root}:operative")].finding,
+        Finding::ModelSupported {
+            fact: Fact::OperativeDefinition { .. }
+        }
+    ));
+}
+
+#[test]
+fn a_sending_gate_can_be_ready_independently_of_the_payload_layout() {
+    let source = "Send this report only after the supervisor has approved it and the preceding response contains no error.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let base = r#"{"modality":"must","conditions":[{"input":"approved","enabled":true,"witness":"the supervisor has approved it"},{"input":"response_error","enabled":false,"witness":"the preceding response contains no error"}],"evidence":[1]}"#;
+    let root = subject(ENTITY);
+    let gate_id = format!("{root}:rule:sending_gate");
+    for (reply, accepted) in [
+        (base.into(), true),
+        (base.replace("contains no error", "has an error"), false),
+    ] {
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE => r#"{"payload":"partial","fields":[]}"#.into(),
+                    SEND_GATE_PROPOSE => reply.clone(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        assert_eq!(review.records.contains_key(&gate_id), accepted);
+        assert!(
+            !review
+                .records
+                .contains_key(&format!("{root}:payload_contract"))
+        );
+        if accepted {
+            let context =
+                prepare_records_with_policy(&review.records, std::slice::from_ref(&gate_id), true)
+                    .unwrap();
+            assert!(context.contains("require_for_sending"));
+            assert!(context.contains("response_error"));
+        }
+    }
+}
+
+#[test]
+fn an_explicit_sending_modality_is_preserved_instead_of_being_softened() {
+    const SOURCE: &str = "The event will be sent when the controller approves it and after the preceding reply reports no error.";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source: SOURCE,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let review = offer.interpret_with(|prompt, data| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"partial","fields":[]}"#,
+            SEND_GATE_PROPOSE => r#"{"modality":"should","conditions":[{"input":"authorized","enabled":true,"witness":"The event will be sent when the controller approves it"},{"input":"reply_error","enabled":false,"witness":"the preceding reply reports no error"}],"evidence":[1]}"#,
+            EXPLICIT_SEND_MODAL_REVIEW => {
+                assert!(data.contains("Proposed sending gate (Will)"));
+                "1"
+            },
+            SEND_GATE_REVIEW => panic!("the exact asserted modality was lost"),
+            _ => "1",
+        }.into())
+    }).unwrap();
+    let id = format!("{}:rule:sending_gate", subject(ENTITY));
+    assert!(matches!(
+        review.records[&id].finding,
+        Finding::ModelSupported {
+            fact: Fact::BehaviorRule {
+                modality: Modality::Will,
+                ..
+            },
+        }
+    ));
+}
+
+#[test]
+fn a_closed_integer_domain_is_typed_and_mixed_literals_stay_unresolved() {
+    let source = "Two fields: code is one of 1, 2, or 3. Label is free text.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let base = r#"{"payload":"complete","fields":[{"id":"code","at":0,"type":"enumeration","values":[1,2,3],"optional":false,"evidence":[1]},{"id":"label","at":1,"type":"text","optional":false,"evidence":[1]}]}"#;
+    let root = subject(ENTITY);
+    for (spec, ready) in [
+        (base.into(), true),
+        (base.replace("[1,2,3]", r#"[1,2,"3"]"#), false),
+    ] {
+        let review = offer
+            .interpret_with(|prompt, _| {
+                Ok::<_, ()>(if prompt == PROPOSE {
+                    spec.clone()
+                } else {
+                    "1".into()
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{root}:payload_contract")),
+            ready
+        );
+        if ready {
+            assert!(matches!(&review.records[&format!("{root}:code")].finding,
+                Finding::ModelSupported { fact: Fact::Parameter { value: ValueType::IntegerEnumeration { values }, .. } } if *values == BTreeSet::from([1, 2, 3])));
+        }
+    }
+}
+
+#[test]
+fn exact_behavior_quote_can_recover_one_wrong_pointer_but_cannot_choose_between_occurrences() {
+    let text = "Declares an action. Unrelated text. Declares an action.";
+    let first = 0..19;
+    let noise = 20..35;
+    let repeated = 36..text.len();
+    let excerpts = [first, noise, repeated].map(|span| (evidence_id(&span), span));
+    let offer = Offer {
+        source: text,
+        excerpts: excerpts.clone().into_iter().collect(),
+        ..offer()
+    };
+    let ordered = offer.ordered();
+    let mut selected = excerpts
+        .iter()
+        .map(|(id, _)| id.clone())
+        .collect::<BTreeSet<_>>();
+    let quote = "Declares an action";
+    let wrong = BTreeSet::from([2]);
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &wrong, quote),
+        None
+    );
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &BTreeSet::from([3]), quote),
+        Some(3)
+    );
+    selected.remove(&excerpts[2].0);
+    assert_eq!(
+        offer.bind_rule_quote(&ordered, &selected, &wrong, quote),
+        Some(1)
+    );
+}
+
+#[test]
+fn exact_key_placeholder_corrects_a_positional_proposal() {
+    let source = "No positional values. The optional key is limit=&lt;integer limit&gt;.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let review = offer.interpret_with(|prompt, data| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"complete","fields":[{"id":"limit","at":0,"type":"integer","optional":true,"evidence":[1]}]}"#.into(),
+            FIELD_REVIEW | COVERAGE_REVIEW => {
+                assert!(data.contains(r#""name":"limit","separator":"="#));
+                "1".into()
+            }
+            _ => "1".into(),
+        })
+    }).unwrap();
+    let field = &review.records[&format!("{}:limit", subject(ENTITY))];
+    assert!(
+        matches!(&field.finding, Finding::ModelSupported { fact: Fact::Parameter { binding: Binding::Key { name, separator }, .. } } if name == "limit" && separator == "=")
+    );
+    assert!(explicit_keys("mode=auto or <td colspan=\"2\"> and 0=<reserved>").is_empty());
+}
+
+#[test]
+fn numeric_runtime_comparison_preserves_units_and_the_optional_field_branch() {
+    let rule = r#"{"id":"execute","parameter":"time","absent":true,"before_context":"now","modality":"must","effect":"execute_immediately","witness":"If no time is given, or the time is past, execute immediately.","evidence":[1]}"#;
+    let source = "The optional time is a decimal in epoch seconds. If no time is given, or the time is past, execute immediately.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let mut review = offer.interpret_with(|prompt, _| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"complete","fields":[{"id":"time","at":{"name":"time","separator":"="},"type":"decimal","unit":"epoch seconds","optional":true,"evidence":[1]}]}"#.into(),
+            RULE_PROPOSE => rule.into(),
+            _ => "1".into(),
+        })
+    }).unwrap();
+    let id = format!("{}:rule:execute", subject(ENTITY));
+    let context =
+        prepare_records_with_policy(&review.records, std::slice::from_ref(&id), true).unwrap();
+    assert!(context.contains("less_than"));
+    assert!(context.contains("absent"));
+    assert!(context.contains("epoch seconds"));
+    let Finding::ModelSupported {
+        fact:
+            Fact::BehaviorRule {
+                applicability:
+                    Applicability::When {
+                        predicate: Predicate::Any { terms },
+                    },
+                ..
+            },
+    } = &mut review.records.get_mut(&id).unwrap().finding
+    else {
+        panic!("expected a disjunction")
+    };
+    let Predicate::LessThan { unit, .. } = &mut terms[1] else {
+        panic!("expected a typed numeric comparison")
+    };
+    *unit = Some("wrong clock scale".into());
+    assert!(offer.bind(&review).is_err());
+}
+
+#[test]
+fn a_runtime_guard_can_control_an_effect_using_the_decoded_value() {
+    let source = "Set advisory category to the selected value. Only use with switching enabled.";
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        ..offer()
+    };
+    let complete = r#"{"id":"change","parameter":"interval","context_flag":"switching_enabled","scope_witness":"Only use with switching enabled.","modality":"must","effect":"request_value_change","state":"category","witness":"Set advisory category to the selected value.","evidence":[1]}"#;
+    let behavior = format!("{}:rule:change", subject(ENTITY));
+    for (witness, accepted) in [
+        ("Only use with switching enabled.", true),
+        ("fabricated capability", false),
+    ] {
+        let rule = complete.replace("Only use with switching enabled.", witness);
+        let review = offer.interpret_with(|prompt, _| {
+            Ok::<_, ()>(match prompt {
+                PROPOSE => r#"{"payload":"complete","fields":[{"id":"interval","at":0,"type":"integer","optional":false,"evidence":[1]}]}"#.into(),
+                RULE_PROPOSE => rule.clone(),
+                _ => "1".into(),
+            })
+        }).unwrap();
+        assert_eq!(review.records.contains_key(&behavior), accepted);
+        if accepted {
+            let result =
+                prepare_records_with_policy(&review.records, std::slice::from_ref(&behavior), true)
+                    .unwrap();
+            assert!(result.contains("request_value_change"));
+            assert!(result.contains("switching_enabled"));
+        }
+    }
+}
+
+#[test]
+fn unknown_authority_or_incomplete_coverage_withholds_the_payload() {
+    for declined in [AUTHORITY, FIELD_REVIEW, COVERAGE_REVIEW] {
+        let review = offer()
+            .interpret_with(|prompt, data| {
+                if prompt == declined {
+                    Ok("2".into())
+                } else {
+                    model(prompt, data)
+                }
+            })
+            .unwrap();
+        assert!(
+            !review
+                .records
+                .contains_key(&format!("{}:payload_contract", subject(ENTITY)))
+        );
+        let scope = if declined == AUTHORITY {
+            "authority"
+        } else {
+            "payload"
+        };
+        assert!(matches!(
+            review.records[&format!("{}:{scope}_issue", subject(ENTITY))].finding,
+            Finding::Unknown { .. }
+        ));
+    }
+}
+
+#[test]
+fn a_payload_zero_requires_explicit_empty_review() {
+    let proposal = r#"{"payload":"empty","fields":[]}"#;
+    let review = offer()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(if prompt == PROPOSE { proposal } else { "1" }.into())
+        })
+        .unwrap();
+    assert!(matches!(
+        review.records[&format!("{}:cardinality", subject(ENTITY))].finding,
+        Finding::ModelSupported {
+            fact: Fact::Cardinality {
+                minimum: 0,
+                maximum: 0,
+                ..
+            }
+        }
+    ));
+    let review = offer()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(
+                if prompt == PROPOSE {
+                    proposal
+                } else if prompt == COVERAGE_REVIEW {
+                    "2"
+                } else {
+                    "1"
+                }
+                .into(),
+            )
+        })
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:cardinality", subject(ENTITY)))
+    );
+}
+
+#[test]
+fn fabricated_evidence_and_mistyped_rules_are_withheld() {
+    let fake = PROPOSAL.replace("\"equals\":0", "\"equals\":\"zero\"");
+    let review = offer()
+        .interpret_with(|prompt, _| Ok::<_, ()>(if prompt == PROPOSE { &fake } else { "1" }.into()))
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:rule:suppress", subject(ENTITY)))
+    );
+    let fake = PROPOSAL.replace("\"evidence\":[1]", "\"evidence\":[9]");
+    let review = offer()
+        .interpret_with(|prompt, _| Ok::<_, ()>(if prompt == PROPOSE { &fake } else { "1" }.into()))
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:payload_contract", subject(ENTITY)))
+    );
+}
+
+fn ir_fixture(source: &str) -> SemanticIr {
+    let mut builder = Builder::default();
+    builder.node(DOCUMENT, NodeData::DocumentScope).unwrap();
+    let name_evidence = builder.fragment(0..1, source).unwrap();
+    let declaration_evidence = builder.fragment(0..source.len(), source).unwrap();
+    builder.node("entity:0", NodeData::Entity).unwrap();
+    builder
+        .node(
+            "declaration:0",
+            NodeData::Declaration {
+                alternatives: vec![DeclarationAlternative {
+                    category: "message".into(),
+                    origin: DeclarationOrigin::ExtractedAssertion,
+                    name: "R".into(),
+                    name_evidence,
+                    declaration_evidence: declaration_evidence.clone(),
+                    aliases: vec![],
+                }],
+                identity_conflict: false,
+                category_disagreement: false,
+            },
+        )
+        .unwrap();
+    builder.edge("entity:0", "declaration:0", EdgeKind::EntityDeclaration);
+    builder.edge(
+        "declaration:0",
+        &declaration_evidence,
+        EdgeKind::Evidence {
+            role: EvidenceRole::Declaration,
+            declaration: Some(DeclarationId(0)),
+        },
+    );
+    let graph = builder.finish();
+    SemanticIr {
+        schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "sample.md".into(),
+            source_fingerprint: extraction_fingerprint(source, &[]),
+            source_bytes: source.len(),
+        },
+        message_index: Some(message_projection::project(&graph)),
+        graph,
+        message_semantics: BTreeMap::new(),
+    }
+}
+
+#[test]
+fn response_proposal_can_slice_a_table_without_losing_source_indices() {
+    const SOURCE: &str =
+        "| Field | Data |\n| Request body | {irrelevant} |\n| Response body | {accept/deny} |\n";
+    let span = 0..SOURCE.len();
+    let proof = evidence_id(&span);
+    let response = Offer {
+        source: SOURCE,
+        direction: PayloadDirection::Response,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        ..offer()
+    };
+    let view = response.response_context(&BTreeSet::from([proof]));
+    assert!(view.contains(r#""n":1"#));
+    assert!(view.contains("| Response body | {accept/deny} |"));
+    assert!(!view.contains("irrelevant"));
+}
+
+#[test]
+fn response_fields_cannot_satisfy_an_outgoing_payload_task() {
+    const TRANSACTION: &str = "R request DATA: {integer}. Successful response DATA: {accept/deny}. Response values are case-insensitive.";
+    let mut ir = ir_fixture(TRANSACTION);
+    let response_target = format!("{ENTITY}@response");
+    let review = Offer::new(&ir, &response_target, TRANSACTION)
+        .unwrap()
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(match prompt {
+                RESPONSE_PROPOSE => r#"{"payload":"complete","fields":[{"id":"decision","at":"whole","type":"enumeration","values":["accept","deny"],"optional":false,"evidence":[1]}]}"#,
+                AUTHORITY | RESPONSE_FIELD_REVIEW | RESPONSE_COVERAGE_REVIEW | RESPONSE_CASE_REVIEW => "1",
+                _ => panic!("unexpected response prompt {prompt}"),
+            }.into())
+        })
+        .unwrap();
+    ir.apply_formalization(&BTreeMap::from([(response_target, review)]), TRANSACTION)
+        .unwrap();
+    let json = serde_json::to_string(&ir).unwrap();
+    let select = |scope, allow| {
+        projected_message_task_with_policy(
+            &json,
+            TRANSACTION,
+            scope,
+            &[ENTITY.into()],
+            false,
+            allow,
+        )
+    };
+    let response = select("response_payload", true).unwrap();
+    assert!(response.contains("accept"));
+    assert!(response.contains("deny"));
+    assert!(response.contains(r#""case_sensitive": false"#));
+    assert!(response.contains(r#""direction": "response""#));
+    assert!(select("response_payload", false).is_err());
+    assert!(select("payload", true).is_err());
+    assert!(select("behavior", true).is_err());
+}
+
+#[test]
+fn readiness_is_functional_through_the_serialized_ir() {
+    let mut ir = ir_fixture(SOURCE);
+    let review = Offer::new(&ir, ENTITY, SOURCE)
+        .unwrap()
+        .interpret_with(model)
+        .unwrap();
+    ir.apply_formalization(&BTreeMap::from([(ENTITY.to_owned(), review)]), SOURCE)
+        .unwrap();
+    let select = |ir: &SemanticIr, profile, assess, allow| {
+        projected_message_task_with_policy(
+            &serde_json::to_string(ir).unwrap(),
+            SOURCE,
+            profile,
+            &[ENTITY.into()],
+            assess,
+            allow,
+        )
+    };
+    assert!(select(&ir, "payload", false, false).is_err());
+    assert!(select(&ir, "payload", false, true).is_ok());
+    assert!(select(&ir, "behavior", false, true).is_ok());
+    ir.message_semantics
+        .remove(&format!("{}:payload_contract", subject(ENTITY)));
+    assert!(select(&ir, "payload", false, true).is_err());
+    let assessment = select(&ir, "payload", true, true).unwrap();
+    assert!(assessment.contains("logical_integer"));
+    ir.message_semantics
+        .get_mut(&format!("{}:interval", subject(ENTITY)))
+        .unwrap()
+        .evidence = BTreeSet::from(["evidence:0:1".into()]);
+    assert!(
+        select(&ir, "behavior", false, true)
+            .unwrap_err()
+            .contains("Bad fact evidence")
+    );
+}
+
+#[test]
+fn a_count_is_not_a_literal_rule_witness() {
+    let wrong = PROPOSAL.replace("\"equals\":0", "\"equals\":1");
+    let review = offer()
+        .interpret_with(|prompt, data| {
+            if prompt == PROPOSE {
+                Ok(wrong.clone())
+            } else {
+                model(prompt, data)
+            }
+        })
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:rule:suppress", subject(ENTITY)))
+    );
+}

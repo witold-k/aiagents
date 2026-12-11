@@ -47,19 +47,22 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 
 ### Message implementation readiness
 
-Next milestone: automatic implementation-ready message semantics for OpenAMIP and OpenBMIP. Defer ADC and other domains until the message model supports independently verified Rust generation. See the [2026-12-05 clean-run baseline](docs/reviews/implementation_ready_message_model.md#regular-clean-run-baseline-2026-12-05).
+- [x] Normalize classifier category spelling (ASCII case, whitespace and underscores) for registry comparison and message selection while retaining original labels and evidence. Corpus regression verification remains outstanding.
 
-- [ ] Establish canonical message identities and project existing assertions and qualifications into typed message records automatically.
-- [ ] Detect missing implementation-critical facts, not only unresolved declared dependencies.
-- [ ] Prepare generation tasks directly from the consolidated IR and evaluate both protocols against independent tests.
-- [ ] Keep protocol-specific evaluation artifacts outside the production tree; historical fixtures remain available at commit `12ec7c9`.
-
-
-- [x] Bind explicitly reviewed message facts to exact original evidence in Semantic IR schema 2.
-- [x] Prepare bounded Rust tasks using dependency closure and block unresolved required facts.
-- [x] Compare fixed OpenAMIP and OpenBMIP Rust suites across diagnostic, typed, and scaffolded generation.
-- [ ] Evaluate automatic typed review over stable message identities, beginning with OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
+- [x] Index message declarations by registry identity in normal Semantic IR exports, with separate unresolved and conflicting identities.
+- [x] Prepare bounded tasks directly from the consolidated IR and report required aspects with no formalization.
+- [x] Evaluate automatic wire-discriminator review for both protocols using exact table evidence and scoped source context.
+- [x] Recover representative operative declarations and bind exact wire selectors from original catalogue evidence. Treat revision entries and worked examples as retrieval context.
+- [x] Formalize framing, outgoing payload contracts, positional and keyed bindings, typed domains, cardinality, presence and bounded behavior rules as schema-4 records. Keep each automatic fact `model_supported` with exact evidence and explicit unresolved issues.
+- [x] Prepare typed payload, framed-payload and behavior tasks from automatic IR only, and independently verify generated OpenAMIP and OpenBMIP Rust in an external sandbox.
+- [ ] Extend automatic coverage to the full OpenAMIP and OpenBMIP pilot, including OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
+- [ ] Independently score discriminator recall, payload completeness and behavior accuracy across the complete specifications rather than representative messages.
 - [ ] Model and independently verify version negotiation and transaction state before attempting full frame implementations.
+
+Historical schema 2 review and generation artifacts are available at
+`12ec7c9`. Protocol-specific experiments remain outside the framework tree.
+ADC validation and workflow/service redesign remain deferred.
+[AIAGENTS6 evaluation](docs/reviews/automated_message_semantics.md)
 
 ### G8 inventory milestone (2026-11-28)
 

@@ -499,3 +499,13 @@ pub fn parse_optional_bool(value: Option<&str>) -> Result<bool, String> {
         )),
     }
 }
+
+/// Normalize classifier labels, never source identifiers or evidence text.
+pub fn normalize_category_label(label: &str) -> String {
+    label
+        .split(|c: char| c == '_' || c.is_whitespace())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}

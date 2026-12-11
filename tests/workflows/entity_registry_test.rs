@@ -192,3 +192,20 @@ fn contradicted_transitive_equivalence_withholds_the_entire_component() {
     assert_eq!(registry.entity_for(ids[3]), Some(EntityId(ids[3].0)));
     assert_eq!(registry.declarations.len(), 4);
 }
+
+#[test]
+fn equivalent_category_spellings_preserve_original_alternatives() {
+    let source = "The catalog introduces Élan.\n";
+    let (registry, _, _) = resolve(
+        source,
+        &[
+            declaration("Élan", "message_type", "S1"),
+            declaration("Élan", "Message type", "S1"),
+        ],
+    );
+    let id = DeclarationId(source.find("Élan").unwrap());
+    assert!(registry.category_disagreements.is_empty());
+    assert!(registry.conflicting_declarations.is_empty());
+    assert_eq!(registry.declarations[&id].len(), 2);
+    assert_eq!(registry.entities.len(), 1);
+}

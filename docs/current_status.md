@@ -1,20 +1,53 @@
-# Current project status — 2026-12-05
+# Current project status — 2026-12-10
 
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
+
+## AIAGENTS7 automatic message formalization and verified generation
+
+Semantic IR schema 4 adds automatic typed message records on top of the
+schema-3 index: document framing, subjects, operative definitions,
+payload contracts, cardinality, positional and keyed parameters, typed
+domains, presence, units and bounded behaviour rules. Automatic facts are
+`model_supported`, carry exact evidence, and are never recorded as
+reviewed. Unresolved aspects remain explicit `unknown` issues and block
+the affected task profile. The final path requires an explicit
+model-supported assurance policy and withholds stale saved reviews during
+identity replay.
+
+A matched evaluation on resumed OpenAMIP and OpenBMIP checkpoints produced
+26 and 16 typed records. The `framed_payload` OpenAMIP task generated an
+`a`/`F` codec and timing module that passed 4/4 independent checks plus
+1/1 supplemental; the OpenBMIP `SPOLARIZATION` payload and behaviour task
+passed 3/3. Tests and generated code stayed outside the production
+repository and outside the generation prompt. Facts remain
+model-supported; the independent suites verify the generated Rust, not
+the completeness of the extraction. OpenBMIP schema-4 checkpoint replay
+is conservative under the final prompt fingerprint and requires a fresh
+model pass to repopulate stale formalization reviews.
+[AIAGENTS7 evaluation](reviews/automated_message_semantics7.md)
+
+## AIAGENTS6 automatic message semantics (historical)
+
+Normal Semantic IR export projects declarative message candidates and linked
+source records. An optional bounded review proposes and checks a single
+wire discriminator against exact evidence. The context CLI validates
+the original source and IR and reports missing implementation requirements
+for a selected task profile. AIAGENTS6 stopped before payload and behavior
+formalization; the historical pilot declarations remained incomplete.
+[AIAGENTS6 evaluation](reviews/automated_message_semantics.md)
 
 ## AIAGENTS5 message implementation readiness
 
 The generic typed message model and dependency-closed task preparation
 are the current architecture milestone. The bounded reviewed-fact
 experiment passed 4/4 independent checks per protocol with scaffolded
-generation and Qwen3 4B. Automatic extraction remains open. The regular
+generation and Qwen3 4B. AIAGENTS7 later replaced the reviewed input for
+representative messages with automatic formalization; full-corpus recall
+remains open. The regular
 OpenAMIP clean run exported schema 1 with 144 supported assertions and
 98 supported qualifications; it did not populate typed message records.
 Protocol-specific experiments are excluded from the current tree.
 See the [AIAGENTS5 review](reviews/implementation_ready_message_model.md).
-
-Next: automate typed message semantics and assess completeness for
-OpenAMIP and OpenBMIP before expanding to ADC or other domains.
 
 ## Merged AIAGENTS4 prototype (historical)
 

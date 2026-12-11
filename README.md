@@ -86,6 +86,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
 - [AIAGENTS4 post-merge review](docs/reviews/aiagents4_post_merge.md) — merged prototype, known semantic defects and next steps
+- [AIAGENTS7 automatic formalization](docs/reviews/automated_message_semantics7.md) — schema-4 payload/behaviour facts and independently verified Rust
 - [Message implementation readiness](docs/reviews/implementation_ready_message_model.md) — OpenAMIP and OpenBMIP Rust experiments
 - [Extraction quality criteria](docs/extraction-quality-audit.md) — protocol-neutral acceptance tests and failure modes
 - [Runtime tests](runtests/README.md) — fixtures and local results
@@ -127,11 +128,15 @@ tasks and experimental source-grounded document extraction. Task selection
 does not imply a complete implementation; consult the [task maturity index](docs/tasks/README.md).
 
 The extraction workflow preserves original source spans, declarations,
-assertions, applicability, qualifications and relationship hypotheses in a
-versioned Semantic IR. Reviewed typed message semantics and bounded task
-preparation are available; automatic implementation-ready extraction remains
-the next milestone. The bounded OpenAMIP/OpenBMIP generation experiments
-used reviewed facts and scaffolding, not a fully automatic pipeline.
+assertions, applicability, qualifications and relationships in a versioned
+Semantic IR. The normal workflow indexes source-backed message candidates
+by registry identity. It can optionally formalize wire discriminators and,
+without a reviewed sidecar, typed framing, payload contracts, parameters
+and bounded behaviour rules. Automatic facts stay `model_supported` with
+exact evidence. Task preparation reads the IR directly, requires an
+explicit assurance policy, and blocks payload, wire and behavior profiles
+when required semantics are missing.
+[Semantic IR and message task preparation](docs/semantic_ir.md#automatic-message-formalization)
 
 ```sh
 aifix -t extract_message_tables -a document.md
@@ -177,3 +182,5 @@ Keep Rust tests separate from production source files while preserving the `src/
 ## License
 
 Apache-2.0 © 2026 Witold Kaminski. See [LICENSE](LICENSE).
+
+Classifier category comparisons normalize ASCII case, whitespace and underscores; original labels and source identifiers remain unchanged. This does not resolve genuine semantic identity conflicts.

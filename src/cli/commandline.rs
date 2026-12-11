@@ -274,7 +274,11 @@ pub fn parse_args_from(arguments: impl IntoIterator<Item = String>) -> Result<Ar
     if help || (start_service.is_some() && task.is_none()) {
         return Ok(Args {
             language: None,
-            task: if help { "fix_code".into() } else { String::new() },
+            task: if help {
+                "fix_code".into()
+            } else {
+                String::new()
+            },
             taskdata,
             subtask,
             message,

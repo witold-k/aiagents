@@ -444,3 +444,11 @@ fn delimited_literals_are_opaque_and_require_complete_boundaries() {
     assert!(!contains_delimited_literal("State Ω is active.", "ω"));
     assert!(!contains_delimited_literal("Empty", ""));
 }
+
+#[test]
+fn category_label_normalization_preserves_distinct_words() {
+    use crate::utils::stringutils::normalize_category_label;
+    assert_eq!(normalize_category_label(" Message__TYPE "), "message type");
+    assert_eq!(normalize_category_label("message\ttype"), "message type");
+    assert_ne!(normalize_category_label("request message"), normalize_category_label("response message"));
+}

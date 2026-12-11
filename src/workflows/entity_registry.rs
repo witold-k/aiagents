@@ -13,7 +13,7 @@ use super::assertion_staging::{
     AssertionCandidate, CandidateFact, OriginalProposal, source_window_index,
 };
 use super::source_tree::original_source_span;
-use crate::utils::stringutils::overlapping_match_offsets;
+use crate::utils::stringutils::{normalize_category_label, overlapping_match_offsets};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct EntityProposal {
@@ -175,6 +175,7 @@ pub(super) struct EquivalenceReview {
 pub(super) enum DeclarationOrigin {
     ExtractedAssertion,
     ClassifiedTable,
+    ReviewedOriginalCatalogue,
 }
 
 #[derive(Debug, Serialize)]
@@ -381,6 +382,11 @@ impl EntityRegistry {
                 self.conflicting_declarations.extend([previous, id]);
             }
         }
+        self.register_occurrence(occurrence);
+    }
+
+    fn register_occurrence(&mut self, occurrence: DeclarationOccurrence) {
+        let id = DeclarationId(occurrence.name_span.start);
         // Retain conflicting occurrences in retrieval. Resolution can withhold them.
         for name in std::iter::once(&occurrence.name)
             .chain(occurrence.aliases.iter().map(|alias| &alias.name))
@@ -392,7 +398,10 @@ impl EntityRegistry {
         // about category without supplying evidence of a second identity.
         if alternatives
             .iter()
-            .any(|previous| previous.category != occurrence.category)
+            .any(|previous| {
+                normalize_category_label(&previous.category)
+                    != normalize_category_label(&occurrence.category)
+            })
         {
             self.category_disagreements.insert(id);
         }
@@ -407,6 +416,59 @@ impl EntityRegistry {
         if !alternatives.contains(&occurrence) {
             alternatives.push(occurrence);
         }
+    }
+
+    pub(super) fn register_original_table_messages(
+        &mut self,
+        declarations: &[TableDeclaration],
+        source: &RegistrySource<'_, '_>,
+    ) -> Result<(), String> {
+        for declaration in declarations {
+            let at = declaration.name.offset;
+            let name = &declaration.name.name;
+            let end = at
+                .checked_add(name.len())
+                .ok_or("Invalid declaration name range")?;
+            let (_, row) = source
+                .analysis
+                .source_row_at(at)
+                .ok_or("Missing original declaration row")?;
+            let exact = row.kind == RowKind::Body
+                && row.span.start == declaration.row.start
+                && row.span.end == declaration.row.end
+                && row.cells.iter().any(|cell| {
+                    cell.colspan == 1
+                        && cell.span.start <= at
+                        && cell.span.end >= end
+                        && source
+                            .analysis
+                            .source
+                            .get(cell.span.start..cell.span.end)
+                            .is_some_and(|text| text.trim() == name && cell.text.trim() == name)
+                });
+            if !exact || name.is_empty() || source.analysis.source.get(at..end) != Some(name) {
+                return Err(format!(
+                    "Invalid exact original message declaration at {at}"
+                ));
+            }
+            self.register_occurrence(DeclarationOccurrence {
+                name: name.clone(),
+                category: declaration.category.clone(),
+                name_span: at..end,
+                source_span: declaration.row.clone(),
+                heading_path: source
+                    .analysis
+                    .heading_path_at(at)
+                    .into_iter()
+                    .map(|index| source.analysis.headings[index].span.start)
+                    .collect(),
+                quote: source.analysis.source[declaration.row.clone()].into(),
+                aliases: Vec::new(),
+                origin: DeclarationOrigin::ReviewedOriginalCatalogue,
+            });
+        }
+        self.resolve_identities(&[]);
+        Ok(())
     }
 
     pub(super) fn locate(&self, locator: &EntityLocator, start: usize) -> Option<DeclarationId> {

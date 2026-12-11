@@ -653,6 +653,16 @@ impl<'a> LlmCall<'a> {
         self.run_text_step_with_context(prompt, context, max_tokens, false, temperature, None)
     }
 
+    pub(crate) fn run_text_grammar_step(
+        &self,
+        prompt: &str,
+        context: &str,
+        max_tokens: u32,
+        grammar: &str,
+    ) -> Result<String, LlmCallResult> {
+        self.run_text_step_with_context(prompt, context, max_tokens, false, 0.0, Some(grammar))
+    }
+
     fn run_text_step_with_context(
         &self,
         prompt: &str,

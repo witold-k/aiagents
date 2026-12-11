@@ -11,7 +11,7 @@ This map distinguishes current guides, architectural goals and historical eviden
 | Current development state | [Current status](current_status.md) · [TODO](../TODO.md) | Dated evidence, limitations, priorities |
 | Architecture and diagrams | [Architecture diagrams](architecture_diagrams.md) | Runtime, extraction, identity, diagnostics and verification gates |
 | Target architecture | [Design philosophy](../README.md#design-philosophy-and-target-architecture) | Deterministic-first, independent workflows and library direction |
-| Semantic model | [Semantic IR](semantic_ir.md) · [Message readiness](reviews/implementation_ready_message_model.md) | Typed facts, evidence and generation boundaries |
+| Semantic model | [Semantic IR](semantic_ir.md) · [Automatic formalization](reviews/automated_message_semantics7.md) · [Message readiness](reviews/implementation_ready_message_model.md) | Typed facts, evidence and generation boundaries |
 | Extraction internals | [Chunked extraction](chunked_transform.md) · [Window context](window_context/README.md) | Implemented pipeline and proposed scoped-context state |
 | Extraction quality | [Semantic coverage](semantic-coverage-audit.md) · [Quality criteria](extraction-quality-audit.md) | Diagnostic measures, validation gaps and generic acceptance criteria |
 | BLT | [Build/lint/test repair](blt_execute.md) | Repair cycle and deterministic validation |
