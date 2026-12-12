@@ -9,10 +9,12 @@ fn explicit_packet_slots_keep_whole_payload_shape() {
     let required = PacketPayload::Enumeration {
         values: &values,
         optional: false,
+        case_sensitive: true,
     };
     let optional = PacketPayload::Enumeration {
         values: &values,
         optional: true,
+        case_sensitive: true,
     };
     assert!(braced_payload_matches("ASCII {amber, green}", &required));
     assert!(braced_payload_matches("{green}", &required));

@@ -754,6 +754,7 @@ const PACKET_PROFILES: &[&str] = &[
     "application_request_codec",
     "application_response",
     "application_success_response",
+    "application_success_response_codec",
     "application_codec",
     "transport_envelope",
     "escaped_stream_envelope",
@@ -918,7 +919,8 @@ fn application_packet(
         _ => Unresolved,
     };
     result.requirements.insert(boundaries, bound);
-    let empty_request = matches!(payload, Some(PacketPayload::Empty));
+    let empty_request =
+        direction == PayloadDirection::Outgoing && matches!(payload, Some(PacketPayload::Empty));
     if direction == PayloadDirection::Response || empty_request {
         let omission = match payload {
             Some(PacketPayload::Enumeration {
@@ -1110,7 +1112,7 @@ fn packet_scope(
             PayloadDirection::Outgoing,
             status_policy,
         ),
-        "application_success_response" => {
+        "application_success_response" | "application_success_response_codec" => {
             application_packet(ir, entity, &common, allow, PayloadDirection::Response, None)
         }
         _ => ScopedPacket {
@@ -1123,6 +1125,13 @@ fn packet_scope(
             endpoint_capability: None,
         },
     };
+    if profile == "application_success_response_codec" {
+        let (timing, roots) = transaction_requirements(ir, allow);
+        scoped
+            .requirements
+            .insert("sequence_correlation", timing["sequence_correlation"]);
+        scoped.roots.extend(roots);
+    }
     if matches!(profile, "application_request_parse" | "application_codec") {
         scoped
             .requirements
@@ -1969,13 +1978,23 @@ pub(super) fn task(
                 );
             }
         }
-        if profile == "application_success_response" {
+        if matches!(
+            profile,
+            "application_success_response" | "application_success_response_codec"
+        ) {
             context["implementation_policy"] = serde_json::json!({
                 "status": "source-defined success",
                 "protocol_version": "current source version",
                 "empty_optional_payload": "omit the terminator where all applicable clauses permit omission",
                 "caller_responsibilities": ["provide the sequence and confirm transaction success", "transport"]
             });
+            if profile == "application_success_response_codec" {
+                context["implementation_policy"]["decode_scope"] = serde_json::json!({
+                    "expect": "current-version response with source-defined success status, matching command and caller-supplied sequence",
+                    "blank_wire_profile": "the common allowed omitted-terminator representation",
+                    "other_statuses": "outside the successful reply codec",
+                });
+            }
         }
         if profile == "escaped_stream_envelope" {
             context["implementation_policy"] = serde_json::json!({

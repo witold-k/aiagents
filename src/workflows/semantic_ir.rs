@@ -1897,6 +1897,7 @@ fn lower_application_packet(
         ("application_request", Some(policy)) => Mode::Request(policy),
         ("application_request_codec", Some(policy)) => Mode::RequestCodec(policy),
         ("application_success_response", None) => Mode::SuccessResponse,
+        ("application_success_response_codec", None) => Mode::SuccessResponseCodec,
         _ => {
             return Err(format!(
                 "Unsupported application packet generation scope or policy {scope}"

@@ -346,7 +346,12 @@ impl VariantOffer<'_> {
     fn records(&self, prior: &Review) -> Review {
         let mut review = prior.clone();
         let Some((subject, _)) = review.records.iter().find(|(_, record)| {
-            matches!(record.finding.supported_fact(), Some(Fact::Subject { .. }))
+            matches!(
+                record.finding,
+                Finding::Structural {
+                    fact: Fact::Subject { .. }
+                }
+            )
         }) else {
             return review;
         };

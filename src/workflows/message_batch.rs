@@ -17,6 +17,7 @@ const SCOPES: &[(&str, &str, bool)] = &[
     ("application_request", "request", true),
     ("application_request_codec", "request", true),
     ("application_success_response", "response", true),
+    ("application_success_response_codec", "response", true),
     ("application_request_parse", "request", false),
     ("application_response", "response", false),
     ("transport_envelope", "transport", false),
@@ -530,7 +531,8 @@ impl Batch<'_> {
             }
             "application_request"
             | "application_request_codec"
-            | "application_success_response" => {
+            | "application_success_response"
+            | "application_success_response_codec" => {
                 lower_application_packet(self.ir, entity, scope, self.allow, policy)
             }
             "escaped_stream_envelope" | "escaped_stream_frame_codec" => {

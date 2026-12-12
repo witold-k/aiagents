@@ -26,6 +26,7 @@ fn run() -> Result<(), String> {
         "       aifix_message_context --generate-request-rust SOURCE IR MESSAGE_ID [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
         "       aifix_message_context --generate-request-codec-rust SOURCE IR MESSAGE_ID [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
         "       aifix_message_context --generate-success-response-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "       aifix_message_context --generate-success-response-codec-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
         "       aifix_message_context --generate-envelope-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
         "       aifix_message_context --generate-stream-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
         "       aifix_message_context --generate-text-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]"
@@ -43,6 +44,7 @@ fn run() -> Result<(), String> {
         | "--generate-request-rust"
         | "--generate-request-codec-rust"
         | "--generate-success-response-rust"
+        | "--generate-success-response-codec-rust"
         | "--generate-envelope-rust"
         | "--generate-stream-frame-rust"
         | "--generate-text-frame-rust" => (first.as_str(), None, args.next().ok_or(usage)?),
@@ -91,6 +93,7 @@ fn run() -> Result<(), String> {
                 | "--generate-request-rust"
                 | "--generate-request-codec-rust"
                 | "--generate-success-response-rust"
+                | "--generate-success-response-codec-rust"
                 | "--generate-envelope-rust"
                 | "--generate-stream-frame-rust"
                 | "--generate-text-frame-rust"
@@ -134,26 +137,29 @@ fn run() -> Result<(), String> {
             )?,
             _ => return Err(usage.into()),
         },
-        ("--generate-request-codec-rust" | "--generate-success-response-rust", _) => {
-            match roots.as_slice() {
-                [entity] => {
-                    let scope = if mode == "--generate-request-codec-rust" {
-                        "application_request_codec"
-                    } else {
-                        "application_success_response"
-                    };
-                    generate_application_packet_rust(
-                        &data,
-                        &source,
-                        entity,
-                        scope,
-                        allow_model_supported,
-                        request_status.as_ref(),
-                    )?
-                }
-                _ => return Err(usage.into()),
+        (
+            "--generate-request-codec-rust"
+            | "--generate-success-response-rust"
+            | "--generate-success-response-codec-rust",
+            _,
+        ) => match roots.as_slice() {
+            [entity] => {
+                let scope = match mode {
+                    "--generate-request-codec-rust" => "application_request_codec",
+                    "--generate-success-response-rust" => "application_success_response",
+                    _ => "application_success_response_codec",
+                };
+                generate_application_packet_rust(
+                    &data,
+                    &source,
+                    entity,
+                    scope,
+                    allow_model_supported,
+                    request_status.as_ref(),
+                )?
             }
-        }
+            _ => return Err(usage.into()),
+        },
         ("--generate-envelope-rust", _) => match roots.as_slice() {
             [entity] => {
                 generate_stream_envelope_rust(&data, &source, entity, allow_model_supported)?
