@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
 const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
 const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
+const CONTINUATION_ROW_AUTHORITY: &str = r#"Independently decide whether the selected cell in this exact row names a current application message. The column was retrieved using a matching heading layout or repeated caption elsewhere. That match alone does not establish this table's purpose. Use the actual table caption, row and neighboring rows. A current row may start with a short identifier followed by its description. An example, status or parameter field, revision entry, reserved row or continuation of a previous message's payload is not a declaration. Return exactly {"role":"declaration"} for a full-cell identifier, {"role":"named_declaration","name":"exact leading identifier"} for a separately spaced leading identifier, or {"role":"other"} if uncertain."#;
 const TABLE_CONFIRMATION: &str = r#"Verify the proposed current message catalogue classification against the source context. Its rows must enumerate entire application messages that can be independently sent or received, not data elements carried by another command or report. A catalogue may include reserved rows or parameter continuations as well as definitions. Reject worked examples, filled-in packet layouts, historical lists and tables of status, telemetry or error fields included within an application message. Confirm that the proposed column holds identifiers of entire messages. Return exactly {"role":"catalogue","identifier_column":0} using the actual proposed grid column, or {"role":"other"} if it is unsupported."#;
 const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
 const ROWS_PER_REVIEW: usize = 6;
@@ -58,7 +59,7 @@ fn review_authority(
         }),
         matches!(
             prompt,
-            ROW_AUTHORITY | ROW_GROUP_AUTHORITY | TABLE_CONFIRMATION
+            ROW_AUTHORITY | ROW_GROUP_AUTHORITY | TABLE_CONFIRMATION | CONTINUATION_ROW_AUTHORITY
         ),
     ) {
         Ok(answer) => Ok(
@@ -260,6 +261,7 @@ struct TableReview<'a, 'doc> {
     column: usize,
     pending: VecDeque<(&'a PhysicalRow<'doc>, &'a PhysicalCell<'doc>)>,
     fallback: VecDeque<(&'a PhysicalRow<'doc>, &'a PhysicalCell<'doc>)>,
+    inherited_column: bool,
 }
 
 impl TableReview<'_, '_> {
@@ -280,7 +282,12 @@ impl TableReview<'_, '_> {
                 "candidate_cell": cell.source.quote.trim().chars().take(400).collect::<String>(),
                 "leading_rows": self.sample, "row": evidence_row(row)
             });
-            let candidate = match ask(ROW_AUTHORITY, &context.to_string())? {
+            let prompt = if self.inherited_column {
+                CONTINUATION_ROW_AUTHORITY
+            } else {
+                ROW_AUTHORITY
+            };
+            let candidate = match ask(prompt, &context.to_string())? {
                 Authority::Declaration => name(cell),
                 Authority::NamedDeclaration { name } => reviewed_name(cell, name),
                 _ => None,
@@ -430,7 +437,15 @@ fn discover_with<E>(
     let mut admitted = Vec::new();
     let mut evaluated = 0;
     let mut admitted_layouts = BTreeMap::<HeaderLayout, BTreeSet<usize>>::new();
-    let mut admitted_captions = BTreeSet::new();
+    let mut admitted_captions = BTreeMap::<&str, BTreeSet<usize>>::new();
+    let explicit_headers: BTreeSet<_> = tables
+        .iter()
+        .flat_map(header_rows)
+        .filter_map(|row| header_layout(&[row]))
+        .flatten()
+        .collect();
+    let unique =
+        |columns: &BTreeSet<usize>| columns.first().copied().filter(|_| columns.len() == 1);
     let mut numeric_layouts_by_label = NumericLayouts::new();
     let (mut seeded, unseeded): (Vec<_>, Vec<_>) = tables
         .iter()
@@ -459,7 +474,7 @@ fn discover_with<E>(
     while evaluated < limit {
         let matching = unseeded.iter().position(|(table, _, _)| {
             if super::source_tree::preceding_source_line(analysis.source, table.source_span.start)
-                .is_some_and(|caption| admitted_captions.contains(caption))
+                .is_some_and(|caption| admitted_captions.contains_key(caption))
             {
                 return true;
             }
@@ -515,10 +530,20 @@ fn discover_with<E>(
         let header_rows = header_rows(table);
         let layout = retrieval_layout(table, &header_rows);
         let explicit_layout = header_layout(&header_rows);
-        let proposed_column = seeded_column.or_else(|| {
-            let columns = admitted_layouts.get(layout.as_ref()?)?;
-            (columns.len() == 1).then(|| *columns.first().unwrap())
-        });
+        let caption =
+            super::source_tree::preceding_source_line(analysis.source, table.source_span.start);
+        let matching_layout = layout
+            .as_ref()
+            .and_then(|signature| admitted_layouts.get(signature))
+            .and_then(unique);
+        let matching_caption = caption
+            .and_then(|caption| admitted_captions.get(caption))
+            .and_then(unique);
+        let inherited = matching_layout
+            .or(matching_caption)
+            .filter(|column| *column < table.grid_width)
+            .filter(|column| seeded_column.is_none_or(|seed| seed == *column));
+        let proposed_column = seeded_column.or(inherited);
         let rows: Vec<_> = body_rows(table)
             .filter(|r| r.cells.len() <= 20)
             .filter(|row| {
@@ -528,9 +553,10 @@ fn discover_with<E>(
             })
             .filter(|row| {
                 header_layout(&[*row]).is_none_or(|row_layout| {
-                    explicit_layout
-                        .as_ref()
-                        .is_none_or(|headers| !headers.contains(&row_layout[0]))
+                    !explicit_headers.contains(&row_layout[0])
+                        && explicit_layout
+                            .as_ref()
+                            .is_none_or(|headers| !headers.contains(&row_layout[0]))
                 })
             })
             .collect();
@@ -567,40 +593,55 @@ fn discover_with<E>(
             "local_heading":local_heading,"ancestor_headings":ancestor_headings,"table_introduction":introduction,
             "header_rows":headers,"identifier_grid_column":proposed_column,"body_sample":sample,"already_declared_name_rows":bound_seeds,
         });
-        let Authority::Catalogue {
-            identifier_column: column,
-        } = ask(TABLE_AUTHORITY, &context.to_string())?
+        let first = ask(TABLE_AUTHORITY, &context.to_string())?;
+        let proposed = match first {
+            Authority::Catalogue { identifier_column }
+                if identifier_column < table.grid_width
+                    && proposed_column.is_none_or(|expected| expected == identifier_column) =>
+            {
+                Some(identifier_column)
+            }
+            _ => None,
+        };
+        let confirmed = if rows_per_review > 1 {
+            if let Some(column) = proposed {
+                let verification = serde_json::json!({
+                    "source": context, "proposed_identifier_grid_column": column,
+                });
+                matches!(
+                    ask(TABLE_CONFIRMATION, &verification.to_string())?,
+                    Authority::Catalogue { identifier_column } if identifier_column == column
+                )
+                .then_some(column)
+            } else {
+                None
+            }
+        } else {
+            proposed
+        };
+        let Some(column) =
+            confirmed.or_else(|| (rows_per_review > 1).then_some(inherited).flatten())
         else {
             continue;
         };
-        if column >= table.grid_width || proposed_column.is_some_and(|expected| expected != column)
-        {
-            continue;
-        }
-        if rows_per_review > 1 {
-            let verification = serde_json::json!({
-                "source": context, "proposed_identifier_grid_column": column,
-            });
-            if !matches!(
-                ask(TABLE_CONFIRMATION, &verification.to_string())?,
-                Authority::Catalogue { identifier_column } if identifier_column == column
-            ) {
-                continue;
+        if confirmed.is_some() {
+            println!(
+                "## [CHUNKED] CATALOGUE TABLE AUTHORITY: bytes {}..{} column {column}",
+                table.source_span.start, table.source_span.end
+            );
+            if let Some(layout) = layout {
+                admitted_layouts.entry(layout).or_default().insert(column);
             }
+            if let Some(caption) = caption {
+                admitted_captions.entry(caption).or_default().insert(column);
+            }
+            numeric_layouts(&header_rows, &rows, column, &mut numeric_layouts_by_label);
+        } else {
+            println!(
+                "## [CHUNKED] CATALOGUE ROW AUTHORITY RETRIEVAL: bytes {}..{} column {column}",
+                table.source_span.start, table.source_span.end
+            );
         }
-        println!(
-            "## [CHUNKED] CATALOGUE TABLE AUTHORITY: bytes {}..{} column {column}",
-            table.source_span.start, table.source_span.end
-        );
-        if let Some(layout) = layout {
-            admitted_layouts.entry(layout).or_default().insert(column);
-        }
-        if let Some(caption) =
-            super::source_tree::preceding_source_line(analysis.source, table.source_span.start)
-        {
-            admitted_captions.insert(caption);
-        }
-        numeric_layouts(&header_rows, &rows, column, &mut numeric_layouts_by_label);
         let pending: Vec<_> = rows
             .into_iter()
             .filter_map(|row| {
@@ -619,7 +660,7 @@ fn discover_with<E>(
                 if seeds.contains(&id) || registry.conflicting_declarations.contains(&id) {
                     return None;
                 }
-                Some((row, cell))
+                (confirmed.is_some() || plausible_fallback(row, cell)).then_some((row, cell))
             })
             .collect();
         let mut review = TableReview {
@@ -630,8 +671,17 @@ fn discover_with<E>(
             column,
             pending: pending.into(),
             fallback: VecDeque::new(),
+            inherited_column: confirmed.is_none(),
         };
-        review.review(rows_per_review, &mut ask, &mut admitted)?;
+        review.review(
+            if review.inherited_column {
+                1
+            } else {
+                rows_per_review
+            },
+            &mut ask,
+            &mut admitted,
+        )?;
         if !review.pending.is_empty() || !review.fallback.is_empty() {
             accepted.push_back(review);
         }
@@ -640,7 +690,15 @@ fn discover_with<E>(
     // consumes the rest of the bounded call budget.
     let mut followups = VecDeque::new();
     while let Some(mut review) = accepted.pop_front() {
-        review.review(rows_per_review, &mut ask, &mut admitted)?;
+        review.review(
+            if review.inherited_column {
+                1
+            } else {
+                rows_per_review
+            },
+            &mut ask,
+            &mut admitted,
+        )?;
         if !review.pending.is_empty() {
             accepted.push_back(review);
         } else if !review.fallback.is_empty() {

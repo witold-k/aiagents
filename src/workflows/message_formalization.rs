@@ -845,6 +845,7 @@ impl<'a> Offer<'a> {
         let mut competing_names = BTreeSet::new();
         let mut declaration_proof = BTreeSet::new();
         let mut catalogue_proof = BTreeSet::new();
+        let mut catalogue_names = BTreeMap::new();
         for n in &ir.graph.nodes {
             if declarations.contains(&n.id)
                 && let NodeData::Declaration { alternatives, .. } = &n.data
@@ -854,6 +855,8 @@ impl<'a> Offer<'a> {
                     declaration_proof.insert(a.declaration_evidence.clone());
                     if a.origin == DeclarationOrigin::ReviewedOriginalCatalogue {
                         catalogue_proof.insert(a.declaration_evidence.clone());
+                        catalogue_names
+                            .insert(a.name_evidence.as_str(), a.declaration_evidence.as_str());
                     }
                 }
             }
@@ -911,6 +914,32 @@ impl<'a> Offer<'a> {
                     }
                 )
                 .then_some(edge.to.as_str())
+            })
+            .collect();
+        let combined: BTreeSet<_> = catalogue_names
+            .iter()
+            .filter_map(|(name, declaration)| {
+                let NodeData::Evidence { span: name, .. } = &ir
+                    .graph
+                    .nodes
+                    .binary_search_by(|node| node.id.as_str().cmp(name))
+                    .ok()
+                    .and_then(|index| ir.graph.nodes.get(index))?
+                    .data
+                else {
+                    return None;
+                };
+                ir.graph
+                    .nodes
+                    .iter()
+                    .any(|node| {
+                        cells.contains(node.id.as_str())
+                            && matches!(&node.data, NodeData::Evidence { span, .. }
+                    if span.start == name.start && span.end > name.end
+                        && source[name.end..span.end].starts_with(char::is_whitespace)
+                        && !source[name.end..span.end].trim().is_empty())
+                    })
+                    .then_some(*declaration)
             })
             .collect();
         for n in &ir.graph.nodes {
@@ -997,6 +1026,9 @@ impl<'a> Offer<'a> {
                     local.insert(evidence_id(table), table.clone());
                 } else {
                     add_logical_row(&ir.graph, &anchor, &mut local);
+                    if combined.contains(anchor_id.as_str()) && table.len() <= 3_000 {
+                        add_following_rows(&ir.graph, table, &anchor, &mut local);
+                    }
                 }
             }
             if let Some(section) = ir
@@ -3536,6 +3568,48 @@ fn add_logical_row(
                 excerpts.insert(evidence_id(span), (*span).clone());
             }
         }
+    }
+}
+
+/// Retrieve adjacent original rows for review when a catalogue declaration
+/// shares its cell with prose and the source has no reliable logical grouping.
+fn add_following_rows(
+    graph: &SemanticGraph,
+    table: &Range<usize>,
+    anchor: &Range<usize>,
+    excerpts: &mut BTreeMap<String, Range<usize>>,
+) {
+    let rows: BTreeSet<_> = graph
+        .edges
+        .iter()
+        .filter_map(|edge| {
+            matches!(
+                edge.relation,
+                EdgeKind::Evidence {
+                    role: EvidenceRole::TableRow,
+                    ..
+                }
+            )
+            .then_some(edge.to.as_str())
+        })
+        .collect();
+    let mut following: Vec<_> = graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Evidence { span, .. }
+                if anchor.end <= span.start
+                    && span.end <= table.end
+                    && rows.contains(node.id.as_str()) =>
+            {
+                Some((node.id.clone(), span))
+            }
+            _ => None,
+        })
+        .collect();
+    following.sort_by_key(|(_, span)| span.start);
+    for (id, span) in following.into_iter().take(6) {
+        excerpts.insert(id, span.clone());
     }
 }
 

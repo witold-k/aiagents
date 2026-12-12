@@ -177,6 +177,8 @@ impl Batch<'_> {
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
         let mut unresolved_variants = 0;
+        let mut generated_by_scope = BTreeMap::new();
+        let mut successful_wire_pairs = 0;
         for (entity, entry) in ir.message_index.iter().flatten() {
             let declared_names = declaration_names(entry, &nodes);
             let peers: BTreeSet<_> = declared_names
@@ -266,11 +268,20 @@ impl Batch<'_> {
                 complete_payloads +=
                     usize::from(matches!(scope, "payload" | "response_payload") && report.ready);
                 self.ready_message_scopes += usize::from(report.artifact.is_some());
+                if report.artifact.is_some() {
+                    *generated_by_scope.entry(scope).or_insert(0usize) += 1;
+                }
                 generation_ready_scopes += usize::from(generates && report.contract_ready);
                 scopes.insert(scope, report);
             }
             generated_identities +=
                 usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
+            successful_wire_pairs += usize::from(
+                scopes["application_request_codec"].artifact.is_some()
+                    && scopes["application_success_response_codec"]
+                        .artifact
+                        .is_some(),
+            );
             messages.insert(entity, json!({
                 "locally_resolved": local,
                 "operative": { "outgoing": outgoing_operative, "response": response_operative },
@@ -367,6 +378,8 @@ impl Batch<'_> {
                 "ready_generated_message_scopes": self.ready_message_scopes,
                 "generation_ready_message_scopes": generation_ready_scopes,
                 "generated_message_identities": generated_identities,
+                "generated_message_artifacts_by_scope": generated_by_scope,
+                "generated_successful_wire_pairs": successful_wire_pairs,
                 "generated_artifacts": self.total_artifacts,
                 "independently_verified_scopes": 0,
                 "llm_code_generation_calls": 0,

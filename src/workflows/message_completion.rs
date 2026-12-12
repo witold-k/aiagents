@@ -633,7 +633,16 @@ impl Completion<'_, '_> {
                 &BTreeMap::from([(target.into(), review.clone())]),
                 self.source,
             )
-            .and_then(|()| self.ir.validate_graph(self.source, None));
+            .and_then(|()| {
+                if review
+                    .records
+                    .iter()
+                    .any(|(id, proposed)| self.ir.message_semantics.get(id) != Some(proposed))
+                {
+                    return Err("formalization_review_did_not_bind".into());
+                }
+                self.ir.validate_graph(self.source, None)
+            });
         if result.is_err() {
             self.ir
                 .message_semantics

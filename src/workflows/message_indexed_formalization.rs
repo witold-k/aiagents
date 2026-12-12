@@ -6,10 +6,12 @@
 use super::*;
 use crate::workflows::message_semantics::IndexDomain;
 
-const INTERPRET: &str = r#"Extract the outgoing payload of the selected declaration. The supplied indexed_patterns maps each exact literal prefix to the smallest displayed numeric index. Verify this structure against the original rows. Include a group for EACH source-supported prefix, with its exact spelling, first index, value type and evidence. An open index domain requires operative prose describing no upper bound. Add EVERY required positional field before the indexed keys, in wire order, restarting at index 0. Keep exact case and every explicitly listed wire value. If another slot, conditional layout, upper bound, or required value type remains uncertain, return null.
+const INTERPRET: &str = r#"Extract the outgoing payload of the selected declaration. The supplied indexed_patterns maps each exact literal prefix to the smallest displayed numeric index. Verify this structure against the original rows. Include a group for EACH source-supported prefix, with its exact spelling, first index, value type and evidence. An open index domain requires operative prose describing no upper bound. Add exactly mandatory_position_count_hint required positional fields before the indexed keys, in wire order, restarting at index 0. A position describes an on-wire parameter, never a table column, selector, description, or count label. Keep exact case and every explicitly listed wire value. If another slot, conditional layout, upper bound, or required value type remains uncertain, return null.
 Return JSON with keys positions (array), groups (array), cardinality_evidence (array of excerpt numbers). Each position object has index (integer), value, unit (string or null), evidence (array of excerpt numbers). Each group instead has prefix (string) and minimum_index (integer), plus value, unit and evidence. The value object has kind logical_integer, logical_decimal, or logical_text, or kind canonical_enumeration and values (array of exact strings). Each indexed group is optional, with at most one value per unsigned decimal index. Derive fields from the actual original excerpts and use their given numbers."#;
 const VERIFY: &str = r#"Independently verify all of the proposed indexed payload contract against the numbered excerpts. In particular verify exact value domains for the positional and indexed fields, the ordering and number of mandatory positions, the exact case of prefixes, the lower numeric index and explicit lack of an upper limit, and the optionality of the indexed values. Distinguish a pattern from a finite list and reject inferred entries that would require example-only evidence. The declared frame syntax has positional fields before key/value fields. Reject an omitted layout, required slot, applicable ordering or conditional constraint. Constraints involving agreement with another message or a runtime configuration are outside this frame scope. Return exactly {"entailed":true} or {"entailed":false}."#;
 
+const VERIFY_LAYOUT: &str = r#"Independently verify the proposed shape only. Does the original definition require the proposed number of positional fields in the given order, followed by exactly these optional indexed key families with their exact prefixes and numeric lower bounds and no stated finite upper bound? Require explicit support for all slots, bounds and optionality. Do not review value types or cross-message runtime rules. Reply exactly {"entailed":true} or {"entailed":false}."#;
+const VERIFY_DOMAINS: &str = r#"Independently verify only the exact domain and units of each proposed value, for both the mandatory positions and the optional indexed keys. Additional instances of a field may use the same domain when the source explicitly describes them as additional values of that very field. Reject names or literals taken solely from examples or from an unrelated command. Do not review counts, indexes, framing, or the execution policy. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const RECONCILE: &str = r#"Compare every earlier typed fact to the proposed complete payload, including any concrete indexed keys replaced by a general pattern, using the numbered original clauses. Return {"entailed":true} only if the cited current definition specifically supports each change, excludes the old incompatible interpretation, and preserves all old supported restrictions, including units and defaults. Missing or competing evidence requires {"entailed":false}. Do not prefer a proposal for convenience."#;
 
 #[derive(Deserialize, Serialize)]
@@ -43,6 +45,7 @@ pub(in super::super) struct Offer<'a, 'doc> {
     base: &'a super::Offer<'doc>,
     selected: BTreeSet<String>,
     patterns: BTreeMap<String, u64>,
+    position_count: Option<usize>,
     context: String,
 }
 
@@ -79,15 +82,20 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         if patterns.is_empty() {
             return None;
         }
+        let quotes = selected
+            .iter()
+            .map(|id| &base.source[base.excerpts[id].clone()]);
+        let position_count = minimum_count_hint(quotes);
         let context = format!(
             "{}\n{}",
-            serde_json::json!({"indexed_patterns": patterns}),
+            serde_json::json!({"indexed_patterns": patterns, "mandatory_position_count_hint": position_count}),
             base.context(Some(&selected))
         );
         (context.len() <= 16_000).then(|| Self {
             base,
             selected,
             patterns,
+            position_count,
             context: crate::utils::stringutils::mask_embedded_data_uris(&context),
         })
     }
@@ -98,8 +106,11 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             &[
                 INTERPRET,
                 VERIFY,
+                VERIFY_LAYOUT,
+                VERIFY_DOMAINS,
                 RECONCILE,
                 &serde_json::json!(prior.records).to_string(),
+                "indexed payload review with explicit list and occurrence candidates",
             ],
         )
     }
@@ -118,9 +129,17 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
             result => result,
         };
-        let answer = request(INTERPRET, &self.context, 900, false)?;
-        let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
-            return Ok(None);
+        let proposal = if let Some(proposal) = self
+            .draft_from_prior(prior)
+            .or_else(|| self.draft_from_enum())
+        {
+            proposal
+        } else {
+            let answer = request(INTERPRET, &self.context, 900, false)?;
+            let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
+                return Ok(None);
+            };
+            proposal
         };
         let Some(candidate) = self.admit(prior, &proposal) else {
             return Ok(None);
@@ -134,7 +153,10 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
                 .is_ok_and(|decision| decision.entailed)
         };
-        if !accepted(request(VERIFY, &input, 96, true)?) {
+        if !accepted(request(VERIFY, &input, 96, true)?)
+            && !(accepted(request(VERIFY_LAYOUT, &input, 96, true)?)
+                && accepted(request(VERIFY_DOMAINS, &input, 96, true)?))
+        {
             return Ok(None);
         }
         let changes: Vec<_> = prior
@@ -163,6 +185,173 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         Ok(Some(candidate))
     }
 
+    fn draft_from_prior(&self, prior: &Review) -> Option<Proposal> {
+        let count = self.position_count?;
+        let excerpt_ids = self.base.ordered();
+        let indices = |predicate: &dyn Fn(&str, &str) -> bool| {
+            excerpt_ids
+                .iter()
+                .enumerate()
+                .filter(|(_, (id, span))| {
+                    self.selected.contains(*id)
+                        && predicate(id, &self.base.source[(**span).clone()])
+                })
+                .map(|(index, _)| index + 1)
+                .collect::<BTreeSet<_>>()
+        };
+        let cardinality_evidence =
+            indices(&|_, quote| minimum_count_hint(std::iter::once(quote)) == Some(count));
+        let positions = (0..count)
+            .map(|index| {
+                let (record, value, unit) = prior.records.values().find_map(|record| {
+                    let Fact::Parameter {
+                        binding: Binding::Position { index: slot },
+                        value,
+                        unit,
+                        ..
+                    } = record.finding.supported_fact()?
+                    else {
+                        return None;
+                    };
+                    (*slot == index).then_some((record, value, unit))
+                })?;
+                let evidence = indices(&|id, _| record.evidence.contains(id));
+                (!evidence.is_empty()).then(|| Position {
+                    index,
+                    value: value.clone(),
+                    unit: unit.clone(),
+                    evidence,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let groups = self
+            .patterns
+            .iter()
+            .map(|(prefix, &minimum_index)| {
+                let domain = IndexDomain {
+                    minimum: minimum_index,
+                    maximum: None,
+                };
+                let matching: Vec<_> = prior
+                    .records
+                    .values()
+                    .filter_map(|record| {
+                        let Fact::Parameter {
+                            binding: Binding::Key { name, .. },
+                            value,
+                            unit,
+                            ..
+                        } = record.finding.supported_fact()?
+                        else {
+                            return None;
+                        };
+                        name.strip_prefix(prefix)
+                            .filter(|suffix| domain.contains(suffix))?;
+                        Some((record, value, unit))
+                    })
+                    .collect();
+                let (_, value, unit) = matching.first()?;
+                if matching.len() < 2
+                    || !matching
+                        .iter()
+                        .all(|(_, other, other_unit)| other == value && other_unit == unit)
+                {
+                    return None;
+                }
+                let evidence = indices(&|id, quote| {
+                    matching
+                        .iter()
+                        .any(|(record, _, _)| record.evidence.contains(id))
+                        || open_patterns(std::iter::once(quote)).get(prefix) == Some(&minimum_index)
+                });
+                Some(Group {
+                    prefix: prefix.clone(),
+                    minimum_index,
+                    value: (*value).clone(),
+                    unit: (*unit).clone(),
+                    evidence,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        (!cardinality_evidence.is_empty()).then_some(Proposal {
+            positions,
+            groups,
+            cardinality_evidence,
+        })
+    }
+
+    fn draft_from_enum(&self) -> Option<Proposal> {
+        let count = self.position_count?;
+        if count == 0 || count > 12 {
+            return None;
+        }
+        let mut domains = BTreeMap::<BTreeSet<String>, BTreeSet<usize>>::new();
+        let mut cardinality_evidence = BTreeSet::new();
+        for (index, (id, span)) in self.base.ordered().into_iter().enumerate() {
+            if !self.selected.contains(id) {
+                continue;
+            }
+            let quote = &self.base.source[span.clone()];
+            if minimum_count_hint(std::iter::once(quote)) == Some(count) {
+                cardinality_evidence.insert(index + 1);
+            }
+            for values in comma_enumerations(quote) {
+                domains.entry(values).or_default().insert(index + 1);
+            }
+        }
+        if domains.len() != 1 || cardinality_evidence.is_empty() {
+            return None;
+        }
+        let (values, enum_evidence) = domains.into_iter().next()?;
+        let positions = (0..count)
+            .map(|index| Position {
+                index,
+                value: ValueType::CanonicalEnumeration {
+                    values: values.clone(),
+                },
+                unit: None,
+                evidence: enum_evidence
+                    .union(&cardinality_evidence)
+                    .copied()
+                    .collect(),
+            })
+            .collect();
+        let groups = self
+            .patterns
+            .iter()
+            .map(|(prefix, &minimum_index)| {
+                let evidence = self
+                    .base
+                    .ordered()
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(_, (id, span))| {
+                        self.selected.contains(*id)
+                            && open_patterns(std::iter::once(&self.base.source[(**span).clone()]))
+                                .get(prefix)
+                                == Some(&minimum_index)
+                    })
+                    .map(|(index, _)| index + 1)
+                    .chain(enum_evidence.iter().copied())
+                    .collect();
+                Group {
+                    prefix: prefix.clone(),
+                    minimum_index,
+                    value: ValueType::CanonicalEnumeration {
+                        values: values.clone(),
+                    },
+                    unit: None,
+                    evidence,
+                }
+            })
+            .collect();
+        Some(Proposal {
+            positions,
+            groups,
+            cardinality_evidence,
+        })
+    }
+
     fn admit(&self, prior: &Review, proposal: &Proposal) -> Option<Review> {
         let indexed: BTreeMap<_, _> = proposal
             .groups
@@ -171,6 +360,9 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             .collect();
         if indexed != self.patterns
             || indexed.len() != proposal.groups.len()
+            || self
+                .position_count
+                .is_some_and(|count| count != proposal.positions.len())
             || !proposal
                 .positions
                 .iter()
@@ -345,6 +537,65 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         validate_records(&candidate.records, |id| self.base.excerpts.contains_key(id)).ok()?;
         Some(candidate)
     }
+}
+
+/// Extract short, punctuated lists as candidates for independent review.
+/// A suffix joined to a type word during document conversion is not a literal.
+fn comma_enumerations(quote: &str) -> Vec<BTreeSet<String>> {
+    let literal = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-');
+    let mut found = Vec::new();
+    for (end, _) in quote.match_indices(", or ") {
+        let tail = &quote[end + ", or ".len()..];
+        let last = tail.split(|ch| !literal(ch)).next().unwrap_or("");
+        if last.is_empty()
+            || last.len() > 24
+            || !tail[last.len()..].starts_with(['(', '<', '.', ';', '"'])
+        {
+            continue;
+        }
+        let mut values = BTreeSet::from([last.to_owned()]);
+        for part in quote[..end].rsplit(',').take(12) {
+            let part = part.trim();
+            let token = part.rsplit(|ch| !literal(ch)).next().unwrap_or("");
+            if token.is_empty() || token.len() > 24 || !values.insert(token.to_owned()) {
+                break;
+            }
+            if token != part {
+                break;
+            }
+        }
+        if values.len() >= 3 {
+            found.push(values);
+        }
+    }
+    found
+}
+
+/// A retrieval cue for an explicit minimum. The review establishes that it
+/// counts mandatory positions and that the named groups are optional.
+fn minimum_count_hint<'a>(quotes: impl Iterator<Item = &'a str>) -> Option<usize> {
+    let mut hints = BTreeSet::new();
+    for quote in quotes {
+        let lower = quote.to_ascii_lowercase();
+        for (start, _) in lower.match_indices("minimum of ") {
+            let suffix = &lower[start + "minimum of ".len()..];
+            let Some((number, rest)) = suffix.split_once(' ') else {
+                continue;
+            };
+            if rest.starts_with("parameter") || rest.starts_with("field") {
+                hints.extend(number.parse::<usize>().ok());
+            }
+        }
+        for (end, _) in lower.match_indices("(minimum)") {
+            let digits = lower[..end]
+                .trim_end()
+                .rsplit(|ch: char| !ch.is_ascii_digit())
+                .next()
+                .unwrap_or("");
+            hints.extend(digits.parse::<usize>().ok());
+        }
+    }
+    (hints.len() == 1).then(|| *hints.first().expect("checked minimum cue"))
 }
 
 /// Lexically retrieve repeated adjacent decimal suffixes followed by an ellipsis.
