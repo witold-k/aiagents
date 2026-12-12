@@ -55,7 +55,7 @@ fn discovery_uses_the_original_grid_and_rejects_an_embedded_example_table() {
         )
         .unwrap();
     let tables = logical_rows::reconstruct(&analysis);
-    let declarations = discover_with(&registry, &tables, &analysis, 2, |prompt, context| {
+    let declarations = discover_with(&registry, &tables, &analysis, 2, 1, |prompt, context| {
         if prompt == TABLE_AUTHORITY {
             return Ok::<_, ()>(
                 if context.contains("Current definitions")
@@ -141,6 +141,7 @@ fn matching_headers_retrieve_unseeded_tables_for_separate_authority_review() {
         &logical_rows::reconstruct(&analysis),
         &analysis,
         4,
+        1,
         |prompt, context| {
             Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
                 reviewed_tables += 1;
@@ -215,6 +216,7 @@ fn admits_an_unseeded_catalogue_with_an_independent_row_review() {
         &tables,
         &analysis,
         1,
+        1,
         |prompt, context| {
             let context: serde_json::Value = serde_json::from_str(context).unwrap();
             Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
@@ -247,6 +249,7 @@ fn first_physical_row_of_a_headerless_catalogue_remains_eligible() {
         &EntityRegistry::default(),
         &logical_rows::reconstruct(&analysis),
         &analysis,
+        1,
         1,
         |prompt, context| {
             let context: serde_json::Value = serde_json::from_str(context).unwrap();
@@ -283,6 +286,7 @@ fn a_review_can_anchor_a_distinct_leading_label_in_a_combined_cell() {
         &logical_rows::reconstruct(&analysis),
         &analysis,
         1,
+        1,
         |prompt, context| {
             Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
                 Authority::Catalogue {
@@ -307,4 +311,101 @@ fn a_review_can_anchor_a_distinct_leading_label_in_a_combined_cell() {
         .unwrap();
     assert_eq!(registry.declarations_named("READ_VALUE").count(), 1);
     assert_eq!(registry.declarations_named("WRITE").count(), 0);
+}
+
+#[test]
+fn batched_decisions_are_independent_exact_and_case_sensitive() {
+    let source = "# Inventory\n\n| Label | Meaning |\n| --- | --- |\n| READ | query |\n| read | reply |\n| WRITE Update value | command |\n| FUTURE | reserved |\n| SAMPLE | example |\n| Refer | see another definition |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let declarations = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        ROWS_PER_REVIEW,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+                Authority::Catalogue {
+                    identifier_column: 0,
+                }
+            } else {
+                assert_eq!(prompt, ROW_GROUP_AUTHORITY);
+                let mut rows = Vec::new();
+                for candidate in context["candidates"].as_array().unwrap() {
+                    let row = candidate["row"].as_u64().unwrap() as usize;
+                    for name in match candidate["cells"][0]["text"].as_str().unwrap() {
+                        "READ" => vec!["READ"],
+                        "read" => vec!["read"],
+                        "WRITE Update value" => vec!["WRITE"],
+                        "SAMPLE" => vec!["SAMPLE", "Sample"],
+                        "Refer" => vec!["Ref"],
+                        _ => Vec::new(),
+                    } {
+                        rows.push(ReviewedRow {
+                            row,
+                            name: name.into(),
+                        });
+                    }
+                }
+                rows.push(ReviewedRow {
+                    row: 999,
+                    name: "Invented".into(),
+                });
+                Authority::RowDeclarations { rows }
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        declarations
+            .iter()
+            .map(|row| row.name.name.as_str())
+            .collect::<Vec<_>>(),
+        ["READ", "read", "WRITE"],
+    );
+}
+
+#[test]
+fn learns_transposed_detail_labels_and_reviews_new_numbered_definitions() {
+    let source = "# Inventory\n\n| Id | Purpose | Name |\n| --- | --- | --- |\n| 2 | Reads state | Query |\n| 9 (0x09) | Sets state | Set |\n\n## Detail\n\n| Attribute | Value |\n| --- | --- |\n| Name | Update |\n| Id | 15 (0x0F) |\n| Format | Empty |\n\n## Example\n\n| Attribute | Value |\n| --- | --- |\n| Name | Demo |\n| Id | 255 |\n| Format | Empty |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let declarations = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        3,
+        ROWS_PER_REVIEW,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(match prompt {
+                TABLE_AUTHORITY => Authority::Catalogue {
+                    identifier_column: 2,
+                },
+                ROW_GROUP_AUTHORITY => Authority::RowDeclarations {
+                    rows: context["candidates"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|row| ReviewedRow {
+                            row: row["row"].as_u64().unwrap() as usize,
+                            name: row["cells"][2]["text"].as_str().unwrap().into(),
+                        })
+                        .collect(),
+                },
+                DETAIL_AUTHORITY if context["identifier"] == "Update" => Authority::Declaration,
+                DETAIL_AUTHORITY => Authority::Other,
+                _ => panic!("unexpected prompt"),
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        declarations
+            .iter()
+            .map(|row| (row.name.name.as_str(), row.name.offset))
+            .collect::<Vec<_>>(),
+        ["Query", "Set", "Update"]
+            .map(|name| (name, source.find(&format!("| {name} |")).unwrap() + 2)),
+    );
 }

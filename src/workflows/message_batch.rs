@@ -75,6 +75,7 @@ pub fn generate_message_batch(
     ir.validate_graph(source, None)?;
     ir.materialize_batch_facts(source)?;
     ir.publish_message_batch(
+        source,
         destination,
         allow_model_supported,
         request_status_policy,
@@ -85,6 +86,7 @@ pub fn generate_message_batch(
 impl SemanticIr {
     pub(in super::super) fn publish_message_batch(
         &self,
+        source: &str,
         destination: &Path,
         allow: bool,
         status_policy: Option<&RequestStatusPolicy>,
@@ -107,7 +109,7 @@ impl SemanticIr {
             blockers: BTreeMap::new(),
             shared_contract_consumers: BTreeMap::new(),
         };
-        let mut report = batch.report(completion)?;
+        let mut report = batch.report(source, completion)?;
         let coverage = render_report(&report);
         let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
         write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
@@ -138,7 +140,7 @@ struct Batch<'a> {
 }
 
 impl Batch<'_> {
-    fn report(&mut self, completion: Option<Value>) -> Result<Value, String> {
+    fn report(&mut self, source: &str, completion: Option<Value>) -> Result<Value, String> {
         let ir = self.ir;
         let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
@@ -288,6 +290,13 @@ impl Batch<'_> {
                 .filter(|record| predicate(&record.finding))
                 .count()
         };
+        let source_coverage = catalogue.source_coverage(
+            source,
+            ir.message_index
+                .iter()
+                .flat_map(|messages| messages.values())
+                .flat_map(|message| message.declarations.iter().map(String::as_str)),
+        );
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -313,6 +322,7 @@ impl Batch<'_> {
                 "canonical_single_entity_families": families.values().filter(|members| members.len() == 1).count(),
                 "ambiguous_shared_selector_families": families.values().filter(|members| members.len() > 1).count(),
                 "resolved_variants": Value::Null,
+                "source_coverage": source_coverage,
             },
             "counts": {
                 "typed_wire_discriminators": typed_selectors,
@@ -714,6 +724,23 @@ fn render_report(report: &Value) -> String {
         catalogue["operative_entries"], report["counts"]["generated_message_identities"],
     ).unwrap();
     output.push_str("Reference catalogue completeness and independent verification require external evaluation.\n");
+    let source = &catalogue["source_coverage"];
+    if let Some(regions) = source["suspicious_regions"].as_array() {
+        writeln!(output, "\n## Catalogue source coverage\n\n{} tables examined, {} with exact message anchors, {} regions with unanchored rows and structural signals. The signals identify locations for inspection.\n",
+            source["tables_examined"], source["tables_with_message_anchors"], regions.len()).unwrap();
+        for region in regions {
+            writeln!(
+                output,
+                "- Bytes {}–{}, rows {} of {} anchored, signals {}",
+                region["table_span"]["start"],
+                region["table_span"]["end"],
+                region["anchored_body_rows"],
+                region["body_rows"],
+                region["signals"]
+            )
+            .unwrap();
+        }
+    }
     let Some(messages) = report["messages"].as_object() else {
         return output;
     };

@@ -4355,6 +4355,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 ir.write(&audit_output, construction_ms)?;
                 if let Some(options) = &document_messages {
                     ir.publish_message_batch(
+                        &source,
                         &self.projdir.join(&options.destination),
                         options.allow_model_supported,
                         options.request_status.as_ref(),
@@ -5498,6 +5499,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
                 ir.publish_message_batch(
+                    &source,
                     &self.projdir.join(&options.destination),
                     options.allow_model_supported,
                     options.request_status.as_ref(),

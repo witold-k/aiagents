@@ -141,6 +141,14 @@ fn integer_spellings(text: &str) -> Option<(&str, Option<&str>)> {
     }
 }
 
+pub(in super::super) fn equivalent_integer_cell(text: &str) -> Option<i64> {
+    let (primary, alternative) = integer_spellings(text)?;
+    let value = integer_token(primary)?;
+    alternative
+        .is_none_or(|token| integer_token(token) == Some(value))
+        .then_some(value)
+}
+
 /// Return an exact key/value row that restates a verified catalogue selector.
 /// A repeated code retrieves source evidence without merging the printed names.
 pub(super) fn catalogue_definition_row(
@@ -194,10 +202,7 @@ pub(super) fn catalogue_definition_row(
         } else {
             return None;
         };
-        let (primary, alternative) = integer_spellings(code)?;
-        (integer_token(primary) == Some(*value)
-            && alternative.is_none_or(|token| integer_token(token) == Some(*value)))
-        .then_some(row)
+        (equivalent_integer_cell(code) == Some(*value)).then_some(row)
     });
     let row = matches.next().filter(|_| matches.next().is_none())?;
     graph.edges.iter().find_map(|edge| {

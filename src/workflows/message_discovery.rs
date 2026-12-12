@@ -6,6 +6,7 @@
 use super::{
     entity_registry::{DeclarationId, EntityLocator, EntityRegistry, TableDeclaration},
     logical_rows::{LogicalTable, PhysicalCell, PhysicalRow, RowStatus},
+    semantic_ir::message_identifier::equivalent_integer_cell,
 };
 use crate::{
     runtimetools::llmcall::{LlmCall, LlmCallResult},
@@ -16,8 +17,11 @@ use serde::Deserialize;
 use simplelexer::tablelexer::DocumentAnalysis;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
+pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
 const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
+const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
+const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
+const ROWS_PER_REVIEW: usize = 6;
 
 #[derive(Deserialize)]
 #[serde(tag = "role", rename_all = "snake_case", deny_unknown_fields)]
@@ -28,6 +32,14 @@ enum Authority {
     Reserved,
     Reference,
     Other,
+    RowDeclarations { rows: Vec<ReviewedRow> },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReviewedRow {
+    row: usize,
+    name: String,
 }
 
 fn review_authority(
@@ -38,8 +50,12 @@ fn review_authority(
     match llm.run_semantic_text_step(
         prompt,
         context,
-        llm.max_tokens().min(160),
-        prompt == ROW_AUTHORITY,
+        llm.max_tokens().min(if prompt == ROW_GROUP_AUTHORITY {
+            420
+        } else {
+            160
+        }),
+        matches!(prompt, ROW_AUTHORITY | ROW_GROUP_AUTHORITY),
     ) {
         Ok(answer) => Ok(
             serde_json::from_str::<Authority>(&strip_code_fences(&answer))
@@ -91,15 +107,16 @@ fn body_rows<'a, 'doc>(
                         end += cell.colspan;
                         true
                     }) && end == table.grid_width;
-                    // A name plus an isolated annotation is insufficient for recovery.
+                    // This is retrieval only. Require a second populated cell
+                    // so incomplete single-cell continuation fragments stay out.
                     complete
                         && row
                             .cells
                             .iter()
                             .filter(|cell| !cell.source.quote.trim().is_empty())
-                            .take(3)
+                            .take(2)
                             .count()
-                            == 3
+                            == 2
                 }
                 _ => false,
             })
@@ -143,6 +160,179 @@ fn retrieval_layout(
 }
 
 type HeaderLayout = Vec<Vec<(usize, usize, usize, String)>>;
+type NumericLayouts<'doc> = BTreeMap<(&'doc str, &'doc str), BTreeSet<i64>>;
+
+fn numeric_layouts<'doc>(
+    headers: &[&PhysicalRow<'doc>],
+    rows: &[&PhysicalRow<'doc>],
+    name_column: usize,
+    layouts: &mut NumericLayouts<'doc>,
+) {
+    let [header] = headers else { return };
+    let Some(name) = header
+        .cells
+        .iter()
+        .find(|cell| cell.grid_column == name_column)
+    else {
+        return;
+    };
+    // Infer a retrieval layout from distinct numeric cells under exact
+    // header labels. This does not establish the numeric field's wire role.
+    for label in &header.cells {
+        if label.grid_column == name_column || label.colspan != 1 || name.colspan != 1 {
+            continue;
+        }
+        let values: Vec<_> = rows
+            .iter()
+            .filter_map(|row| {
+                let cell = row
+                    .cells
+                    .iter()
+                    .find(|cell| cell.grid_column == label.grid_column && cell.colspan == 1)?;
+                equivalent_integer_cell(cell.source.quote)
+            })
+            .collect();
+        let distinct: BTreeSet<_> = values.iter().copied().collect();
+        if distinct.len() >= 2
+            && distinct.len() == values.len()
+            && values.len() >= rows.len().div_ceil(2)
+        {
+            layouts
+                .entry((name.source.quote.trim(), label.source.quote.trim()))
+                .or_default()
+                .extend(distinct);
+        }
+    }
+}
+
+fn detail_candidates<'a, 'doc>(
+    table: &'a LogicalTable<'doc>,
+    layouts: &NumericLayouts<'doc>,
+) -> Vec<(
+    &'a PhysicalRow<'doc>,
+    &'a PhysicalCell<'doc>,
+    &'a PhysicalRow<'doc>,
+)> {
+    let rows: Vec<_> = body_rows(table).collect();
+    let mut fields = BTreeMap::new();
+    for row in rows {
+        let [label, value] = row.cells.as_slice() else {
+            return Vec::new();
+        };
+        if label.header
+            || value.header
+            || label.colspan != 1
+            || value.colspan != 1
+            || label.rowspan != 1
+            || value.rowspan != 1
+            || fields
+                .insert(label.source.quote.trim(), (row, value))
+                .is_some()
+        {
+            return Vec::new();
+        }
+    }
+    let mut found = BTreeMap::new();
+    for ((name_label, number_label), known) in layouts {
+        if let (Some(&(name_row, name_cell)), Some(&(number_row, number_cell))) =
+            (fields.get(name_label), fields.get(number_label))
+            && let Some(number) = equivalent_integer_cell(number_cell.source.quote)
+            && !known.contains(&number)
+        {
+            found.insert(
+                (name_row.grid_row, number_row.grid_row),
+                (name_row, name_cell, number_row),
+            );
+        }
+    }
+    found.into_values().collect()
+}
+
+struct TableReview<'a, 'doc> {
+    local_heading: Option<&'doc str>,
+    introduction: &'doc str,
+    headers: Vec<serde_json::Value>,
+    sample: Vec<serde_json::Value>,
+    column: usize,
+    pending: VecDeque<(&'a PhysicalRow<'doc>, &'a PhysicalCell<'doc>)>,
+}
+
+impl TableReview<'_, '_> {
+    fn review<E>(
+        &mut self,
+        limit: usize,
+        ask: &mut impl FnMut(&str, &str) -> Result<Authority, E>,
+        admitted: &mut Vec<TableDeclaration>,
+    ) -> Result<(), E> {
+        let rows: Vec<_> = self
+            .pending
+            .drain(..limit.min(self.pending.len()))
+            .collect();
+        if let [(row, cell)] = rows.as_slice() {
+            let context = serde_json::json!({
+                "local_heading": self.local_heading, "table_introduction": self.introduction,
+                "headers": self.headers, "identifier_grid_column": self.column,
+                "candidate_cell": cell.source.quote.trim().chars().take(400).collect::<String>(),
+                "leading_rows": self.sample, "row": evidence_row(row)
+            });
+            let candidate = match ask(ROW_AUTHORITY, &context.to_string())? {
+                Authority::Declaration => name(cell),
+                Authority::NamedDeclaration { name } => reviewed_name(cell, name),
+                _ => None,
+            };
+            if let Some(name) = candidate {
+                admitted.push(table_declaration(row, name));
+            }
+        } else if !rows.is_empty() {
+            let context = serde_json::json!({
+                "local_heading": self.local_heading, "table_introduction": self.introduction,
+                "headers": self.headers, "identifier_grid_column": self.column,
+                "leading_rows": self.sample,
+                "candidates": rows.iter().map(|(row, _)| evidence_row(row)).collect::<Vec<_>>(),
+            });
+            if let Authority::RowDeclarations { rows: reviewed } =
+                ask(ROW_GROUP_AUTHORITY, &context.to_string())?
+            {
+                let mut decisions = BTreeMap::new();
+                for decision in reviewed {
+                    // More than one proposed name for the same row leaves its
+                    // declaration unresolved. Do not select one by reply order.
+                    decisions
+                        .entry(decision.row)
+                        .and_modify(|name| *name = None)
+                        .or_insert(Some(decision.name));
+                }
+                for (row, cell) in rows {
+                    if let Some(Some(name)) = decisions.remove(&row.grid_row)
+                        && let Some(name) = reviewed_name(cell, name)
+                    {
+                        admitted.push(table_declaration(row, name));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn reviewed_name(cell: &PhysicalCell<'_>, name: String) -> Option<EntityLocator> {
+    if name.len() > 128 {
+        return None;
+    }
+    let local = super::entity_registry::catalogue_name_offset(cell.source.quote, &name)?;
+    Some(EntityLocator {
+        name,
+        offset: cell.source.span.start + local,
+    })
+}
+
+fn table_declaration(row: &PhysicalRow<'_>, name: EntityLocator) -> TableDeclaration {
+    TableDeclaration {
+        row: row.source.span.clone(),
+        name,
+        category: "message".into(),
+    }
+}
 
 fn header_layout(rows: &[&PhysicalRow<'_>]) -> Option<HeaderLayout> {
     if rows.is_empty()
@@ -185,6 +375,7 @@ pub(super) fn discover(
         tables,
         analysis,
         limit,
+        ROWS_PER_REVIEW,
         |prompt, context| match review_authority(llm, prompt, context) {
             Err(LlmCallResult::TextBudgetExhausted(_)) => Ok(Authority::Other),
             result => result,
@@ -197,6 +388,7 @@ fn discover_with<E>(
     tables: &[LogicalTable<'_>],
     analysis: &DocumentAnalysis<'_>,
     limit: usize,
+    rows_per_review: usize,
     mut ask: impl FnMut(&str, &str) -> Result<Authority, E>,
 ) -> Result<Vec<TableDeclaration>, E> {
     let seeds: BTreeSet<_> = registry
@@ -212,10 +404,12 @@ fn discover_with<E>(
     let mut admitted = Vec::new();
     let mut evaluated = 0;
     let mut admitted_layouts = BTreeMap::<HeaderLayout, BTreeSet<usize>>::new();
-    let (seeded, unseeded): (Vec<_>, Vec<_>) = tables
+    let mut admitted_captions = BTreeSet::new();
+    let mut numeric_layouts_by_label = NumericLayouts::new();
+    let (mut seeded, unseeded): (Vec<_>, Vec<_>) = tables
         .iter()
         .filter_map(|table| {
-            let columns: BTreeSet<_> = body_rows(table)
+            let columns: Vec<_> = body_rows(table)
                 .flat_map(|r| &r.cells)
                 .filter(|cell| !cell.header && cell.colspan == 1)
                 .filter_map(|cell| {
@@ -224,25 +418,72 @@ fn discover_with<E>(
                         .map(|_| cell.grid_column)
                 })
                 .collect();
-            (columns.len() <= 1).then(|| (table, columns.first().copied()))
+            let first = columns.first().copied();
+            columns
+                .iter()
+                .all(|column| Some(*column) == first)
+                .then_some((table, first, columns.len()))
         })
-        .partition(|(_, column)| column.is_some());
+        .partition(|(_, column, _)| column.is_some());
+    seeded.sort_by_key(|(table, _, count)| (std::cmp::Reverse(*count), table.source_span.start));
     let mut seeded = VecDeque::from(seeded);
     let mut unseeded = VecDeque::from(unseeded);
+    let mut accepted = VecDeque::new();
+    let mut reviewed_details = BTreeSet::new();
     while evaluated < limit {
-        let next = seeded.pop_front().or_else(|| {
-            let matching = unseeded.iter().position(|(table, _)| {
-                retrieval_layout(table, &header_rows(table)).is_some_and(|layout| {
-                    admitted_layouts
-                        .get(&layout)
-                        .is_some_and(|columns| columns.len() == 1)
-                })
-            });
-            matching
-                .and_then(|index| unseeded.remove(index))
-                .or_else(|| unseeded.pop_front())
+        let matching = unseeded.iter().position(|(table, _, _)| {
+            if super::source_tree::preceding_source_line(analysis.source, table.source_span.start)
+                .is_some_and(|caption| admitted_captions.contains(caption))
+            {
+                return true;
+            }
+            retrieval_layout(table, &header_rows(table)).is_some_and(|layout| {
+                admitted_layouts
+                    .get(&layout)
+                    .is_some_and(|columns| columns.len() == 1)
+            })
         });
-        let Some((table, seeded_column)) = next else {
+        if matching.is_none()
+            && !numeric_layouts_by_label.is_empty()
+            && let Some((table, (row, cell, numeric_row))) = tables.iter().find_map(|table| {
+                if reviewed_details.contains(&table.source_span.start) {
+                    return None;
+                }
+                let candidates = detail_candidates(table, &numeric_layouts_by_label);
+                let [candidate] = candidates.as_slice() else {
+                    return None;
+                };
+                let locator = name(candidate.1)?;
+                (!seeds.contains(&DeclarationId(locator.offset))
+                    && !registry
+                        .conflicting_declarations
+                        .contains(&DeclarationId(locator.offset)))
+                .then_some((table, *candidate))
+            })
+        {
+            evaluated += 1;
+            reviewed_details.insert(table.source_span.start);
+            let (headings, introduction) = table_context(table, analysis);
+            let context = serde_json::json!({
+                "headings": headings, "table_introduction": introduction,
+                "identifier": cell.source.quote, "name_row": evidence_row(row),
+                "number_row": evidence_row(numeric_row),
+                "body": body_rows(table).take(12).map(evidence_row).collect::<Vec<_>>(),
+            });
+            if matches!(
+                ask(DETAIL_AUTHORITY, &context.to_string())?,
+                Authority::Declaration
+            ) && let Some(name) = name(cell)
+            {
+                admitted.push(table_declaration(row, name));
+            }
+            continue;
+        }
+        let next = matching
+            .and_then(|index| unseeded.remove(index))
+            .or_else(|| seeded.pop_front())
+            .or_else(|| unseeded.pop_front());
+        let Some((table, seeded_column, _)) = next else {
             break;
         };
         let header_rows = header_rows(table);
@@ -271,32 +512,19 @@ fn discover_with<E>(
             continue;
         }
         evaluated += 1;
-        let heading_path = analysis.heading_path_at(table.source_span.start);
-        let section_content_start = heading_path
-            .last()
-            .map_or(0, |&i| analysis.headings[i].span.end);
-        let headings: Vec<_> = heading_path
-            .into_iter()
-            .filter_map(|i| {
-                let span = analysis.headings[i].span;
-                analysis.source.get(span.start..span.end)
-            })
-            .collect();
+        let (headings, introduction) = table_context(table, analysis);
         let (local_heading, ancestor_headings) = headings
             .split_last()
             .map_or((None, &[][..]), |(local, ancestors)| {
                 (Some(*local), ancestors)
             });
-        let start = analysis.source.ceil_char_boundary(
-            table
-                .source_span
-                .start
-                .saturating_sub(1000)
-                .max(section_content_start),
-        );
-        let introduction = &analysis.source[start..table.source_span.start];
-        let headers: Vec<_> = header_rows.into_iter().map(evidence_row).collect();
-        let sample: Vec<_> = rows.iter().take(4).map(|row| evidence_row(row)).collect();
+        let headers: Vec<_> = header_rows.iter().map(|row| evidence_row(row)).collect();
+        let sample: Vec<_> = rows
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index < 3 || index + 3 >= rows.len())
+            .map(|(_, row)| evidence_row(row))
+            .collect();
         let bound_seeds: Vec<_> = rows
             .iter()
             .filter(|row| {
@@ -326,55 +554,81 @@ fn discover_with<E>(
         if let Some(layout) = layout {
             admitted_layouts.entry(layout).or_default().insert(column);
         }
-        for row in rows {
-            let Some(cell) = row
-                .cells
-                .iter()
-                .find(|c| c.grid_column == column && c.colspan == 1 && !c.header)
-            else {
-                continue;
-            };
-            let candidate = name(cell);
-            let leading = cell.source.quote.trim_start();
-            if leading.is_empty() {
-                continue;
-            }
-            let id =
-                DeclarationId(cell.source.span.start + cell.source.quote.len() - leading.len());
-            // An exact cell can be reclassified by independent catalogue
-            // review even when the only previous classification was non-message.
-            if seeds.contains(&id) || registry.conflicting_declarations.contains(&id) {
-                continue;
-            }
-            let candidate_context = serde_json::json!({
-                "local_heading":local_heading,"table_introduction":introduction,
-                "headers":headers,"identifier_grid_column":column,
-                "candidate_cell":leading.trim_end().chars().take(400).collect::<String>(),
-                "leading_rows":sample,"row":evidence_row(row)
-            })
-            .to_string();
-            let admitted_name = match ask(ROW_AUTHORITY, &candidate_context)? {
-                Authority::Declaration => candidate,
-                Authority::NamedDeclaration { name } if name.len() <= 128 => {
-                    super::entity_registry::catalogue_name_offset(cell.source.quote, &name).map(
-                        |local| EntityLocator {
-                            name,
-                            offset: cell.source.span.start + local,
-                        },
-                    )
+        if let Some(caption) =
+            super::source_tree::preceding_source_line(analysis.source, table.source_span.start)
+        {
+            admitted_captions.insert(caption);
+        }
+        numeric_layouts(&header_rows, &rows, column, &mut numeric_layouts_by_label);
+        let pending: Vec<_> = rows
+            .into_iter()
+            .filter_map(|row| {
+                let cell = row
+                    .cells
+                    .iter()
+                    .find(|c| c.grid_column == column && c.colspan == 1 && !c.header)?;
+                let leading = cell.source.quote.trim_start();
+                if leading.is_empty() {
+                    return None;
                 }
-                _ => None,
-            };
-            if let Some(candidate) = admitted_name {
-                admitted.push(TableDeclaration {
-                    row: row.source.span.clone(),
-                    name: candidate,
-                    category: "message".into(),
-                });
-            }
+                let id =
+                    DeclarationId(cell.source.span.start + cell.source.quote.len() - leading.len());
+                // An exact cell can be reclassified by independent catalogue
+                // review even when the only previous classification was non-message.
+                if seeds.contains(&id) || registry.conflicting_declarations.contains(&id) {
+                    return None;
+                }
+                Some((row, cell))
+            })
+            .collect();
+        let mut review = TableReview {
+            local_heading,
+            introduction,
+            headers,
+            sample,
+            column,
+            pending: pending.into(),
+        };
+        review.review(rows_per_review, &mut ask, &mut admitted)?;
+        if !review.pending.is_empty() {
+            accepted.push_back(review);
         }
     }
+    // Each admitted table gets a row review before any existing table
+    // consumes the rest of the bounded call budget.
+    while let Some(mut review) = accepted.pop_front() {
+        review.review(rows_per_review, &mut ask, &mut admitted)?;
+        if !review.pending.is_empty() {
+            accepted.push_back(review);
+        }
+    }
+    admitted.sort_by_key(|declaration| declaration.name.offset);
     Ok(admitted)
+}
+
+fn table_context<'doc>(
+    table: &LogicalTable<'doc>,
+    analysis: &DocumentAnalysis<'doc>,
+) -> (Vec<&'doc str>, &'doc str) {
+    let path = analysis.heading_path_at(table.source_span.start);
+    let section_content_start = path
+        .last()
+        .map_or(0, |&index| analysis.headings[index].span.end);
+    let headings = path
+        .into_iter()
+        .filter_map(|index| {
+            let span = analysis.headings[index].span;
+            analysis.source.get(span.start..span.end)
+        })
+        .collect();
+    let start = analysis.source.ceil_char_boundary(
+        table
+            .source_span
+            .start
+            .saturating_sub(1000)
+            .max(section_content_start),
+    );
+    (headings, &analysis.source[start..table.source_span.start])
 }
 
 #[cfg(test)]

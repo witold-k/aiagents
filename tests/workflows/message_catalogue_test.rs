@@ -97,3 +97,28 @@ fn explicit_revision_section_qualifies_only_its_own_occurrences() {
     assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Historical);
     assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Candidate);
 }
+
+#[test]
+fn source_audit_flags_unanchored_tables_by_structure_without_asserting_authority() {
+    let source = "# Inventory\n\nCommand definitions (continued)\n\n<table><tr><th>Label</th><th>Number</th></tr><tr><td>READ</td><td>2</td></tr></table>\n\n## Continuation\n\nCommand definitions (continued)\n\n<table><tr><th>Label and information</th><th>Number</th></tr><tr><td>WRITE Sets state</td><td>3</td></tr></table>\n\n## Detail\n\n<table><tr><th>Field</th><th>Value</th></tr><tr><td>Label</td><td>UPDATE</td></tr><tr><td>Number</td><td>4</td></tr></table>";
+    let (graph, ids) = graph(source, &["READ"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let coverage = catalogue.source_coverage(source, ids.iter().map(String::as_str));
+    assert_eq!(coverage.tables_examined, 3);
+    assert_eq!(coverage.tables_with_message_anchors, 1);
+    assert_eq!(coverage.suspicious_regions.len(), 2);
+    assert_eq!(
+        coverage.suspicious_regions[0].signals,
+        ["preceding_line_matches_an_anchored_table"],
+    );
+    assert_eq!(
+        coverage.suspicious_regions[1].signals,
+        ["row_labels_match_anchored_table_headers"],
+    );
+    assert!(
+        coverage
+            .suspicious_regions
+            .iter()
+            .all(|region| region.anchored_body_rows == 0)
+    );
+}
