@@ -601,3 +601,69 @@ fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms()
     "#,
     );
 }
+
+#[test]
+fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
+    use crate::workflows::message_semantics::Otherwise;
+    let (mut ir, entity) = fixture(
+        &[
+            ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["normal".into(), "override".into()]),
+            },
+            ValueType::LogicalInteger {},
+        ],
+        1,
+    );
+    let subject = message_formalization::subject(&entity);
+    let selector = format!("{subject}:field_0");
+    let strength = format!("{subject}:field_1");
+    for (id, name) in [(&selector, "mode"), (&strength, "strength")] {
+        let Finding::Reviewed {
+            fact:
+                Fact::Parameter {
+                    binding,
+                    presence,
+                    default,
+                    ..
+                },
+        } = &mut ir.message_semantics.get_mut(id).unwrap().finding
+        else {
+            unreachable!()
+        };
+        *binding = Binding::Key {
+            name: name.into(),
+            separator: "=".into(),
+        };
+        *default = None;
+        if id == &strength {
+            *presence = Presence::Conditional {
+                when: Predicate::ParameterEquals {
+                    parameter: selector.clone(),
+                    value: Literal::Text("override".into()),
+                },
+                otherwise: Otherwise::Forbidden,
+            };
+        }
+        if id == &strength {
+            ir.message_semantics
+                .get_mut(id)
+                .unwrap()
+                .requires
+                .insert(selector.clone());
+        }
+        append_test_evidence(&mut ir, id, &format!("{name}=<value>"));
+    }
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "conditional",
+        r#"
+        assert!(Message::parse(b"MEASURE mode=normal\n").is_ok());
+        let chosen = Message::parse(b"MEASURE strength=-3 mode=override\n").unwrap();
+        assert_eq!(chosen.payload().named()["strength"].as_str(), "-3");
+        assert_eq!(Message::parse(b"MEASURE mode=override\n"), Err(ParseError::MissingValue));
+        assert_eq!(Message::parse(b"MEASURE mode=normal strength=1\n"), Err(ParseError::InvalidValue));
+        assert_eq!(Message::parse(b"MEASURE strength=2\n"), Err(ParseError::MissingValue));
+    "#,
+    );
+}

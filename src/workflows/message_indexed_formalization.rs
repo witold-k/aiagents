@@ -13,6 +13,7 @@ const VERIFY: &str = r#"Independently verify all of the proposed indexed payload
 const VERIFY_LAYOUT: &str = r#"Independently verify the proposed shape only. Does the original definition require the proposed number of positional fields in the given order, followed by exactly these optional indexed key families with their exact prefixes and numeric lower bounds and no stated finite upper bound? Require explicit support for all slots, bounds and optionality. Do not review value types or cross-message runtime rules. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const VERIFY_DOMAINS: &str = r#"Independently verify only the exact domain and units of each proposed value, for both the mandatory positions and the optional indexed keys. Additional instances of a field may use the same domain when the source explicitly describes them as additional values of that very field. Reject names or literals taken solely from examples or from an unrelated command. Do not review counts, indexes, framing, or the execution policy. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const RECONCILE: &str = r#"Compare every earlier typed fact to the proposed complete payload, including any concrete indexed keys replaced by a general pattern, using the numbered original clauses. Return {"entailed":true} only if the cited current definition specifically supports each change, excludes the old incompatible interpretation, and preserves all old supported restrictions, including units and defaults. Missing or competing evidence requires {"entailed":false}. Do not prefer a proposal for convenience."#;
+const RECONCILE_POSITION: &str = "Check only the contested positional field against its original definition. Distinguish the required primary count and type from optional additional indexed fields. Does the source establish the revised field presence and domain and exclude the earlier optional or unrestricted interpretation, with no loss of any source-supported unit, default, or qualification? Reply 1 if the revised interpretation is established, 2 if the earlier interpretation remains possible or the source is unclear.";
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -109,6 +110,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 VERIFY_LAYOUT,
                 VERIFY_DOMAINS,
                 RECONCILE,
+                RECONCILE_POSITION,
                 &serde_json::json!(prior.records).to_string(),
                 "indexed payload review with explicit list and occurrence candidates",
             ],
@@ -178,7 +180,34 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 "{input}\n{}",
                 serde_json::json!({"superseded_parameters": changes})
             );
-            if !accepted(request(RECONCILE, &input, 96, true)?) {
+            let position_only = prior
+                .records
+                .iter()
+                .filter(|(id, record)| {
+                    record.finding.supported_fact().is_some()
+                        && candidate.records.get(*id) != Some(*record)
+                })
+                .all(|(id, previous)| {
+                    matches!(
+                        previous.finding.supported_fact(),
+                        Some(Fact::Parameter {
+                            binding: Binding::Position { .. },
+                            ..
+                        })
+                    ) && candidate.records.contains_key(id)
+                });
+            let reconciled = if position_only {
+                match llm
+                    .evidence_review(|| llm.run_text_choice_step(RECONCILE_POSITION, &input, 2))
+                {
+                    Ok(answer) => answer.trim() == "1",
+                    Err(LlmCallResult::BlankTextCompletion) => false,
+                    Err(error) => return Err(error),
+                }
+            } else {
+                accepted(request(RECONCILE, &input, 96, true)?)
+            };
+            if !reconciled {
                 return Ok(None);
             }
         }
