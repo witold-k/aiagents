@@ -15,6 +15,7 @@ use std::time::Duration;
 pub(in super::super) struct DocumentMessageOptions {
     pub destination: PathBuf,
     pub allow_model_supported: bool,
+    pub generate: bool,
     pub request_status: Option<RequestStatusPolicy>,
     pub max_calls: usize,
     pub max_passes: usize,
@@ -25,18 +26,13 @@ pub(in super::super) struct DocumentMessageOptions {
 
 impl DocumentMessageOptions {
     pub(in super::super) fn parse(options: &[String]) -> Result<Option<Self>, String> {
-        if options.is_empty() {
+        if options.len() == 1 && options[0] == "--extract-only" {
             return Ok(None);
         }
-        let [flag, path, rest @ ..] = options else {
-            return Err("Supply --document-wide OUTPUT_DIRECTORY after the source".into());
-        };
-        if flag != "--document-wide" || path.is_empty() {
-            return Err("Supply --document-wide OUTPUT_DIRECTORY after the source".into());
-        }
         let mut result = Self {
-            destination: path.into(),
-            allow_model_supported: false,
+            destination: PathBuf::from("generated"),
+            allow_model_supported: true,
+            generate: true,
             request_status: None,
             max_calls: 256,
             max_passes: 3,
@@ -44,15 +40,25 @@ impl DocumentMessageOptions {
             catalogue_tables: 8,
             catalogue_calls: 64,
         };
-        let mut args = rest.iter().map(String::as_str);
+        let mut args = options.iter().map(String::as_str);
         let mut seen = BTreeSet::new();
         while let Some(flag) = args.next() {
             if !seen.insert(flag) {
                 return Err(format!("Repeated document workflow option {flag}"));
             }
-            if flag == "--allow-model-supported" {
-                result.allow_model_supported = true;
-                continue;
+            match flag {
+                "--allow-model-supported" | "--reviewed-only" => {
+                    if seen.contains("--allow-model-supported") && seen.contains("--reviewed-only") {
+                        return Err("Choose one assurance policy".into());
+                    }
+                    result.allow_model_supported = flag == "--allow-model-supported";
+                    continue;
+                }
+                "--no-codegen" => {
+                    result.generate = false;
+                    continue;
+                }
+                _ => {}
             }
             let value = args
                 .next()
@@ -63,6 +69,9 @@ impl DocumentMessageOptions {
                     .map_err(|error| format!("{flag}: {error}"))
             };
             match flag {
+                "--document-wide" if !value.is_empty() && !value.starts_with("--") => {
+                    result.destination = PathBuf::from(value);
+                }
                 "--message-calls" => result.max_calls = number()?,
                 "--message-passes" => result.max_passes = number()?,
                 "--message-seconds" => {

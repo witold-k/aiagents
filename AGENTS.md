@@ -25,6 +25,12 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - If a platform limit or interruption prevents the minimum duration, preserve completed work where possible, report the actual elapsed time and blocker, and resume from the latest verified checkpoint when execution continues. Do not claim the requested duration was reached if it was not.
 - Final reports must include actual elapsed time, active development and consolidation time, intermediate commit IDs, revised plans, verification results, remaining blockers and a manual merge recommendation. Explicit user instructions override these default timing rules.
 
+## Production workflow defaults
+
+- Enable implemented production workflow stages by default. Integrate new production capabilities into the regular invocation; use explicit opt-out flags for diagnostics, benchmarking or user requirements.
+- Keep experimental capabilities opt-in. Never weaken evidence, validation or readiness gates, or invent missing implementation policies, to enable default execution.
+- Preserve explicit offline replay and extraction-only diagnostic modes and document their differences from normal execution.
+
 ## Domain independence
 
 - Use OpenAMIP and OpenBMIP as regression inputs. Derive the architecture from evidence and behavior that carry across document domains. Do not hard-code its names, commands, identifiers, table layouts, section headings or document-specific semantics in production code or generic prompts.

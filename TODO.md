@@ -12,6 +12,8 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
 
+- [x] Enable document-wide semantic completion and Rust generation in the normal extraction task; retain explicit diagnostic opt-outs.
+
 ### Semantic document model and coverage backlog
 
 Build on the merged foundation. Improve completeness and structure before promoting semantic hypotheses to verified knowledge. Reuse existing artifacts and G8/G9/P6 work rather than creating parallel pipelines.

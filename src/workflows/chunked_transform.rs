@@ -1631,12 +1631,6 @@ impl<'a> ChunkedTransformWorkflow<'a> {
 
 impl Workflow for ChunkedTransformWorkflow<'_> {
     fn execute(&self) -> WorkflowResult {
-        let document_messages = match semantic_ir::DocumentMessageOptions::parse(
-            self.task_args.get(1..).unwrap_or_default(),
-        ) {
-            Ok(options) => options,
-            Err(error) => return WorkflowResult::Error(error),
-        };
         let read_flag = |name: &str, default: bool| -> Result<bool, String> {
             let result = match std::env::var(name) {
                 Ok(value) => crate::utils::stringutils::parse_optional_bool(Some(&value)),
@@ -1648,6 +1642,16 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         let aifix_identity_replay = match read_flag("AIFIX_IDENTITY_REPLAY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
+        };
+        let task_options = self.task_args.get(1..).unwrap_or_default();
+        // Bare identity replay remains the historical graph-only diagnostic.
+        let document_messages = if aifix_identity_replay && task_options.is_empty() {
+            None
+        } else {
+            match semantic_ir::DocumentMessageOptions::parse(task_options) {
+                Ok(options) => options,
+                Err(error) => return WorkflowResult::Error(error),
+            }
         };
         let read_limit = |name| match std::env::var(name) {
             Ok(raw) => raw
@@ -4353,7 +4357,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     ir.materialize_batch_facts(&source)?;
                 }
                 ir.write(&audit_output, construction_ms)?;
-                if let Some(options) = &document_messages {
+                if let Some(options) = &document_messages
+                    && options.generate
+                {
                     ir.publish_message_batch(
                         &source,
                         &self.projdir.join(&options.destination),
@@ -5498,13 +5504,16 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
-                ir.publish_message_batch(
-                    &source,
-                    &self.projdir.join(&options.destination),
-                    options.allow_model_supported,
-                    options.request_status.as_ref(),
-                    Some(completion),
-                )
+                if options.generate {
+                    ir.publish_message_batch(
+                        &source,
+                        &self.projdir.join(&options.destination),
+                        options.allow_model_supported,
+                        options.request_status.as_ref(),
+                        Some(completion),
+                    )?;
+                }
+                Ok(())
             }) {
                 return WorkflowResult::Error(format!(
                     "Cannot publish document message batch: {error}"

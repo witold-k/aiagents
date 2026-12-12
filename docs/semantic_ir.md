@@ -301,8 +301,7 @@ in the graph even when the index has no verified applicability link.
 ## Document-wide completion and generation
 
 ```sh
-aifix -t extract_message_tables -a document.md --document-wide generated \
-  --allow-model-supported
+aifix -t extract_message_tables -a document.md
 ```
 
 The document-wide mode builds the same extraction graph and message index
@@ -326,14 +325,18 @@ records L0 for operative identity, L1 for a complete directional payload, and
 L3 for admitted application-wire lowering. It leaves reference catalogue
 completeness open for independent source review.
 
-| Option after `--document-wide DIRECTORY` | Default and purpose |
+| Option after the source path | Default and purpose |
 | --- | --- |
 | `--message-calls N` | 256 new formalization requests. Reused responses consume no requests. |
 | `--message-passes N` | 3 passes. Completion stops when a pass makes no typed or discriminator progress. |
 | `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
 | `--catalogue-tables N` | 8 table decisions on a fresh extraction. |
 | `--catalogue-calls N` | 64 catalogue inference requests on a fresh extraction. |
-| `--allow-model-supported` | Admit source-validated automatic facts for generation. The default generation policy requires reviewed facts. |
+| `--document-wide DIRECTORY` | Override the default output directory, `generated`. |
+| `--allow-model-supported` | Default: admit source-validated automatic facts for generation. |
+| `--reviewed-only` | Restrict generation to reviewed facts. |
+| `--no-codegen` | Complete and export the IR without publishing a Rust batch. |
+| `--extract-only` | Run only the legacy extraction path; cannot be combined with completion options. |
 | `--request-status-policy VALUE REASON` | Explicit outgoing request status for this document's supported request encoder and restricted request codec scopes. |
 
 This mode uses the configured local inference provider. Evidence review
@@ -343,7 +346,7 @@ uses exact request content, grammar and sampling parameters. Compatible
 checkpoint outcomes are replayed by stage and source evidence. When the
 deadline expires during a request, the workflow stops waiting and proceeds
 with completed stages. The pinned HTTP client has no cancellation method.
-Omit the document-wide options to keep extraction-only behavior.
+Use `--extract-only` for extraction-only behavior, including legacy selected formalization diagnostics. Bare identity replay remains graph-only; specify `--document-wide DIRECTORY` for offline batch replay.
 
 Reproduce the batch without inference from a completed checkpoint or an
 existing IR.
