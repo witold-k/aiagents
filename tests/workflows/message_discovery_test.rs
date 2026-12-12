@@ -325,10 +325,12 @@ fn batched_decisions_are_independent_exact_and_case_sensitive() {
         ROWS_PER_REVIEW,
         |prompt, context| {
             let context: serde_json::Value = serde_json::from_str(context).unwrap();
-            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+            Ok::<_, ()>(if matches!(prompt, TABLE_AUTHORITY | TABLE_CONFIRMATION) {
                 Authority::Catalogue {
                     identifier_column: 0,
                 }
+            } else if prompt == ROW_AUTHORITY {
+                Authority::Other
             } else {
                 assert_eq!(prompt, ROW_GROUP_AUTHORITY);
                 let mut rows = Vec::new();
@@ -379,7 +381,7 @@ fn learns_transposed_detail_labels_and_reviews_new_numbered_definitions() {
         |prompt, context| {
             let context: serde_json::Value = serde_json::from_str(context).unwrap();
             Ok::<_, ()>(match prompt {
-                TABLE_AUTHORITY => Authority::Catalogue {
+                TABLE_AUTHORITY | TABLE_CONFIRMATION => Authority::Catalogue {
                     identifier_column: 2,
                 },
                 ROW_GROUP_AUTHORITY => Authority::RowDeclarations {
