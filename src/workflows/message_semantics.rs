@@ -1219,6 +1219,7 @@ fn validate_record(
                     | Fact::PacketIntegrity { .. }
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
+                    | Fact::Relationship { .. }
             ) && fact.references(&mut implicit)
                 && !record.evidence.is_empty()
         }

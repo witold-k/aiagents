@@ -24,11 +24,14 @@ use fsscanner::{
 use llmhttpclient::{AIRequest, AIRequestResult};
 use serde_json::Value;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[expect(dead_code)]
 #[derive(Clone)]
@@ -43,6 +46,63 @@ pub struct LlmCall<'a> {
     completed_edits: RefCell<Vec<String>>,
     dump: bool,
     max_tokens: u32,
+    text_budget: Option<Rc<RefCell<TextBudget>>>,
+}
+
+struct TextBudget {
+    started: Instant,
+    duration: Duration,
+    remaining: usize,
+    calls: usize,
+    evidence_reviews: usize,
+    cache_hits: usize,
+    responses: BTreeMap<TextRequestKey, String>,
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct TextRequestKey {
+    messages: String,
+    tokens: u32,
+    temperature_bits: u32,
+    grammar: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+pub(crate) struct TextBudgetStatus {
+    pub calls: usize,
+    pub interpretation_calls: usize,
+    pub evidence_review_calls: usize,
+    pub cache_hits: usize,
+    pub elapsed_ms: u128,
+    pub exhausted: Option<&'static str>,
+}
+
+impl TextBudget {
+    fn status(&self) -> TextBudgetStatus {
+        let elapsed = self.started.elapsed();
+        TextBudgetStatus {
+            calls: self.calls,
+            interpretation_calls: self.calls - self.evidence_reviews,
+            evidence_review_calls: self.evidence_reviews,
+            cache_hits: self.cache_hits,
+            elapsed_ms: elapsed.as_millis(),
+            exhausted: if self.remaining == 0 {
+                Some("inference_calls")
+            } else if elapsed >= self.duration {
+                Some("elapsed_time")
+            } else {
+                None
+            },
+        }
+    }
+}
+
+fn text_content(content: String) -> Result<String, LlmCallResult> {
+    if content.is_empty() {
+        Err(LlmCallResult::BlankTextCompletion)
+    } else {
+        Ok(content)
+    }
 }
 
 pub enum LlmCallResult {
@@ -53,6 +113,7 @@ pub enum LlmCallResult {
     RequestError(Box<AIRequestResult>),
     /// An otherwise valid completion explicitly supplied whitespace-only text.
     BlankTextCompletion,
+    TextBudgetExhausted(&'static str),
     ToolError(ToolOutput),
 }
 
@@ -79,6 +140,9 @@ impl fmt::Display for LlmCallResult {
             Self::ToolResult(result) => write!(f, "{result}"),
             Self::RequestError(result) => write!(f, "{result}"),
             Self::BlankTextCompletion => write!(f, "Model returned a blank text completion"),
+            Self::TextBudgetExhausted(reason) => {
+                write!(f, "Text inference budget reached: {reason}")
+            }
             Self::ToolError(result) => write!(f, "{result}"),
         }
     }
@@ -143,7 +207,101 @@ impl<'a> LlmCall<'a> {
             completed_edits: RefCell::new(Vec::new()),
             dump,
             max_tokens,
+            text_budget: None,
         }
+    }
+
+    pub(crate) fn bounded_text(&self, calls: usize, duration: Duration) -> Self {
+        let mut bounded = self.clone();
+        bounded.text_budget = Some(Rc::new(RefCell::new(TextBudget {
+            started: Instant::now(),
+            duration,
+            remaining: calls,
+            calls: 0,
+            evidence_reviews: 0,
+            cache_hits: 0,
+            responses: BTreeMap::new(),
+        })));
+        bounded
+    }
+
+    pub(crate) fn text_budget_status(&self) -> Option<TextBudgetStatus> {
+        self.text_budget
+            .as_ref()
+            .map(|budget| budget.borrow().status())
+    }
+
+    pub(crate) fn text_model(&self) -> &str {
+        &self.provider.model
+    }
+
+    pub(crate) fn evidence_review<T>(&self, review: impl FnOnce() -> T) -> T {
+        let Some(budget) = &self.text_budget else {
+            return review();
+        };
+        let (before, reviews) = {
+            let budget = budget.borrow();
+            (budget.calls, budget.evidence_reviews)
+        };
+        let result = review();
+        let mut budget = budget.borrow_mut();
+        budget.evidence_reviews = reviews + budget.calls - before;
+        result
+    }
+
+    pub(crate) fn run_semantic_text_step(
+        &self,
+        prompt: &str,
+        context: &str,
+        max_tokens: u32,
+        is_evidence_review: bool,
+    ) -> Result<String, LlmCallResult> {
+        let run = || self.run_text_step_limited_with_temperature(prompt, context, max_tokens, 0.0);
+        if is_evidence_review {
+            self.evidence_review(run)
+        } else {
+            run()
+        }
+    }
+
+    fn bounded_request(
+        &self,
+        request: &AIRequest,
+        messages: String,
+    ) -> Result<AIRequestResult, LlmCallResult> {
+        let budget = self
+            .text_budget
+            .as_ref()
+            .expect("bounded request has a budget");
+        let available = {
+            let budget = budget.borrow();
+            budget.duration.saturating_sub(budget.started.elapsed())
+        };
+        if available.is_zero() {
+            return Err(LlmCallResult::TextBudgetExhausted("elapsed_time"));
+        }
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let request = request.clone();
+        thread::Builder::new()
+            .name("bounded-text-request".into())
+            .spawn(move || {
+                let _ = sender.send(request.request(&messages));
+            })
+            .map_err(|error| {
+                eprintln!("Cannot start bounded text request: {error}");
+                LlmCallResult::RetryFailed
+            })?;
+        {
+            let mut budget = budget.borrow_mut();
+            budget.remaining -= 1;
+            budget.calls += 1;
+        }
+        receiver
+            .recv_timeout(available)
+            .map_err(|error| match error {
+                RecvTimeoutError::Timeout => LlmCallResult::TextBudgetExhausted("elapsed_time"),
+                RecvTimeoutError::Disconnected => LlmCallResult::RetryFailed,
+            })
     }
 
     /// Build a small navigation map. Detailed AST and source remain available via tools.
@@ -717,6 +875,24 @@ impl<'a> LlmCall<'a> {
             json
         };
 
+        let messages = json_messages.to_string();
+        let cache_key = self.text_budget.as_ref().map(|_| TextRequestKey {
+            messages: messages.clone(),
+            tokens: max_tokens,
+            temperature_bits: temperature.to_bits(),
+            grammar: grammar.map(str::to_owned),
+        });
+        if let Some((budget, key)) = self.text_budget.as_ref().zip(cache_key.as_ref()) {
+            let mut budget = budget.borrow_mut();
+            if let Some(response) = budget.responses.get(key).cloned() {
+                budget.cache_hits += 1;
+                return text_content(response);
+            }
+            if let Some(reason) = budget.status().exhausted {
+                return Err(LlmCallResult::TextBudgetExhausted(reason));
+            }
+        }
+
         if self.dump {
             println!("### SEND");
             println!(
@@ -727,7 +903,12 @@ impl<'a> LlmCall<'a> {
             println!("### END");
         }
 
-        let response = match self.request_with_504_retry(&air, &json_messages.to_string()) {
+        // A bounded call is one request. A gateway error remains an infrastructure failure.
+        let response = match if cache_key.is_some() {
+            self.bounded_request(&air, messages)?
+        } else {
+            self.request_with_504_retry(&air, &messages)
+        } {
             AIRequestResult::Ok(value) => value,
             err => return Err(LlmCallResult::RequestError(Box::new(err))),
         };
@@ -754,11 +935,10 @@ impl<'a> LlmCall<'a> {
                     "Text response is missing nonempty choices[0].message.content".into(),
                 )))
             })?;
-        if content.is_empty() {
-            Err(LlmCallResult::BlankTextCompletion)
-        } else {
-            Ok(content.to_owned())
+        if let Some((budget, key)) = self.text_budget.as_ref().zip(cache_key) {
+            budget.borrow_mut().responses.insert(key, content.into());
         }
+        text_content(content.into())
     }
 
     pub fn run_until_done(&self, request: &str) -> LlmCallResult {

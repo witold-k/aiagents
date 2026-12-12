@@ -59,6 +59,44 @@ ws ::= [ \t\r\n]*
 const OPEN_DOMAIN_REVIEW: &str = r#"Check the proposed open logical field against the cited source. An explicitly declared integer can have special values without becoming an enumeration. Confirm the type, binding, presence and units. Treat the field as open only when the source does not limit it to the listed values. Return exactly {"entailed":true} or {"entailed":false}."#;
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
+const PAYLOAD_REFINEMENT: &str = r#"Reconcile the current outgoing payload against the exact declaration and its continuation cells. Enumerate every separately typed field in original position order. A word like optional qualifying the message itself says nothing about whether an individual value may be omitted. For a list of positions, distinguish a minimum count from the maximum documented positions. An explicitly omitted trailing field can be optional even if the table shows total field count. Include a default only when its own omission clause establishes the value. Preserve known bindings and units, leave unspecified units absent, and bind each type, position and presence to the actual numbered excerpts. Mark the payload partial if a choice, open-ended key pattern or source conflict prevents a closed layout. Follow the same JSON output contract."#;
+const DOCUMENT_AUTHORITY: &str = r#"Check this original occurrence itself. Does the selected identity designate a current entire application message, command or reply type? Return 2 for a table column label, a code that is merely a value of a field such as a status or error, a heading, reference, example, historical mention, reservation or insufficient evidence. An earlier source excerpt supplies context and cannot act as the definition. Return 1 only when the exact selected occurrence defines the independent message or explicitly lists it in a current message catalogue."#;
+const TABLE_ROW_AUTHORITY: &str = r#"The selected cell is a candidate identifier. Decide what the containing table declares from its section and first row, then check the selected row. Reply 1 if that row assigns this exact identifier to a current message, command or reply type. A normative message table row with a description or parameter list qualifies even without a worked frame. Reply 2 for parameter or status values, headers, examples, references, reserved slots, history or uncertainty."#;
+
+const NUMBERED_TUPLE: &str = r#"The exact declaration contains a count and a list of explicitly numbered numeric fields. The supplied slots are original positional type observations in wire order. Decide whether this is the complete outgoing payload. A message being optional does not make its parameters optional. A value set to zero still occupies its slot. From the total count subtract only explicitly omittable trailing fields. A final field with a default when absent establishes that field alone as optional. Return {"minimum":N,"units":[null],"defaults":[null],"evidence":[1]} with a literal source unit and integer default or null entry for every supplied slot and exact original excerpt numbers. Return null if other positions, keyed fields, conditional shapes or unresolved value constraints matter."#;
+const NUMBERED_TUPLE_REVIEW: &str = r#"Compare this exact positional tuple to the declared numeric field order and the full source continuation. Confirm the documented total, minimum, each type, default and unit. Distinguish an optional message from an optional value and distinguish a zero value from an omitted position. A final explicitly absent value with a default can be omitted. Reject a missing field, conditional constraint, unsupported unit, type or rule. Reply 1 if supported and 2 otherwise."#;
+const NUMBERED_TUPLE_GRAMMAR: &str = r#"
+root ::= ws ("null" | "{" ws "\"minimum\"" ws ":" ws integer ws "," ws "\"units\"" ws ":" ws units ws "," ws "\"defaults\"" ws ":" ws defaults ws "," ws "\"evidence\"" ws ":" ws evidence ws "}") ws
+units ::= "[" ws unit (ws "," ws unit)* ws "]"
+unit ::= "null" | "\"" [a-zA-Z0-9/().% _-]+ "\""
+defaults ::= "[" ws default (ws "," ws default)* ws "]"
+default ::= "null" | integer
+evidence ::= "[" ws integer (ws "," ws integer)* ws "]"
+integer ::= "-"? ("0" | [1-9] [0-9]*)
+ws ::= [ \t\r\n]*
+"#;
+
+#[derive(Serialize)]
+pub(super) struct AuthorityRow {
+    table_context: String,
+    row_context: String,
+    column: usize,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct TupleQualification {
+    minimum: usize,
+    units: Vec<Option<String>>,
+    defaults: Vec<Option<i64>>,
+    evidence: BTreeSet<usize>,
+}
+
+struct NumericTupleHint {
+    definition: usize,
+    types: Vec<FieldValue>,
+    cell: String,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -192,7 +230,7 @@ enum Whole {
     Whole,
 }
 
-fn explicit_keys(source: &str) -> BTreeSet<&str> {
+pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
     source
         .match_indices('=')
         .filter_map(|(offset, _)| {
@@ -221,7 +259,9 @@ fn explicit_keys(source: &str) -> BTreeSet<&str> {
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum FieldValue {
+    #[serde(alias = "int")]
     Integer,
+    #[serde(alias = "float")]
     Decimal,
     #[serde(alias = "string")]
     Text,
@@ -1524,8 +1564,389 @@ impl<'a> Offer<'a> {
     }
 
     pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
-        self.interpret_with(|prompt, data| {
-            let response = if prompt == DECIMAL_FIELDS_REFINE {
+        self.interpret_with_prior(llm, None, false, None)
+    }
+
+    pub(super) fn interpret_document(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
+        self.interpret_with_prior(llm, None, true, None)
+    }
+
+    pub(super) fn authority_rows(
+        &self,
+        analysis: &simplelexer::tablelexer::DocumentAnalysis<'_>,
+    ) -> BTreeMap<String, AuthorityRow> {
+        use super::super::entity_registry::catalogue_name_offset;
+        use simplelexer::tablelexer::RowKind;
+        self.declaration_proof
+            .iter()
+            .filter_map(|anchor| {
+                let span = &self.excerpts[anchor];
+                let (table, row) = analysis.source_row_at(span.start)?;
+                if row.kind != RowKind::Body
+                    || row.span.end != span.end
+                    || row.span.start != span.start
+                {
+                    return None;
+                }
+                let mut candidates = row.cells.iter().enumerate().filter(|(_, cell)| {
+                    cell.colspan == 1
+                        && self
+                            .names
+                            .iter()
+                            .any(|name| catalogue_name_offset(cell.text, name).is_some())
+                });
+                let (column, cell) = candidates.next()?;
+                if candidates.next().is_some() {
+                    return None;
+                }
+                let position = table
+                    .rows
+                    .iter()
+                    .position(|row| row.span.start == span.start)?;
+                if table.rows[..position]
+                    .iter()
+                    .enumerate()
+                    .any(|(index, row)| {
+                        row.cells.iter().any(|cell| cell.rowspan > position - index)
+                    })
+                {
+                    return None;
+                }
+                let column = row.cells[..column].iter().map(|cell| cell.colspan).sum();
+                let sections = analysis
+                    .heading_path_at(span.start)
+                    .into_iter()
+                    .map(|index| {
+                        let heading = &analysis.headings[index].span;
+                        &self.source[heading.start..heading.end]
+                    })
+                    .collect::<Vec<_>>();
+                let first = table.rows.first()?;
+                let first_row = first.cells.iter().map(|cell| cell.text).collect::<Vec<_>>();
+                let cells = row.cells.iter().map(|cell| cell.text).collect::<Vec<_>>();
+                let row_context = serde_json::json!({
+                    "sections": sections,
+                    "first_row": (first.span.start != span.start).then_some(&first_row),
+                    "selected_column": column,
+                    "selected_cell": cell.text,
+                    "candidate_names": self.names,
+                    "selected_row": cells,
+                })
+                .to_string();
+                let start = first.span.start;
+                let intro_start = self.source.ceil_char_boundary(start.saturating_sub(600));
+                let sample = table
+                    .rows
+                    .iter()
+                    .filter(|row| row.kind == RowKind::Body)
+                    .take(4)
+                    .map(|row| {
+                        row.cells
+                            .iter()
+                            .map(|cell| cell.text.chars().take(180).collect::<String>())
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>();
+                let table_context = serde_json::json!({
+                    "sections": sections,
+                    "introduction": &self.source[intro_start..start],
+                    "first_row_in_column_order": first_row,
+                    "body_sample_in_column_order": sample,
+                })
+                .to_string();
+                (row_context.len() <= 4500 && table_context.len() <= 6000).then(|| {
+                    (
+                        anchor.clone(),
+                        AuthorityRow {
+                            table_context,
+                            row_context,
+                            column,
+                        },
+                    )
+                })
+            })
+            .collect()
+    }
+
+    pub(super) fn authority_fingerprint(&self, rows: &BTreeMap<String, AuthorityRow>) -> String {
+        extraction_fingerprint(
+            &serde_json::json!(rows).to_string(),
+            &[
+                super::super::message_discovery::TABLE_AUTHORITY,
+                TABLE_ROW_AUTHORITY,
+                &self.fingerprint(),
+            ],
+        )
+    }
+
+    pub(super) fn refine_authority(
+        &self,
+        llm: &LlmCall<'_>,
+        rows: &BTreeMap<String, AuthorityRow>,
+    ) -> Result<Review, LlmCallResult> {
+        let mut selected = BTreeMap::new();
+        for (anchor, row) in rows {
+            if super::super::message_discovery::catalogue_column(llm, &row.table_context)?
+                == Some(row.column)
+            {
+                selected.insert(anchor.clone(), row.row_context.clone());
+            }
+        }
+        self.interpret_with_prior(llm, None, true, Some(&selected))
+    }
+
+    pub(super) fn refinement_fingerprint(&self, prior: &Review) -> String {
+        let prior = serde_json::json!(prior.records).to_string();
+        let mut prompts = vec![PAYLOAD_REFINEMENT, prior.as_str()];
+        if self.numbered_numeric_hint().is_some() {
+            prompts.extend([
+                NUMBERED_TUPLE,
+                NUMBERED_TUPLE_GRAMMAR,
+                NUMBERED_TUPLE_REVIEW,
+                "explicit final-field omission proposal",
+            ]);
+        }
+        extraction_fingerprint(&self.fingerprint(), &prompts)
+    }
+
+    pub(super) fn refine(
+        &self,
+        prior: &Review,
+        llm: &LlmCall<'_>,
+    ) -> Result<Review, LlmCallResult> {
+        if let Some(hint) = self.numbered_numeric_hint() {
+            return self
+                .refine_numbered_tuple(prior, llm, hint)
+                .map(|result| result.unwrap_or_else(|| prior.clone()));
+        }
+        let context = serde_json::json!(prior.records).to_string();
+        self.interpret_with_prior(llm, Some(&context), true, None)
+    }
+
+    fn refine_numbered_tuple(
+        &self,
+        prior: &Review,
+        llm: &LlmCall<'_>,
+        hint: NumericTupleHint,
+    ) -> Result<Option<Review>, LlmCallResult> {
+        let NumericTupleHint {
+            definition,
+            types,
+            cell,
+        } = hint;
+        let Some(operative) = prior.records.get(&format!("{}:operative", self.subject())) else {
+            return Ok(None);
+        };
+        let selected = self
+            .occurrences
+            .iter()
+            .filter(|(id, _)| operative.evidence.contains(*id))
+            .flat_map(|(_, ids)| ids.iter().cloned())
+            .collect::<BTreeSet<_>>();
+        let ordered = self.ordered();
+        let proof: BTreeSet<_> = ordered
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, _))| operative.evidence.contains(*id))
+            .map(|(index, _)| index + 1)
+            .collect();
+        if proof.is_empty() || !selected.contains(ordered[definition - 1].0) {
+            return Ok(None);
+        }
+        let source =
+            crate::utils::stringutils::mask_embedded_data_uris(&self.context(Some(&selected)));
+        let input = format!(
+            "{source}\nTotal positional slots: {}. The excerpt numbered {definition} contains the count and original type list.\nOriginal types in position order: {}",
+            types.len(),
+            serde_json::json!(types)
+        );
+        let source_excerpts = ordered
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, _))| selected.contains(*id))
+            .map(|(index, (_, span))| (index + 1, &self.source[(*span).clone()]));
+        let qualifications = if let Some(qualification) =
+            explicit_final_omission(types.len(), definition, &cell, source_excerpts)
+        {
+            qualification
+        } else {
+            let answer = match llm.run_text_grammar_step(
+                NUMBERED_TUPLE,
+                &input,
+                llm.max_tokens().min(500),
+                NUMBERED_TUPLE_GRAMMAR,
+            ) {
+                Err(LlmCallResult::BlankTextCompletion) => return Ok(None),
+                result => result?,
+            };
+            let Ok(qualification) =
+                serde_json::from_str::<TupleQualification>(&strip_code_fences(&answer))
+            else {
+                return Ok(None);
+            };
+            qualification
+        };
+        let known_excerpts: Vec<_> = qualifications
+            .evidence
+            .iter()
+            .filter_map(|&number| {
+                let (id, span) = ordered.get(number.checked_sub(1)?)?;
+                selected
+                    .contains(*id)
+                    .then(|| &self.source[(*span).clone()])
+            })
+            .collect();
+        if qualifications.minimum > types.len()
+            || qualifications.units.len() != types.len()
+            || qualifications.defaults.len() != types.len()
+            || !qualifications.evidence.contains(&definition)
+            || qualifications.evidence.len() != known_excerpts.len()
+            || qualifications.units.iter().flatten().any(|unit| {
+                unit.trim().is_empty()
+                    || !known_excerpts.iter().any(|text| {
+                        contains_token(&text.to_ascii_lowercase(), &unit.to_ascii_lowercase())
+                    })
+            })
+            || qualifications
+                .defaults
+                .iter()
+                .enumerate()
+                .any(|(index, default)| {
+                    default.is_some_and(|value| {
+                        index < qualifications.minimum
+                            || !known_excerpts
+                                .iter()
+                                .any(|text| witnessed_numeric_default(text, value))
+                    })
+                })
+        {
+            return Ok(None);
+        }
+        let checked = format!(
+            "{input}\nProposed qualifications: {}",
+            serde_json::json!(qualifications)
+        );
+        let affirmed = match llm
+            .evidence_review(|| llm.run_text_choice_step(NUMBERED_TUPLE_REVIEW, &checked, 2))
+        {
+            Ok(answer) => answer.trim() == "1",
+            Err(LlmCallResult::BlankTextCompletion) => false,
+            Err(error) => return Err(error),
+        };
+        if !affirmed {
+            return Ok(None);
+        }
+        let fields: Vec<_> = types
+            .into_iter()
+            .zip(qualifications.units)
+            .zip(qualifications.defaults)
+            .enumerate()
+            .map(|(position, ((value, unit), default))| Field {
+                id: format!("field_{}", position + 1),
+                at: FieldBinding::Position(position),
+                value,
+                values: BTreeSet::new(),
+                unit,
+                optional: position >= qualifications.minimum,
+                default: default.map(Scalar::Integer),
+                condition: None,
+                evidence: qualifications.evidence.clone(),
+                case_insensitive: false,
+            })
+            .collect();
+        let accepted = fields.iter().map(|field| field.id.clone()).collect();
+        let proposal = Proposal {
+            operative: proof,
+            payload: PayloadCoverage::Complete,
+            fields,
+            rule: None,
+            gate: None,
+            blank_terminator: None,
+            fields_well_formed: true,
+        };
+        let decision = Decision {
+            operative: true,
+            complete_payload: true,
+            accepted,
+        };
+        Ok(Some(Review {
+            fingerprint: self.fingerprint(),
+            records: self.finish(proposal, decision),
+        }))
+    }
+
+    fn numbered_numeric_hint(&self) -> Option<NumericTupleHint> {
+        let ordered = self.ordered();
+        let owned: Vec<_> = ordered
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, span))| {
+                self.declaration_proof.contains(*id)
+                    && self.source[(*span).clone()]
+                        .split(|ch: char| !ch.is_ascii_alphanumeric())
+                        .any(|token| numeric_slot(token).is_some_and(|(_, index)| index == Some(1)))
+            })
+            .collect();
+        if owned.is_empty() {
+            return None;
+        }
+        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(self.source);
+        let mut result = None;
+        for item in &analysis.tables {
+            for row in &analysis.table(item).rows {
+                let Some((index, _)) = owned.iter().find(|(_, (_, span))| {
+                    row.span.start == span.start && row.span.end == span.end
+                }) else {
+                    continue;
+                };
+                for (cell, types) in row.cells.iter().filter_map(|cell| {
+                    indexed_numeric_fields(cell.text).map(|types| (cell.text, types))
+                }) {
+                    if row
+                        .cells
+                        .iter()
+                        .filter(|cell| {
+                            !self.names.iter().any(|name| name == cell.text.trim())
+                                && cell.text.trim().parse::<usize>() == Ok(types.len())
+                        })
+                        .count()
+                        == 1
+                        && result
+                            .replace(NumericTupleHint {
+                                definition: index + 1,
+                                types,
+                                cell: cell.into(),
+                            })
+                            .is_some()
+                    {
+                        return None;
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    fn interpret_with_prior(
+        &self,
+        llm: &LlmCall<'_>,
+        prior: Option<&str>,
+        strict_authority: bool,
+        authority_rows: Option<&BTreeMap<String, String>>,
+    ) -> Result<Review, LlmCallResult> {
+        self.interpret_with_authority(strict_authority, authority_rows, |prompt, data| {
+            let response = if let Some(prior) = prior.filter(|_| prompt == PROPOSE) {
+                let context = crate::utils::stringutils::mask_embedded_data_uris(data);
+                let specific = format!(
+                    "{PROPOSE}\n\n{PAYLOAD_REFINEMENT}\nPreviously admitted and unresolved records:\n{prior}"
+                );
+                llm.run_text_step_limited_with_temperature(
+                    &specific,
+                    &context,
+                    llm.max_tokens().min(1600),
+                    0.0,
+                )
+            } else if prompt == DECIMAL_FIELDS_REFINE {
                 llm.run_text_grammar_step(
                     prompt,
                     data,
@@ -1559,11 +1980,11 @@ impl<'a> Offer<'a> {
                     | OPEN_DOMAIN_REVIEW
                     | DECIMAL_TUPLE_REVIEW
             ) {
-                llm.run_text_step_limited_with_temperature(
+                llm.run_semantic_text_step(
                     prompt,
                     data,
                     llm.max_tokens().min(120),
-                    0.0,
+                    true,
                 )
                 .map(|answer| {
                     serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
@@ -1574,7 +1995,7 @@ impl<'a> Offer<'a> {
                         .into()
                 })
             } else {
-                llm.run_text_choice_step(prompt, data, 2)
+                llm.evidence_review(|| llm.run_text_choice_step(prompt, data, 2))
             };
             match response {
                 Ok(answer) => Ok(answer),
@@ -1584,8 +2005,18 @@ impl<'a> Offer<'a> {
         })
     }
 
+    #[cfg(test)]
     fn interpret_with<E>(
         &self,
+        ask: impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Review, E> {
+        self.interpret_with_authority(false, None, ask)
+    }
+
+    fn interpret_with_authority<E>(
+        &self,
+        strict: bool,
+        authority_rows: Option<&BTreeMap<String, String>>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<Review, E> {
         let mut proof = BTreeSet::new();
@@ -1635,11 +2066,21 @@ impl<'a> Offer<'a> {
             );
             let authority_prompt = if self.selector_anchors.contains(anchor) {
                 SELECTOR_AUTHORITY
+            } else if strict && own {
+                DOCUMENT_AUTHORITY
             } else {
                 AUTHORITY
             };
-            if self.catalogue_proof.contains(anchor) || ask(authority_prompt, &input)?.trim() == "1"
-            {
+            let accepted = if let Some(rows) = authority_rows.filter(|_| own) {
+                match rows.get(anchor) {
+                    Some(row) => ask(TABLE_ROW_AUTHORITY, row)?.trim() == "1",
+                    None => false,
+                }
+            } else {
+                (!strict && self.catalogue_proof.contains(anchor))
+                    || ask(authority_prompt, &input)?.trim() == "1"
+            };
+            if accepted {
                 own_definition |= own;
                 selected.extend(local.iter().cloned());
                 if let Some((index, _)) = ordered
@@ -2413,6 +2854,46 @@ impl<'a> Offer<'a> {
         }
     }
 
+    pub(super) fn supports_numbered_binding(&self, record: &Record) -> bool {
+        let Some(Fact::Parameter {
+            binding,
+            value,
+            default,
+            ..
+        }) = record.finding.supported_fact()
+        else {
+            return true;
+        };
+        let Some(NumericTupleHint {
+            definition, types, ..
+        }) = self.numbered_numeric_hint()
+        else {
+            return true;
+        };
+        let (witness, _) = self.ordered()[definition - 1];
+        if !record.evidence.contains(witness) {
+            return true;
+        }
+        let Binding::Position { index } = binding else {
+            return false;
+        };
+        let type_agrees = matches!(
+            (types.get(*index), value),
+            (Some(FieldValue::Integer), ValueType::LogicalInteger {})
+                | (Some(FieldValue::Decimal), ValueType::LogicalDecimal {})
+        );
+        type_agrees
+            && match default {
+                None => true,
+                Some(Literal::Integer(value)) => record.evidence.iter().any(|id| {
+                    self.excerpts.get(id.as_str()).is_some_and(|span| {
+                        witnessed_numeric_default(&self.source[span.clone()], *value)
+                    })
+                }),
+                _ => false,
+            }
+    }
+
     pub(super) fn supports_subject_evidence(&self, record: &Record) -> bool {
         record.evidence == self.declaration_proof
     }
@@ -2575,6 +3056,113 @@ fn packed_decimal_ids(cell: &str) -> Option<Vec<String>> {
         .map(|label| label.split_ascii_whitespace().collect::<Vec<_>>().join("_"))
         .collect::<Vec<_>>();
     (ids.iter().collect::<BTreeSet<_>>().len() == ids.len()).then_some(ids)
+}
+
+/// Recognize an explicit ordinal sequence followed by at most one unnumbered
+/// numeric field. It supplies type and position witnesses, not presence or constraints.
+fn indexed_numeric_fields(cell: &str) -> Option<Vec<FieldValue>> {
+    let mut tokens = cell
+        .split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty());
+    let (first, Some(1)) = numeric_slot(tokens.next()?)? else {
+        return None;
+    };
+    let mut slots = vec![(first, Some(1))];
+    slots.extend(tokens.filter_map(numeric_slot));
+    let numbered = slots
+        .iter()
+        .take_while(|(_, number)| number.is_some())
+        .count();
+    if !(2..=8).contains(&slots.len())
+        || numbered < 2
+        || slots.len() - numbered > 1
+        || slots
+            .iter()
+            .enumerate()
+            .any(|(index, (_, number))| number.is_some_and(|number| number != index + 1))
+    {
+        return None;
+    }
+    Some(slots.into_iter().map(|(kind, _)| kind).collect())
+}
+
+fn numeric_slot(token: &str) -> Option<(FieldValue, Option<usize>)> {
+    let (spelling, suffix) = token.split_at(
+        token
+            .find(|ch: char| ch.is_ascii_digit())
+            .unwrap_or(token.len()),
+    );
+    let value = match spelling.to_ascii_lowercase().as_str() {
+        "int" | "integer" => FieldValue::Integer,
+        "float" | "decimal" => FieldValue::Decimal,
+        _ => return None,
+    };
+    let index = if suffix.is_empty() {
+        None
+    } else {
+        Some(suffix.parse().ok()?)
+    };
+    Some((value, index))
+}
+
+fn explicit_final_omission<'a>(
+    count: usize,
+    definition: usize,
+    type_cell: &str,
+    passages: impl Iterator<Item = (usize, &'a str)>,
+) -> Option<TupleQualification> {
+    let ordinals = [
+        "", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+    ];
+    let ordinal = format!("{} parameter", ordinals.get(count)?);
+    let mut witnesses = passages.filter_map(|(id, source)| {
+        let lower = source.to_ascii_lowercase();
+        let (_, clause) = lower.split_once(&ordinal)?;
+        let (_, default) = clause.split_once("default ")?;
+        let (_, value) = default.split_once(" is ")?;
+        let literal = value
+            .split_once(|ch: char| ch.is_whitespace() || ch == '.')
+            .map_or(value, |(literal, _)| literal);
+        let value = match literal {
+            "zero" => 0,
+            value => value.parse::<i64>().ok()?,
+        };
+        witnessed_numeric_default(&lower, value).then_some((id, value))
+    });
+    let (witness, value) = witnesses.next()?;
+    if witnesses.next().is_some() {
+        return None;
+    }
+    let final_unit = type_cell.rsplit_once(" in ").and_then(|(_, rest)| {
+        let unit = rest.split_whitespace().next()?;
+        let unit = unit.trim_end_matches(['.', ',', ';']);
+        (!unit.is_empty()
+            && unit.bytes().all(|byte| byte.is_ascii_alphabetic())
+            && !rest
+                .split(|ch: char| !ch.is_ascii_alphanumeric())
+                .any(|token| numeric_slot(token).is_some()))
+        .then(|| unit.to_owned())
+    });
+    let mut units = vec![None; count];
+    units[count - 1] = final_unit;
+    let mut defaults = vec![None; count];
+    defaults[count - 1] = Some(value);
+    Some(TupleQualification {
+        minimum: count - 1,
+        units,
+        defaults,
+        evidence: BTreeSet::from([definition, witness]),
+    })
+}
+
+fn witnessed_numeric_default(source: &str, value: i64) -> bool {
+    let source = source.to_ascii_lowercase();
+    source.contains("default")
+        && ["absent", "omit", "not present", "not supplied"]
+            .iter()
+            .any(|word| source.contains(word))
+        && (contains_token(&source, &value.to_string())
+            || value == 0 && contains_token(&source, "zero"))
 }
 
 fn named_decimal_default(source: &str, label: &str) -> Option<i64> {

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use std::{env, fs, process::ExitCode};
+use std::{env, fs, path::Path, process::ExitCode};
 
 use aiagents::workflows::{
     chunked_transform::{
         RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
-        generate_message_rust, generate_stream_envelope_rust, generate_stream_frame_rust,
-        generate_text_frame_rust, inspect_message_ir, prepare_message_ir,
-        projected_message_task_with_request_status,
+        generate_message_batch, generate_message_rust, generate_stream_envelope_rust,
+        generate_stream_frame_rust, generate_text_frame_rust, inspect_message_ir,
+        prepare_message_ir, projected_message_task_with_request_status,
     },
     message_semantics::MessageReview,
 };
@@ -19,6 +19,7 @@ fn run() -> Result<(), String> {
         "Usage: aifix_message_context SOURCE REVIEW REQUIRED_ID...\n",
         "       aifix_message_context --ir SOURCE IR REQUIRED_ID...\n",
         "       aifix_message_context --inspect-ir SOURCE IR [--json]\n",
+        "       aifix_message_context --batch-rust SOURCE IR DIRECTORY [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
         "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
         "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
         "       aifix_message_context --generate-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
@@ -35,7 +36,9 @@ fn run() -> Result<(), String> {
             let profile = args.next().ok_or(usage)?;
             (first.as_str(), Some(profile), args.next().ok_or(usage)?)
         }
-        "--ir" | "--inspect-ir" => (first.as_str(), None, args.next().ok_or(usage)?),
+        "--ir" | "--inspect-ir" | "--batch-rust" => {
+            (first.as_str(), None, args.next().ok_or(usage)?)
+        }
         "--generate-rust"
         | "--generate-request-rust"
         | "--generate-request-codec-rust"
@@ -62,7 +65,7 @@ fn run() -> Result<(), String> {
                 Some("application_request" | "application_request_codec")
             ) || matches!(
                 mode,
-                "--generate-request-rust" | "--generate-request-codec-rust"
+                "--generate-request-rust" | "--generate-request-codec-rust" | "--batch-rust"
             ) =>
         {
             let value = roots
@@ -84,6 +87,7 @@ fn run() -> Result<(), String> {
         || matches!(
             mode,
             "--generate-rust"
+                | "--batch-rust"
                 | "--generate-request-rust"
                 | "--generate-request-codec-rust"
                 | "--generate-success-response-rust"
@@ -96,6 +100,18 @@ fn run() -> Result<(), String> {
             .is_some_and(|arg| arg == "--allow-model-supported");
     if allow_model_supported {
         roots.pop();
+    }
+    if mode == "--batch-rust" {
+        let [destination] = roots.as_slice() else {
+            return Err(usage.into());
+        };
+        return generate_message_batch(
+            &data,
+            &source,
+            Path::new(destination),
+            allow_model_supported,
+            request_status.as_ref(),
+        );
     }
     let context = match (mode, profile) {
         ("--inspect-ir", _) => match roots.as_slice() {

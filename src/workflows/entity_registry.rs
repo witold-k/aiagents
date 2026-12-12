@@ -441,7 +441,10 @@ impl EntityRegistry {
                             .analysis
                             .source
                             .get(cell.span.start..cell.span.end)
-                            .is_some_and(|text| text.trim() == name && cell.text.trim() == name)
+                            .is_some_and(|text| {
+                                catalogue_name_offset(text, name) == Some(at - cell.span.start)
+                                    && catalogue_name_offset(cell.text, name).is_some()
+                            })
                 });
             if !exact || name.is_empty() || source.analysis.source.get(at..end) != Some(name) {
                 return Err(format!(
@@ -834,6 +837,18 @@ pub(super) fn name_offset(text: &str, name: &str) -> Option<usize> {
     let mut matches = name_offsets(text, name);
     let start = matches.next()?;
     matches.next().is_none().then_some(start)
+}
+
+/// Bind an identifier selected by catalogue review to a whole cell or a
+/// separately written leading label in a combined label/description cell.
+pub(super) fn catalogue_name_offset(text: &str, name: &str) -> Option<usize> {
+    let trimmed = text.trim_start();
+    let rest = trimmed.strip_prefix(name)?;
+    (!name.is_empty()
+        && name.trim() == name
+        && !name.chars().any(char::is_control)
+        && (rest.is_empty() || rest.starts_with(char::is_whitespace)))
+    .then_some(text.len() - trimmed.len())
 }
 
 #[cfg(test)]

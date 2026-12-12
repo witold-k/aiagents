@@ -16,17 +16,48 @@ use serde::Deserialize;
 use simplelexer::tablelexer::DocumentAnalysis;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current list of command names or a table defining message types has role catalogue. The proposed identifier grid column may be null when no declaration has been anchored yet. Individual fields of one example frame, a revision changelog and parameter value tables have role other. The nearest heading provides context. An ancestor heading only matters if its subject applies to this table. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing the message names or labels, or {"role":"other"}. Use other if uncertain."#;
-const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue. A row that defines this candidate or lists its command name is a declaration. Judge whether this row itself is reserved or unassigned. Return exactly {"role":"declaration"}, {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, or {"role":"other"} for headers, continuations, examples or uncertainty."#;
+pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
+const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
 
 #[derive(Deserialize)]
 #[serde(tag = "role", rename_all = "snake_case", deny_unknown_fields)]
 enum Authority {
     Catalogue { identifier_column: usize },
     Declaration,
+    NamedDeclaration { name: String },
     Reserved,
     Reference,
     Other,
+}
+
+fn review_authority(
+    llm: &LlmCall<'_>,
+    prompt: &str,
+    context: &str,
+) -> Result<Authority, LlmCallResult> {
+    match llm.run_semantic_text_step(
+        prompt,
+        context,
+        llm.max_tokens().min(160),
+        prompt == ROW_AUTHORITY,
+    ) {
+        Ok(answer) => Ok(
+            serde_json::from_str::<Authority>(&strip_code_fences(&answer))
+                .unwrap_or(Authority::Other),
+        ),
+        Err(LlmCallResult::BlankTextCompletion) => Ok(Authority::Other),
+        Err(error) => Err(error),
+    }
+}
+
+pub(super) fn catalogue_column(
+    llm: &LlmCall<'_>,
+    context: &str,
+) -> Result<Option<usize>, LlmCallResult> {
+    Ok(match review_authority(llm, TABLE_AUTHORITY, context)? {
+        Authority::Catalogue { identifier_column } => Some(identifier_column),
+        _ => None,
+    })
 }
 
 fn name(cell: &PhysicalCell<'_>) -> Option<EntityLocator> {
@@ -154,18 +185,9 @@ pub(super) fn discover(
         tables,
         analysis,
         limit,
-        |prompt, context| match llm.run_text_step_limited_with_temperature(
-            prompt,
-            context,
-            llm.max_tokens().min(160),
-            0.0,
-        ) {
-            Ok(answer) => Ok(
-                serde_json::from_str::<Authority>(&strip_code_fences(&answer))
-                    .unwrap_or(Authority::Other),
-            ),
-            Err(LlmCallResult::BlankTextCompletion) => Ok(Authority::Other),
-            Err(error) => Err(error),
+        |prompt, context| match review_authority(llm, prompt, context) {
+            Err(LlmCallResult::TextBudgetExhausted(_)) => Ok(Authority::Other),
+            result => result,
         },
     )
 }
@@ -305,15 +327,20 @@ fn discover_with<E>(
             admitted_layouts.entry(layout).or_default().insert(column);
         }
         for row in rows {
-            let Some(candidate) = row
+            let Some(cell) = row
                 .cells
                 .iter()
                 .find(|c| c.grid_column == column && c.colspan == 1 && !c.header)
-                .and_then(name)
             else {
                 continue;
             };
-            let id = DeclarationId(candidate.offset);
+            let candidate = name(cell);
+            let leading = cell.source.quote.trim_start();
+            if leading.is_empty() {
+                continue;
+            }
+            let id =
+                DeclarationId(cell.source.span.start + cell.source.quote.len() - leading.len());
             // An exact cell can be reclassified by independent catalogue
             // review even when the only previous classification was non-message.
             if seeds.contains(&id) || registry.conflicting_declarations.contains(&id) {
@@ -322,13 +349,23 @@ fn discover_with<E>(
             let candidate_context = serde_json::json!({
                 "local_heading":local_heading,"table_introduction":introduction,
                 "headers":headers,"identifier_grid_column":column,
-                "candidate_cell":candidate.name,"row":evidence_row(row)
+                "candidate_cell":leading.trim_end().chars().take(400).collect::<String>(),
+                "leading_rows":sample,"row":evidence_row(row)
             })
             .to_string();
-            if matches!(
-                ask(ROW_AUTHORITY, &candidate_context)?,
-                Authority::Declaration
-            ) {
+            let admitted_name = match ask(ROW_AUTHORITY, &candidate_context)? {
+                Authority::Declaration => candidate,
+                Authority::NamedDeclaration { name } if name.len() <= 128 => {
+                    super::entity_registry::catalogue_name_offset(cell.source.quote, &name).map(
+                        |local| EntityLocator {
+                            name,
+                            offset: cell.source.span.start + local,
+                        },
+                    )
+                }
+                _ => None,
+            };
+            if let Some(candidate) = admitted_name {
                 admitted.push(TableDeclaration {
                     row: row.source.span.clone(),
                     name: candidate,

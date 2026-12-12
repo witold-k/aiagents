@@ -76,6 +76,9 @@ pub fn help_text() -> String {
         }
         if *heading == "Review and analysis" && matches.contains(&"extract_message_tables") {
             tasks.push_str("    Status: table extraction is IN DEVELOPMENT / UNSTABLE\n");
+            tasks.push_str(
+                "    Document-wide: -a SOURCE --document-wide OUTPUT [--allow-model-supported]\n",
+            );
         }
         tasks.push('\n');
         listed.extend(matches);

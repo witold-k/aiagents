@@ -1035,7 +1035,7 @@ impl<'a> Offer<'a> {
         }).collect::<Vec<_>>()})
     }
 
-    fn fingerprint(&self) -> String {
+    pub(super) fn fingerprint(&self) -> String {
         let contexts: Vec<_> = self
             .excerpts
             .iter()
@@ -1258,11 +1258,11 @@ impl<'a> Offer<'a> {
         target: &str,
         llm: &LlmCall<'_>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        let ask = |prompt: &str, data: &str| match llm.run_text_step_limited_with_temperature(
+        let ask = |prompt: &str, data: &str| match llm.run_semantic_text_step(
             prompt,
             data,
             llm.max_tokens().min(700),
-            0.0,
+            prompt == AUDIT,
         ) {
             Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
             reply => reply,

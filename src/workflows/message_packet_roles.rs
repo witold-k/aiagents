@@ -298,7 +298,7 @@ impl<'a> Offer<'a> {
         serde_json::json!({"diagram_slices": group.fields, "original_clause": &self.source[group.span.clone()]})
     }
 
-    fn fingerprint(&self) -> String {
+    pub(super) fn fingerprint(&self) -> String {
         let context: Vec<_> = self
             .groups
             .iter()
@@ -406,11 +406,11 @@ impl<'a> Offer<'a> {
         &self,
         llm: &LlmCall<'_>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        let ask = |prompt: &str, data: &str| match llm.run_text_step_limited_with_temperature(
+        let ask = |prompt: &str, data: &str| match llm.run_semantic_text_step(
             prompt,
             data,
             llm.max_tokens().min(384),
-            0.0,
+            prompt == AUDIT,
         ) {
             Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
             reply => reply,

@@ -31,6 +31,59 @@ fn model(prompt: &str, _: &str) -> Result<String, ()> {
 }
 
 #[test]
+fn authority_refinement_restricts_review_to_the_bound_source_row() {
+    let source = "# Motor commands\n\n| Id | Payload |\n| --- | --- |\n| S | one integer |\n| s | example |\n";
+    let start = source.find("| S |").unwrap();
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let (_, row) = analysis.source_row_at(start).unwrap();
+    let span = row.span.start..row.span.end;
+    let proof = evidence_id(&span);
+    let mut offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        names: BTreeSet::from(["S".into()]),
+        ..offer()
+    };
+    let rows = offer.authority_rows(&analysis);
+    assert_eq!(rows.len(), 1);
+    let rows = rows
+        .into_iter()
+        .map(|(anchor, row)| (anchor, row.row_context))
+        .collect();
+    let review = offer
+        .interpret_with_authority(true, Some(&rows), |prompt, context| {
+            if prompt == TABLE_ROW_AUTHORITY {
+                let input: serde_json::Value = serde_json::from_str(context).unwrap();
+                assert_eq!(input["selected_cell"], "S");
+                assert_eq!(input["first_row"][0], "Id");
+                assert!(!context.contains("example"));
+            }
+            model(prompt, context)
+        })
+        .unwrap();
+    assert!(
+        review
+            .records
+            .contains_key(&format!("{}:operative", subject(ENTITY)))
+    );
+    let rejected = offer
+        .interpret_with_authority(true, Some(&rows), |prompt, context| {
+            assert_eq!(prompt, TABLE_ROW_AUTHORITY, "{context}");
+            Ok::<_, ()>("2".into())
+        })
+        .unwrap();
+    assert!(
+        rejected
+            .records
+            .contains_key(&format!("{}:authority_issue", subject(ENTITY)))
+    );
+    offer.names = BTreeSet::from(["s".into()]);
+    assert!(offer.authority_rows(&analysis).is_empty());
+}
+
+#[test]
 fn complete_semantics_require_an_explicit_policy_and_all_dependencies() {
     let mut review = offer().interpret_with(model).unwrap();
     let payload = format!("{}:payload_contract", subject(ENTITY));
@@ -980,4 +1033,67 @@ fn packed_decimal_ids_preserve_the_written_position_and_ignore_prose() {
         None
     );
     assert_eq!(packed_decimal_ids("float anglefloat angle"), None);
+}
+
+#[test]
+fn explicit_numbered_numeric_fields_recover_a_mixed_tuple_in_source_order() {
+    let fields = indexed_numeric_fields("float1 axis east, decimal2 axis north, and int interval");
+    let fields = fields.unwrap();
+    assert!(matches!(
+        fields.as_slice(),
+        [
+            FieldValue::Decimal,
+            FieldValue::Decimal,
+            FieldValue::Integer
+        ]
+    ));
+    for ambiguous in [
+        "float1 axis east, decimal3 axis north, and int interval",
+        "float1 axis east, int interval, decimal2 axis north",
+        "float axis east, float axis north, and int interval",
+        "Notes mention float1 or float2",
+    ] {
+        assert!(indexed_numeric_fields(ambiguous).is_none());
+    }
+}
+
+#[test]
+fn numeric_omission_defaults_require_an_original_omission_clause() {
+    assert!(witnessed_numeric_default(
+        "Default is zero when the value is absent.",
+        0
+    ));
+    assert!(witnessed_numeric_default("Default: 4 if not supplied.", 4));
+    assert!(!witnessed_numeric_default(
+        "Value 0 toggles the controller.",
+        0
+    ));
+    assert!(!witnessed_numeric_default("Default: 40 if absent.", 4));
+}
+
+#[test]
+fn a_defaulted_final_position_is_proposed_from_an_exact_omission_clause() {
+    let passage = "Select the fourth parameter. Default interval is zero if not supplied.";
+    let qualification = explicit_final_omission(
+        4,
+        1,
+        "float1 X, float2 Y, float3 Z, int interval in cycles",
+        [(2, passage)].into_iter(),
+    )
+    .unwrap();
+    assert_eq!(qualification.minimum, 3);
+    assert_eq!(
+        qualification.units,
+        vec![None, None, None, Some("cycles".into())]
+    );
+    assert_eq!(qualification.defaults, vec![None, None, None, Some(0)]);
+    assert!(
+        explicit_final_omission(
+            3,
+            1,
+            "float1 X, float2 Y, int cycles",
+            [(2, passage)].into_iter()
+        )
+        .is_none()
+    );
 }

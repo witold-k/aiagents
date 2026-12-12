@@ -19,6 +19,55 @@ pub(super) enum PacketPayload<'a> {
     },
 }
 
+pub(super) fn agrees_with_directional_slot(
+    ir: &SemanticIr,
+    entity: &str,
+    direction: PayloadDirection,
+    payload: &PacketPayload<'_>,
+) -> bool {
+    let anchor = ir
+        .message_index
+        .as_ref()
+        .and_then(|index| index.get(entity))
+        .and_then(|entry| entry.wire_discriminator.as_ref())
+        .and_then(|assessment| message_identifier::catalogue_definition_row(&ir.graph, assessment));
+    let Some(anchor) = anchor else { return true };
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let slots = catalogue.payload_slots(&anchor, direction == PayloadDirection::Response);
+    slots.len() <= 1
+        && slots
+            .into_iter()
+            .all(|slot| braced_payload_matches(slot, payload))
+}
+
+fn braced_payload_matches(slot: &str, payload: &PacketPayload<'_>) -> bool {
+    let mut groups = slot
+        .split('{')
+        .skip(1)
+        .filter_map(|group| group.split_once('}'))
+        .map(|(body, _)| body.trim());
+    let Some(first) = groups.next() else {
+        return true;
+    };
+    match payload {
+        PacketPayload::Empty => first.is_empty() && groups.all(str::is_empty),
+        PacketPayload::Enumeration { values, optional } => {
+            let matches_value = |body: &str| {
+                if body.is_empty() {
+                    return *optional;
+                }
+                let mut members = body
+                    .split(|ch: char| ch.is_ascii_whitespace() || matches!(ch, ',' | '.'))
+                    .filter(|token| !token.is_empty() && *token != "or")
+                    .peekable();
+                values.contains(body)
+                    || (members.peek().is_some() && members.all(|token| values.contains(token)))
+            };
+            matches_value(first) && groups.all(matches_value)
+        }
+    }
+}
+
 pub(super) fn payload_layout<'a>(
     ir: &'a SemanticIr,
     subject: &str,
@@ -772,3 +821,7 @@ const INSERT: &str = r#"fn insert(packet: &mut [u8], value: u64, segments: &[(us
     }
 }
 "#;
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_packet_rust_test.rs"]
+mod tests;

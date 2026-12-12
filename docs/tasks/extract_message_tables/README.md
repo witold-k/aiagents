@@ -4,14 +4,17 @@
 
 ## Purpose
 
-Extract source-attributed assertions from large documents, register declaration occurrences and publish inspectable JSON. This is an **experimental extraction workflow**, not a C++ or Rust code generator and not a guarantee of a complete protocol model.
+Extract source-attributed assertions from large documents, register declaration occurrences and publish inspectable JSON. The experimental document-wide mode follows extraction with typed message formalization and deterministic Rust generation for ready scopes.
 
 ## Invocation and replay
 
 ```sh
 aifix -t extract_message_tables -a document.md
 
-# Inspect an already completed checkpoint without repeating extraction:
+# Formalize the discovered messages and generate ready scopes
+aifix -t extract_message_tables -a document.md --document-wide generated --allow-model-supported
+
+# Inspect a completed checkpoint
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
 
@@ -40,8 +43,10 @@ The audit base name is `coverage-audit.json`. The workflow can also write:
 | `coverage-audit.json.semantic-review.json` | Prioritized review tasks for uncovered source material; not a verified completeness score |
 | `coverage-audit.json.semantic-verification.json` | Diagnostic LLM judgments enabled by `AIFIX_SEMANTIC_VERIFY` |
 | `coverage-audit.json.assertion-verification.json` | Optional assertion review with exact quote alignment against the staged citation |
-| `coverage-audit.json.codegen-readiness.json` | Conservative inventory of source-anchored facts and **unestablished** code-generation prerequisites |
+| `coverage-audit.json.codegen-readiness.json` | Legacy diagnostic inventory of source-anchored candidate facts and unestablished prerequisites |
 | `coverage-audit.json.protocol-model.json` | Language-neutral diagnostic model with candidate assertions, exact source-quote status and lexical `key=value` parameter hints |
+| `coverage-audit.json.semantic-ir.json` | Original source graph, projected identities, and admitted typed message records |
+| `generated/manifest.json` | Document-wide scope readiness, blockers, fingerprints, and links to the Rust collection and human-readable coverage report |
 
 The codegen-readiness report deliberately does **not** infer field names, wire types, message ownership, cardinality, state machines, or parser/serializer behavior. The separate protocol-model report stages explicit assignment-key hints from exactly anchored source quotations; these are **lexical hypotheses**, not verified field definitions. Its status is not a quality score: “not established” does not mean “absent from the document”.
 

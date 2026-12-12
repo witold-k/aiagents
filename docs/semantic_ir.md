@@ -298,6 +298,89 @@ requirements for bindings, value domains, constraints, timing, state and
 error behavior. Document-wide rules and relationships can remain elsewhere
 in the graph even when the index has no verified applicability link.
 
+## Document-wide completion and generation
+
+```sh
+aifix -t extract_message_tables -a document.md --document-wide generated \
+  --allow-model-supported
+```
+
+The document-wide mode builds the same extraction graph and message index
+as extraction-only mode. On a fresh extraction it runs bounded original
+catalogue review. It formalizes shared syntax and packet contracts once,
+then examines the indexed entities for typed payload and application
+bindings. Local identity, operative source authority, discriminator and
+generator support remain separate checks. Existing checkpoints contribute
+compatible saved formalization results. A documented source conflict, an
+ambiguous selector or an unsupported payload leaves the affected scope
+blocked.
+
+The workflow writes the Semantic IR to `coverage-audit.json.semantic-ir.json`.
+The generated directory holds `manifest.json` with per-entity, per-direction
+readiness and an immutable Rust collection and coverage report. Each artifact
+has source, prepared contract and artifact fingerprints. The collection
+contains a module for each ready scope. Shared transport modules appear once
+per document. Compile the file named by `rust_collection` as a Rust library.
+Independent acceptance testing establishes L4 and higher. The manifest
+records L0 for operative identity, L1 for a complete directional payload, and
+L3 for admitted application-wire lowering. It leaves reference catalogue
+completeness open for independent source review.
+
+| Option after `--document-wide DIRECTORY` | Default and purpose |
+| --- | --- |
+| `--message-calls N` | 256 new formalization requests. Reused responses consume no requests. |
+| `--message-passes N` | 3 passes. Completion stops when a pass makes no typed or discriminator progress. |
+| `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
+| `--catalogue-tables N` | 8 table decisions on a fresh extraction. |
+| `--catalogue-calls N` | 64 catalogue inference requests on a fresh extraction. |
+| `--allow-model-supported` | Admit source-validated automatic facts for generation. The default generation policy requires reviewed facts. |
+| `--request-status-policy VALUE REASON` | Explicit outgoing request status for this document's supported request encoder and restricted request codec scopes. |
+
+This mode uses the configured local inference provider. Evidence review
+and interpretation calls are recorded separately. Request memoization
+uses exact request content, grammar and sampling parameters. Compatible
+checkpoint outcomes are replayed by stage and source evidence. When the
+deadline expires during a request, the workflow stops waiting and proceeds
+with completed stages. The pinned HTTP client has no cancellation method.
+Omit the document-wide options to keep extraction-only behavior.
+
+Reproduce the batch without inference from a completed checkpoint or an
+existing IR.
+
+```sh
+AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md \
+  --document-wide replayed --allow-model-supported
+aifix_message_context --batch-rust document.md \
+  coverage-audit.json.semantic-ir.json regenerated --allow-model-supported
+```
+
+Supply the same request status policy on replay for artifacts that used it.
+The output directory can be reused. Publishing a new manifest retains
+immutable files from prior snapshots and reuses an existing file when its
+bytes match. The manifest identifies the active collection.
+
+The legacy `.codegen-readiness.json` inventories candidate prerequisites.
+Use the batch manifest for typed scope status.
+
+The batch validates a selector against all admitted bindings and against an
+explicit source declaration of its standard lexical domain when one is
+available. A repeated leading table row remains an authority ambiguity.
+A direction-specific packet slot can block an enumeration or an empty
+payload when the original slot describes additional data. Multiple entities
+sharing a typed selector remain distinct until variant selection is
+established. The catalogue reports shared-contract consumers by distinct
+entity to expose reuse without counting encoder and decoder variants as
+additional messages.
+
+Focused recovery of missing declaration authority uses the containing table,
+the exact identifier column and the original row. A declaration under the
+nearest explicit revision section retains its evidence and receives a
+historical role in the catalogue. Matching spellings remain separate until
+source evidence establishes a shared wire identity. The manifest separates
+repeated spellings, authority-blocked entries and wire identity ambiguities.
+It also identifies the validated namespace for each canonical selector.
+[AIAGENTS10 evaluation](reviews/document_wide_message_generation10.md)
+
 ## Automatic message formalization
 
 Schema 4 supports bounded automatic formalization for selected message
@@ -435,7 +518,7 @@ continue to require the full wire contract.
 | `escaped_stream_envelope` | Escape an already constructed packet and append the required delimiter. |
 | `escaped_stream_frame_codec` | Encode and decode one bounded frame using source-supported inverse pairs and empty-delimiter handling. |
 | `transport_envelope`, `transaction` | Assess transport applicability or timing, correlation, endpoint applicability and error behavior. |
-| `text_frame_codec` | Encode and decode an ASCII frame with a first-field selector and ordered positional decimals. A trailing optional field can carry an evidenced omission default. |
+| `text_frame_codec` | Encode and decode an ASCII frame with a first-field selector and a closed positional payload or one explicitly bound named decimal. Positional fields can be integers, decimals, or exact enumerations. Optional positions trail required positions, and a named field can carry an evidenced omission default. |
 
 Use the assessment before attempting a supported generator. In a request,
 the caller supplies the sequence, checks endpoint capability and selects
@@ -488,6 +571,12 @@ Schema 12 materializes incoming stream evidence in the selected task from
 the admitted original clauses. Replay preserves existing checkpoints and
 orders accepted stage records so their dependencies are available at
 validation time.
+
+Schema 13 adds a structural periodic-report relationship derived from
+an admitted text wire action and an operative target definition. Its
+dependencies preserve the underlying assurance, selector evidence and
+endpoint identities. The record supports behavior analysis independently
+of frame lowering and leaves transaction execution outside the codec.
 
 A passing scoped packet or frame contract leaves any unresolved general
 version interoperation, error responses, transport deployment or endpoint

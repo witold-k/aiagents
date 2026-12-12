@@ -266,3 +266,45 @@ fn first_physical_row_of_a_headerless_catalogue_remains_eligible() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].name.offset, source.find("Query").unwrap());
 }
+
+#[test]
+fn a_review_can_anchor_a_distinct_leading_label_in_a_combined_cell() {
+    let source = "# Commands\n\n| Label and description | Count |\n| --- | --- |\n| READ_VALUE Read the gauge | 1 |\n| WRITE_VALUE Update the gauge | 1 |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let mut registry = EntityRegistry::default();
+    let declarations = discover_with(
+        &registry,
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        |prompt, context| {
+            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+                Authority::Catalogue {
+                    identifier_column: 0,
+                }
+            } else if context.contains("\"candidate_cell\":\"READ_VALUE Read the gauge\"") {
+                Authority::NamedDeclaration {
+                    name: "READ_VALUE".into(),
+                }
+            } else {
+                // Incomplete token prefixes and other text cannot acquire a locator.
+                Authority::NamedDeclaration {
+                    name: "WRITE".into(),
+                }
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(declarations.len(), 1);
+    registry
+        .register_original_table_messages(&declarations, &view)
+        .unwrap();
+    assert_eq!(registry.declarations_named("READ_VALUE").count(), 1);
+    assert_eq!(registry.declarations_named("WRITE").count(), 0);
+}

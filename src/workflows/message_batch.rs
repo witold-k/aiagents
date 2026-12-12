@@ -1,0 +1,739 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Readiness and deterministic generation for a validated document snapshot.
+
+use super::*;
+use crate::workflows::message_semantics::{Binding, Fact, Finding, PayloadDirection};
+use serde_json::{Value, json};
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+const SCOPES: &[(&str, &str, bool)] = &[
+    ("payload", "outgoing", false),
+    ("wire", "outgoing", true),
+    ("text_frame_codec", "outgoing", true),
+    ("response_payload", "response", false),
+    ("application_request", "request", true),
+    ("application_request_codec", "request", true),
+    ("application_success_response", "response", true),
+    ("application_request_parse", "request", false),
+    ("application_response", "response", false),
+    ("transport_envelope", "transport", false),
+    ("behavior", "outgoing", false),
+    ("transaction", "transaction", false),
+];
+
+const TRANSPORT_SCOPES: &[&str] = &["escaped_stream_envelope", "escaped_stream_frame_codec"];
+const MANIFEST_KIND: &str = "aiagents_document_message_batch";
+
+#[derive(Serialize)]
+struct Blocker {
+    requirement: String,
+    status: String,
+    detail: Option<String>,
+}
+
+#[derive(Serialize)]
+struct Artifact {
+    module: String,
+    file: String,
+    fingerprint: String,
+    contract_fingerprint: String,
+}
+
+#[derive(Serialize)]
+struct ScopeReport {
+    scope: &'static str,
+    direction: &'static str,
+    ready: bool,
+    contract_ready: bool,
+    quality_level: Option<u8>,
+    requirements: Value,
+    implementation_policy: Value,
+    generator_capability: Value,
+    blockers: Vec<Blocker>,
+    artifact: Option<Artifact>,
+}
+
+#[derive(Default)]
+struct SourceBlockers<'a> {
+    selector_peers: &'a [&'a str],
+    authority: Option<message_catalogue::DeclarationRole>,
+    unbound_keys: BTreeSet<&'a str>,
+}
+
+/// Generate every ready scope in an exported document using the selected assurance and request policy.
+pub fn generate_message_batch(
+    json: &str,
+    source: &str,
+    destination: &Path,
+    allow_model_supported: bool,
+    request_status_policy: Option<&RequestStatusPolicy>,
+) -> Result<(), String> {
+    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    ir.materialize_batch_facts(source)?;
+    ir.publish_message_batch(
+        destination,
+        allow_model_supported,
+        request_status_policy,
+        None,
+    )
+}
+
+impl SemanticIr {
+    pub(in super::super) fn publish_message_batch(
+        &self,
+        destination: &Path,
+        allow: bool,
+        status_policy: Option<&RequestStatusPolicy>,
+        completion: Option<Value>,
+    ) -> Result<(), String> {
+        if status_policy.is_some_and(|policy| policy.reason.trim().is_empty()) {
+            return Err("Supply a reason for the outgoing request status policy".into());
+        }
+        fs::create_dir_all(destination).map_err(|error| error.to_string())?;
+        let manifest_path = destination.join("manifest.json");
+        validate_manifest_destination(&manifest_path)?;
+        let mut batch = Batch {
+            ir: self,
+            destination,
+            allow,
+            status_policy,
+            modules: String::new(),
+            total_artifacts: 0,
+            ready_message_scopes: 0,
+            blockers: BTreeMap::new(),
+            shared_contract_consumers: BTreeMap::new(),
+        };
+        let mut report = batch.report(completion)?;
+        let coverage = render_report(&report);
+        let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
+        write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
+        report["coverage_report"] = json!(coverage_path);
+        let mut manifest =
+            serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?;
+        manifest.push('\n');
+        write_if_changed(&manifest_path, &manifest, true)?;
+        println!(
+            "## [CHUNKED] MESSAGE BATCH: {} artifacts, manifest {}",
+            batch.total_artifacts,
+            destination.join("manifest.json").display()
+        );
+        Ok(())
+    }
+}
+
+struct Batch<'a> {
+    ir: &'a SemanticIr,
+    destination: &'a Path,
+    allow: bool,
+    status_policy: Option<&'a RequestStatusPolicy>,
+    modules: String,
+    total_artifacts: usize,
+    ready_message_scopes: usize,
+    blockers: BTreeMap<String, usize>,
+    shared_contract_consumers: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl Batch<'_> {
+    fn report(&mut self, completion: Option<Value>) -> Result<Value, String> {
+        let ir = self.ir;
+        let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+        let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+        let mut messages = BTreeMap::new();
+        let mut discriminators: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        let mut namespaces = BTreeMap::new();
+        let mut families = BTreeMap::<(String, String), Vec<&str>>::new();
+        let mut names: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+        for (entity, entry) in ir.message_index.iter().flatten() {
+            if catalogue.authority_gap(entry).is_none()
+                && let Some(selector) = selector(ir, entity, entry)
+            {
+                let key = serde_json::to_string(&selector).map_err(|e| e.to_string())?;
+                discriminators.entry(key).or_default().push(entity.as_str());
+                if let Some(namespace) = selector_namespace(ir, entity, &selector) {
+                    namespaces.insert(entity.as_str(), namespace);
+                }
+            }
+            for name in declaration_names(entry, &nodes) {
+                names.entry(name).or_default().insert(entity.as_str());
+            }
+        }
+
+        let mut occurrences = 0;
+        let mut locally_resolved = 0;
+        let mut operative = 0;
+        let mut complete_payloads = 0;
+        let mut generated_identities = 0;
+        let mut generation_ready_scopes = 0;
+        let mut typed_selectors = 0;
+        let mut identity_ambiguities = 0;
+        let mut repeated_spellings = 0;
+        let mut authority_blocked = 0;
+        for (entity, entry) in ir.message_index.iter().flatten() {
+            let declared_names = declaration_names(entry, &nodes);
+            let peers: BTreeSet<_> = declared_names
+                .iter()
+                .flat_map(|name| names[name].iter().copied())
+                .filter(|&id| id != entity)
+                .collect();
+            let wire_selector = selector(ir, entity, entry);
+            let namespace = namespaces.get(entity.as_str());
+            let selector_peers: Vec<_> = wire_selector.as_ref().map_or_else(Vec::new, |value| {
+                discriminators
+                    .get(&value.to_string())
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&id| id != entity)
+                    .filter(|id| {
+                        namespace
+                            .zip(namespaces.get(id))
+                            .is_none_or(|(left, right)| left == right)
+                    })
+                    .collect()
+            });
+            let has_selector = wire_selector.is_some();
+            let authority_gap = catalogue.authority_gap(entry);
+            let declaration_roles: BTreeMap<_, _> = entry
+                .declarations
+                .iter()
+                .map(|declaration| (declaration, catalogue.role(declaration)))
+                .collect();
+            let subject = message_formalization::subject(entity);
+            let response = message_formalization::subject_for(entity, PayloadDirection::Response);
+            let is_operative = |subject| {
+                message_wire_rust::fact(ir, &format!("{subject}:operative"))
+                    .is_some_and(|fact| matches!(fact, Fact::OperativeDefinition { .. }))
+            };
+            let outgoing_operative = authority_gap.is_none() && is_operative(&subject);
+            let response_operative = authority_gap.is_none() && is_operative(&response);
+            if (outgoing_operative || response_operative)
+                && let Some(literal) = wire_selector.as_ref()
+                && let Some(namespace) = namespace
+            {
+                families
+                    .entry((namespace.clone(), literal.to_string()))
+                    .or_default()
+                    .push(entity);
+            }
+            let local = entry.resolved_declarations().is_some();
+            occurrences += entry.declarations.len();
+            locally_resolved += usize::from(local);
+            operative += usize::from(outgoing_operative || response_operative);
+            typed_selectors += usize::from(has_selector);
+            identity_ambiguities += usize::from(!local || !selector_peers.is_empty());
+            repeated_spellings += usize::from(!peers.is_empty());
+            authority_blocked += usize::from(authority_gap.is_some());
+
+            let mut scopes = BTreeMap::new();
+            let source_blockers = SourceBlockers {
+                selector_peers: &selector_peers,
+                authority: authority_gap,
+                unbound_keys: unbound_named_slots(ir, &catalogue, entry, &subject),
+            };
+            for &(scope, direction, generates) in SCOPES {
+                let report = self.scope(entity, scope, direction, generates, &source_blockers)?;
+                complete_payloads +=
+                    usize::from(matches!(scope, "payload" | "response_payload") && report.ready);
+                self.ready_message_scopes += usize::from(report.artifact.is_some());
+                generation_ready_scopes += usize::from(generates && report.contract_ready);
+                scopes.insert(scope, report);
+            }
+            generated_identities +=
+                usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
+            messages.insert(entity, json!({
+                "locally_resolved": local,
+                "operative": { "outgoing": outgoing_operative, "response": response_operative },
+                "identity_quality_level": (outgoing_operative || response_operative).then_some(0),
+                "names": declared_names,
+                "declarations": entry.declarations,
+                "declaration_roles": declaration_roles,
+                "discriminator_assessment": entry.wire_discriminator,
+                "same_spelling_peers": peers,
+                "wire_selector": wire_selector,
+                "wire_selector_namespace": namespace,
+                "shared_selector_peers": selector_peers,
+                "variant_selection": if selector_peers.is_empty() { "unassessed" } else { "ambiguous" },
+                "scopes": scopes,
+            }));
+        }
+
+        let mut transport = BTreeMap::new();
+        if let Some((entity, _)) = ir
+            .message_index
+            .iter()
+            .flatten()
+            .find(|(_, entry)| entry.resolved_declarations().is_some())
+        {
+            for &scope in TRANSPORT_SCOPES {
+                transport.insert(
+                    scope,
+                    self.scope(entity, scope, "transport", true, &SourceBlockers::default())?,
+                );
+            }
+        }
+
+        let collection = format!(
+            "//! Generated document message modules.\n\n{}",
+            self.modules
+        );
+        let collection_path = format!("messages_{}.rs", extraction_fingerprint(&collection, &[]));
+        write_if_changed(&self.destination.join(&collection_path), &collection, false)?;
+        let counts = |predicate: fn(&Finding) -> bool| {
+            ir.message_semantics
+                .values()
+                .filter(|record| predicate(&record.finding))
+                .count()
+        };
+        Ok(json!({
+            "schema_version": 1,
+            "kind": MANIFEST_KIND,
+            "source_fingerprint": ir.document.source_fingerprint,
+            "fingerprint_algorithm": "aifix_length_prefixed_fnv1a64",
+            "assurance_policy": if self.allow { "model_supported" } else { "reviewed" },
+            "operator_policy": {
+                "application_request_status": self.status_policy,
+                "profiles": ["application_request", "application_request_codec"],
+            },
+            "rust_collection": collection_path,
+            "catalogue": {
+                "reference_catalogue_size": Value::Null,
+                "missing_reference_entries": Value::Null,
+                "declaration_occurrences": occurrences,
+                "projected_entries": messages.len(),
+                "locally_resolved_entries": locally_resolved,
+                "operative_entries": operative,
+                "identity_ambiguities": identity_ambiguities,
+                "entries_with_repeated_spellings": repeated_spellings,
+                "entries_blocked_by_declaration_authority": authority_blocked,
+                "distinct_typed_selectors": discriminators.len(),
+                "canonical_single_entity_families": families.values().filter(|members| members.len() == 1).count(),
+                "ambiguous_shared_selector_families": families.values().filter(|members| members.len() > 1).count(),
+                "resolved_variants": Value::Null,
+            },
+            "counts": {
+                "typed_wire_discriminators": typed_selectors,
+                "typed_semantic_records": ir.message_semantics.len(),
+                "model_supported_facts": counts(|finding| matches!(finding, Finding::ModelSupported { .. })),
+                "independently_reviewed_facts": counts(Finding::is_reviewed),
+                "structural_facts": counts(|finding| matches!(finding, Finding::Structural { .. })),
+                "complete_directional_payload_contracts": complete_payloads,
+                "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
+                    node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
+                )).count(),
+                "derived_periodic_report_relationships": counts(|finding| matches!(
+                    finding, Finding::Structural { fact: Fact::Relationship { .. } }
+                )),
+                "ready_generated_message_scopes": self.ready_message_scopes,
+                "generation_ready_message_scopes": generation_ready_scopes,
+                "generated_message_identities": generated_identities,
+                "generated_artifacts": self.total_artifacts,
+                "independently_verified_scopes": 0,
+                "llm_code_generation_calls": 0,
+            },
+            "blockers_by_requirement_and_status": self.blockers,
+            "completion": completion,
+            "messages": messages,
+            "wire_families": families.iter().map(|((namespace, selector), members)| {
+                json!({
+                    "shared_contract": namespace,
+                    "selector": serde_json::from_str::<Value>(selector).expect("serialized selector"),
+                    "members": members,
+                    "variant_selection": if members.len() > 1 { "unresolved" } else { "unassessed" },
+                })
+            }).collect::<Vec<_>>(),
+            "shared_contract_consumers": self.shared_contract_consumers,
+            "shared_transport_scopes": transport,
+        }))
+    }
+
+    fn scope(
+        &mut self,
+        entity: &str,
+        scope: &'static str,
+        direction: &'static str,
+        emits: bool,
+        source_blockers: &SourceBlockers<'_>,
+    ) -> Result<ScopeReport, String> {
+        let policy = if matches!(scope, "application_request" | "application_request_codec") {
+            self.status_policy
+        } else {
+            None
+        };
+        let roots = [entity.into()];
+        let assessment: Value = serde_json::from_str(
+            &self
+                .ir
+                .projected_task(scope, &roots, true, self.allow, policy)?,
+        )
+        .map_err(|e| e.to_string())?;
+        let requirements = assessment["requirements"][entity].clone();
+        let mut blockers: Vec<_> = requirements
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(name, status)| {
+                let status = status.as_str()?;
+                (!matches!(status, "resolved" | "not_applicable")).then(|| Blocker {
+                    requirement: name.clone(),
+                    status: status.into(),
+                    detail: None,
+                })
+            })
+            .collect();
+        if let Some(issue) = assessment["issue"].as_str() {
+            blockers.push(Blocker {
+                requirement: "typed_semantic_contract".into(),
+                status: "unresolved".into(),
+                detail: Some(issue.into()),
+            });
+        }
+        if let Some(authority) = source_blockers.authority {
+            blockers.push(Blocker {
+                requirement: "operative_declaration_authority".into(),
+                status: "unresolved".into(),
+                detail: Some(format!("{authority:?}")),
+            });
+        }
+        if direction == "outgoing" && !source_blockers.unbound_keys.is_empty() {
+            blockers.push(Blocker {
+                requirement: "literal_named_payload_bindings".into(),
+                status: "unresolved".into(),
+                detail: Some(
+                    source_blockers
+                        .unbound_keys
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+            });
+        }
+        if emits && direction != "transport" && !source_blockers.selector_peers.is_empty() {
+            blockers.push(Blocker {
+                requirement: "wire_identity_or_variant_selection".into(),
+                status: "conflicting".into(),
+                detail: Some(format!(
+                    "Other projected entities share this selector: {}",
+                    source_blockers.selector_peers.join(", ")
+                )),
+            });
+        }
+        let contract_ready = assessment["ready"].as_bool() == Some(true) && blockers.is_empty();
+        let mut ready = contract_ready;
+        let mut artifact = None;
+        if emits && ready {
+            let generated = self
+                .ir
+                .projected_task(scope, &roots, false, self.allow, policy)
+                .map_err(|detail| ("contract_preparation", detail))
+                .and_then(|prepared| {
+                    self.lower(scope, entity, policy)
+                        .map(|rust| (prepared, rust))
+                        .map_err(|detail| ("deterministic_lowering", detail))
+                });
+            match generated {
+                Ok((prepared, rust)) => {
+                    artifact = Some(self.artifact(scope, entity, &prepared, &rust)?)
+                }
+                Err((requirement, detail)) => {
+                    ready = false;
+                    blockers.push(Blocker {
+                        requirement: requirement.into(),
+                        status: "unsupported".into(),
+                        detail: Some(detail),
+                    });
+                }
+            }
+        }
+        if !ready && blockers.is_empty() {
+            blockers.push(Blocker {
+                requirement: "scope_readiness".into(),
+                status: "unresolved".into(),
+                detail: None,
+            });
+        }
+        for issue in &blockers {
+            *self
+                .blockers
+                .entry(format!("{}/{}", issue.requirement, issue.status))
+                .or_default() += 1;
+        }
+        let quality_level = match (ready, artifact.is_some(), scope, direction) {
+            (true, _, "payload" | "response_payload", _) => Some(1),
+            (true, true, _, "request" | "response" | "outgoing") => Some(3),
+            _ => None,
+        };
+        Ok(ScopeReport {
+            scope,
+            direction,
+            ready,
+            contract_ready,
+            quality_level,
+            requirements,
+            implementation_policy: assessment["implementation_policy"].clone(),
+            generator_capability: assessment["generator_capability"][entity].clone(),
+            blockers,
+            artifact,
+        })
+    }
+
+    fn lower(
+        &self,
+        scope: &str,
+        entity: &str,
+        policy: Option<&RequestStatusPolicy>,
+    ) -> Result<String, String> {
+        match scope {
+            "wire" => message_wire_rust::generate(self.ir, entity),
+            "text_frame_codec" => {
+                message_wire_rust::generate_text_frame(self.ir, entity, self.allow)
+            }
+            "application_request"
+            | "application_request_codec"
+            | "application_success_response" => {
+                lower_application_packet(self.ir, entity, scope, self.allow, policy)
+            }
+            "escaped_stream_envelope" | "escaped_stream_frame_codec" => {
+                message_packet_rust::generate_envelope(
+                    self.ir,
+                    self.allow,
+                    scope == "escaped_stream_frame_codec",
+                )
+            }
+            _ => Err(format!("Unsupported generation scope {scope}")),
+        }
+    }
+
+    fn artifact(
+        &mut self,
+        scope: &str,
+        entity: &str,
+        prepared: &str,
+        rust: &str,
+    ) -> Result<Artifact, String> {
+        let id = entity.replace(':', "_");
+        let module = if TRANSPORT_SCOPES.contains(&scope) {
+            format!("document_{scope}")
+        } else {
+            let context: Value =
+                serde_json::from_str(prepared).map_err(|error| error.to_string())?;
+            for record in context["records"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(id, _)| id)
+            {
+                if record.starts_with("message_semantic:document_") {
+                    self.shared_contract_consumers
+                        .entry(record.clone())
+                        .or_default()
+                        .insert(entity.into());
+                }
+            }
+            format!("{id}_{scope}")
+        };
+        let rust = format!("{rust}\n");
+        let fingerprint = extraction_fingerprint(&rust, &[]);
+        let file = format!("{module}_{fingerprint}.rs");
+        write_if_changed(&self.destination.join(&file), &rust, false)?;
+        writeln!(self.modules, "#[path = {file:?}]\npub mod {module};").unwrap();
+        self.total_artifacts += 1;
+        Ok(Artifact {
+            module,
+            file,
+            fingerprint,
+            contract_fingerprint: extraction_fingerprint(prepared, &[]),
+        })
+    }
+}
+
+fn unbound_named_slots<'a>(
+    ir: &'a SemanticIr,
+    catalogue: &message_catalogue::Catalogue<'a>,
+    entry: &MessageProjection,
+    subject: &str,
+) -> BTreeSet<&'a str> {
+    let prefix = format!("{subject}:");
+    let bound: BTreeSet<_> = ir
+        .message_semantics
+        .range(prefix.clone()..)
+        .take_while(|(id, _)| id.starts_with(&prefix))
+        .filter_map(|(_, record)| match record.finding.supported_fact() {
+            Some(Fact::Parameter {
+                binding: Binding::Key { name, .. },
+                ..
+            }) => Some(name.as_str()),
+            _ => None,
+        })
+        .collect();
+    catalogue
+        .named_slots(entry)
+        .difference(&bound)
+        .copied()
+        .collect()
+}
+
+fn selector_namespace(ir: &SemanticIr, id: &str, literal: &Value) -> Option<String> {
+    if literal["kind"] == "integer"
+        && matches!(
+            message_wire_rust::fact(ir, message_packet_roles::RECORD),
+            Some(Fact::PacketHeaderRoles { .. })
+        )
+    {
+        return Some(message_packet_roles::RECORD.into());
+    }
+    let text = literal["value"].as_str()?;
+    if !message_wire_rust::standard_selector_allows(ir, text)
+        || !message_wire_rust::selector_agrees(ir, id, text)
+    {
+        return None;
+    }
+    message_wire_rust::text_wire_bindings(ir, id).find_map(|fact| match fact {
+        Fact::TextWireMessage {
+            selector, syntax, ..
+        }
+        | Fact::TextWireUse {
+            selector, syntax, ..
+        } if text == selector => Some(syntax.clone()),
+        _ => None,
+    })
+}
+
+fn selector(ir: &SemanticIr, id: &str, entry: &MessageProjection) -> Option<Value> {
+    if let Some(message_identifier::IdentifierAssessment::ModelSupported { value, .. }) =
+        &entry.wire_discriminator
+    {
+        return serde_json::to_value(value).ok();
+    }
+    message_wire_rust::text_wire_bindings(ir, id).find_map(|fact| {
+        let (Fact::TextWireMessage { selector, .. } | Fact::TextWireUse { selector, .. }) = fact
+        else {
+            return None;
+        };
+        serde_json::to_value(Literal::Text(selector.clone())).ok()
+    })
+}
+
+fn declaration_names<'a>(
+    entry: &MessageProjection,
+    nodes: &BTreeMap<&str, &'a Node>,
+) -> BTreeSet<&'a str> {
+    entry
+        .declarations
+        .iter()
+        .flat_map(|id| {
+            let NodeData::Declaration { alternatives, .. } = &nodes[id.as_str()].data else {
+                unreachable!("validated declaration index")
+            };
+            alternatives.iter().map(|alt| alt.name.as_str())
+        })
+        .collect()
+}
+
+fn validate_manifest_destination(path: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => {
+            let previous = fs::read_to_string(path).map_err(|e| e.to_string())?;
+            let previous: Value = serde_json::from_str(&previous).map_err(|e| e.to_string())?;
+            if previous["kind"] == MANIFEST_KIND {
+                Ok(())
+            } else {
+                Err(format!(
+                    "{} belongs to a different workflow",
+                    path.display()
+                ))
+            }
+        }
+        Ok(_) => Err(format!("{} must be a regular file", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+fn write_if_changed(path: &Path, content: &str, replace: bool) -> Result<(), String> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => {
+            let existing = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            if existing == content.as_bytes() {
+                return Ok(());
+            }
+            if !replace {
+                return Err(format!(
+                    "{} conflicts with existing artifact bytes",
+                    path.display()
+                ));
+            }
+        }
+        Ok(_) => return Err(format!("{} must be a regular file", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.to_string()),
+    }
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let name = path
+        .file_name()
+        .and_then(|part| part.to_str())
+        .ok_or("Invalid output name")?;
+    let nonce = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temp = path.with_file_name(format!(".{name}.tmp-{}-{nonce}", std::process::id()));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)
+        .map_err(|e| format!("{}: {e}", temp.display()))?;
+    let result = file.write_all(content.as_bytes()).and_then(|()| {
+        if replace {
+            fs::rename(&temp, path)
+        } else {
+            match fs::hard_link(&temp, path) {
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::AlreadyExists
+                        && fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file())
+                        && fs::read(path).is_ok_and(|bytes| bytes == content.as_bytes()) =>
+                {
+                    Ok(())
+                }
+                result => result,
+            }
+        }
+    });
+    let _ = fs::remove_file(&temp);
+    result.map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn render_report(report: &Value) -> String {
+    let mut output = String::from("# Document message coverage\n\n");
+    let catalogue = &report["catalogue"];
+    writeln!(
+        output,
+        "{} projected entries, {} locally resolved, {} with operative evidence, {} generated message identities.\n",
+        catalogue["projected_entries"], catalogue["locally_resolved_entries"],
+        catalogue["operative_entries"], report["counts"]["generated_message_identities"],
+    ).unwrap();
+    output.push_str("Reference catalogue completeness and independent verification require external evaluation.\n");
+    let Some(messages) = report["messages"].as_object() else {
+        return output;
+    };
+    for (id, message) in messages {
+        writeln!(output, "\n## `{id}` {}\n", message["names"]).unwrap();
+        for (scope, data) in message["scopes"].as_object().into_iter().flatten() {
+            if let Some(file) = data["artifact"]["file"].as_str() {
+                writeln!(output, "- `{scope}` generated `{file}`").unwrap();
+            } else if data["ready"] == true {
+                writeln!(output, "- `{scope}` ready").unwrap();
+            } else {
+                let issues: Vec<_> = data["blockers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|issue| issue["requirement"].as_str())
+                    .collect();
+                writeln!(output, "- `{scope}` blocked by {}", issues.join(", ")).unwrap();
+            }
+        }
+    }
+    output
+}

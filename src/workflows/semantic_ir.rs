@@ -21,6 +21,14 @@ use crate::workflows::message_semantics::{
 #[path = "message_projection.rs"]
 mod message_projection;
 use message_projection::MessageProjection;
+#[path = "message_batch.rs"]
+mod message_batch;
+pub use message_batch::generate_message_batch;
+#[path = "message_catalogue.rs"]
+mod message_catalogue;
+#[path = "message_completion.rs"]
+mod message_completion;
+pub(super) use message_completion::DocumentMessageOptions;
 
 #[path = "message_identifier.rs"]
 pub(super) mod message_identifier;
@@ -79,6 +87,7 @@ const PACKET_SCOPED_RULES_SCHEMA_VERSION: u32 = 9;
 const TEXT_CODEC_SCHEMA_VERSION: u32 = 10;
 const PACKET_TRANSACTION_SCHEMA_VERSION: u32 = 11;
 const PACKET_STREAM_CODEC_SCHEMA_VERSION: u32 = 12;
+const TYPED_RELATIONSHIP_SCHEMA_VERSION: u32 = 13;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1766,27 +1775,46 @@ pub fn projected_message_task_with_request_status(
     if profile == "escaped_stream_frame_codec" {
         ir.derive_stream_envelope_receive();
     }
-    if request_status_policy.is_some()
-        && !matches!(profile, "application_request" | "application_request_codec")
-    {
-        return Err("A request status policy requires an application request scope".into());
-    }
-    if matches!(
-        profile,
-        "framing" | "framed_payload" | "response_payload" | "empty_wire_payload"
-    ) || (ir.schema_version >= FORMALIZED_MESSAGE_SCHEMA_VERSION
-        && matches!(profile, "payload" | "behavior"))
-    {
-        return ir.formalized_task(profile, messages, assess, allow_model_supported);
-    }
-    message_projection::task(
-        &ir,
+    ir.projected_task(
         profile,
         messages,
         assess,
         allow_model_supported,
         request_status_policy,
     )
+}
+
+impl SemanticIr {
+    fn projected_task(
+        &self,
+        profile: &str,
+        messages: &[String],
+        assess: bool,
+        allow_model_supported: bool,
+        request_status_policy: Option<&RequestStatusPolicy>,
+    ) -> Result<String, String> {
+        if request_status_policy.is_some()
+            && !matches!(profile, "application_request" | "application_request_codec")
+        {
+            return Err("A request status policy requires an application request scope".into());
+        }
+        if matches!(
+            profile,
+            "framing" | "framed_payload" | "response_payload" | "empty_wire_payload"
+        ) || (self.schema_version >= FORMALIZED_MESSAGE_SCHEMA_VERSION
+            && matches!(profile, "payload" | "behavior"))
+        {
+            return self.formalized_task(profile, messages, assess, allow_model_supported);
+        }
+        message_projection::task(
+            self,
+            profile,
+            messages,
+            assess,
+            allow_model_supported,
+            request_status_policy,
+        )
+    }
 }
 
 /// Lower a single source-validated, wire-ready message to a standalone Rust module.
@@ -1847,6 +1875,22 @@ pub fn generate_application_packet_rust(
         allow_model_supported,
         request_status_policy,
     )?;
+    lower_application_packet(
+        &ir,
+        entity,
+        scope,
+        allow_model_supported,
+        request_status_policy,
+    )
+}
+
+fn lower_application_packet(
+    ir: &SemanticIr,
+    entity: &str,
+    scope: &str,
+    allow_model_supported: bool,
+    request_status_policy: Option<&RequestStatusPolicy>,
+) -> Result<String, String> {
     use message_packet_rust::Mode;
     let mode = match (scope, request_status_policy) {
         ("application_request", Some(policy)) => Mode::Request(policy),
@@ -1858,7 +1902,7 @@ pub fn generate_application_packet_rust(
             ));
         }
     };
-    message_packet_rust::generate(&ir, entity, allow_model_supported, mode)
+    message_packet_rust::generate(ir, entity, allow_model_supported, mode)
 }
 
 /// Lower a selected outgoing byte-stream envelope over already assembled packets.
@@ -1930,7 +1974,7 @@ pub fn generate_text_frame_rust(
         allow_model_supported,
         None,
     )?;
-    message_wire_rust::generate_decimal_frame(&ir, entity, allow_model_supported)
+    message_wire_rust::generate_text_frame(&ir, entity, allow_model_supported)
 }
 
 impl EdgeKind {
@@ -2135,6 +2179,14 @@ impl SemanticIr {
             (true, false)
                 if self
                     .message_semantics
+                    .keys()
+                    .any(|id| id.ends_with(message_wire::PERIODIC_RELATION_SUFFIX)) =>
+            {
+                TYPED_RELATIONSHIP_SCHEMA_VERSION
+            }
+            (true, false)
+                if self
+                    .message_semantics
                     .contains_key(message_packet_rules::STREAM_RECEIVE_RECORD) =>
             {
                 PACKET_STREAM_CODEC_SCHEMA_VERSION
@@ -2253,6 +2305,17 @@ impl SemanticIr {
         source: &str,
         limit: usize,
     ) -> Result<(), LlmCallResult> {
+        self.interpret_identifiers_matching(reviews, llm, source, limit, |_| true)
+    }
+
+    fn interpret_identifiers_matching(
+        &mut self,
+        reviews: &mut BTreeMap<String, IdentifierReview>,
+        llm: &LlmCall<'_>,
+        source: &str,
+        limit: usize,
+        selected: impl Fn(&str) -> bool,
+    ) -> Result<(), LlmCallResult> {
         let Some(index) = &mut self.message_index else {
             return Ok(());
         };
@@ -2275,7 +2338,7 @@ impl SemanticIr {
             if remaining == 0 {
                 break;
             }
-            if message.wire_discriminator.is_some() {
+            if !selected(id) || message.wire_discriminator.is_some() {
                 continue;
             }
             let Some(offer) = message.identifier_offer(&self.graph, source) else {
@@ -2331,6 +2394,20 @@ impl SemanticIr {
             }
         }
         for (id, record) in &self.message_semantics {
+            if let Finding::Structural {
+                fact: Fact::Relationship { from, .. },
+            } = &record.finding
+            {
+                let expected =
+                    message_wire::periodic_relationship(self, &format!("{from}:text_wire"));
+                if !expected
+                    .as_ref()
+                    .is_some_and(|(key, derived)| key == id && derived == record)
+                {
+                    return Err(format!("Invalid derived periodic relationship {id}"));
+                }
+                continue;
+            }
             if matches!(
                 &record.finding,
                 Finding::Structural {
@@ -2572,7 +2649,9 @@ impl SemanticIr {
                 } else {
                     offer.supports_evidence(record)
                 };
-                grounded && offer.supports_decimal_binding(id, record)
+                grounded
+                    && offer.supports_decimal_binding(id, record)
+                    && offer.supports_numbered_binding(record)
             }) {
                 return Err(format!("Bad fact evidence for {id}"));
             }
@@ -2690,6 +2769,12 @@ impl SemanticIr {
                 ) {
                     roots.push(id.clone());
                 }
+                if semantic_scope == "behavior"
+                    && matches!(&record.finding,
+                        Finding::Structural { fact: Fact::Relationship { from, .. } } if from == &subject)
+                {
+                    roots.push(id.clone());
+                }
             }
             if framed || empty_wire {
                 let discriminator = self
@@ -2787,7 +2872,7 @@ impl SemanticIr {
         let mut evidence = BTreeMap::new();
         for (entity, review) in reviews
             .iter()
-            .filter(|(target, _)| !target.starts_with("wire:"))
+            .filter(|(target, review)| !target.starts_with("wire:") && !review.records.is_empty())
         {
             let bound = if entity == message_framing::TARGET {
                 if self.message_semantics.contains_key(message_framing::RECORD) {
@@ -2906,6 +2991,21 @@ impl SemanticIr {
                 .insert(message_packet_rules::STREAM_RECEIVE_RECORD.into(), receive);
             self.schema_version = self.expected_schema();
         }
+    }
+
+    pub(super) fn materialize_batch_facts(&mut self, source: &str) -> Result<(), String> {
+        self.derive_packet_integrity(source);
+        self.derive_stream_envelope_receive();
+        let relationships: Vec<_> = self
+            .message_semantics
+            .keys()
+            .filter_map(|id| message_wire::periodic_relationship(self, id))
+            .collect();
+        for (id, relationship) in relationships {
+            self.message_semantics.entry(id).or_insert(relationship);
+        }
+        self.schema_version = self.expected_schema();
+        self.validate_graph(source, None)
     }
 
     fn add_formalization_evidence(&mut self, evidence: BTreeMap<String, Node>) {

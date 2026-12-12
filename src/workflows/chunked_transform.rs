@@ -37,9 +37,10 @@ mod semantic_evidence;
 mod semantic_ir;
 pub use semantic_ir::{
     RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
-    generate_message_rust, generate_stream_envelope_rust, generate_stream_frame_rust,
-    generate_text_frame_rust, inspect_message_ir, prepare_message_ir, projected_message_task,
-    projected_message_task_with_policy, projected_message_task_with_request_status,
+    generate_message_batch, generate_message_rust, generate_stream_envelope_rust,
+    generate_stream_frame_rust, generate_text_frame_rust, inspect_message_ir, prepare_message_ir,
+    projected_message_task, projected_message_task_with_policy,
+    projected_message_task_with_request_status,
 };
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;
@@ -1598,13 +1599,11 @@ impl<'a> ChunkedTransformWorkflow<'a> {
     }
 
     fn paths(&self) -> Result<(PathBuf, PathBuf), String> {
-        if self.task_args.len() != 1 {
-            return Err(
-                "extract_message_tables requires exactly one input .md or .txt path after -a"
-                    .into(),
-            );
-        }
-        let path = self.projdir.join(&self.task_args[0]);
+        let source = self
+            .task_args
+            .first()
+            .ok_or("extract_message_tables requires an input .md or .txt path after -a")?;
+        let path = self.projdir.join(source);
         let input = path
             .canonicalize()
             .map_err(|err| format!("Cannot open {}: {err}", path.display()))?;
@@ -1632,6 +1631,12 @@ impl<'a> ChunkedTransformWorkflow<'a> {
 
 impl Workflow for ChunkedTransformWorkflow<'_> {
     fn execute(&self) -> WorkflowResult {
+        let document_messages = match semantic_ir::DocumentMessageOptions::parse(
+            self.task_args.get(1..).unwrap_or_default(),
+        ) {
+            Ok(options) => options,
+            Err(error) => return WorkflowResult::Error(error),
+        };
         let read_flag = |name: &str, default: bool| -> Result<bool, String> {
             let result = match std::env::var(name) {
                 Ok(value) => crate::utils::stringutils::parse_optional_bool(Some(&value)),
@@ -1656,16 +1661,28 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Err(error) => return WorkflowResult::Error(error),
         };
         let message_discovery_limit = match read_limit("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT") {
-            Ok(limit) => limit,
+            Ok(limit) => document_messages
+                .as_ref()
+                .map_or(limit, |opts| opts.catalogue_tables),
             Err(error) => return WorkflowResult::Error(error),
         };
-        let analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
+        let explicit_analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        if analysis_only && aifix_identity_replay {
+        if explicit_analysis_only && aifix_identity_replay {
             return WorkflowResult::Error(
                 "Choose either AIFIX_ANALYSIS_ONLY or AIFIX_IDENTITY_REPLAY".into(),
+            );
+        }
+        let analysis_only = explicit_analysis_only || document_messages.is_some();
+        if document_messages.is_some()
+            && (message_identifier_limit > 0
+                || std::env::var("AIFIX_FORMALIZE_MESSAGES")
+                    .is_ok_and(|targets| !targets.trim().is_empty()))
+        {
+            return WorkflowResult::Error(
+                "Choose document-wide completion or legacy selected formalization options".into(),
             );
         }
         let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", !aifix_identity_replay)
@@ -3930,6 +3947,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             &registry_source,
             &checkpoint.table_declarations,
         );
+        let mut catalogue_budget_status = None;
         if message_discovery_limit > 0
             && !aifix_identity_replay
             && !checkpoint.assertions_resolved
@@ -3937,16 +3955,21 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             && checkpoint.applicability_reviews.is_empty()
             && checkpoint.original_message_declarations.is_none()
         {
+            let bounded = document_messages.as_ref().map(|options| {
+                self.llm_call
+                    .bounded_text(options.catalogue_calls, options.inference_duration())
+            });
             let admitted = match message_discovery::discover(
                 &registry,
                 &logical_tables,
                 &source_analysis,
-                &self.llm_call,
+                bounded.as_ref().unwrap_or(&self.llm_call),
                 message_discovery_limit,
             ) {
                 Ok(admitted) => admitted,
                 Err(error) => return WorkflowResult::LlmCallResult(error),
             };
+            catalogue_budget_status = bounded.as_ref().and_then(LlmCall::text_budget_status);
             println!(
                 "## [CHUNKED] ORIGINAL MESSAGE DECLARATIONS: {}",
                 admitted.len()
@@ -4304,7 +4327,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Ok(enabled) => enabled,
             Err(error) => return WorkflowResult::Error(error),
         };
-        let build_ir = |checkpoint| {
+        if !project_messages && document_messages.is_some() {
+            return WorkflowResult::Error(
+                "Document-wide completion requires message projection".into(),
+            );
+        }
+        let build_ir = |checkpoint: &ExtractionCheckpoint| {
             semantic_ir::Export {
                 checkpoint,
                 source: &registry_source,
@@ -4320,9 +4348,21 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             .build_for(&input, project_messages)
         };
         if aifix_identity_replay {
-            if let Err(error) = build_ir(&checkpoint)
-                .and_then(|(ir, construction_ms)| ir.write(&audit_output, construction_ms))
-            {
+            if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
+                if document_messages.is_some() {
+                    ir.materialize_batch_facts(&source)?;
+                }
+                ir.write(&audit_output, construction_ms)?;
+                if let Some(options) = &document_messages {
+                    ir.publish_message_batch(
+                        &self.projdir.join(&options.destination),
+                        options.allow_model_supported,
+                        options.request_status.as_ref(),
+                        Some(serde_json::json!({"stop": "identity_replay", "inference_calls": 0})),
+                    )?;
+                }
+                Ok(())
+            }) {
                 return WorkflowResult::Error(format!("Cannot export replay Semantic IR: {error}"));
             }
             // Shadow-only structural replay. All positions are in the original
@@ -5438,6 +5478,38 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 return WorkflowResult::Error(format!("Cannot export Semantic IR: {error}"));
             }
         };
+        if let Some(options) = &document_messages {
+            let result = ir.complete_document_messages(
+                &mut checkpoint,
+                &checkpoint_file,
+                &source,
+                &self.llm_call,
+                options,
+                catalogue_budget_status,
+            );
+            if let Err(error) = save_checkpoint(&checkpoint_file, &checkpoint) {
+                return WorkflowResult::Error(error);
+            }
+            let completion = match result {
+                Ok(completion) => completion,
+                Err(error) => return error,
+            };
+            if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
+                ir.materialize_batch_facts(&source)?;
+                ir.write(&audit_output, construction_ms)?;
+                ir.publish_message_batch(
+                    &self.projdir.join(&options.destination),
+                    options.allow_model_supported,
+                    options.request_status.as_ref(),
+                    Some(completion),
+                )
+            }) {
+                return WorkflowResult::Error(format!(
+                    "Cannot publish document message batch: {error}"
+                ));
+            }
+            return WorkflowResult::Ok;
+        }
         if message_identifier_limit > 0 {
             let result = ir.interpret_identifiers(
                 &mut checkpoint.message_identifier_reviews,

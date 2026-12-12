@@ -17,6 +17,69 @@ pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
 }
 
+pub(super) fn text_wire_bindings<'a>(
+    ir: &'a SemanticIr,
+    id: &str,
+) -> impl Iterator<Item = &'a Fact> {
+    [
+        message_wire::record_id(&format!("{}{id}", message_wire::CODEC_PREFIX)),
+        message_wire::record_id(&format!("wire:{id}")),
+    ]
+    .into_iter()
+    .filter_map(move |key| fact(ir, &key))
+}
+
+pub(super) fn selector_agrees(ir: &SemanticIr, id: &str, expected: &str) -> bool {
+    use message_identifier::IdentifierAssessment;
+    let indexed = ir
+        .message_index
+        .as_ref()
+        .and_then(|index| index.get(id))
+        .and_then(|message| message.wire_discriminator.as_ref());
+    if matches!(indexed, Some(IdentifierAssessment::ModelSupported { value, .. })
+        if !matches!(value, Literal::Text(text) if text == expected))
+    {
+        return false;
+    }
+    text_wire_bindings(ir, id).all(|fact| match fact {
+        Fact::TextWireMessage { selector, .. } | Fact::TextWireUse { selector, .. } => {
+            selector == expected
+        }
+        _ => false,
+    })
+}
+
+pub(super) fn standard_selector_allows(ir: &SemanticIr, selector: &str) -> bool {
+    let Some(framing) = ir.message_semantics.get(message_framing::RECORD) else {
+        return true;
+    };
+    let single_letter = ir.graph.nodes.iter().any(|node| {
+        framing.evidence.contains(&node.id)
+            && matches!(&node.data, NodeData::Evidence { quote, .. } if declares_single_letter_selector(quote))
+    });
+    !single_letter || matches!(selector.as_bytes(), [letter] if letter.is_ascii_alphabetic())
+}
+
+fn declares_single_letter_selector(quote: &str) -> bool {
+    let text = quote.to_ascii_lowercase();
+    text.split('.').map(str::trim).any(|sentence| {
+        let Some(declaration) = sentence.strip_prefix("the first field is ") else {
+            return false;
+        };
+        let Some((role, domain)) = declaration.split_once(',') else {
+            return false;
+        };
+        matches!(
+            role.trim(),
+            "a message type" | "a message identifier" | "the discriminator"
+        ) && matches!(
+            domain.trim(),
+            "a single alphabetic character"
+                | "a single alphabetic character in the standard command set"
+        )
+    })
+}
+
 pub(super) fn closure(ir: &SemanticIr, entity: &str) -> Vec<String> {
     let subject = message_formalization::subject(entity);
     let mut ids = vec![message_wire::record_id(&format!("wire:{entity}"))];
@@ -260,33 +323,129 @@ impl TextFrame<'_> {
         .map_err(|error| error.to_string())
     }
 
-    pub(super) fn supports_decimal(&self, separator: u8, fields: &DecimalFields) -> bool {
-        self.comment_prefix
-            .is_none_or(|comment| !comment.as_bytes().contains(&separator))
-            && self
-                .field_separators
-                .iter()
-                .all(|token| !token.as_bytes().contains(&separator))
-            && self
-                .delimiters
-                .iter()
-                .all(|ending| !ending.as_bytes().contains(&separator))
-            && (self.integer == IntegerSyntax::SignedDecimal
-                || fields
-                    .defaults
-                    .iter()
-                    .flatten()
-                    .all(|value| !value.starts_with('-')))
+    pub(super) fn supports_payload(
+        &self,
+        separator: Option<u8>,
+        payload: &TextPayload<'_>,
+    ) -> bool {
+        let defaults_fit =
+            |value: &str| self.integer == IntegerSyntax::SignedDecimal || !value.starts_with('-');
+        let lexical = !payload.has_decimal()
+            || separator.is_some_and(|separator| {
+                self.comment_prefix
+                    .is_none_or(|comment| !comment.as_bytes().contains(&separator))
+                    && self
+                        .field_separators
+                        .iter()
+                        .chain(self.delimiters)
+                        .all(|token| !token.as_bytes().contains(&separator))
+            });
+        lexical
+            && match payload {
+                TextPayload::Positional(fields) => {
+                    fields
+                        .kinds
+                        .iter()
+                        .zip(&fields.defaults)
+                        .all(|(kind, default)| match kind {
+                            FieldKind::TextEnum(values) => values.iter().all(|value| {
+                                spelling(value, self.field_separators, self.comment_prefix)
+                            }),
+                            FieldKind::IntegerEnum(values) => {
+                                self.integer == IntegerSyntax::SignedDecimal
+                                    || values.iter().all(|value| *value >= 0)
+                            }
+                            _ => default.as_deref().is_none_or(defaults_fit),
+                        })
+                }
+                TextPayload::Keyed(field) => {
+                    spelling(field.name, self.field_separators, self.comment_prefix)
+                        && !field.name.contains('=')
+                        && self.comment_prefix != Some("=")
+                        && separator != Some(b'=')
+                        && field.default.as_deref().is_none_or(defaults_fit)
+                }
+            }
     }
 }
 
-pub(super) struct DecimalFields {
+#[derive(PartialEq, Eq)]
+enum FieldKind {
+    Integer,
+    Decimal,
+    IntegerEnum(Vec<i64>),
+    TextEnum(Vec<String>),
+}
+
+pub(super) enum TextPayload<'a> {
+    Positional(PositionalFields),
+    Keyed(KeyedDecimal<'a>),
+}
+
+impl TextPayload<'_> {
+    pub(super) fn has_decimal(&self) -> bool {
+        match self {
+            Self::Positional(fields) => fields.has_decimal(),
+            Self::Keyed(_) => true,
+        }
+    }
+
+    pub(super) fn capability(&self) -> &'static str {
+        match self {
+            Self::Positional(fields) => fields.capability(),
+            Self::Keyed(_) => "single_named_decimal",
+        }
+    }
+
+    pub(super) fn covers_named_slots(&self, names: &BTreeSet<&str>) -> bool {
+        match self {
+            Self::Positional(_) => names.is_empty(),
+            Self::Keyed(field) => names.iter().all(|name| *name == field.name),
+        }
+    }
+}
+
+pub(super) struct KeyedDecimal<'a> {
+    name: &'a str,
+    required: bool,
+    default: Option<String>,
+    unit: Option<&'a str>,
+}
+
+pub(super) struct PositionalFields {
     minimum: usize,
+    kinds: Vec<FieldKind>,
     defaults: Vec<Option<String>>,
     units: Vec<Option<String>>,
 }
 
-pub(super) fn decimal_fields(ir: &SemanticIr, subject: &str) -> Option<DecimalFields> {
+impl PositionalFields {
+    fn has_decimal(&self) -> bool {
+        self.kinds.contains(&FieldKind::Decimal)
+    }
+
+    fn capability(&self) -> &'static str {
+        if self
+            .kinds
+            .iter()
+            .any(|kind| matches!(kind, FieldKind::IntegerEnum(_) | FieldKind::TextEnum(_)))
+        {
+            return "positional_enumerations";
+        }
+        match (
+            self.kinds.is_empty(),
+            self.has_decimal(),
+            self.kinds.contains(&FieldKind::Integer),
+        ) {
+            (true, _, _) => "empty_positional",
+            (_, true, false) => "positional_decimals",
+            (_, false, true) => "positional_integers",
+            _ => "positional_numeric",
+        }
+    }
+}
+
+pub(super) fn text_payload<'a>(ir: &'a SemanticIr, subject: &str) -> Option<TextPayload<'a>> {
     let Fact::PayloadContract {
         parameters,
         cardinality,
@@ -301,19 +460,20 @@ pub(super) fn decimal_fields(ir: &SemanticIr, subject: &str) -> Option<DecimalFi
     else {
         return None;
     };
-    if *maximum != parameters.len() || *minimum == 0 || *minimum > *maximum {
+    if *maximum != parameters.len() || *minimum > *maximum {
         return None;
+    }
+    if *maximum == 1
+        && let Some(parameter) = parameters.first()
+        && let Some(field) = keyed_decimal(ir, parameter, *minimum)
+    {
+        return Some(TextPayload::Keyed(field));
     }
     let mut fields = BTreeMap::new();
     for parameter in parameters {
         let Fact::Parameter {
             binding: Binding::Position { index },
-            value:
-                ValueType::LogicalDecimal {}
-                | ValueType::Decimal {
-                    allow_exponent: false,
-                    allow_plus: false,
-                },
+            value,
             presence,
             default,
             unit,
@@ -322,6 +482,27 @@ pub(super) fn decimal_fields(ir: &SemanticIr, subject: &str) -> Option<DecimalFi
         else {
             return None;
         };
+        let kind = match value {
+            ValueType::LogicalInteger {}
+            | ValueType::Integer {
+                radix: 10,
+                allow_plus: false,
+            } => FieldKind::Integer,
+            ValueType::LogicalDecimal {}
+            | ValueType::Decimal {
+                allow_exponent: false,
+                allow_plus: false,
+            } => FieldKind::Decimal,
+            ValueType::IntegerEnumeration { values } if !values.is_empty() => {
+                FieldKind::IntegerEnum(values.iter().copied().collect())
+            }
+            ValueType::CanonicalEnumeration { values }
+            | ValueType::Enumeration {
+                values,
+                case_sensitive: true,
+            } if !values.is_empty() => FieldKind::TextEnum(values.iter().cloned().collect()),
+            _ => return None,
+        };
         let required = *index < *minimum;
         if *index >= *maximum
             || (required && !matches!(presence, Presence::Required {}))
@@ -329,20 +510,75 @@ pub(super) fn decimal_fields(ir: &SemanticIr, subject: &str) -> Option<DecimalFi
         {
             return None;
         }
-        let default = match default {
+        let default = match default.as_ref() {
             None => None,
-            Some(Literal::Integer(value)) if !required => Some(value.to_string()),
+            Some(default) if !required && value.contains_literal(default) => match default {
+                Literal::Integer(value) => Some(value.to_string()),
+                Literal::Text(value) => Some(value.clone()),
+                _ => return None,
+            },
             _ => return None,
         };
-        if fields.insert(*index, (default, unit.clone())).is_some() {
+        if fields
+            .insert(*index, (kind, (default, unit.clone())))
+            .is_some()
+        {
             return None;
         }
     }
-    let (defaults, units) = fields.into_values().unzip();
-    Some(DecimalFields {
+    let (kinds, domains): (Vec<_>, Vec<_>) = fields.into_values().unzip();
+    let (defaults, units) = domains.into_iter().unzip();
+    Some(TextPayload::Positional(PositionalFields {
         minimum: *minimum,
+        kinds,
         defaults,
         units,
+    }))
+}
+
+fn keyed_decimal<'a>(ir: &'a SemanticIr, id: &str, minimum: usize) -> Option<KeyedDecimal<'a>> {
+    let Fact::Parameter {
+        binding: Binding::Key { name, separator },
+        value:
+            ValueType::LogicalDecimal {}
+            | ValueType::Decimal {
+                allow_exponent: false,
+                allow_plus: false,
+            },
+        presence,
+        default,
+        unit,
+        ..
+    } = fact(ir, id)?
+    else {
+        return None;
+    };
+    let required = match presence {
+        Presence::Required {} if minimum == 1 => true,
+        Presence::Optional {} if minimum == 0 => false,
+        _ => return None,
+    };
+    let evidence = &ir.message_semantics.get(id)?.evidence;
+    if separator != "="
+        || !ir.graph.nodes.iter().any(|node| {
+            evidence.contains(&node.id)
+                && matches!(&node.data,
+            NodeData::Evidence { quote, .. }
+                if message_formalization::explicit_keys(quote).contains(name.as_str()))
+        })
+    {
+        return None;
+    }
+    let default = match default {
+        None => None,
+        Some(Literal::Integer(value)) if !required => Some(value.to_string()),
+        _ => return None,
+    };
+    Some(KeyedDecimal {
+        name,
+        required,
+        default,
+        unit: unit.as_deref(),
     })
 }
 
@@ -363,7 +599,7 @@ pub(super) fn fraction_separator(ir: &SemanticIr, syntax: &str) -> Option<u8> {
     (declared == syntax).then_some(*fraction_separator)
 }
 
-pub(super) fn generate_decimal_frame(
+pub(super) fn generate_text_frame(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
@@ -378,8 +614,11 @@ pub(super) fn generate_decimal_frame(
         return Err("Missing validated text frame use".into());
     };
     let frame = frame(ir, syntax, selector).ok_or("Missing validated text frame layout")?;
-    let separator = fraction_separator(ir, syntax).ok_or("Missing validated decimal grammar")?;
-    let fields = decimal_fields(ir, &subject).ok_or("Unsupported text payload layout")?;
+    let separator = fraction_separator(ir, syntax);
+    let payload = text_payload(ir, &subject).ok_or("Unsupported text payload layout")?;
+    if !frame.supports_payload(separator, &payload) {
+        return Err("Unsupported numeric syntax or field default".into());
+    }
     let policy = if allow_model_supported {
         "model_supported"
     } else {
@@ -394,6 +633,18 @@ pub(super) fn generate_decimal_frame(
         ir.document.source_fingerprint,
     );
     frame.write_constants(&mut output)?;
+    let fields = match payload {
+        TextPayload::Positional(fields) => fields,
+        TextPayload::Keyed(field) => {
+            write_keyed_decimal(&mut output, &field, separator)?;
+            return Ok(output);
+        }
+    };
+    if fields.capability() != "positional_decimals" {
+        write_positional(&mut output, &fields, separator)?;
+        return Ok(output);
+    }
+    let separator = separator.ok_or("Missing validated decimal grammar")?;
     writeln!(
         output,
         "const FRACTION: char = {:?};\npub const MIN_FIELDS: usize = {};\npub const MAX_FIELDS: usize = {};\nconst DEFAULTS: &[Option<&str>] = &{:?};\npub const UNITS: &[Option<&str>] = &{:?};",
@@ -405,6 +656,91 @@ pub(super) fn generate_decimal_frame(
     output.push_str(FRAME_INPUT);
     output.push_str(DECIMAL_TAIL);
     Ok(output)
+}
+
+fn write_keyed_decimal(
+    output: &mut String,
+    field: &KeyedDecimal<'_>,
+    separator: Option<u8>,
+) -> Result<(), String> {
+    use std::fmt::Write as _;
+    let fraction = char::from(separator.ok_or("Missing validated decimal grammar")?);
+    writeln!(
+        output,
+        "const FRACTION: char = {fraction:?};\npub const KEY: &str = {:?};\nconst REQUIRED: bool = {};\npub const UNIT: Option<&str> = {:?};\nconst DEFAULT: Option<&str> = {:?};",
+        field.name, field.required, field.unit, field.default,
+    ).map_err(|error| error.to_string())?;
+    output.push_str(DECIMAL_CODE);
+    output.push_str(&PARSE_ERROR.replace("invalid decimal integer", "invalid named decimal value"));
+    output.push_str(KEYED_MESSAGE);
+    output.push_str(FRAME_INPUT);
+    output.push_str(KEYED_TAIL);
+    Ok(())
+}
+
+fn write_positional(
+    output: &mut String,
+    fields: &PositionalFields,
+    separator: Option<u8>,
+) -> Result<(), String> {
+    use std::fmt::Write as _;
+    let has_text = fields
+        .kinds
+        .iter()
+        .any(|kind| matches!(kind, FieldKind::TextEnum(_)));
+    writeln!(
+        output,
+        "pub const MIN_FIELDS: usize = {};\npub const MAX_FIELDS: usize = {};\nconst DEFAULTS: &[Option<&str>] = &{:?};\npub const UNITS: &[Option<&str>] = &{:?};",
+        fields.minimum, fields.kinds.len(), fields.defaults, fields.units,
+    ).map_err(|error| error.to_string())?;
+    output.push_str(INTEGER_CODE);
+    if fields.has_decimal() {
+        let fraction = char::from(separator.ok_or("Missing validated decimal grammar")?);
+        writeln!(output, "const FRACTION: char = {fraction:?};").unwrap();
+        output.push_str(DECIMAL_CODE);
+    }
+    output.push_str(&PARSE_ERROR.replace("invalid decimal integer", "invalid positional value"));
+    output.push_str(
+        "#[derive(Clone, Debug, Eq, PartialEq)]\npub enum Value {\n    Integer(Integer),\n",
+    );
+    if fields.has_decimal() {
+        output.push_str("    Decimal(Decimal),\n");
+    }
+    if has_text {
+        output.push_str("    Text(&'static str),\n");
+    }
+    output.push_str("}\n\nimpl Value {\n    pub fn as_str(&self) -> &str {\n        match self {\n            Self::Integer(value) => value.as_str(),\n");
+    if fields.has_decimal() {
+        output.push_str("            Self::Decimal(value) => value.as_str(),\n");
+    }
+    if has_text {
+        output.push_str("            Self::Text(value) => value,\n");
+    }
+    output.push_str("        }\n    }\n\n    fn parse_at(index: usize, token: &str) -> Result<Self, ParseError> {\n        let parse = FIELDS.get(index).ok_or(ParseError::InvalidValue)?;\n        parse(token)\n    }\n}\n\n");
+    output.push_str("type ParseField = fn(&str) -> Result<Value, ParseError>;\nconst FIELDS: &[ParseField] = &[\n");
+    for kind in &fields.kinds {
+        match kind {
+            FieldKind::Integer => output.push_str("    |token| Integer::parse(token).map(Value::Integer),\n"),
+            FieldKind::Decimal => output.push_str("    |token| Decimal::parse(token).map(Value::Decimal),\n"),
+            FieldKind::TextEnum(values) => writeln!(output,
+                "    |token| {values:?}.into_iter().find(|literal| *literal == token).map(Value::Text).ok_or(ParseError::InvalidValue),"
+            ).unwrap(),
+            FieldKind::IntegerEnum(values) => {
+                let values: Vec<_> = values.iter().map(i64::to_string).collect();
+                writeln!(output,
+                    "    |token| {{\n        let integer = Integer::parse(token)?;\n        if {values:?}.contains(&integer.as_str()) {{\n            Ok(Value::Integer(integer))\n        }} else {{\n            Err(ParseError::InvalidValue)\n        }}\n    }},"
+                ).unwrap();
+            }
+        }
+    }
+    output.push_str("];\n\n");
+    output.push_str(POSITIONAL_MESSAGE);
+    output.push_str(FRAME_INPUT);
+    output.push_str(&DECIMAL_TAIL.replace(
+        ".map(Decimal::parse)",
+        ".enumerate().map(|(index, token)| Value::parse_at(index, token))",
+    ));
+    Ok(())
 }
 
 pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> {
@@ -712,3 +1048,95 @@ const DECIMAL_TAIL: &str = r#"        let supplied = tokens.by_ref().take(MAX_FI
     }
 }
 "#;
+
+const POSITIONAL_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Message {
+    supplied: Vec<Value>,
+}
+
+impl Message {
+    pub fn new(supplied: Vec<Value>) -> Result<Self, ParseError> {
+        if supplied.len() < MIN_FIELDS {
+            return Err(ParseError::MissingValue);
+        }
+        if supplied.len() > MAX_FIELDS {
+            return Err(ParseError::UnexpectedTrailingFields);
+        }
+        if supplied.iter().enumerate().any(|(index, value)| {
+            Value::parse_at(index, value.as_str()).as_ref() != Ok(value)
+        }) {
+            return Err(ParseError::InvalidValue);
+        }
+        Ok(Self { supplied })
+    }
+
+    pub fn supplied(&self) -> &[Value] {
+        &self.supplied
+    }
+
+    pub fn effective_value(&self, index: usize) -> Option<Value> {
+        self.supplied.get(index).cloned().or_else(|| {
+            let value = DEFAULTS.get(index).copied().flatten()?;
+            Value::parse_at(index, value).ok()
+        })
+    }
+
+    pub fn parse(input: &[u8]) -> Result<Self, ParseError> {
+"#;
+
+const KEYED_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Message {
+    supplied: Option<Decimal>,
+}
+
+impl Message {
+    pub fn new(supplied: Option<Decimal>) -> Result<Self, ParseError> {
+        if REQUIRED && supplied.is_none() {
+            return Err(ParseError::MissingValue);
+        }
+        Ok(Self { supplied })
+    }
+
+    pub fn supplied(&self) -> Option<&Decimal> {
+        self.supplied.as_ref()
+    }
+
+    pub fn effective_value(&self) -> Option<Decimal> {
+        self.supplied.clone().or_else(|| DEFAULT.map(|value| Decimal(value.into())))
+    }
+
+    pub fn parse(input: &[u8]) -> Result<Self, ParseError> {
+"#;
+
+const KEYED_TAIL: &str = r#"        let mut supplied = None;
+        for token in tokens.by_ref() {
+            if let Some((KEY, value)) = token.split_once('=') {
+                if supplied.is_some() {
+                    return Err(ParseError::UnexpectedTrailingFields);
+                }
+                supplied = Some(Decimal::parse(value)?);
+            } else if token == KEY {
+                return Err(ParseError::InvalidValue);
+            } else if !IGNORE_TAIL {
+                return Err(ParseError::UnexpectedTrailingFields);
+            }
+        }
+        if REQUIRED && !ALLOW_SHORT && supplied.is_none() {
+            return Err(ParseError::MissingValue);
+        }
+        Ok(Self { supplied })
+    }
+
+    pub fn canonical_wire(&self) -> Option<String> {
+        match self.supplied() {
+            Some(value) => Some(format!("{SELECTOR}{SEPARATOR}{KEY}={}{ENDING}", value.as_str())),
+            None if REQUIRED => None,
+            None => Some(format!("{SELECTOR}{ENDING}")),
+        }
+    }
+}
+"#;
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_wire_rust_test.rs"]
+mod tests;

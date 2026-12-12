@@ -15,6 +15,50 @@ use crate::{
 pub(super) const SYNTAX_TARGET: &str = "wire:document";
 pub(super) const SYNTAX_RECORD: &str = "message_semantic:document_text_wire";
 pub(super) const CODEC_PREFIX: &str = "wire:codec:";
+pub(super) const PERIODIC_RELATION_SUFFIX: &str = ":relationship:controls_period_of";
+
+pub(super) fn periodic_relationship(ir: &SemanticIr, wire: &str) -> Option<(String, Record)> {
+    use crate::workflows::message_semantics::Relation;
+    let rule = ir.message_semantics.get(wire)?;
+    let Fact::TextWireMessage {
+        message: from,
+        behavior: TextMessageBehavior::PeriodicReport { report_entity, .. },
+        ..
+    } = rule.finding.supported_fact()?
+    else {
+        return None;
+    };
+    let to = message_formalization::subject(report_entity);
+    if from == &to {
+        return None;
+    }
+    let target = format!("{to}:operative");
+    let target_definition = ir.message_semantics.get(&target)?;
+    if !matches!(target_definition.finding.supported_fact(), Some(Fact::OperativeDefinition { message }) if message == &to)
+    {
+        return None;
+    }
+    let source = format!("{from}:operative");
+    let evidence = rule
+        .evidence
+        .union(&target_definition.evidence)
+        .cloned()
+        .collect();
+    Some((
+        format!("{from}{PERIODIC_RELATION_SUFFIX}"),
+        Record {
+            evidence,
+            requires: BTreeSet::from([wire.into(), from.clone(), to.clone(), source, target]),
+            finding: Finding::Structural {
+                fact: Fact::Relationship {
+                    from: from.clone(),
+                    to,
+                    relation: Relation::ControlsPeriodOf,
+                },
+            },
+        },
+    ))
+}
 
 const INTEGER: &str = r#"What is the lexical form of an integer field specified by these original grammar lines? If it permits a minus followed by digits or digits alone, and no plus, answer exactly signed_decimal. If it permits decimal digits alone and neither sign, answer unsigned_decimal. If neither is explicit, answer unknown. Output one word."#;
 
@@ -155,6 +199,16 @@ impl<'a> WireOffer<'a> {
             | Self::PacketHeader(_)
             | Self::PacketRoles(_)
             | Self::PacketRules(_) => true,
+        }
+    }
+
+    pub(super) fn fingerprint(&self) -> String {
+        match self {
+            Self::Text(offer) => offer.fingerprint(),
+            Self::PacketPayload(offer) => offer.fingerprint(),
+            Self::PacketHeader(offer) => offer.fingerprint(),
+            Self::PacketRoles(offer) => offer.fingerprint(),
+            Self::PacketRules(offer) => offer.fingerprint(),
         }
     }
 
@@ -645,11 +699,11 @@ impl<'a> Offer<'a> {
         llm: &LlmCall<'_>,
     ) -> Result<FormalizationReview, LlmCallResult> {
         self.interpret_with(target, |prompt, context| {
-            match llm.run_text_step_limited_with_temperature(
+            match llm.run_semantic_text_step(
                 prompt,
                 context,
                 llm.max_tokens().min(512),
-                0.0,
+                matches!(prompt, AUDIT_SHARED | AUDIT_MESSAGE | CODEC_AUDIT),
             ) {
                 Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
                 result => result,

@@ -68,6 +68,13 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Bind a parameterized CRC algorithm to original packet vectors and verify whole-packet coverage, trailer order and application-before-escaping order.
 - [x] Verify canonical successful response encoding and a bounded escaped-stream frame codec under their own readiness profiles.
 - [x] Verify OpenAMIP single and multiple positional decimal fields, including a source-defined trailing omission default, while preserving the original integer regression.
+- [x] Complete and assess messages through a document-wide invocation and emit each ready Rust scope with a reproducible manifest.
+- [x] Preserve catalogue authority ambiguities, source-bound selector disagreements and unrepresented payload slots in batch diagnostics.
+- [x] Automatically recover and independently qualify the original text and binary codec scopes alongside additional application-wire identities. Retain the checked source, contract and artifact fingerprints in the evaluation workspace.
+- [ ] Resolve omitted catalogue entries and independently qualify the authority of each discovered family. Retain reserved entries and source references without counting them as operative definitions.
+- [ ] Resume bounded catalogue acquisition from previously reviewed tables and improve authority for damaged continuations. Compare fresh runs against exact reference declarations and preserve evidence for withheld rows.
+- [ ] Model indexed key repetition and source-selected alternative payloads with distinct cardinalities and response applicability.
+- [ ] Extend the reference evaluation across the remaining message families and retain acceptance evidence by source, contract and artifact fingerprint.
 - [ ] Obtain authoritative outgoing request status and general incoming version policy. Bind explicit applicability or an evidenced absence of restrictions for additional binary targets.
 - [ ] Resolve the empty-response terminator disagreement for general receive behavior. Establish error reply dispositions and outgoing UDP framing applicability.
 - [ ] Extend automatic coverage to the full OpenAMIP and OpenBMIP pilot, including OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
@@ -79,6 +86,7 @@ Historical schema 2 review and generation artifacts are available at
 `12ec7c9`. Protocol-specific experiments remain outside the framework tree.
 ADC validation and workflow/service redesign remain deferred.
 [AIAGENTS6 evaluation](docs/reviews/automated_message_semantics.md)
+[AIAGENTS10 evaluation](docs/reviews/document_wide_message_generation10.md)
 
 ### G8 inventory milestone (2026-11-28)
 

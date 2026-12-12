@@ -341,25 +341,23 @@ fn wire_statuses(
         )),
         _ => Missing,
     };
-    let selector_status = match (&message.wire_discriminator, framing) {
-        (Some(IdentifierAssessment::ModelSupported { value, .. }), _)
-            if value != &Literal::Text(selector.clone()) =>
-        {
-            Conflicting
-        }
-        (
-            _,
-            Some(Fact::Framing {
-                field_separators,
-                comment_prefix,
-                ..
-            }),
-        ) => status(rust::spelling(
+    let selector_status = if !rust::selector_agrees(ir, entity, selector)
+        || !rust::standard_selector_allows(ir, selector)
+    {
+        Conflicting
+    } else if let Some(Fact::Framing {
+        field_separators,
+        comment_prefix,
+        ..
+    }) = framing
+    {
+        status(rust::spelling(
             selector,
             field_separators,
             comment_prefix.as_deref(),
-        )),
-        _ => Missing,
+        ))
+    } else {
+        Missing
     };
     result.insert("wire_discriminator", selector_status);
     result.insert("direction", Resolved);
@@ -410,7 +408,9 @@ fn wire_statuses(
             framing_status
         },
     );
-    let ownership = if rust::has_issue(ir, &subject) {
+    let ownership = if let Some(gap) = text_layout_source_gap(ir, message, None) {
+        gap
+    } else if rust::has_issue(ir, &subject) {
         Unresolved
     } else {
         status(contract.is_some())
@@ -860,6 +860,11 @@ fn application_packet(
     }
 
     let payload = message_packet_rust::payload_layout(ir, &subject, direction);
+    if payload.as_ref().is_some_and(|payload| {
+        !message_packet_rust::agrees_with_directional_slot(ir, entity, direction, payload)
+    }) {
+        result.requirements.insert(payload_requirement, Conflicting);
+    }
     let bound = match (
         message_wire_rust::fact(ir, message_packet_payload::RECORD),
         payload.as_ref(),
@@ -1232,7 +1237,12 @@ fn text_codec_scope(
     use RequirementStatus::*;
     let subject = message_formalization::subject(entity);
     let key = message_wire::record_id(&format!("{}{entity}", message_wire::CODEC_PREFIX));
-    let roots = vec![key.clone(), message_wire::DECIMAL_RECORD.into()];
+    let layout = message_wire_rust::text_payload(ir, &subject);
+    let needs_decimal = layout.as_ref().is_some_and(|layout| layout.has_decimal());
+    let mut roots = vec![key.clone()];
+    if needs_decimal {
+        roots.push(message_wire::DECIMAL_RECORD.into());
+    }
     let supports = |id: &str| packet_support(ir, &[id.into()], allow);
     let mut scoped = ScopedPacket {
         requirements: BTreeMap::from([
@@ -1245,7 +1255,11 @@ fn text_codec_scope(
             ("framing", Missing),
             (
                 "payload_wire_syntax",
-                supports(message_wire::DECIMAL_RECORD),
+                if needs_decimal {
+                    supports(message_wire::DECIMAL_RECORD)
+                } else {
+                    Missing
+                },
             ),
             ("dependency_closure", packet_support(ir, &roots, allow)),
         ]),
@@ -1257,9 +1271,11 @@ fn text_codec_scope(
         syntax, selector, ..
     }) = message_wire_rust::fact(ir, &key)
     {
-        if matches!(&message.wire_discriminator,
-            Some(IdentifierAssessment::ModelSupported { value, .. })
-                if value != &Literal::Text(selector.clone()))
+        if let Some(status) = text_layout_source_gap(ir, message, layout.as_ref()) {
+            scoped.requirements.insert("payload_contract", status);
+        }
+        if !message_wire_rust::selector_agrees(ir, entity, selector)
+            || !message_wire_rust::standard_selector_allows(ir, selector)
         {
             scoped
                 .requirements
@@ -1267,22 +1283,45 @@ fn text_codec_scope(
         }
         if let Some(frame) = message_wire_rust::frame(ir, syntax, selector) {
             scoped.requirements.insert("framing", supports(syntax));
-            if let Some(fields) = message_wire_rust::decimal_fields(ir, &subject)
-                && let Some(separator) = message_wire_rust::fraction_separator(ir, syntax)
-            {
-                if frame.supports_decimal(separator, &fields) {
-                    scoped.capability = "positional_decimals";
-                } else {
-                    scoped
-                        .requirements
-                        .insert("payload_wire_syntax", Conflicting);
+            let separator = message_wire_rust::fraction_separator(ir, syntax);
+            let syntax_status = match layout {
+                Some(_) if needs_decimal && separator.is_none() => Missing,
+                Some(layout) if frame.supports_payload(separator, &layout) => {
+                    scoped.capability = layout.capability();
+                    if needs_decimal {
+                        supports(message_wire::DECIMAL_RECORD)
+                    } else {
+                        supports(syntax)
+                    }
                 }
-            }
+                Some(_) => Conflicting,
+                None => Unresolved,
+            };
+            scoped
+                .requirements
+                .insert("payload_wire_syntax", syntax_status);
         } else {
             scoped.requirements.insert("framing", Unresolved);
         }
     }
     scoped
+}
+
+fn text_layout_source_gap(
+    ir: &SemanticIr,
+    message: &MessageProjection,
+    layout: Option<&message_wire_rust::TextPayload<'_>>,
+) -> Option<RequirementStatus> {
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let slots = catalogue.named_slots(message);
+    if catalogue.authority_gap(message).is_some() {
+        Some(RequirementStatus::Unresolved)
+    } else if !slots.is_empty() && !layout.is_some_and(|layout| layout.covers_named_slots(&slots)) {
+        // A named slot in the original declaration must be represented before lowering.
+        Some(RequirementStatus::Conflicting)
+    } else {
+        None
+    }
 }
 
 // Canonical IR validates the subject IDs, dependencies and original
@@ -1927,6 +1966,13 @@ pub(super) fn task(
                 "decimal_api": "lossless canonical text",
                 "caller_responsibilities": ["endpoint selection and behavior", "transport"]
             });
+            if capabilities
+                .values()
+                .any(|capability| *capability == "single_named_decimal")
+            {
+                context["implementation_policy"]["repeated_named_field"] =
+                    serde_json::json!("reject");
+            }
         }
         if profile == "transaction" {
             context["implementation_policy"] = serde_json::json!({

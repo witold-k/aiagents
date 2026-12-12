@@ -675,11 +675,11 @@ impl<'a> Offer<'a> {
         llm: &LlmCall<'_>,
         columns: &mut BTreeMap<usize, Option<SelectorColumn>>,
     ) -> Result<IdentifierAssessment, LlmCallResult> {
-        let ask = |prompt: &str, context: &str| match llm.run_text_step_limited_with_temperature(
+        let ask = |prompt: &str, context: &str| match llm.run_semantic_text_step(
             prompt,
             context,
             llm.max_tokens().min(256),
-            0.0,
+            matches!(prompt, VERIFY | AUTHORITY),
         ) {
             Ok(answer) => Ok(answer),
             Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),

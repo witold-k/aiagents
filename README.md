@@ -143,18 +143,29 @@ model-supported facts and blocks profiles whose required semantics are missing.
 
 The scoped generation profiles produce standalone Rust for fixed-header request
 packets, canonical successful replies, bounded escaped stream frames and
-positional decimal text frames. Preparation reports the selected scope,
+closed text frame layouts. Preparation reports the selected scope,
 source assurance, dependency roots, generator capabilities and caller
 responsibilities. Use `--assess-ir PROFILE SOURCE IR MESSAGE_ID` to see which
 requirements resolve. The `complete_message` profile retains the full-wire gate.
 [Scoped wire generation](docs/semantic_ir.md#scoped-wire-generation)
 
 ```sh
+aifix -t extract_message_tables -a document.md --document-wide generated --allow-model-supported
+
+# Extraction and graph diagnostics
 aifix -t extract_message_tables -a document.md
-# Inspect a completed checkpoint without new inference by default:
+# Replay a completed checkpoint
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.json
 ```
+
+Document-wide generation discovers targets from the source-backed message
+index and exports typed facts in the Semantic IR. The output directory
+contains a manifest, a human-readable coverage report, and a Rust library
+root for the ready modules. The manifest explains each scope's blockers and
+records the selected assurance and operator policy.
+[Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) and
+[AIAGENTS10 evaluation](docs/reviews/document_wide_message_generation10.md)
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

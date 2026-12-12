@@ -623,6 +623,15 @@ fn technical_priority(line: &str) -> u8 {
 
 // The review queue is a diagnostic view, not a second document parser.
 // Only exclude unmistakable navigation and document-administration sections.
+const REVISION_SECTION_LABELS: &[&str] = &["revision history", "revision record"];
+
+pub(super) fn exact_revision_heading(heading: &str) -> bool {
+    let text = heading.trim().trim_start_matches('#').trim();
+    REVISION_SECTION_LABELS
+        .iter()
+        .any(|label| text.eq_ignore_ascii_case(label))
+}
+
 fn review_section_is_navigation(heading: &str) -> bool {
     let heading = heading
         .trim()
@@ -630,8 +639,9 @@ fn review_section_is_navigation(heading: &str) -> bool {
         .trim()
         .to_ascii_lowercase();
     heading.contains("table of contents")
-        || heading.contains("revision history")
-        || heading.contains("revision record")
+        || REVISION_SECTION_LABELS
+            .iter()
+            .any(|label| heading.contains(label))
         || heading.contains("list of figures")
         || heading.contains("list of tables")
 }

@@ -218,7 +218,7 @@ impl<'a> Offer<'a> {
         }).to_string()
     }
 
-    fn fingerprint(&self) -> String {
+    pub(super) fn fingerprint(&self) -> String {
         if self.empty {
             return extraction_fingerprint(&self.context(), &[APPLY_EMPTY]);
         }
@@ -321,11 +321,11 @@ impl<'a> Offer<'a> {
         llm: &LlmCall<'_>,
     ) -> Result<FormalizationReview, LlmCallResult> {
         self.interpret_with(target, |prompt, context| {
-            match llm.run_text_step_limited_with_temperature(
+            match llm.run_semantic_text_step(
                 prompt,
                 context,
                 llm.max_tokens().min(512),
-                0.0,
+                prompt == VERIFY,
             ) {
                 Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
                 result => result,
