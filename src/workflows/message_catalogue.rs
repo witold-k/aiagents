@@ -417,6 +417,28 @@ impl<'a> Catalogue<'a> {
 
     /// Retrieve explicit key witnesses only within the declaration's connected table rows.
     pub(super) fn named_slots(&self, message: &MessageProjection) -> BTreeSet<&'a str> {
+        self.payload_cells(message)
+            .flat_map(|cell| {
+                let text = cell.quote.trim();
+                message_formalization::explicit_keys(text)
+                    .into_iter()
+                    .chain(text.split_once('=').map(|(key, _)| key).filter(|key| {
+                        key.starts_with(|ch: char| ch.is_ascii_alphabetic())
+                            && key
+                                .bytes()
+                                .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+                    }))
+            })
+            .collect()
+    }
+
+    pub(super) fn indexed_slots(&self, message: &MessageProjection) -> BTreeMap<String, u64> {
+        message_formalization::open_index_patterns(
+            self.payload_cells(message).map(|cell| cell.quote),
+        )
+    }
+
+    fn payload_cells(&self, message: &MessageProjection) -> impl Iterator<Item = &Cell<'a>> {
         let mut rows = BTreeSet::new();
         for (index, cell) in message
             .declarations
@@ -434,20 +456,7 @@ impl<'a> Catalogue<'a> {
                     .map(|(index, _)| index),
             );
         }
-        rows.into_iter()
-            .flat_map(|index| &self.rows[index].cells)
-            .flat_map(|cell| {
-                let text = cell.quote.trim();
-                message_formalization::explicit_keys(text)
-                    .into_iter()
-                    .chain(text.split_once('=').map(|(key, _)| key).filter(|key| {
-                        key.starts_with(|ch: char| ch.is_ascii_alphabetic())
-                            && key
-                                .bytes()
-                                .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
-                    }))
-            })
-            .collect()
+        rows.into_iter().flat_map(|index| &self.rows[index].cells)
     }
 
     /// Rank bounded payload refinements using type spellings for retrieval only.

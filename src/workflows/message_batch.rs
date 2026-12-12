@@ -4,7 +4,7 @@
 //! Readiness and deterministic generation for a validated document snapshot.
 
 use super::*;
-use crate::workflows::message_semantics::{Binding, Fact, Finding, PayloadDirection};
+use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -594,22 +594,23 @@ fn unbound_named_slots<'a>(
     subject: &str,
 ) -> BTreeSet<&'a str> {
     let prefix = format!("{subject}:");
-    let bound: BTreeSet<_> = ir
+    let bound: Vec<_> = ir
         .message_semantics
         .range(prefix.clone()..)
         .take_while(|(id, _)| id.starts_with(&prefix))
         .filter_map(|(_, record)| match record.finding.supported_fact() {
-            Some(Fact::Parameter {
-                binding: Binding::Key { name, .. },
-                ..
-            }) => Some(name.as_str()),
+            Some(Fact::Parameter { binding, .. }) => Some(binding),
             _ => None,
         })
         .collect();
     catalogue
         .named_slots(entry)
-        .difference(&bound)
-        .copied()
+        .into_iter()
+        .filter(|name| {
+            !bound
+                .iter()
+                .any(|binding| message_wire_rust::named_binding_covers(binding, name))
+        })
         .collect()
 }
 

@@ -2670,6 +2670,7 @@ impl SemanticIr {
                     && offer.supports_decimal_binding(id, record)
                     && offer.supports_numbered_binding(record)
                     && offer.supports_variant_binding(id, record)
+                    && offer.supports_indexed_binding(record)
             }) {
                 return Err(format!("Bad fact evidence for {id}"));
             }

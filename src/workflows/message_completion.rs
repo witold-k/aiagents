@@ -268,6 +268,7 @@ impl Completion<'_, '_> {
         for entity in &entities {
             self.stage(entity)?;
             if text {
+                self.refine_complex(entity)?;
                 self.text_bindings(entity)?;
             }
             let code = self
@@ -307,11 +308,11 @@ impl Completion<'_, '_> {
         for entity in entities {
             let subject = message_formalization::subject(&entity);
             let authority = self.refine(&entity, &subject, true)?;
-            if text {
-                self.refine_variants(&entity)?;
-            }
-            let payload = text && self.refine(&entity, &subject, false)?;
-            if text && (authority || payload) {
+            let complex = text && authority && self.refine_complex(&entity)?;
+            let payload = text
+                && self.ir.payload_alternatives(&subject).is_none()
+                && self.refine(&entity, &subject, false)?;
+            if text && (authority || complex || payload) {
                 self.text_bindings(&entity)?;
             }
         }
@@ -335,7 +336,7 @@ impl Completion<'_, '_> {
             .map_or(0, |status| status.calls)
     }
 
-    fn refine_variants(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
+    fn refine_complex(&mut self, entity: &str) -> Result<bool, super::super::WorkflowResult> {
         use super::super::WorkflowResult;
         let Some(prior) = self
             .checkpoint
@@ -343,10 +344,10 @@ impl Completion<'_, '_> {
             .get(entity)
             .cloned()
         else {
-            return Ok(());
+            return Ok(false);
         };
         let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(());
+            return Ok(false);
         };
         if prior.fingerprint != offer.fingerprint()
             || prior
@@ -354,24 +355,34 @@ impl Completion<'_, '_> {
                 .iter()
                 .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
         {
-            return Ok(());
+            return Ok(false);
         }
-        let Some(variants) = offer.variant_offer(&prior) else {
-            return Ok(());
+        let indexed = offer.indexed_offer(&prior);
+        let variants = indexed
+            .is_none()
+            .then(|| offer.variant_offer(&prior))
+            .flatten();
+        let (kind, fingerprint) = match (&indexed, &variants) {
+            (Some(offer), _) => ("indexed_payload_review", offer.fingerprint(&prior)),
+            (_, Some(offer)) => ("variant_review", offer.fingerprint(&prior)),
+            _ => return Ok(false),
         };
-        let attempt = format!("variant_review:{entity}");
-        let fingerprint = variants.fingerprint(&prior);
+        let attempt = format!("{kind}:{entity}");
         if self
             .checkpoint
             .message_formalization_reviews
             .get(&attempt)
             .is_some_and(|review| review.fingerprint == fingerprint)
         {
-            return Ok(());
+            return Ok(false);
         }
         let before = self.calls();
         println!("## [CHUNKED] DOCUMENT MESSAGE STAGE: {attempt}");
-        let result = variants.interpret(&prior, self.llm);
+        let result = match (indexed, variants) {
+            (Some(offer), _) => offer.interpret(&prior, self.llm),
+            (_, Some(offer)) => offer.interpret(&prior, self.llm),
+            _ => unreachable!("checked optional offers above"),
+        };
         *self.stage_calls.entry(attempt.clone()).or_default() += self.calls() - before;
         let candidate = result.map_err(WorkflowResult::LlmCallResult)?;
         self.checkpoint.message_formalization_reviews.insert(
@@ -381,12 +392,25 @@ impl Completion<'_, '_> {
                 records: BTreeMap::new(),
             },
         );
+        let mut admitted = false;
         if let Some(candidate) = candidate {
             for id in prior.records.keys() {
                 self.ir.message_semantics.remove(id);
             }
             match self.admit(entity, &candidate) {
                 Ok(()) => {
+                    admitted = true;
+                    if prior.records.iter().any(|(id, previous)| {
+                        previous.finding.supported_fact().is_some()
+                            && candidate.records.get(id) != Some(previous)
+                    }) {
+                        let evidence = serde_json::json!(prior.records).to_string();
+                        let digest = extraction_fingerprint(&evidence, &[]);
+                        self.checkpoint.message_formalization_reviews.insert(
+                            format!("superseded_automatic_review:{entity}:{digest}"),
+                            prior,
+                        );
+                    }
                     self.checkpoint
                         .message_formalization_reviews
                         .insert(entity.into(), candidate);
@@ -398,7 +422,8 @@ impl Completion<'_, '_> {
                 }
             }
         }
-        self.persist()
+        self.persist()?;
+        Ok(admitted)
     }
 
     fn refine(

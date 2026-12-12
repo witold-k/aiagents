@@ -337,7 +337,12 @@ fn wire_statuses(
         return result;
     };
     let status = |established| if established { Resolved } else { Unresolved };
-    let contract = rust::positional_integer(ir, &subject);
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let contract = catalogue
+        .indexed_slots(message)
+        .is_empty()
+        .then(|| rust::positional_integer(ir, &subject))
+        .flatten();
     let framing_status = match framing {
         Some(Fact::Framing {
             encoding,
@@ -1278,6 +1283,18 @@ fn text_codec_scope(
         capability: "unsupported_text_payload_layout",
         endpoint_capability: None,
     };
+    let indexed_slots = message_catalogue::Catalogue::from_graph(&ir.graph).indexed_slots(message);
+    if !indexed_slots.is_empty() {
+        let matched = layout.as_ref().is_some_and(|layout| {
+            indexed_slots
+                .iter()
+                .all(|(prefix, &minimum)| layout.covers_indexed_slot(prefix, minimum))
+        });
+        scoped.requirements.insert(
+            "indexed_payload_bindings",
+            if matched { Resolved } else { Conflicting },
+        );
+    }
     if let Some(Fact::TextWireUse {
         syntax, selector, ..
     }) = message_wire_rust::fact(ir, &key)

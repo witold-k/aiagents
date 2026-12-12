@@ -4,6 +4,8 @@
 //! Bounded formalization over already extracted message identities.
 
 use super::*;
+#[path = "message_indexed_formalization.rs"]
+mod indexed;
 use crate::{
     utils::stringutils::{overlapping_match_offsets, strip_code_fences},
     workflows::message_semantics::{
@@ -11,6 +13,7 @@ use crate::{
         PayloadVariant, Predicate, Presence, ValueType, VariantSelector,
     },
 };
+pub(super) use indexed::open_patterns as open_index_patterns;
 
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
 Return JSON only, in this shape (illustrative values):
@@ -245,16 +248,19 @@ pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
             if placeholder.trim().is_empty() || placeholder.contains(['\n', '<', '>', '|', '=']) {
                 return None;
             }
-            let prefix = &source[..offset];
-            let key = prefix
-                .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '_' | '-' | '.'))
-                .next()?;
-            key.as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_alphabetic)
-                .then_some(key)
+            assigned_key(source, offset)
         })
         .collect()
+}
+
+pub(super) fn assigned_key(source: &str, offset: usize) -> Option<&str> {
+    let key = source[..offset]
+        .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '.'))
+        .next()?;
+    key.as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphabetic)
+        .then_some(key)
 }
 
 /// Retrieve literal candidate selectors in an explicit keyed enumeration.
@@ -262,11 +268,7 @@ pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
 fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
     let mut candidates = Vec::new();
     for (offset, _) in source.match_indices('=') {
-        let Some(key) = source[..offset]
-            .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '.'))
-            .next()
-            .filter(|key| key.as_bytes().first().is_some_and(u8::is_ascii_alphabetic))
-        else {
+        let Some(key) = assigned_key(source, offset) else {
             continue;
         };
         let value = source[offset + 1..]
@@ -1098,6 +1100,15 @@ impl<'a> Offer<'a> {
 
     pub(super) fn subject(&self) -> String {
         subject_for(self.entity, self.direction)
+    }
+
+    pub(super) fn indexed_offer(&self, prior: &Review) -> Option<indexed::Offer<'_, '_>> {
+        indexed::Offer::new(self, prior)
+    }
+
+    pub(super) fn supports_indexed_binding(&self, record: &Record) -> bool {
+        !matches!(record.finding, Finding::ModelSupported { .. })
+            || indexed::exact_binding(self, record)
     }
 
     pub(super) fn variant_offer(&self, prior: &Review) -> Option<VariantOffer<'_>> {

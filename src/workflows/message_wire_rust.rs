@@ -7,11 +7,14 @@
 // claim wire readiness. New codec shapes need an explicit lowering and check.
 
 use super::*;
+#[path = "message_structured_rust.rs"]
+mod structured;
 use crate::workflows::message_semantics::{
     Applicability, Binding, CommentBody, Effect, Fact, Finding, IntegerSyntax, PositiveInterval,
     Predicate, Presence, ShortMessage, TextBodyLayout, TextMessageBehavior, TrailingFields,
     ValueType,
 };
+pub(super) use structured::binding_matches_name as named_binding_covers;
 
 pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
@@ -365,6 +368,8 @@ impl TextFrame<'_> {
                         && separator != Some(b'=')
                         && field.default.as_deref().is_none_or(defaults_fit)
                 }
+                TextPayload::Structured(layout) => layout.accepts_frame(self, separator),
+                TextPayload::Alternatives(layout) => layout.accepts_frame(self, separator),
             }
     }
 }
@@ -380,6 +385,8 @@ enum FieldKind {
 pub(super) enum TextPayload<'a> {
     Positional(PositionalFields),
     Keyed(KeyedDecimal<'a>),
+    Structured(structured::Layout<'a>),
+    Alternatives(structured::Alternatives<'a>),
 }
 
 impl TextPayload<'_> {
@@ -387,6 +394,8 @@ impl TextPayload<'_> {
         match self {
             Self::Positional(fields) => fields.has_decimal(),
             Self::Keyed(_) => true,
+            Self::Structured(layout) => layout.has_decimal(),
+            Self::Alternatives(layout) => layout.has_decimal(),
         }
     }
 
@@ -394,6 +403,9 @@ impl TextPayload<'_> {
         match self {
             Self::Positional(fields) => fields.capability(),
             Self::Keyed(_) => "single_named_decimal",
+            Self::Structured(layout) if layout.has_indexed() => "indexed_text_payload",
+            Self::Structured(_) => "structured_text_payload",
+            Self::Alternatives(_) => "selected_text_payload_variants",
         }
     }
 
@@ -401,6 +413,16 @@ impl TextPayload<'_> {
         match self {
             Self::Positional(_) => names.is_empty(),
             Self::Keyed(field) => names.iter().all(|name| *name == field.name),
+            Self::Structured(layout) => layout.covers_named_slots(names),
+            Self::Alternatives(layout) => layout.covers_named_slots(names),
+        }
+    }
+
+    pub(super) fn covers_indexed_slot(&self, prefix: &str, minimum: u64) -> bool {
+        match self {
+            Self::Structured(layout) => layout.covers_indexed_slot(prefix, minimum),
+            Self::Alternatives(layout) => layout.covers_indexed_slot(prefix, minimum),
+            _ => false,
         }
     }
 }
@@ -446,11 +468,23 @@ impl PositionalFields {
 }
 
 pub(super) fn text_payload<'a>(ir: &'a SemanticIr, subject: &str) -> Option<TextPayload<'a>> {
+    if ir.payload_alternatives(subject).is_some() {
+        return structured::Alternatives::for_subject(ir, subject).map(TextPayload::Alternatives);
+    }
+    let contract = format!("{subject}:payload_contract");
+    simple_text_payload(ir, &contract).or_else(|| {
+        structured::Layout::from_contract(ir, &contract)
+            .filter(structured::Layout::has_named)
+            .map(TextPayload::Structured)
+    })
+}
+
+fn simple_text_payload<'a>(ir: &'a SemanticIr, contract: &str) -> Option<TextPayload<'a>> {
     let Fact::PayloadContract {
         parameters,
         cardinality,
         ..
-    } = fact(ir, &format!("{subject}:payload_contract"))?
+    } = fact(ir, contract)?
     else {
         return None;
     };
@@ -637,6 +671,14 @@ pub(super) fn generate_text_frame(
         TextPayload::Positional(fields) => fields,
         TextPayload::Keyed(field) => {
             write_keyed_decimal(&mut output, &field, separator)?;
+            return Ok(output);
+        }
+        TextPayload::Structured(layout) => {
+            layout.write(&mut output, separator)?;
+            return Ok(output);
+        }
+        TextPayload::Alternatives(layout) => {
+            layout.write(&mut output, separator)?;
             return Ok(output);
         }
     };
