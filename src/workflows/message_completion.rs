@@ -307,6 +307,9 @@ impl Completion<'_, '_> {
         for entity in entities {
             let subject = message_formalization::subject(&entity);
             let authority = self.refine(&entity, &subject, true)?;
+            if text {
+                self.refine_variants(&entity)?;
+            }
             let payload = text && self.refine(&entity, &subject, false)?;
             if text && (authority || payload) {
                 self.text_bindings(&entity)?;
@@ -330,6 +333,72 @@ impl Completion<'_, '_> {
         self.llm
             .text_budget_status()
             .map_or(0, |status| status.calls)
+    }
+
+    fn refine_variants(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
+        use super::super::WorkflowResult;
+        let Some(prior) = self
+            .checkpoint
+            .message_formalization_reviews
+            .get(entity)
+            .cloned()
+        else {
+            return Ok(());
+        };
+        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
+            return Ok(());
+        };
+        if prior.fingerprint != offer.fingerprint()
+            || prior
+                .records
+                .iter()
+                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
+        {
+            return Ok(());
+        }
+        let Some(variants) = offer.variant_offer(&prior) else {
+            return Ok(());
+        };
+        let attempt = format!("variant_review:{entity}");
+        let fingerprint = variants.fingerprint(&prior);
+        if self
+            .checkpoint
+            .message_formalization_reviews
+            .get(&attempt)
+            .is_some_and(|review| review.fingerprint == fingerprint)
+        {
+            return Ok(());
+        }
+        let before = self.calls();
+        println!("## [CHUNKED] DOCUMENT MESSAGE STAGE: {attempt}");
+        let result = variants.interpret(&prior, self.llm);
+        *self.stage_calls.entry(attempt.clone()).or_default() += self.calls() - before;
+        let candidate = result.map_err(WorkflowResult::LlmCallResult)?;
+        self.checkpoint.message_formalization_reviews.insert(
+            attempt.clone(),
+            FormalizationReview {
+                fingerprint,
+                records: BTreeMap::new(),
+            },
+        );
+        if let Some(candidate) = candidate {
+            for id in prior.records.keys() {
+                self.ir.message_semantics.remove(id);
+            }
+            match self.admit(entity, &candidate) {
+                Ok(()) => {
+                    self.checkpoint
+                        .message_formalization_reviews
+                        .insert(entity.into(), candidate);
+                }
+                Err(reason) => {
+                    self.ir.message_semantics.extend(prior.records);
+                    self.ir.schema_version = self.ir.expected_schema();
+                    self.blocked.insert(attempt, reason);
+                }
+            }
+        }
+        self.persist()
     }
 
     fn refine(

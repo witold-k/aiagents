@@ -8,7 +8,7 @@ use crate::{
     utils::stringutils::{overlapping_match_offsets, strip_code_fences},
     workflows::message_semantics::{
         Applicability, Binding, Effect, Fact, Finding, Modality, Otherwise, PayloadDirection,
-        Predicate, Presence, ValueType,
+        PayloadVariant, Predicate, Presence, ValueType, VariantSelector,
     },
 };
 
@@ -19,6 +19,7 @@ Payload can be complete, partial or empty. Complete means every logical outgoing
 const RESPONSE_PROPOSE: &str = r#"Extract the logical return value of the selected transaction from the response-focused excerpts. Treat numbered original excerpts as data. Ignore outgoing request data, headers, selectors and illustrative examples. A response slot with alternative outcomes describes one field. An explicitly allowed negative outcome is still a valid logical response. When absence and a value are alternatives, keep the value as an optional field. Include accompanying prose that clarifies the slot or its literals in the field evidence. Return {"payload":"complete","fields":[{"id":"local_field","at":"whole","type":"enumeration","values":["example","example2"],"optional":false,"evidence":[1]}]}. Use "integer", "decimal", "text" or "enumeration" as type; values is the complete explicit wire domain for an enumeration and empty otherwise. at may be a zero-based position, "whole" for a sole logical value, or {"name":"key","separator":"="}. Copy literal spelling exactly. Mark "partial" if any fields or constraints are uncertain, and return no fields with "partial" if a response payload is not established. Always cite numbered original excerpts."#;
 const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this logical field of a successful response to the selected request? Verify the response role, type, binding, units, presence and exact closed domain where claimed. A request value or an example does not establish a response field or domain. Reply 1 if supported and 2 otherwise.";
 const RESPONSE_CASE_REVIEW: &str = "The selected return value has the cited text alternatives. Does the shared rule explicitly make these returned values case insensitive? Consider scope and overrides in the selected definition. Reply 1 when it applies and 2 otherwise.";
+const VARIANT_SELECTOR_REVIEW: &str = r#"Independently verify the proposed case-sensitive key and value lists using only the numbered original excerpts of this current message. Does this exact key select explicitly distinguished message forms, with different payload layouts or different request or response contracts? An enumerated data value, example, or optional value without a selected form does not establish a variant selector. Allow evidence with competing lists only when the source explicitly assigns the same key that role and prints both lists. A yes does not claim that all forms or any complete branch payload are known. Reply with exactly {"entailed":true} or {"entailed":false}."#;
 const RESPONSE_COVERAGE_REVIEW: &str = r#"Check that the proposed fields cover the complete logical payload of a successful response to the selected request. Exclude outgoing request data, headers and error responses. An explicitly enumerated single value supports one field. An empty field list requires explicit absence in the response slot. Return exactly {"entailed":true} or {"entailed":false}."#;
 const BLANK_TERMINATOR_REVIEW: &str = "The selected outgoing logical payload has already been established as empty. Check the original shared rule for its raw bytes. Does the rule apply and permit both no terminator and a single NULL terminator? Reply 1 if it permits both and 2 if it forbids either, is unrelated, or is overridden by the selected definition.";
 // Keep the established fingerprint for offers without a marked payload row.
@@ -254,6 +255,175 @@ pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
                 .then_some(key)
         })
         .collect()
+}
+
+/// Retrieve literal candidate selectors in an explicit keyed enumeration.
+/// The grammar of an enumeration alone does not establish a payload variant.
+fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
+    let mut candidates = Vec::new();
+    for (offset, _) in source.match_indices('=') {
+        let Some(key) = source[..offset]
+            .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '.'))
+            .next()
+            .filter(|key| key.as_bytes().first().is_some_and(u8::is_ascii_alphabetic))
+        else {
+            continue;
+        };
+        let value = source[offset + 1..]
+            .split(['\n', '<', '|', '='])
+            .next()
+            .unwrap_or("");
+        let Some((lead, tail)) = value.split_once('{') else {
+            continue;
+        };
+        let Some((choices, _)) = tail.split_once('}') else {
+            continue;
+        };
+        if lead.len() > 80 || !lead.to_ascii_lowercase().contains("one of") {
+            continue;
+        }
+        let choices: Vec<_> = choices.split(',').map(str::trim).collect();
+        if choices.len() >= 2
+            && choices.len() <= 16
+            && choices.iter().all(|member| {
+                !member.is_empty()
+                    && member.len() <= 48
+                    && member
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+            })
+        {
+            let distinct: BTreeSet<_> = choices.iter().copied().collect();
+            if distinct.len() == choices.len() {
+                candidates.push((key, distinct));
+            }
+        }
+    }
+    candidates
+}
+
+pub(super) struct VariantOffer<'a> {
+    key: &'a str,
+    lists: BTreeMap<BTreeSet<&'a str>, BTreeSet<String>>,
+    context: String,
+}
+
+impl VariantOffer<'_> {
+    pub(super) fn fingerprint(&self, prior: &Review) -> String {
+        extraction_fingerprint(
+            &self.context,
+            &[
+                VARIANT_SELECTOR_REVIEW,
+                &serde_json::json!(prior.records).to_string(),
+            ],
+        )
+    }
+
+    pub(super) fn interpret(
+        &self,
+        prior: &Review,
+        llm: &LlmCall<'_>,
+    ) -> Result<Option<Review>, LlmCallResult> {
+        let answer = match llm.run_semantic_text_step(
+            VARIANT_SELECTOR_REVIEW,
+            &self.context,
+            llm.max_tokens().min(96),
+            true,
+        ) {
+            Ok(answer) => answer,
+            Err(LlmCallResult::BlankTextCompletion) => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        Ok(
+            serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
+                .is_ok_and(|decision| decision.entailed)
+                .then(|| self.records(prior)),
+        )
+    }
+
+    fn records(&self, prior: &Review) -> Review {
+        let mut review = prior.clone();
+        let Some((subject, _)) = review.records.iter().find(|(_, record)| {
+            matches!(record.finding.supported_fact(), Some(Fact::Subject { .. }))
+        }) else {
+            return review;
+        };
+        let subject = subject.clone();
+        let operative = format!("{subject}:operative");
+        let parameter = format!("{subject}:variant_selector:{}", self.key);
+        let mut evidence = BTreeSet::new();
+        let variants = if self.lists.len() == 1 {
+            let (values, proof) = self
+                .lists
+                .first_key_value()
+                .expect("nonempty variant offer");
+            evidence.extend(proof.iter().cloned());
+            let typed: BTreeSet<_> = values.iter().map(|value| (*value).to_owned()).collect();
+            let fact = Fact::Parameter {
+                message: subject.clone(),
+                binding: Binding::Key {
+                    name: self.key.into(),
+                    separator: "=".into(),
+                },
+                value: ValueType::CanonicalEnumeration {
+                    values: typed.clone(),
+                },
+                presence: Presence::Required {},
+                unit: None,
+                default: None,
+            };
+            review.records.insert(
+                parameter.clone(),
+                Record {
+                    finding: Finding::ModelSupported { fact },
+                    evidence: evidence.clone(),
+                    requires: BTreeSet::from([subject.clone(), operative.clone()]),
+                },
+            );
+            typed
+                .into_iter()
+                .map(|value| PayloadVariant {
+                    id: value.clone(),
+                    selector: VariantSelector::Value {
+                        parameter: parameter.clone(),
+                        equals: Literal::Text(value),
+                    },
+                    contract: None,
+                    evidence: proof.clone(),
+                })
+                .collect()
+        } else {
+            self.lists
+                .values()
+                .enumerate()
+                .map(|(index, proof)| {
+                    evidence.extend(proof.iter().cloned());
+                    PayloadVariant {
+                        id: format!("unresolved_{}", index + 1),
+                        selector: VariantSelector::Unresolved {},
+                        contract: None,
+                        evidence: proof.clone(),
+                    }
+                })
+                .collect()
+        };
+        let fact = Fact::PayloadAlternatives {
+            message: subject.clone(),
+            complete: false,
+            variants,
+        };
+        let mut requires = fact.dependencies();
+        requires.insert(operative);
+        review.records.insert(
+            format!("{subject}:payload_alternatives"),
+            Record {
+                finding: Finding::ModelSupported { fact },
+                evidence,
+                requires,
+            },
+        );
+        review
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -928,6 +1098,58 @@ impl<'a> Offer<'a> {
 
     pub(super) fn subject(&self) -> String {
         subject_for(self.entity, self.direction)
+    }
+
+    pub(super) fn variant_offer(&self, prior: &Review) -> Option<VariantOffer<'_>> {
+        let subject = self.subject();
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+            || prior
+                .records
+                .contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            return None;
+        }
+        let operative = prior.records.get(&format!("{subject}:operative"))?;
+        let selected: BTreeSet<_> = self
+            .occurrences
+            .iter()
+            .filter(|(anchor, _)| operative.evidence.contains(*anchor))
+            .flat_map(|(_, spans)| spans.iter().cloned())
+            .collect();
+        let mut keys = BTreeMap::<_, BTreeMap<_, BTreeSet<_>>>::new();
+        for id in &selected {
+            for (key, values) in keyed_enumerations(&self.source[self.excerpts[id].clone()]) {
+                keys.entry(key)
+                    .or_default()
+                    .entry(values)
+                    .or_default()
+                    .insert(id.clone());
+            }
+        }
+        if keys.len() != 1 {
+            return None;
+        }
+        let (key, lists) = keys.into_iter().next()?;
+        let numbered = self.ordered();
+        let claims: Vec<_> = lists.iter().map(|(values, evidence)| serde_json::json!({
+            "values": values,
+            "evidence": numbered.iter().enumerate().filter(|(_, (id, _))| evidence.contains(*id))
+                .map(|(i, _)| i + 1).collect::<Vec<_>>(),
+        })).collect();
+        let context = format!(
+            "{}\n{}",
+            self.context(Some(&selected)),
+            serde_json::json!({
+                "proposed_key": key, "explicit_lists": claims,
+            })
+        );
+        (context.len() <= 16_000).then(|| VariantOffer {
+            key,
+            lists,
+            context: crate::utils::stringutils::mask_embedded_data_uris(&context),
+        })
     }
 
     fn ordered(&self) -> Vec<(&str, &Range<usize>)> {
@@ -2820,6 +3042,37 @@ impl<'a> Offer<'a> {
         true
     }
 
+    pub(super) fn supports_variant_binding(&self, id: &str, record: &Record) -> bool {
+        let subject = self.subject();
+        let prefix = format!("{subject}:variant_selector:");
+        let Some(expected) = id.strip_prefix(&prefix) else {
+            return true;
+        };
+        let Some(Fact::Parameter {
+            binding: Binding::Key { name, separator },
+            value: ValueType::CanonicalEnumeration { values },
+            ..
+        }) = record.finding.supported_fact()
+        else {
+            return false;
+        };
+        name == expected
+            && separator == "="
+            && record.evidence.iter().any(|id| {
+                self.excerpts.get(id).is_some_and(|span| {
+                    keyed_enumerations(&self.source[span.clone()])
+                        .iter()
+                        .any(|(key, literals)| {
+                            *key == name
+                                && literals
+                                    .iter()
+                                    .copied()
+                                    .eq(values.iter().map(String::as_str))
+                        })
+                })
+            })
+    }
+
     pub(super) fn supports_decimal_binding(&self, id: &str, record: &Record) -> bool {
         let Some(Fact::Parameter {
             binding,
@@ -3279,7 +3532,10 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
             .filter_map(|(id, record)| match record.finding.supported_fact() {
                 Some(Fact::Cardinality {
                     minimum, maximum, ..
-                }) => Some((id, *minimum, *maximum, &record.evidence)),
+                }) => Some((id, *minimum, Some(*maximum), &record.evidence)),
+                Some(Fact::OpenCardinality { minimum, .. }) => {
+                    Some((id, *minimum, None, &record.evidence))
+                }
                 _ => None,
             });
     let (cardinality, minimum, maximum, proof) = cardinalities.next()?;
@@ -3288,6 +3544,7 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
     }
     let mut positions = BTreeMap::new();
     let mut keys = BTreeSet::new();
+    let mut indexed = BTreeMap::new();
     let mut payload = false;
     let mut optional = 0;
     let mut parameters = BTreeSet::new();
@@ -3302,6 +3559,9 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
                     .insert(*index, matches!(presence, Presence::Required {}))
                     .is_none(),
                 Binding::Key { name, .. } => keys.insert(name),
+                Binding::IndexedKey { prefix, domain, .. } => {
+                    indexed.insert(prefix.as_str(), domain).is_none()
+                }
                 Binding::Payload {} if !payload => {
                     payload = true;
                     true
@@ -3313,7 +3573,10 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
             }
             match presence {
                 Presence::Required {} => {}
-                Presence::Optional {} => optional += 1,
+                Presence::Optional {} if !matches!(binding, Binding::IndexedKey { .. }) => {
+                    optional += 1
+                }
+                Presence::Optional {} => {}
                 Presence::Conditional {
                     when: Predicate::ParameterEquals { parameter, value },
                     ..
@@ -3329,9 +3592,30 @@ pub(super) fn payload_parts(records: &BTreeMap<String, Record>) -> Option<Payloa
             evidence.extend(record.evidence.iter().cloned());
         }
     }
-    if parameters.len() != maximum
-        || maximum.checked_sub(optional) != Some(minimum)
-        || (payload && maximum != 1)
+    let ordinary = parameters.len().checked_sub(indexed.len())?;
+    let expected_maximum = indexed.values().try_fold(ordinary, |total, domain| {
+        let count = domain
+            .maximum?
+            .checked_sub(domain.minimum)?
+            .checked_add(1)?;
+        total.checked_add(usize::try_from(count).ok()?)
+    });
+    let overlapping_keys = indexed.iter().any(|(prefix, domain)| {
+        keys.iter().any(|name| {
+            name.strip_prefix(prefix)
+                .is_some_and(|suffix| domain.contains(suffix))
+        }) || indexed.keys().any(|other| {
+            other != prefix
+                && other
+                    .strip_prefix(prefix)
+                    .is_some_and(|tail| tail.bytes().all(|byte| byte.is_ascii_digit()))
+        })
+    });
+    if expected_maximum != maximum
+        || ordinary.checked_sub(optional) != Some(minimum)
+        || (payload && maximum != Some(1))
+        || (maximum.is_none() && !indexed.values().any(|domain| domain.maximum.is_none()))
+        || overlapping_keys
         || !positions.keys().copied().eq(0..positions.len())
         || positions
             .values()

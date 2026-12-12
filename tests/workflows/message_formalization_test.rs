@@ -1097,3 +1097,19 @@ fn a_defaulted_final_position_is_proposed_from_an_exact_omission_clause() {
         .is_none()
     );
 }
+
+#[test]
+fn keyed_variant_retrieval_requires_exact_explicit_enum_literals() {
+    let text = "method=, where request is one of {Read, read, Get-Info}; extra= example";
+    assert_eq!(
+        keyed_enumerations(text),
+        vec![("method", BTreeSet::from(["Read", "read", "Get-Info"]))]
+    );
+    for text in [
+        "method=example",
+        "method= one of {Foo,Foo}",
+        "method= one of {Good, has spaces}",
+    ] {
+        assert!(keyed_enumerations(text).is_empty());
+    }
+}

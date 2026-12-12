@@ -88,6 +88,7 @@ const TEXT_CODEC_SCHEMA_VERSION: u32 = 10;
 const PACKET_TRANSACTION_SCHEMA_VERSION: u32 = 11;
 const PACKET_STREAM_CODEC_SCHEMA_VERSION: u32 = 12;
 const TYPED_RELATIONSHIP_SCHEMA_VERSION: u32 = 13;
+const COMPLEX_PAYLOAD_SCHEMA_VERSION: u32 = 14;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2177,6 +2178,18 @@ impl SemanticIr {
             (false, false) => MESSAGE_SCHEMA_VERSION,
             (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
             (true, false)
+                if self.message_semantics.values().any(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::PayloadAlternatives { .. } | Fact::OpenCardinality { .. } | Fact::Parameter {
+                            binding: crate::workflows::message_semantics::Binding::IndexedKey { .. }, ..
+                        })
+                    )
+                }) =>
+            {
+                COMPLEX_PAYLOAD_SCHEMA_VERSION
+            }
+            (true, false)
                 if self
                     .message_semantics
                     .keys()
@@ -2564,7 +2577,9 @@ impl SemanticIr {
                         Fact::OperativeDefinition { message }
                         | Fact::Parameter { message, .. }
                         | Fact::Cardinality { message, .. }
+                        | Fact::OpenCardinality { message, .. }
                         | Fact::PayloadContract { message, .. }
+                        | Fact::PayloadAlternatives { message, .. }
                         | Fact::BehaviorRule { message, .. },
                 }
                 | Finding::ModelSupported {
@@ -2572,7 +2587,9 @@ impl SemanticIr {
                         Fact::OperativeDefinition { message }
                         | Fact::Parameter { message, .. }
                         | Fact::Cardinality { message, .. }
+                        | Fact::OpenCardinality { message, .. }
                         | Fact::PayloadContract { message, .. }
+                        | Fact::PayloadAlternatives { message, .. }
                         | Fact::BehaviorRule { message, .. },
                 } => message,
                 Finding::Unknown { .. } => {
@@ -2652,6 +2669,7 @@ impl SemanticIr {
                 grounded
                     && offer.supports_decimal_binding(id, record)
                     && offer.supports_numbered_binding(record)
+                    && offer.supports_variant_binding(id, record)
             }) {
                 return Err(format!("Bad fact evidence for {id}"));
             }
@@ -2681,15 +2699,35 @@ impl SemanticIr {
                 ..
             }) = record.finding.supported_fact()
             {
-                let scoped = self
-                    .message_semantics
-                    .iter()
-                    .filter(|(id, _)| {
-                        id.strip_prefix(root)
-                            .is_some_and(|tail| tail.starts_with(':'))
-                    })
-                    .map(|(id, r)| (id.clone(), r.clone()))
-                    .collect();
+                let alternatives = self.payload_alternatives(root);
+                let scoped = if let Some((_, variants, _)) = alternatives {
+                    if !variants
+                        .iter()
+                        .any(|variant| variant.contract.as_ref() == Some(id))
+                    {
+                        return Err(format!(
+                            "Payload contract {id} is not a member of its alternatives"
+                        ));
+                    }
+                    parameters
+                        .iter()
+                        .chain(std::iter::once(cardinality))
+                        .filter_map(|id| {
+                            self.message_semantics
+                                .get(id)
+                                .map(|record| (id.clone(), record.clone()))
+                        })
+                        .collect()
+                } else {
+                    self.message_semantics
+                        .iter()
+                        .filter(|(id, _)| {
+                            id.strip_prefix(root)
+                                .is_some_and(|tail| tail.starts_with(':'))
+                        })
+                        .map(|(id, r)| (id.clone(), r.clone()))
+                        .collect()
+                };
                 if message_formalization::payload_parts(&scoped).is_none_or(
                     |(count, fields, evidence)| {
                         &count != cardinality
@@ -2699,6 +2737,15 @@ impl SemanticIr {
                 ) {
                     return Err(format!("Invalid payload completeness {id}"));
                 }
+            }
+            if let Some(Fact::PayloadAlternatives { variants, .. }) =
+                record.finding.supported_fact()
+                && (id != &format!("{root}:payload_alternatives")
+                    || variants.iter().any(|variant| {
+                        variant.contract.as_ref() == Some(&format!("{root}:payload_contract"))
+                    }))
+            {
+                return Err(format!("Invalid variant contract ownership {id}"));
             }
         }
         Ok(())
@@ -2712,7 +2759,7 @@ impl SemanticIr {
         allow: bool,
     ) -> Result<String, String> {
         use crate::workflows::message_semantics::{
-            Effect, Fact, Finding, PayloadDirection, prepare_records_with_policy,
+            Effect, Fact, Finding, PayloadDirection, VariantResolution, prepare_records_with_policy,
         };
         if messages.is_empty() {
             return Err("Select at least one message identity".into());
@@ -2752,6 +2799,7 @@ impl SemanticIr {
             .collect::<BTreeSet<_>>()
         {
             let subject = message_formalization::subject_for(entity, direction);
+            let alternatives = self.payload_alternatives(&subject);
             let start = roots.len();
             for (id, record) in &self.message_semantics {
                 if assess
@@ -2763,10 +2811,16 @@ impl SemanticIr {
                     available.insert(id.as_str(), record);
                 }
                 if matches!((record.finding.supported_fact(), semantic_scope),
-                    (Some(Fact::PayloadContract { message, .. }), "payload")
+                    (Some(Fact::PayloadAlternatives { message, .. }), "payload")
                     | (Some(Fact::BehaviorRule { message, .. }), "behavior")
                     | (Some(Fact::BehaviorRule { message, effect: Effect::RequireEmptyPayload { .. }, .. }), "empty_wire_payload") if message == &subject
                 ) {
+                    roots.push(id.clone());
+                }
+                if semantic_scope == "payload"
+                    && alternatives.is_none()
+                    && matches!(record.finding.supported_fact(), Some(Fact::PayloadContract { message, .. }) if message == &subject)
+                {
                     roots.push(id.clone());
                 }
                 if semantic_scope == "behavior"
@@ -2805,16 +2859,29 @@ impl SemanticIr {
             } else {
                 semantic_scope
             };
-            let issue = [
-                format!("{subject}:authority_issue"),
-                format!("{subject}:{issue_scope}_issue"),
-            ]
-            .iter()
-            .find_map(|id| {
-                match self.message_semantics.get(id).map(|record| &record.finding) {
-                    Some(Finding::Unknown { issue }) => Some(issue.as_str()),
-                    _ => None,
-                }
+            let variant_issue = if semantic_scope == "payload" {
+                alternatives.and_then(|(_, _, resolution)| match resolution {
+                    VariantResolution::Disjoint => None,
+                    VariantResolution::Incomplete => Some("incomplete variant payload contracts"),
+                    VariantResolution::Ambiguous => {
+                        Some("unresolved or overlapping variant selectors")
+                    }
+                })
+            } else {
+                None
+            };
+            let issue = variant_issue.or_else(|| {
+                [
+                    format!("{subject}:authority_issue"),
+                    format!("{subject}:{issue_scope}_issue"),
+                ]
+                .iter()
+                .find_map(|id| {
+                    match self.message_semantics.get(id).map(|record| &record.finding) {
+                        Some(Finding::Unknown { issue }) => Some(issue.as_str()),
+                        _ => None,
+                    }
+                })
             });
             if roots.len() == start || issue.is_some() {
                 missing.push(match issue {
@@ -2862,6 +2929,31 @@ impl SemanticIr {
             context["wire_discriminators"] = serde_json::json!(discriminators);
         }
         serde_json::to_string_pretty(&context).map_err(|e| e.to_string())
+    }
+
+    fn payload_alternatives(
+        &self,
+        subject: &str,
+    ) -> Option<(
+        &Record,
+        &[crate::workflows::message_semantics::PayloadVariant],
+        crate::workflows::message_semantics::VariantResolution,
+    )> {
+        use crate::workflows::message_semantics::{Fact, variant_resolution};
+        let record = self
+            .message_semantics
+            .get(&format!("{subject}:payload_alternatives"))?;
+        let Fact::PayloadAlternatives {
+            variants, complete, ..
+        } = record.finding.supported_fact()?
+        else {
+            return None;
+        };
+        Some((
+            record,
+            variants,
+            variant_resolution(variants, *complete, &self.message_semantics),
+        ))
     }
 
     fn apply_formalization(

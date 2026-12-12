@@ -174,6 +174,8 @@ impl Batch<'_> {
         let mut identity_ambiguities = 0;
         let mut repeated_spellings = 0;
         let mut authority_blocked = 0;
+        let mut resolved_variants = 0;
+        let mut unresolved_variants = 0;
         for (entity, entry) in ir.message_index.iter().flatten() {
             let declared_names = declaration_names(entry, &nodes);
             let peers: BTreeSet<_> = declared_names
@@ -206,6 +208,28 @@ impl Batch<'_> {
                 .collect();
             let subject = message_formalization::subject(entity);
             let response = message_formalization::subject_for(entity, PayloadDirection::Response);
+            let alternatives = [("outgoing", &subject), ("response", &response)]
+                .into_iter()
+                .filter_map(|(direction, subject)| {
+                    use crate::workflows::message_semantics::VariantResolution;
+                    let (_, variants, resolution) = ir.payload_alternatives(subject)?;
+                    let state = match resolution {
+                        VariantResolution::Disjoint => {
+                            resolved_variants += variants.len();
+                            "resolved"
+                        }
+                        VariantResolution::Incomplete => {
+                            unresolved_variants += variants.len();
+                            "incomplete"
+                        }
+                        VariantResolution::Ambiguous => {
+                            unresolved_variants += variants.len();
+                            "ambiguous"
+                        }
+                    };
+                    Some((direction, json!({"status": state, "variants": variants})))
+                })
+                .collect::<BTreeMap<_, _>>();
             let is_operative = |subject| {
                 message_wire_rust::fact(ir, &format!("{subject}:operative"))
                     .is_some_and(|fact| matches!(fact, Fact::OperativeDefinition { .. }))
@@ -259,6 +283,7 @@ impl Batch<'_> {
                 "wire_selector_namespace": namespace,
                 "shared_selector_peers": selector_peers,
                 "variant_selection": if selector_peers.is_empty() { "unassessed" } else { "ambiguous" },
+                "directional_variants": alternatives,
                 "scopes": scopes,
             }));
         }
@@ -321,7 +346,8 @@ impl Batch<'_> {
                 "distinct_typed_selectors": discriminators.len(),
                 "canonical_single_entity_families": families.values().filter(|members| members.len() == 1).count(),
                 "ambiguous_shared_selector_families": families.values().filter(|members| members.len() > 1).count(),
-                "resolved_variants": Value::Null,
+                "resolved_variants": resolved_variants,
+                "unresolved_variants": unresolved_variants,
                 "source_coverage": source_coverage,
             },
             "counts": {

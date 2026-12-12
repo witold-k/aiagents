@@ -238,7 +238,7 @@ fn ownership_status(
     entity: &str,
     allow_model_supported: bool,
 ) -> RequirementStatus {
-    use crate::workflows::message_semantics::Fact;
+    use crate::workflows::message_semantics::{Fact, VariantResolution};
     if ir.schema_version < FORMALIZED_MESSAGE_SCHEMA_VERSION {
         return RequirementStatus::Missing;
     }
@@ -248,6 +248,17 @@ fn ownership_status(
             .contains_key(&format!("{subject}:{issue}"))
     }) {
         return RequirementStatus::Unresolved;
+    }
+    if let Some((_, _, resolution)) = ir.payload_alternatives(&subject) {
+        return match resolution {
+            VariantResolution::Disjoint => packet_support(
+                ir,
+                &[format!("{subject}:payload_alternatives")],
+                allow_model_supported,
+            ),
+            VariantResolution::Incomplete => RequirementStatus::Unresolved,
+            VariantResolution::Ambiguous => RequirementStatus::Conflicting,
+        };
     }
     let mut unresolved = false;
     let prefix = format!("{subject}:");
@@ -1350,7 +1361,9 @@ fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
             Some(
                 Fact::Parameter { message, .. }
                 | Fact::PayloadContract { message, .. }
+                | Fact::PayloadAlternatives { message, .. }
                 | Fact::Cardinality { message, .. }
+                | Fact::OpenCardinality { message, .. }
                 | Fact::BehaviorRule { message, .. }
                 | Fact::TextWireMessage { message, .. }
                 | Fact::LengthDelimitedPayloadUse { message, .. }
