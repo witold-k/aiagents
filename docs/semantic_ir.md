@@ -337,7 +337,8 @@ completeness open for independent source review.
 | `--request-status-policy VALUE REASON` | Explicit outgoing request status for this document's supported request encoder and restricted request codec scopes. |
 
 This mode uses the configured local inference provider. Evidence review
-and interpretation calls are recorded separately. Request memoization
+and interpretation calls are recorded separately, with prompt and completion
+token counts when the provider supplies usage. Request memoization
 uses exact request content, grammar and sampling parameters. Compatible
 checkpoint outcomes are replayed by stage and source evidence. When the
 deadline expires during a request, the workflow stops waiting and proceeds
@@ -379,7 +380,37 @@ historical role in the catalogue. Matching spellings remain separate until
 source evidence establishes a shared wire identity. The manifest separates
 repeated spellings, authority-blocked entries and wire identity ambiguities.
 It also identifies the validated namespace for each canonical selector.
-[AIAGENTS10 evaluation](reviews/document_wide_message_generation10.md)
+
+Catalogue discovery independently reviews table authority and local row
+authority. It prioritizes source regions with declaration cues, groups row
+reviews by original grid and retries viable omitted candidates individually
+within the catalogue budget. Continuations and transposed detail tables keep
+their original anchors and require local confirmation. The manifest's
+`catalogue.source_coverage` audit lists candidate rows lacking an anchor and
+the structural signals that prompted review. A coverage finding is a retrieval
+diagnostic. Admission still requires evidence of an operative declaration.
+Reference denominators and acceptance remain external to the runtime.
+[AIAGENTS11 evaluation](reviews/semantic_completeness11.md)
+
+### Structured and alternative payloads
+
+Semantic IR schema 14 adds open cardinality, indexed parameter bindings and
+payload alternatives. A decimal index has a minimum and an optional maximum.
+Named literals and indexed patterns use explicit separators and are checked
+for overlap. An indexed pattern and its nominated domain require source evidence.
+Open cardinality allows only the owned patterns in the contract.
+Conditional named fields are required or forbidden by a validated field value
+where the wire profile can enforce the condition.
+
+A payload alternative records its evidence, variant ID, selector and optional
+branch-owned payload contract. Branch contracts retain their own parameters,
+presence, domains and cardinality. A selector may use a field value, a
+positional-count range or context, or remain unresolved. Automatic dispatch
+requires a complete set, a proven disjoint selector and compatible receive
+semantics across the branches. Supported text variants lower to an enum that
+validates each selected arm against its own contract. Context-selected layouts,
+variant-specific replies and incomplete branches remain gated. A selector
+alone establishes neither payload completeness nor behavioral assurance.
 
 ## Automatic message formalization
 
@@ -514,11 +545,12 @@ continue to require the full wire contract.
 | `application_request_codec` | Encode and decode one packet in the current source version with the selected outgoing status value. |
 | `application_request_parse` | Assess general incoming request parsing, including version and status acceptance and receive behavior. |
 | `application_success_response` | Encode one successful reply in the current source version. An optional empty reply uses omission when every applicable clause permits it. |
+| `application_success_response_codec` | Encode and decode a successful application reply in the current source version. Decoding takes the expected sequence and checks command, direction, status, length, payload and integrity. |
 | `application_response`, `application_codec` | Assess the full response or combined request and response contract. |
 | `escaped_stream_envelope` | Escape an already constructed packet and append the required delimiter. |
 | `escaped_stream_frame_codec` | Encode and decode one bounded frame using source-supported inverse pairs and empty-delimiter handling. |
 | `transport_envelope`, `transaction` | Assess transport applicability or timing, correlation, endpoint applicability and error behavior. |
-| `text_frame_codec` | Encode and decode an ASCII frame with a first-field selector and a closed positional payload or one explicitly bound named decimal. Positional fields can be integers, decimals, or exact enumerations. Optional positions trail required positions, and a named field can carry an evidenced omission default. |
+| `text_frame_codec` | Encode and decode an ASCII frame with a first-field selector and source-bound positional, literal named or indexed fields. Supported layouts include exact enumerations, constrained decimals, trailing optional positions, evidenced omission defaults and complete disjoint alternatives. |
 
 Use the assessment before attempting a supported generator. In a request,
 the caller supplies the sequence, checks endpoint capability and selects
@@ -535,6 +567,8 @@ aifix_message_context --prepare-ir application_request document.md ir.json entit
   --allow-model-supported --request-status-policy 0 'Compatibility with the worked request'
 aifix_message_context --generate-request-rust document.md ir.json entity:123 \
   --allow-model-supported --request-status-policy 0 'Compatibility with the worked request' > request.rs
+aifix_message_context --generate-success-response-codec-rust document.md ir.json entity:123 \
+  --allow-model-supported > reply.rs
 aifix_message_context --generate-text-frame-rust document.md ir.json entity:456 \
   --allow-model-supported > text.rs
 ```
@@ -543,6 +577,10 @@ The example status value is a deployment choice for a contract whose
 worked request uses that value. `--generate-request-codec-rust` uses the
 same policy. `--generate-success-response-rust` accepts a caller-selected
 sequence after the caller has confirmed success.
+`--generate-success-response-codec-rust` also decodes the canonical successful
+response layout and checks the caller's expected sequence. It rejects error
+statuses and unsupported reply conventions. The caller retains transaction
+state, negotiation and deployment-specific transport handling.
 `--generate-envelope-rust` and `--generate-stream-frame-rust` use the
 independently selected stream profiles. The bounded decoder takes a
 decoded size limit and returns typed local errors for malformed escape

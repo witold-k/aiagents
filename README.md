@@ -142,8 +142,10 @@ model-supported facts and blocks profiles whose required semantics are missing.
 [Semantic IR and message task preparation](docs/semantic_ir.md#automatic-message-formalization)
 
 The scoped generation profiles produce standalone Rust for fixed-header request
-packets, canonical successful replies, bounded escaped stream frames and
-closed text frame layouts. Preparation reports the selected scope,
+packets, correlated current-version successful replies, bounded escaped stream
+frames and source-defined text layouts. Text scopes can include mixed
+positional and named fields, indexed keys and disjoint payload alternatives.
+Preparation reports the selected scope,
 source assurance, dependency roots, generator capabilities and caller
 responsibilities. Use `--assess-ir PROFILE SOURCE IR MESSAGE_ID` to see which
 requirements resolve. The `complete_message` profile retains the full-wire gate.
@@ -165,7 +167,7 @@ contains a manifest, a human-readable coverage report, and a Rust library
 root for the ready modules. The manifest explains each scope's blockers and
 records the selected assurance and operator policy.
 [Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) and
-[AIAGENTS10 evaluation](docs/reviews/document_wide_message_generation10.md)
+[AIAGENTS11 evaluation](docs/reviews/semantic_completeness11.md)
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

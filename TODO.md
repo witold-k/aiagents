@@ -73,7 +73,11 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Automatically recover and independently qualify the original text and binary codec scopes alongside additional application-wire identities. Retain the checked source, contract and artifact fingerprints in the evaluation workspace.
 - [ ] Resolve omitted catalogue entries and independently qualify the authority of each discovered family. Retain reserved entries and source references without counting them as operative definitions.
 - [ ] Resume bounded catalogue acquisition from previously reviewed tables and improve authority for damaged continuations. Compare fresh runs against exact reference declarations and preserve evidence for withheld rows.
-- [ ] Model indexed key repetition and source-selected alternative payloads with distinct cardinalities and response applicability.
+- [x] Model indexed key repetition, conditional named fields and source-selected alternatives with separately owned payload contracts and cardinalities. Lower complete, disjoint text alternatives under a strict receive grammar.
+- [x] Automatically complete and independently verify indexed oscillator and polarization messages from saved source evidence. Record source-selected query alternatives while withholding incomplete branch payloads.
+- [x] Generate and independently verify bounded current-version successful response codecs with command and sequence correlation.
+- [ ] Complete branch-owned contracts automatically from detailed source, including version and capability applicability and variant-specific replies.
+- [ ] Recover and independently verify fresh-run catalogue recall at matched settings. Classify headerless combined cells and HTML rowspan continuations with their operative source authority.
 - [ ] Extend the reference evaluation across the remaining message families and retain acceptance evidence by source, contract and artifact fingerprint.
 - [ ] Obtain authoritative outgoing request status and general incoming version policy. Bind explicit applicability or an evidenced absence of restrictions for additional binary targets.
 - [ ] Resolve the empty-response terminator disagreement for general receive behavior. Establish error reply dispositions and outgoing UDP framing applicability.
@@ -87,6 +91,7 @@ Historical schema 2 review and generation artifacts are available at
 ADC validation and workflow/service redesign remain deferred.
 [AIAGENTS6 evaluation](docs/reviews/automated_message_semantics.md)
 [AIAGENTS10 evaluation](docs/reviews/document_wide_message_generation10.md)
+[AIAGENTS11 evaluation](docs/reviews/semantic_completeness11.md)
 
 ### G8 inventory milestone (2026-11-28)
 
