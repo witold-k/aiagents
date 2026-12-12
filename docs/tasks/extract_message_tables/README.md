@@ -4,19 +4,24 @@
 
 ## Purpose
 
-Extract source-attributed assertions from large documents, register declaration occurrences and publish inspectable JSON. The experimental document-wide mode follows extraction with typed message formalization and deterministic Rust generation for ready scopes.
+Extract source-attributed assertions from large documents, register declaration occurrences and publish inspectable JSON. The default document-wide workflow follows extraction with typed message formalization and deterministic Rust generation for ready scopes.
 
 ## Invocation and replay
 
 ```sh
 aifix -t extract_message_tables -a document.md
 
-# Formalize the discovered messages and generate ready scopes
-aifix -t extract_message_tables -a document.md --document-wide generated --allow-model-supported
+# Extraction-only diagnostic
+aifix -t extract_message_tables -a document.md --extract-only
+
+# Complete semantics without publishing Rust
+aifix -t extract_message_tables -a document.md --no-codegen
 
 # Inspect a completed checkpoint
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md
 ```
+
+Normal execution writes ready Rust scopes and a manifest to `generated/`. Use `--document-wide DIRECTORY` to change the destination or `--reviewed-only` to restrict assurance. Bare identity replay remains graph-only.
 
 Replay requires a completed extraction and coverage checkpoint. Model-backed stages are disabled by default during identity replay; explicitly enabling verification or other inference stages can trigger model calls. See the [technical extraction guide](../../chunked_transform.md) for flags.
 

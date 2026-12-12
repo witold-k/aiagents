@@ -133,6 +133,11 @@ pub(super) enum Fact {
         parameters: BTreeSet<String>,
         cardinality: String,
     },
+    PayloadAlternatives {
+        message: String,
+        complete: bool,
+        variants: Vec<PayloadVariant>,
+    },
     BehaviorRule {
         message: String,
         modality: Modality,
@@ -222,6 +227,10 @@ pub(super) enum Fact {
         message: String,
         minimum: usize,
         maximum: usize,
+    },
+    OpenCardinality {
+        message: String,
+        minimum: usize,
     },
     Relationship {
         from: String,
@@ -521,9 +530,245 @@ pub(super) enum Literal {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Binding {
-    Position { index: usize },
-    Key { name: String, separator: String },
+    Position {
+        index: usize,
+    },
+    Key {
+        name: String,
+        separator: String,
+    },
+    IndexedKey {
+        prefix: String,
+        separator: String,
+        domain: IndexDomain,
+    },
     Payload {},
+}
+
+/// An unsigned base-ten index. Bounds constrain the numerical suffix without
+/// imposing an implementation-sized cap on an open source domain.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct IndexDomain {
+    pub minimum: u64,
+    pub maximum: Option<u64>,
+}
+
+impl IndexDomain {
+    pub(super) fn contains(&self, digits: &str) -> bool {
+        if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+            return false;
+        }
+        let value = digits.trim_start_matches('0').parse::<u64>();
+        match value {
+            Ok(value) => value >= self.minimum && self.maximum.is_none_or(|bound| value <= bound),
+            Err(_) if digits.bytes().all(|byte| byte == b'0') => self.minimum == 0,
+            Err(_) => self.maximum.is_none(),
+        }
+    }
+
+    fn valid(&self) -> bool {
+        self.maximum.is_none_or(|maximum| self.minimum <= maximum)
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PayloadVariant {
+    pub id: String,
+    pub selector: VariantSelector,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract: Option<String>,
+    pub evidence: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum VariantSelector {
+    Value { parameter: String, equals: Literal },
+    PositionalCount { minimum: usize, maximum: usize },
+    Context { predicate: Predicate },
+    Unresolved {},
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum VariantResolution {
+    Disjoint,
+    Incomplete,
+    Ambiguous,
+}
+
+impl PayloadVariant {
+    fn references<'a>(&'a self, ids: &mut BTreeSet<(&'a str, ReferenceKind)>) -> bool {
+        if let Some(contract) = &self.contract {
+            ids.insert((contract, ReferenceKind::PayloadContract));
+        }
+        !self.id.trim().is_empty()
+            && !self.evidence.is_empty()
+            && match &self.selector {
+                VariantSelector::Value { parameter, .. } => {
+                    ids.insert((parameter, ReferenceKind::Parameter));
+                    true
+                }
+                VariantSelector::PositionalCount { minimum, maximum } => minimum <= maximum,
+                VariantSelector::Context { predicate } => predicate.references(ids),
+                VariantSelector::Unresolved {} => true,
+            }
+    }
+
+    fn members<'a>(
+        &self,
+        subject: &str,
+        records: &'a BTreeMap<String, Record>,
+    ) -> Option<&'a BTreeSet<String>> {
+        let fact = |id: &str| records.get(id)?.finding.supported_fact();
+        let Fact::PayloadContract {
+            message,
+            parameters,
+            cardinality,
+        } = fact(self.contract.as_deref()?)?
+        else {
+            return None;
+        };
+        let count = fact(cardinality)?;
+        if message != subject
+            || !matches!(count, Fact::Cardinality { message, .. } | Fact::OpenCardinality { message, .. } if message == subject)
+            || !parameters.iter().all(|id| matches!(fact(id), Some(Fact::Parameter { message, .. }) if message == subject))
+        {
+            return None;
+        }
+        Some(parameters)
+    }
+
+    fn grounded_in_own_contract(&self, subject: &str, records: &BTreeMap<String, Record>) -> bool {
+        let parameters = self.members(subject, records);
+        if self.contract.is_some() && parameters.is_none() {
+            return false;
+        }
+        match &self.selector {
+            VariantSelector::Value { parameter, equals } => {
+                parameters.is_none_or(|fields| fields.contains(parameter))
+                    && matches!(records.get(parameter).and_then(|record| record.finding.supported_fact()),
+                    Some(Fact::Parameter { message, value, .. }) if message == subject && value.contains_literal(equals))
+            }
+            VariantSelector::Context { predicate } => {
+                let mut references = BTreeSet::new();
+                predicate.references(&mut references)
+                    && references.iter().all(|(id, _)| {
+                        parameters.is_none_or(|fields| fields.contains(*id))
+                            && matches!(records.get(*id).and_then(|record| record.finding.supported_fact()),
+                                Some(Fact::Parameter { message, .. }) if message == subject)
+                    })
+                    && predicate.matches_parameters(records)
+            }
+            VariantSelector::PositionalCount { minimum, maximum } => {
+                let Some(parameters) = parameters else {
+                    return true;
+                };
+                let mut positions = BTreeMap::new();
+                for id in parameters {
+                    if let Some(Fact::Parameter {
+                        binding: Binding::Position { index },
+                        presence,
+                        ..
+                    }) = records[id].finding.supported_fact()
+                        && positions.insert(*index, presence).is_some()
+                    {
+                        return false;
+                    }
+                }
+                positions.keys().copied().eq(0..*maximum)
+                    && positions.values().enumerate().all(|(index, presence)| {
+                        if index < *minimum {
+                            matches!(presence, Presence::Required {})
+                        } else {
+                            matches!(presence, Presence::Optional {})
+                        }
+                    })
+            }
+            VariantSelector::Unresolved {} => true,
+        }
+    }
+}
+
+/// Prove disjointness only for observable selectors with comparable bindings.
+/// Other conditions remain in the IR and withhold automatic dispatch.
+pub(super) fn variant_resolution(
+    variants: &[PayloadVariant],
+    complete: bool,
+    records: &BTreeMap<String, Record>,
+) -> VariantResolution {
+    use VariantResolution::*;
+    if variants.is_empty() {
+        return Incomplete;
+    }
+    let binding = |id: &str| match records.get(id)?.finding.supported_fact()? {
+        Fact::Parameter {
+            binding,
+            value,
+            presence: Presence::Required {},
+            ..
+        } => Some((binding, value)),
+        _ => None,
+    };
+    for (index, left) in variants.iter().enumerate() {
+        if match &left.selector {
+            VariantSelector::Unresolved {} | VariantSelector::Context { .. } => true,
+            VariantSelector::Value { parameter, .. } => binding(parameter).is_none(),
+            VariantSelector::PositionalCount { .. } => false,
+        } {
+            return Ambiguous;
+        }
+        for right in &variants[index + 1..] {
+            let disjoint = match (&left.selector, &right.selector) {
+                (
+                    VariantSelector::Value {
+                        parameter: left,
+                        equals: first,
+                    },
+                    VariantSelector::Value {
+                        parameter: right,
+                        equals: second,
+                    },
+                ) => binding(left).zip(binding(right)).is_some_and(
+                    |((left, left_domain), (right, right_domain))| {
+                        let case_sensitive = |domain: &ValueType| {
+                            !matches!(
+                                domain,
+                                ValueType::Enumeration {
+                                    case_sensitive: false,
+                                    ..
+                                }
+                            )
+                        };
+                        left == right
+                            && first != second
+                            && case_sensitive(left_domain)
+                            && case_sensitive(right_domain)
+                            && std::mem::discriminant(first) == std::mem::discriminant(second)
+                    },
+                ),
+                (
+                    VariantSelector::PositionalCount {
+                        minimum: left_min,
+                        maximum: left_max,
+                    },
+                    VariantSelector::PositionalCount {
+                        minimum: right_min,
+                        maximum: right_max,
+                    },
+                ) => left_max < right_min || right_max < left_min,
+                _ => false,
+            };
+            if !disjoint {
+                return Ambiguous;
+            }
+        }
+    }
+    if complete && variants.iter().all(|variant| variant.contract.is_some()) {
+        Disjoint
+    } else {
+        Incomplete
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -691,6 +936,7 @@ enum ReferenceKind {
     Message,
     Parameter,
     Cardinality,
+    PayloadContract,
     Framing,
     TextWireSyntax,
     LengthDelimitedPayload,
@@ -708,7 +954,11 @@ impl ReferenceKind {
                 (self, fact),
                 (Self::Message, Fact::Message { .. } | Fact::Subject { .. })
                     | (Self::Parameter, Fact::Parameter { .. })
-                    | (Self::Cardinality, Fact::Cardinality { .. })
+                    | (
+                        Self::Cardinality,
+                        Fact::Cardinality { .. } | Fact::OpenCardinality { .. }
+                    )
+                    | (Self::PayloadContract, Fact::PayloadContract { .. })
                     | (Self::Framing, Fact::Framing { .. })
                     | (Self::TextWireSyntax, Fact::TextWireSyntax { .. })
                     | (
@@ -746,6 +996,19 @@ impl Fact {
                         .map(|id| (id.as_str(), ReferenceKind::Parameter)),
                 );
                 true
+            }
+            Self::PayloadAlternatives {
+                message, variants, ..
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !variants.is_empty()
+                    && variants
+                        .iter()
+                        .map(|variant| &variant.id)
+                        .collect::<BTreeSet<_>>()
+                        .len()
+                        == variants.len()
+                    && variants.iter().all(|variant| variant.references(ids))
             }
             Self::BehaviorRule {
                 message,
@@ -792,6 +1055,23 @@ impl Fact {
                 };
                 let valid_binding = match binding {
                     Binding::Key { name, separator } => !name.is_empty() && !separator.is_empty(),
+                    Binding::IndexedKey {
+                        prefix,
+                        separator,
+                        domain,
+                    } => {
+                        prefix
+                            .as_bytes()
+                            .first()
+                            .is_some_and(u8::is_ascii_alphabetic)
+                            && prefix
+                                .bytes()
+                                .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+                            && !separator.is_empty()
+                            && domain.valid()
+                            && matches!(presence, Presence::Optional {})
+                            && default.is_none()
+                    }
                     Binding::Position { .. } | Binding::Payload {} => true,
                 };
                 valid_value
@@ -812,6 +1092,10 @@ impl Fact {
             } => {
                 ids.insert((message, ReferenceKind::Message));
                 minimum <= maximum
+            }
+            Self::OpenCardinality { message, .. } => {
+                ids.insert((message, ReferenceKind::Message));
+                true
             }
             Self::Relationship { from, to, .. } => {
                 ids.extend([
@@ -1209,6 +1493,12 @@ fn validate_record(
                             },
                         ..
                     } => predicate.matches_parameters(records),
+                    Fact::PayloadAlternatives {
+                        message, variants, ..
+                    } => variants.iter().all(|variant| {
+                        variant.evidence.is_subset(&record.evidence)
+                            && variant.grounded_in_own_contract(message, records)
+                    }),
                     _ => true,
                 }
         }

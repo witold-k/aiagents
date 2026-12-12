@@ -4,7 +4,7 @@
 //! Readiness and deterministic generation for a validated document snapshot.
 
 use super::*;
-use crate::workflows::message_semantics::{Binding, Fact, Finding, PayloadDirection};
+use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -17,6 +17,7 @@ const SCOPES: &[(&str, &str, bool)] = &[
     ("application_request", "request", true),
     ("application_request_codec", "request", true),
     ("application_success_response", "response", true),
+    ("application_success_response_codec", "response", true),
     ("application_request_parse", "request", false),
     ("application_response", "response", false),
     ("transport_envelope", "transport", false),
@@ -75,6 +76,7 @@ pub fn generate_message_batch(
     ir.validate_graph(source, None)?;
     ir.materialize_batch_facts(source)?;
     ir.publish_message_batch(
+        source,
         destination,
         allow_model_supported,
         request_status_policy,
@@ -85,6 +87,7 @@ pub fn generate_message_batch(
 impl SemanticIr {
     pub(in super::super) fn publish_message_batch(
         &self,
+        source: &str,
         destination: &Path,
         allow: bool,
         status_policy: Option<&RequestStatusPolicy>,
@@ -107,7 +110,7 @@ impl SemanticIr {
             blockers: BTreeMap::new(),
             shared_contract_consumers: BTreeMap::new(),
         };
-        let mut report = batch.report(completion)?;
+        let mut report = batch.report(source, completion)?;
         let coverage = render_report(&report);
         let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
         write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
@@ -138,7 +141,7 @@ struct Batch<'a> {
 }
 
 impl Batch<'_> {
-    fn report(&mut self, completion: Option<Value>) -> Result<Value, String> {
+    fn report(&mut self, source: &str, completion: Option<Value>) -> Result<Value, String> {
         let ir = self.ir;
         let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
@@ -172,6 +175,10 @@ impl Batch<'_> {
         let mut identity_ambiguities = 0;
         let mut repeated_spellings = 0;
         let mut authority_blocked = 0;
+        let mut resolved_variants = 0;
+        let mut unresolved_variants = 0;
+        let mut generated_by_scope = BTreeMap::new();
+        let mut successful_wire_pairs = 0;
         for (entity, entry) in ir.message_index.iter().flatten() {
             let declared_names = declaration_names(entry, &nodes);
             let peers: BTreeSet<_> = declared_names
@@ -204,6 +211,28 @@ impl Batch<'_> {
                 .collect();
             let subject = message_formalization::subject(entity);
             let response = message_formalization::subject_for(entity, PayloadDirection::Response);
+            let alternatives = [("outgoing", &subject), ("response", &response)]
+                .into_iter()
+                .filter_map(|(direction, subject)| {
+                    use crate::workflows::message_semantics::VariantResolution;
+                    let (_, variants, resolution) = ir.payload_alternatives(subject)?;
+                    let state = match resolution {
+                        VariantResolution::Disjoint => {
+                            resolved_variants += variants.len();
+                            "resolved"
+                        }
+                        VariantResolution::Incomplete => {
+                            unresolved_variants += variants.len();
+                            "incomplete"
+                        }
+                        VariantResolution::Ambiguous => {
+                            unresolved_variants += variants.len();
+                            "ambiguous"
+                        }
+                    };
+                    Some((direction, json!({"status": state, "variants": variants})))
+                })
+                .collect::<BTreeMap<_, _>>();
             let is_operative = |subject| {
                 message_wire_rust::fact(ir, &format!("{subject}:operative"))
                     .is_some_and(|fact| matches!(fact, Fact::OperativeDefinition { .. }))
@@ -239,11 +268,20 @@ impl Batch<'_> {
                 complete_payloads +=
                     usize::from(matches!(scope, "payload" | "response_payload") && report.ready);
                 self.ready_message_scopes += usize::from(report.artifact.is_some());
+                if report.artifact.is_some() {
+                    *generated_by_scope.entry(scope).or_insert(0usize) += 1;
+                }
                 generation_ready_scopes += usize::from(generates && report.contract_ready);
                 scopes.insert(scope, report);
             }
             generated_identities +=
                 usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
+            successful_wire_pairs += usize::from(
+                scopes["application_request_codec"].artifact.is_some()
+                    && scopes["application_success_response_codec"]
+                        .artifact
+                        .is_some(),
+            );
             messages.insert(entity, json!({
                 "locally_resolved": local,
                 "operative": { "outgoing": outgoing_operative, "response": response_operative },
@@ -257,6 +295,7 @@ impl Batch<'_> {
                 "wire_selector_namespace": namespace,
                 "shared_selector_peers": selector_peers,
                 "variant_selection": if selector_peers.is_empty() { "unassessed" } else { "ambiguous" },
+                "directional_variants": alternatives,
                 "scopes": scopes,
             }));
         }
@@ -288,6 +327,13 @@ impl Batch<'_> {
                 .filter(|record| predicate(&record.finding))
                 .count()
         };
+        let source_coverage = catalogue.source_coverage(
+            source,
+            ir.message_index
+                .iter()
+                .flat_map(|messages| messages.values())
+                .flat_map(|message| message.declarations.iter().map(String::as_str)),
+        );
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -312,7 +358,9 @@ impl Batch<'_> {
                 "distinct_typed_selectors": discriminators.len(),
                 "canonical_single_entity_families": families.values().filter(|members| members.len() == 1).count(),
                 "ambiguous_shared_selector_families": families.values().filter(|members| members.len() > 1).count(),
-                "resolved_variants": Value::Null,
+                "resolved_variants": resolved_variants,
+                "unresolved_variants": unresolved_variants,
+                "source_coverage": source_coverage,
             },
             "counts": {
                 "typed_wire_discriminators": typed_selectors,
@@ -330,6 +378,8 @@ impl Batch<'_> {
                 "ready_generated_message_scopes": self.ready_message_scopes,
                 "generation_ready_message_scopes": generation_ready_scopes,
                 "generated_message_identities": generated_identities,
+                "generated_message_artifacts_by_scope": generated_by_scope,
+                "generated_successful_wire_pairs": successful_wire_pairs,
                 "generated_artifacts": self.total_artifacts,
                 "independently_verified_scopes": 0,
                 "llm_code_generation_calls": 0,
@@ -494,7 +544,8 @@ impl Batch<'_> {
             }
             "application_request"
             | "application_request_codec"
-            | "application_success_response" => {
+            | "application_success_response"
+            | "application_success_response_codec" => {
                 lower_application_packet(self.ir, entity, scope, self.allow, policy)
             }
             "escaped_stream_envelope" | "escaped_stream_frame_codec" => {
@@ -558,22 +609,23 @@ fn unbound_named_slots<'a>(
     subject: &str,
 ) -> BTreeSet<&'a str> {
     let prefix = format!("{subject}:");
-    let bound: BTreeSet<_> = ir
+    let bound: Vec<_> = ir
         .message_semantics
         .range(prefix.clone()..)
         .take_while(|(id, _)| id.starts_with(&prefix))
         .filter_map(|(_, record)| match record.finding.supported_fact() {
-            Some(Fact::Parameter {
-                binding: Binding::Key { name, .. },
-                ..
-            }) => Some(name.as_str()),
+            Some(Fact::Parameter { binding, .. }) => Some(binding),
             _ => None,
         })
         .collect();
     catalogue
         .named_slots(entry)
-        .difference(&bound)
-        .copied()
+        .into_iter()
+        .filter(|name| {
+            !bound
+                .iter()
+                .any(|binding| message_wire_rust::named_binding_covers(binding, name))
+        })
         .collect()
 }
 
@@ -714,6 +766,23 @@ fn render_report(report: &Value) -> String {
         catalogue["operative_entries"], report["counts"]["generated_message_identities"],
     ).unwrap();
     output.push_str("Reference catalogue completeness and independent verification require external evaluation.\n");
+    let source = &catalogue["source_coverage"];
+    if let Some(regions) = source["suspicious_regions"].as_array() {
+        writeln!(output, "\n## Catalogue source coverage\n\n{} tables examined, {} with exact message anchors, {} regions with unanchored rows and structural signals. The signals identify locations for inspection.\n",
+            source["tables_examined"], source["tables_with_message_anchors"], regions.len()).unwrap();
+        for region in regions {
+            writeln!(
+                output,
+                "- Bytes {}–{}, rows {} of {} anchored, signals {}",
+                region["table_span"]["start"],
+                region["table_span"]["end"],
+                region["anchored_body_rows"],
+                region["body_rows"],
+                region["signals"]
+            )
+            .unwrap();
+        }
+    }
     let Some(messages) = report["messages"].as_object() else {
         return output;
     };

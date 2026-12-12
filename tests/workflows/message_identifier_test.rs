@@ -12,6 +12,7 @@ fn offer() -> Offer<'static> {
         names: BTreeSet::new(),
         operative_evidence: BTreeSet::new(),
         catalogue_table: None,
+        detailed: None,
     }
 }
 
@@ -201,6 +202,7 @@ fn table_interpretation_checks_case_and_same_column_header_evidence() {
         names: BTreeSet::from(["C"]),
         operative_evidence: BTreeSet::new(),
         catalogue_table: None,
+        detailed: None,
         row_cells: BTreeMap::from([("evidence:30:33", vec!["evidence:30:31", "evidence:32:33"])]),
         headers: BTreeMap::from([
             ("evidence:30:31", BTreeSet::from(["evidence:5:16"])),
@@ -255,4 +257,68 @@ fn table_interpretation_checks_case_and_same_column_header_evidence() {
         *header_evidence = Some("evidence:5:16".into());
     }
     assert!(!offer.validates(&assessment));
+}
+
+#[test]
+fn paired_detail_label_and_value_need_independent_wire_role_support() {
+    let source = "# Inventory entry\n\n| Property | Entry |\n| --- | --- |\n| Name | READ |\n| Opcode | 50 (0x32) |\n| Arguments | None |\n";
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let structure = SourceTree::from_analysis(&analysis);
+    let tables = super::super::super::logical_rows::reconstruct(&analysis);
+    let mut builder = Builder::default();
+    builder.structure(&structure, &tables, source).unwrap();
+    let graph = builder.finish();
+    let row = tables[0]
+        .rows
+        .iter()
+        .flat_map(|group| &group.source_rows)
+        .find(|row| row.cells.iter().any(|cell| cell.source.quote == "READ"))
+        .unwrap();
+    let row_id = format!("evidence:{}:{}", row.source.span.start, row.source.span.end);
+    let context = table_context(&graph, &BTreeSet::from([row_id.as_str()]));
+    let detail = detail_selector(
+        &graph,
+        source,
+        &context[row_id.as_str()],
+        &BTreeSet::from(["READ"]),
+    )
+    .unwrap();
+    assert_eq!(detail.label.quote, "Opcode");
+    assert_eq!(detail.selector.quote, "50 (0x32)");
+    let offer = Offer {
+        evidence: BTreeMap::from([(detail.selector.evidence, detail.selector.quote)]),
+        headers: BTreeMap::from([(
+            detail.selector.evidence,
+            BTreeSet::from([detail.label.evidence]),
+        )]),
+        ..offer()
+    };
+    let supported = offer
+        .interpret_detail(&detail, |prompt, context| {
+            assert_eq!(prompt, DETAIL_SELECTOR);
+            assert!(context.contains("Opcode"));
+            Ok::<_, ()>(
+                r#"{"source_role":"current_definition","literal_role":"message_discriminator"}"#
+                    .into(),
+            )
+        })
+        .unwrap();
+    assert!(matches!(
+        supported,
+        IdentifierAssessment::ModelSupported {
+            value: Literal::Integer(50),
+            ..
+        }
+    ));
+    let unsupported = offer
+        .interpret_detail(&detail, |_, _| {
+            Ok::<_, ()>(
+                r#"{"source_role":"example","literal_role":"message_discriminator"}"#.into(),
+            )
+        })
+        .unwrap();
+    assert!(matches!(
+        unsupported,
+        IdentifierAssessment::Unresolved { .. }
+    ));
 }

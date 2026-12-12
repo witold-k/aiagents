@@ -1,0 +1,697 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Witold Kaminski
+
+//! Focused interpretation of numbered key families with explicitly open domains.
+
+use super::*;
+use crate::workflows::message_semantics::IndexDomain;
+
+const INTERPRET: &str = r#"Extract the outgoing payload of the selected declaration. The supplied indexed_patterns maps each exact literal prefix to the smallest displayed numeric index. Verify this structure against the original rows. Include a group for EACH source-supported prefix, with its exact spelling, first index, value type and evidence. An open index domain requires operative prose describing no upper bound. Add exactly mandatory_position_count_hint required positional fields before the indexed keys, in wire order, restarting at index 0. A position describes an on-wire parameter, never a table column, selector, description, or count label. Keep exact case and every explicitly listed wire value. If another slot, conditional layout, upper bound, or required value type remains uncertain, return null.
+Return JSON with keys positions (array), groups (array), cardinality_evidence (array of excerpt numbers). Each position object has index (integer), value, unit (string or null), evidence (array of excerpt numbers). Each group instead has prefix (string) and minimum_index (integer), plus value, unit and evidence. The value object has kind logical_integer, logical_decimal, or logical_text, or kind canonical_enumeration and values (array of exact strings). Each indexed group is optional, with at most one value per unsigned decimal index. Derive fields from the actual original excerpts and use their given numbers."#;
+const VERIFY: &str = r#"Independently verify all of the proposed indexed payload contract against the numbered excerpts. In particular verify exact value domains for the positional and indexed fields, the ordering and number of mandatory positions, the exact case of prefixes, the lower numeric index and explicit lack of an upper limit, and the optionality of the indexed values. Distinguish a pattern from a finite list and reject inferred entries that would require example-only evidence. The declared frame syntax has positional fields before key/value fields. Reject an omitted layout, required slot, applicable ordering or conditional constraint. Constraints involving agreement with another message or a runtime configuration are outside this frame scope. Return exactly {"entailed":true} or {"entailed":false}."#;
+
+const VERIFY_LAYOUT: &str = r#"Independently verify the proposed shape only. Does the original definition require the proposed number of positional fields in the given order, followed by exactly these optional indexed key families with their exact prefixes and numeric lower bounds and no stated finite upper bound? Require explicit support for all slots, bounds and optionality. Do not review value types or cross-message runtime rules. Reply exactly {"entailed":true} or {"entailed":false}."#;
+const VERIFY_DOMAINS: &str = r#"Independently verify only the exact domain and units of each proposed value, for both the mandatory positions and the optional indexed keys. Additional instances of a field may use the same domain when the source explicitly describes them as additional values of that very field. Reject names or literals taken solely from examples or from an unrelated command. Do not review counts, indexes, framing, or the execution policy. Reply exactly {"entailed":true} or {"entailed":false}."#;
+const RECONCILE: &str = r#"Compare every earlier typed fact to the proposed complete payload, including any concrete indexed keys replaced by a general pattern, using the numbered original clauses. Return {"entailed":true} only if the cited current definition specifically supports each change, excludes the old incompatible interpretation, and preserves all old supported restrictions, including units and defaults. Missing or competing evidence requires {"entailed":false}. Do not prefer a proposal for convenience."#;
+const RECONCILE_POSITION: &str = "Check only the contested positional field against its original definition. Distinguish the required primary count and type from optional additional indexed fields. Does the source establish the revised field presence and domain and exclude the earlier optional or unrestricted interpretation, with no loss of any source-supported unit, default, or qualification? Reply 1 if the revised interpretation is established, 2 if the earlier interpretation remains possible or the source is unclear.";
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Position {
+    index: usize,
+    value: ValueType,
+    unit: Option<String>,
+    evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Group {
+    prefix: String,
+    minimum_index: u64,
+    value: ValueType,
+    unit: Option<String>,
+    evidence: BTreeSet<usize>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Proposal {
+    positions: Vec<Position>,
+    groups: Vec<Group>,
+    cardinality_evidence: BTreeSet<usize>,
+}
+
+pub(in super::super) struct Offer<'a, 'doc> {
+    base: &'a super::Offer<'doc>,
+    selected: BTreeSet<String>,
+    patterns: BTreeMap<String, u64>,
+    position_count: Option<usize>,
+    context: String,
+}
+
+impl<'a, 'doc> Offer<'a, 'doc> {
+    pub(super) fn new(base: &'a super::Offer<'doc>, prior: &Review) -> Option<Self> {
+        let subject = base.subject();
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_alternatives"))
+            || prior.records.values().any(|record| {
+                matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::Parameter {
+                        binding: Binding::IndexedKey { .. },
+                        ..
+                    })
+                )
+            })
+        {
+            return None;
+        }
+        let operative = prior.records.get(&format!("{subject}:operative"))?;
+        let selected = base
+            .occurrences
+            .iter()
+            .filter(|(anchor, _)| operative.evidence.contains(*anchor))
+            .flat_map(|(_, spans)| spans.iter().cloned())
+            .collect::<BTreeSet<_>>();
+        let patterns = open_patterns(
+            selected
+                .iter()
+                .map(|id| &base.source[base.excerpts[id].clone()]),
+        );
+        if patterns.is_empty() {
+            return None;
+        }
+        let quotes = selected
+            .iter()
+            .map(|id| &base.source[base.excerpts[id].clone()]);
+        let position_count = minimum_count_hint(quotes);
+        let context = format!(
+            "{}\n{}",
+            serde_json::json!({"indexed_patterns": patterns, "mandatory_position_count_hint": position_count}),
+            base.context(Some(&selected))
+        );
+        (context.len() <= 16_000).then(|| Self {
+            base,
+            selected,
+            patterns,
+            position_count,
+            context: crate::utils::stringutils::mask_embedded_data_uris(&context),
+        })
+    }
+
+    pub(in super::super) fn fingerprint(&self, prior: &Review) -> String {
+        extraction_fingerprint(
+            &self.context,
+            &[
+                INTERPRET,
+                VERIFY,
+                VERIFY_LAYOUT,
+                VERIFY_DOMAINS,
+                RECONCILE,
+                RECONCILE_POSITION,
+                &serde_json::json!(prior.records).to_string(),
+                "indexed payload review with explicit list and occurrence candidates",
+            ],
+        )
+    }
+
+    pub(in super::super) fn interpret(
+        &self,
+        prior: &Review,
+        llm: &LlmCall<'_>,
+    ) -> Result<Option<Review>, LlmCallResult> {
+        let request = |prompt, context, max_tokens, review| match llm.run_semantic_text_step(
+            prompt,
+            context,
+            llm.max_tokens().min(max_tokens),
+            review,
+        ) {
+            Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+            result => result,
+        };
+        let proposal = if let Some(proposal) = self
+            .draft_from_prior(prior)
+            .or_else(|| self.draft_from_enum())
+        {
+            proposal
+        } else {
+            let answer = request(INTERPRET, &self.context, 900, false)?;
+            let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
+                return Ok(None);
+            };
+            proposal
+        };
+        let Some(candidate) = self.admit(prior, &proposal) else {
+            return Ok(None);
+        };
+        let input = format!(
+            "{}\n{}",
+            self.context,
+            serde_json::json!({"proposal": proposal})
+        );
+        let accepted = |answer: String| {
+            serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
+                .is_ok_and(|decision| decision.entailed)
+        };
+        if !accepted(request(VERIFY, &input, 96, true)?)
+            && !(accepted(request(VERIFY_LAYOUT, &input, 96, true)?)
+                && accepted(request(VERIFY_DOMAINS, &input, 96, true)?))
+        {
+            return Ok(None);
+        }
+        let changes: Vec<_> = prior
+            .records
+            .iter()
+            .filter_map(|(id, previous)| {
+                previous.finding.supported_fact()?;
+                let current = candidate.records.get(id);
+                (Some(previous) != current).then(|| {
+                    serde_json::json!({
+                        "previous": previous.finding,
+                        "current": current.map(|record| &record.finding),
+                    })
+                })
+            })
+            .collect();
+        if !changes.is_empty() {
+            let input = format!(
+                "{input}\n{}",
+                serde_json::json!({"superseded_parameters": changes})
+            );
+            let position_only = prior
+                .records
+                .iter()
+                .filter(|(id, record)| {
+                    record.finding.supported_fact().is_some()
+                        && candidate.records.get(*id) != Some(*record)
+                })
+                .all(|(id, previous)| {
+                    matches!(
+                        previous.finding.supported_fact(),
+                        Some(Fact::Parameter {
+                            binding: Binding::Position { .. },
+                            ..
+                        })
+                    ) && candidate.records.contains_key(id)
+                });
+            let reconciled = if position_only {
+                match llm
+                    .evidence_review(|| llm.run_text_choice_step(RECONCILE_POSITION, &input, 2))
+                {
+                    Ok(answer) => answer.trim() == "1",
+                    Err(LlmCallResult::BlankTextCompletion) => false,
+                    Err(error) => return Err(error),
+                }
+            } else {
+                accepted(request(RECONCILE, &input, 96, true)?)
+            };
+            if !reconciled {
+                return Ok(None);
+            }
+        }
+        Ok(Some(candidate))
+    }
+
+    fn draft_from_prior(&self, prior: &Review) -> Option<Proposal> {
+        let count = self.position_count?;
+        let excerpt_ids = self.base.ordered();
+        let indices = |predicate: &dyn Fn(&str, &str) -> bool| {
+            excerpt_ids
+                .iter()
+                .enumerate()
+                .filter(|(_, (id, span))| {
+                    self.selected.contains(*id)
+                        && predicate(id, &self.base.source[(**span).clone()])
+                })
+                .map(|(index, _)| index + 1)
+                .collect::<BTreeSet<_>>()
+        };
+        let cardinality_evidence =
+            indices(&|_, quote| minimum_count_hint(std::iter::once(quote)) == Some(count));
+        let positions = (0..count)
+            .map(|index| {
+                let (record, value, unit) = prior.records.values().find_map(|record| {
+                    let Fact::Parameter {
+                        binding: Binding::Position { index: slot },
+                        value,
+                        unit,
+                        ..
+                    } = record.finding.supported_fact()?
+                    else {
+                        return None;
+                    };
+                    (*slot == index).then_some((record, value, unit))
+                })?;
+                let evidence = indices(&|id, _| record.evidence.contains(id));
+                (!evidence.is_empty()).then(|| Position {
+                    index,
+                    value: value.clone(),
+                    unit: unit.clone(),
+                    evidence,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let groups = self
+            .patterns
+            .iter()
+            .map(|(prefix, &minimum_index)| {
+                let domain = IndexDomain {
+                    minimum: minimum_index,
+                    maximum: None,
+                };
+                let matching: Vec<_> = prior
+                    .records
+                    .values()
+                    .filter_map(|record| {
+                        let Fact::Parameter {
+                            binding: Binding::Key { name, .. },
+                            value,
+                            unit,
+                            ..
+                        } = record.finding.supported_fact()?
+                        else {
+                            return None;
+                        };
+                        name.strip_prefix(prefix)
+                            .filter(|suffix| domain.contains(suffix))?;
+                        Some((record, value, unit))
+                    })
+                    .collect();
+                let (_, value, unit) = matching.first()?;
+                if matching.len() < 2
+                    || !matching
+                        .iter()
+                        .all(|(_, other, other_unit)| other == value && other_unit == unit)
+                {
+                    return None;
+                }
+                let evidence = indices(&|id, quote| {
+                    matching
+                        .iter()
+                        .any(|(record, _, _)| record.evidence.contains(id))
+                        || open_patterns(std::iter::once(quote)).get(prefix) == Some(&minimum_index)
+                });
+                Some(Group {
+                    prefix: prefix.clone(),
+                    minimum_index,
+                    value: (*value).clone(),
+                    unit: (*unit).clone(),
+                    evidence,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        (!cardinality_evidence.is_empty()).then_some(Proposal {
+            positions,
+            groups,
+            cardinality_evidence,
+        })
+    }
+
+    fn draft_from_enum(&self) -> Option<Proposal> {
+        let count = self.position_count?;
+        if count == 0 || count > 12 {
+            return None;
+        }
+        let mut domains = BTreeMap::<BTreeSet<String>, BTreeSet<usize>>::new();
+        let mut cardinality_evidence = BTreeSet::new();
+        for (index, (id, span)) in self.base.ordered().into_iter().enumerate() {
+            if !self.selected.contains(id) {
+                continue;
+            }
+            let quote = &self.base.source[span.clone()];
+            if minimum_count_hint(std::iter::once(quote)) == Some(count) {
+                cardinality_evidence.insert(index + 1);
+            }
+            for values in comma_enumerations(quote) {
+                domains.entry(values).or_default().insert(index + 1);
+            }
+        }
+        if domains.len() != 1 || cardinality_evidence.is_empty() {
+            return None;
+        }
+        let (values, enum_evidence) = domains.into_iter().next()?;
+        let positions = (0..count)
+            .map(|index| Position {
+                index,
+                value: ValueType::CanonicalEnumeration {
+                    values: values.clone(),
+                },
+                unit: None,
+                evidence: enum_evidence
+                    .union(&cardinality_evidence)
+                    .copied()
+                    .collect(),
+            })
+            .collect();
+        let groups = self
+            .patterns
+            .iter()
+            .map(|(prefix, &minimum_index)| {
+                let evidence = self
+                    .base
+                    .ordered()
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(_, (id, span))| {
+                        self.selected.contains(*id)
+                            && open_patterns(std::iter::once(&self.base.source[(**span).clone()]))
+                                .get(prefix)
+                                == Some(&minimum_index)
+                    })
+                    .map(|(index, _)| index + 1)
+                    .chain(enum_evidence.iter().copied())
+                    .collect();
+                Group {
+                    prefix: prefix.clone(),
+                    minimum_index,
+                    value: ValueType::CanonicalEnumeration {
+                        values: values.clone(),
+                    },
+                    unit: None,
+                    evidence,
+                }
+            })
+            .collect();
+        Some(Proposal {
+            positions,
+            groups,
+            cardinality_evidence,
+        })
+    }
+
+    fn admit(&self, prior: &Review, proposal: &Proposal) -> Option<Review> {
+        let indexed: BTreeMap<_, _> = proposal
+            .groups
+            .iter()
+            .map(|group| (group.prefix.clone(), group.minimum_index))
+            .collect();
+        if indexed != self.patterns
+            || indexed.len() != proposal.groups.len()
+            || self
+                .position_count
+                .is_some_and(|count| count != proposal.positions.len())
+            || !proposal
+                .positions
+                .iter()
+                .map(|field| field.index)
+                .eq(0..proposal.positions.len())
+        {
+            return None;
+        }
+        let ordered = self.base.ordered();
+        let bind = |proof: &BTreeSet<usize>| {
+            if proof.is_empty() {
+                return None;
+            }
+            proof
+                .iter()
+                .map(|index| {
+                    let (id, _) = ordered.get(index.checked_sub(1)?)?;
+                    self.selected.contains(*id).then(|| (*id).to_owned())
+                })
+                .collect::<Option<BTreeSet<_>>>()
+        };
+        let subject = self.base.subject();
+        let operative = format!("{subject}:operative");
+        let mut candidate = prior.clone();
+        let requires = BTreeSet::from([subject.clone(), operative.clone()]);
+        let mut field = |id,
+                         binding: Binding,
+                         value: &ValueType,
+                         unit,
+                         presence,
+                         evidence: &BTreeSet<usize>| {
+            if !matches!(
+                value,
+                ValueType::CanonicalEnumeration { .. }
+                    | ValueType::LogicalInteger {}
+                    | ValueType::LogicalDecimal {}
+                    | ValueType::LogicalText {}
+            ) {
+                return None;
+            }
+            let fact = Fact::Parameter {
+                message: subject.clone(),
+                binding: binding.clone(),
+                value: value.clone(),
+                presence,
+                unit,
+                default: None,
+            };
+            let existing = candidate.records.iter().find_map(|(id, record)| {
+                let prior = record.finding.supported_fact()?;
+                matches!(prior, Fact::Parameter { binding: previous, .. } if previous == &binding)
+                    .then_some((id, prior, record))
+            });
+            let id = match existing {
+                Some((_, previous, _)) if previous == &fact => return Some(()),
+                Some((id, _, record))
+                    if matches!(record.finding, Finding::ModelSupported { .. }) =>
+                {
+                    id.clone()
+                }
+                Some(_) => return None,
+                None => id,
+            };
+            candidate.records.insert(
+                id,
+                Record {
+                    evidence: bind(evidence)?,
+                    requires: requires.clone(),
+                    finding: Finding::ModelSupported { fact },
+                },
+            );
+            Some(())
+        };
+        for position in &proposal.positions {
+            field(
+                format!("{subject}:indexed_layout:position:{}", position.index),
+                Binding::Position {
+                    index: position.index,
+                },
+                &position.value,
+                position.unit.clone(),
+                Presence::Required {},
+                &position.evidence,
+            )?;
+        }
+        for group in &proposal.groups {
+            let proof = bind(&group.evidence)?;
+            if open_patterns(
+                proof
+                    .iter()
+                    .map(|id| &self.base.source[self.base.excerpts[id].clone()]),
+            )
+            .get(&group.prefix)
+                != Some(&group.minimum_index)
+            {
+                return None;
+            }
+            field(
+                format!("{subject}:indexed_layout:key:{}", group.prefix),
+                Binding::IndexedKey {
+                    prefix: group.prefix.clone(),
+                    separator: "=".into(),
+                    domain: IndexDomain {
+                        minimum: group.minimum_index,
+                        maximum: None,
+                    },
+                },
+                &group.value,
+                group.unit.clone(),
+                Presence::Optional {},
+                &group.evidence,
+            )?;
+        }
+        // A verified pattern replaces the fixed examples for that same binding.
+        // Reconciliation reviews every removed supported record before admission.
+        candidate.records.retain(|_, record| {
+            let Some(Fact::Parameter {
+                binding: Binding::Key { name, .. },
+                ..
+            }) = record.finding.supported_fact()
+            else {
+                return true;
+            };
+            !proposal.groups.iter().any(|group| {
+                name.strip_prefix(&group.prefix).is_some_and(|suffix| {
+                    IndexDomain {
+                        minimum: group.minimum_index,
+                        maximum: None,
+                    }
+                    .contains(suffix)
+                })
+            })
+        });
+        let count = format!("{subject}:cardinality");
+        candidate.records.insert(
+            count.clone(),
+            Record {
+                evidence: bind(&proposal.cardinality_evidence)?,
+                requires,
+                finding: Finding::ModelSupported {
+                    fact: Fact::OpenCardinality {
+                        message: subject.clone(),
+                        minimum: proposal.positions.len(),
+                    },
+                },
+            },
+        );
+        let (cardinality, parameters, evidence) = payload_parts(&candidate.records)?;
+        if cardinality != count
+            || parameters.len() != proposal.groups.len() + proposal.positions.len()
+        {
+            return None;
+        }
+        let fact = Fact::PayloadContract {
+            message: subject.clone(),
+            parameters,
+            cardinality,
+        };
+        let mut requires = fact.dependencies();
+        requires.insert(operative);
+        candidate.records.insert(
+            format!("{subject}:payload_contract"),
+            Record {
+                evidence,
+                requires,
+                finding: Finding::ModelSupported { fact },
+            },
+        );
+        candidate
+            .records
+            .remove(&format!("{subject}:payload_issue"));
+        validate_records(&candidate.records, |id| self.base.excerpts.contains_key(id)).ok()?;
+        Some(candidate)
+    }
+}
+
+/// Extract short, punctuated lists as candidates for independent review.
+/// A suffix joined to a type word during document conversion is not a literal.
+fn comma_enumerations(quote: &str) -> Vec<BTreeSet<String>> {
+    let literal = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-');
+    let mut found = Vec::new();
+    for (end, _) in quote.match_indices(", or ") {
+        let tail = &quote[end + ", or ".len()..];
+        let last = tail.split(|ch| !literal(ch)).next().unwrap_or("");
+        if last.is_empty()
+            || last.len() > 24
+            || !tail[last.len()..].starts_with(['(', '<', '.', ';', '"'])
+        {
+            continue;
+        }
+        let mut values = BTreeSet::from([last.to_owned()]);
+        for part in quote[..end].rsplit(',').take(12) {
+            let part = part.trim();
+            let token = part.rsplit(|ch| !literal(ch)).next().unwrap_or("");
+            if token.is_empty() || token.len() > 24 || !values.insert(token.to_owned()) {
+                break;
+            }
+            if token != part {
+                break;
+            }
+        }
+        if values.len() >= 3 {
+            found.push(values);
+        }
+    }
+    found
+}
+
+/// A retrieval cue for an explicit minimum. The review establishes that it
+/// counts mandatory positions and that the named groups are optional.
+fn minimum_count_hint<'a>(quotes: impl Iterator<Item = &'a str>) -> Option<usize> {
+    let mut hints = BTreeSet::new();
+    for quote in quotes {
+        let lower = quote.to_ascii_lowercase();
+        for (start, _) in lower.match_indices("minimum of ") {
+            let suffix = &lower[start + "minimum of ".len()..];
+            let Some((number, rest)) = suffix.split_once(' ') else {
+                continue;
+            };
+            if rest.starts_with("parameter") || rest.starts_with("field") {
+                hints.extend(number.parse::<usize>().ok());
+            }
+        }
+        for (end, _) in lower.match_indices("(minimum)") {
+            let digits = lower[..end]
+                .trim_end()
+                .rsplit(|ch: char| !ch.is_ascii_digit())
+                .next()
+                .unwrap_or("");
+            hints.extend(digits.parse::<usize>().ok());
+        }
+    }
+    (hints.len() == 1).then(|| *hints.first().expect("checked minimum cue"))
+}
+
+/// Lexically retrieve repeated adjacent decimal suffixes followed by an ellipsis.
+/// The semantic review determines whether the source defines an open group.
+pub(in super::super) fn open_patterns<'a>(
+    quotes: impl Iterator<Item = &'a str>,
+) -> BTreeMap<String, u64> {
+    let mut result = BTreeMap::new();
+    for quote in quotes.filter(|quote| quote.contains("...") || quote.contains('…')) {
+        let mut observed = BTreeMap::<&str, BTreeSet<u64>>::new();
+        for (at, _) in quote.match_indices('=') {
+            let Some(token) = quote[..at]
+                .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '.'))
+                .next()
+            else {
+                continue;
+            };
+            let prefix = token.trim_end_matches(|ch: char| ch.is_ascii_digit());
+            if prefix
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic)
+                && let Ok(index) = token[prefix.len()..].parse()
+            {
+                observed.entry(prefix).or_default().insert(index);
+            }
+        }
+        for (prefix, indexes) in observed {
+            if let Some(&first) = indexes.first()
+                && first
+                    .checked_add(1)
+                    .is_some_and(|second| indexes.contains(&second))
+            {
+                result
+                    .entry(prefix.to_owned())
+                    .and_modify(|previous| *previous = first.min(*previous))
+                    .or_insert(first);
+            }
+        }
+    }
+    result
+}
+
+pub(super) fn exact_binding(base: &super::Offer<'_>, record: &Record) -> bool {
+    let Some(Fact::Parameter {
+        binding:
+            Binding::IndexedKey {
+                prefix,
+                separator,
+                domain,
+            },
+        ..
+    }) = record.finding.supported_fact()
+    else {
+        return true;
+    };
+    separator == "="
+        && open_patterns(
+            record
+                .evidence
+                .iter()
+                .filter_map(|id| base.excerpts.get(id).map(|span| &base.source[span.clone()])),
+        )
+        .get(prefix)
+            == Some(&domain.minimum)
+}
+
+#[cfg(test)]
+#[path = "../../tests/workflows/message_indexed_formalization_test.rs"]
+mod tests;

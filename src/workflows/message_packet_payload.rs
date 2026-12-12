@@ -18,6 +18,7 @@ const EXTRACT: &str = r#"Read the source for one shared length-delimited NONEMPT
 const APPLY: &str = r#"Check whether the selected outgoing message's entire nonempty payload is encoded by the proposed shared length-delimited text encoding. Compare the scope of the original shared packet clauses with the selected message's detailed source slots. Return exactly {"entailed":true} only when the whole value in the selected outgoing slot is subject to that common encoding, including its nonempty terminator and length rule. Otherwise return {"entailed":false}. Do not assume case-insensitive validation, a response format, empty-payload rules or transport framing."#;
 const APPLY_RESPONSE: &str = r#"Check whether a nonempty successful response for this selected command uses the shared packet payload encoding. Compare the common data field's encoding, terminator and counted length with the original successful response data slot. Ignore request data, error responses, empty-payload conventions and transport. Return exactly {"entailed":true} when the entire nonempty successful response payload uses the shared format, otherwise {"entailed":false}."#;
 const APPLY_EMPTY: &str = r#"Check whether the selected message's explicitly empty outgoing data slot is the ordinary payload of the shared packet format. Read the actual command data row, distinguishing it from response data and examples. Verify that the shared packet header carries the length for this message. Leave the choice to include or omit a terminator to the separate empty-payload rules. Return exactly {"entailed":true} when applicability is established, otherwise {"entailed":false}."#;
+const APPLY_EMPTY_RESPONSE: &str = r#"Verify that this current command has an explicitly empty successful response data slot in the shared application packet format. Check the response row, not empty request data or an error response. An example alone does not establish that successful data is always absent. The shared header still carries a length. Leave empty terminator behavior to the separate framing rules. Return exactly {"entailed":true} if established, otherwise {"entailed":false}."#;
 const VERIFY: &str = r#"Check that the original cited source explicitly establishes all three proposed values for the same nonempty length-delimited text payload. Verify whether the byte count includes the terminator. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 #[derive(Deserialize)]
@@ -142,10 +143,7 @@ impl<'a> Offer<'a> {
         else {
             return None;
         };
-        let empty = *minimum == 0
-            && *maximum == 0
-            && parameters.is_empty()
-            && direction == PayloadDirection::Outgoing;
+        let empty = *minimum == 0 && *maximum == 0 && parameters.is_empty();
         let Some(Fact::LengthDelimitedPayload {
             encoding: charset, ..
         }) = encoding.finding.supported_fact()
@@ -165,7 +163,8 @@ impl<'a> Offer<'a> {
             }
             let Fact::Parameter {
                 binding: Binding::Position { index: 0 } | Binding::Payload {},
-                value: ValueType::CanonicalEnumeration { values },
+                value:
+                    ValueType::CanonicalEnumeration { values } | ValueType::Enumeration { values, .. },
                 presence,
                 ..
             } = ir
@@ -220,7 +219,13 @@ impl<'a> Offer<'a> {
 
     pub(super) fn fingerprint(&self) -> String {
         if self.empty {
-            return extraction_fingerprint(&self.context(), &[APPLY_EMPTY]);
+            return extraction_fingerprint(
+                &self.context(),
+                &[match self.direction {
+                    PayloadDirection::Outgoing => APPLY_EMPTY,
+                    PayloadDirection::Response => APPLY_EMPTY_RESPONSE,
+                }],
+            );
         }
         if self.direction == PayloadDirection::Response {
             return extraction_fingerprint(&self.context(), &[APPLY_RESPONSE]);
@@ -343,12 +348,11 @@ impl<'a> Offer<'a> {
             records: BTreeMap::new(),
         };
         let proposed = if let Some(subject) = &self.subject {
-            let prompt = if self.empty {
-                APPLY_EMPTY
-            } else if self.direction == PayloadDirection::Response {
-                APPLY_RESPONSE
-            } else {
-                APPLY
+            let prompt = match (self.direction, self.empty) {
+                (PayloadDirection::Outgoing, true) => APPLY_EMPTY,
+                (PayloadDirection::Outgoing, false) => APPLY,
+                (PayloadDirection::Response, true) => APPLY_EMPTY_RESPONSE,
+                (PayloadDirection::Response, false) => APPLY_RESPONSE,
             };
             let response = ask(prompt, &self.context())?;
             if !serde_json::from_str::<Verdict>(&strip_code_fences(&response))

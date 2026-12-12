@@ -56,6 +56,14 @@ pub(super) struct StructuralContext {
     pub block: Option<BlockKind>,
 }
 
+/// Candidate caption immediately before a block. This only describes source
+/// adjacency. A repeated line does not establish a block's role.
+pub(super) fn preceding_source_line(source: &str, at: usize) -> Option<&str> {
+    let before = source.get(..at)?.trim_end();
+    let line = before.lines().next_back()?.trim();
+    (!line.is_empty() && line.len() <= 240).then_some(line)
+}
+
 #[cfg(test)]
 #[derive(Debug, Default)]
 pub(super) struct SourceParser {

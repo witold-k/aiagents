@@ -56,6 +56,7 @@ struct TextBudget {
     calls: usize,
     evidence_reviews: usize,
     cache_hits: usize,
+    usage: TextUsage,
     responses: BTreeMap<TextRequestKey, String>,
 }
 
@@ -73,8 +74,33 @@ pub(crate) struct TextBudgetStatus {
     pub interpretation_calls: usize,
     pub evidence_review_calls: usize,
     pub cache_hits: usize,
+    pub usage: TextUsage,
     pub elapsed_ms: u128,
     pub exhausted: Option<&'static str>,
+}
+
+#[derive(Clone, Copy, Debug, Default, serde::Serialize)]
+pub(crate) struct TextUsage {
+    responses_with_usage: usize,
+    prompt_tokens: u64,
+    completion_tokens: u64,
+}
+
+impl TextUsage {
+    fn record(&mut self, response: &Value) {
+        let Some(usage) = response.get("usage") else {
+            return;
+        };
+        let (Some(prompt), Some(completion)) = (
+            usage.get("prompt_tokens").and_then(Value::as_u64),
+            usage.get("completion_tokens").and_then(Value::as_u64),
+        ) else {
+            return;
+        };
+        self.responses_with_usage += 1;
+        self.prompt_tokens = self.prompt_tokens.saturating_add(prompt);
+        self.completion_tokens = self.completion_tokens.saturating_add(completion);
+    }
 }
 
 impl TextBudget {
@@ -85,6 +111,7 @@ impl TextBudget {
             interpretation_calls: self.calls - self.evidence_reviews,
             evidence_review_calls: self.evidence_reviews,
             cache_hits: self.cache_hits,
+            usage: self.usage,
             elapsed_ms: elapsed.as_millis(),
             exhausted: if self.remaining == 0 {
                 Some("inference_calls")
@@ -220,6 +247,7 @@ impl<'a> LlmCall<'a> {
             calls: 0,
             evidence_reviews: 0,
             cache_hits: 0,
+            usage: TextUsage::default(),
             responses: BTreeMap::new(),
         })));
         bounded
@@ -912,6 +940,9 @@ impl<'a> LlmCall<'a> {
             AIRequestResult::Ok(value) => value,
             err => return Err(LlmCallResult::RequestError(Box::new(err))),
         };
+        if let Some(budget) = &self.text_budget {
+            budget.borrow_mut().usage.record(&response);
+        }
 
         if self.dump {
             println!("### RESPONSE");

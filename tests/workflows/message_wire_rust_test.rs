@@ -386,3 +386,284 @@ fn selector_restriction_requires_an_explicit_framing_clause() {
         "The first field is a message identifier, a single alphabetic character or an integer code."
     ));
 }
+
+fn append_test_evidence(ir: &mut SemanticIr, record: &str, quote: &str) {
+    let id = format!("evidence:test:{}", ir.graph.nodes.len());
+    ir.message_semantics
+        .get_mut(record)
+        .unwrap()
+        .evidence
+        .insert(id.clone());
+    ir.graph.nodes.push(Node {
+        id,
+        data: NodeData::Evidence {
+            span: 0..quote.len(),
+            quote: quote.into(),
+        },
+    });
+}
+
+fn check_generated(rust: &str, suffix: &str, assertions: &str) {
+    let dir = std::env::temp_dir().join(format!("aiagents-wire-{}-{suffix}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let source = dir.join("acceptance.rs");
+    let executable = dir.join("acceptance");
+    std::fs::write(&source, format!("{rust}\nfn main() {{ {assertions} }}")).unwrap();
+    let compiled = std::process::Command::new("rustc")
+        .args(["--edition=2024", "-D", "warnings"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&executable)
+        .output()
+        .unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    let tested = std::process::Command::new(&executable).output().unwrap();
+    assert!(
+        tested.status.success(),
+        "{}",
+        String::from_utf8_lossy(&tested.stderr)
+    );
+    std::fs::remove_file(executable).unwrap();
+    std::fs::remove_file(source).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() {
+    use crate::workflows::message_semantics::IndexDomain;
+    let (mut ir, entity) = fixture(
+        &[
+            ValueType::LogicalInteger {},
+            ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["run".into(), "hold".into()]),
+            },
+        ],
+        1,
+    );
+    let subject = message_formalization::subject(&entity);
+    let id = format!("{subject}:field_1");
+    let Finding::Reviewed {
+        fact: Fact::Parameter {
+            binding, default, ..
+        },
+    } = &mut ir.message_semantics.get_mut(&id).unwrap().finding
+    else {
+        unreachable!()
+    };
+    *binding = Binding::IndexedKey {
+        prefix: "part".into(),
+        separator: "=".into(),
+        domain: IndexDomain {
+            minimum: 2,
+            maximum: None,
+        },
+    };
+    *default = None;
+    append_test_evidence(&mut ir, &id, "part2=, part3=, ...");
+    ir.message_semantics
+        .get_mut(&format!("{subject}:cardinality"))
+        .unwrap()
+        .finding = Finding::Reviewed {
+        fact: Fact::OpenCardinality {
+            message: subject.clone(),
+            minimum: 1,
+        },
+    };
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "indexed",
+        r#"
+        let frame = Message::parse(b"MEASURE -7 part3=run part2=hold\n").unwrap();
+        assert_eq!(frame.payload().positional()[0].as_str(), "-7");
+        assert_eq!(frame.payload().named()["part2"].as_str(), "hold");
+        assert_eq!(frame.canonical_wire().as_deref(), Some("MEASURE -7 part2=hold part3=run\n"));
+        assert!(Message::parse(b"MEASURE 4 part999999999999999999999999=run\n").is_ok());
+        for malformed in [
+            &b"measure 4 part2=hold\n"[..],
+            b"MEASURE part2=hold\n",
+            b"MEASURE part2=hold 4\n",
+            b"MEASURE 4 part1=hold\n",
+            b"MEASURE 4 part2x=hold\n",
+            b"MEASURE 4 part2=Hold\n",
+            b"MEASURE 4 part2=hold part02=run\n",
+            b"MEASURE 4 excess=run\n",
+            b"MEASURE 4 part2\n",
+        ] {
+            assert!(Message::parse(malformed).is_err(), "{malformed:?}");
+        }
+    "#,
+    );
+}
+
+#[test]
+fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms() {
+    use crate::workflows::message_semantics::{PayloadVariant, VariantSelector};
+    let (mut ir, entity) = fixture(
+        &[
+            ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["R".into(), "W".into()]),
+            },
+            ValueType::LogicalInteger {},
+        ],
+        2,
+    );
+    let subject = message_formalization::subject(&entity);
+    let selector = format!("{subject}:field_0");
+    let body = format!("{subject}:field_1");
+    for (id, name) in [(&selector, "action"), (&body, "amount")] {
+        let Finding::Reviewed {
+            fact: Fact::Parameter { binding, .. },
+        } = &mut ir.message_semantics.get_mut(id).unwrap().finding
+        else {
+            unreachable!()
+        };
+        *binding = Binding::Key {
+            name: name.into(),
+            separator: "=".into(),
+        };
+        append_test_evidence(&mut ir, id, &format!("{name}=<value>"));
+    }
+    ir.message_semantics
+        .remove(&format!("{subject}:payload_contract"));
+    ir.message_semantics
+        .remove(&format!("{subject}:cardinality"));
+    let record = |fact| Record {
+        evidence: BTreeSet::new(),
+        requires: BTreeSet::new(),
+        finding: Finding::Reviewed { fact },
+    };
+    let mut variants = Vec::new();
+    for (label, params) in [
+        ("R", BTreeSet::from([selector.clone()])),
+        ("W", BTreeSet::from([selector.clone(), body.clone()])),
+    ] {
+        let cardinality = format!("{subject}:variant:{label}:cardinality");
+        let contract = format!("{subject}:variant:{label}:payload_contract");
+        ir.message_semantics.insert(
+            cardinality.clone(),
+            record(Fact::Cardinality {
+                message: subject.clone(),
+                minimum: params.len(),
+                maximum: params.len(),
+            }),
+        );
+        ir.message_semantics.insert(
+            contract.clone(),
+            record(Fact::PayloadContract {
+                message: subject.clone(),
+                parameters: params,
+                cardinality,
+            }),
+        );
+        variants.push(PayloadVariant {
+            id: label.into(),
+            contract: Some(contract),
+            evidence: BTreeSet::new(),
+            selector: VariantSelector::Value {
+                parameter: selector.clone(),
+                equals: Literal::Text(label.into()),
+            },
+        });
+    }
+    ir.message_semantics.insert(
+        format!("{subject}:payload_alternatives"),
+        record(Fact::PayloadAlternatives {
+            message: subject,
+            complete: true,
+            variants,
+        }),
+    );
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "variants",
+        r#"
+        let read = Message::parse(b"MEASURE action=R\n").unwrap();
+        assert!(matches!(read, Message::Variant0(_)));
+        assert_eq!(read.variant_id(), "R");
+        let write = Message::parse(b"MEASURE amount=5 action=W\n").unwrap();
+        assert!(matches!(write, Message::Variant1(_)));
+        assert_eq!(write.canonical_wire().as_deref(), Some("MEASURE action=W amount=5\n"));
+        for malformed in [
+            &b"MEASURE action=r\n"[..],
+            b"MEASURE action=R amount=1\n",
+            b"MEASURE action=W\n",
+            b"MEASURE action=R action=W\n",
+            b"MEASURE amount=5\n",
+        ] {
+            assert!(Message::parse(malformed).is_err(), "{malformed:?}");
+        }
+    "#,
+    );
+}
+
+#[test]
+fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
+    use crate::workflows::message_semantics::Otherwise;
+    let (mut ir, entity) = fixture(
+        &[
+            ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["normal".into(), "override".into()]),
+            },
+            ValueType::LogicalInteger {},
+        ],
+        1,
+    );
+    let subject = message_formalization::subject(&entity);
+    let selector = format!("{subject}:field_0");
+    let strength = format!("{subject}:field_1");
+    for (id, name) in [(&selector, "mode"), (&strength, "strength")] {
+        let Finding::Reviewed {
+            fact:
+                Fact::Parameter {
+                    binding,
+                    presence,
+                    default,
+                    ..
+                },
+        } = &mut ir.message_semantics.get_mut(id).unwrap().finding
+        else {
+            unreachable!()
+        };
+        *binding = Binding::Key {
+            name: name.into(),
+            separator: "=".into(),
+        };
+        *default = None;
+        if id == &strength {
+            *presence = Presence::Conditional {
+                when: Predicate::ParameterEquals {
+                    parameter: selector.clone(),
+                    value: Literal::Text("override".into()),
+                },
+                otherwise: Otherwise::Forbidden,
+            };
+        }
+        if id == &strength {
+            ir.message_semantics
+                .get_mut(id)
+                .unwrap()
+                .requires
+                .insert(selector.clone());
+        }
+        append_test_evidence(&mut ir, id, &format!("{name}=<value>"));
+    }
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "conditional",
+        r#"
+        assert!(Message::parse(b"MEASURE mode=normal\n").is_ok());
+        let chosen = Message::parse(b"MEASURE strength=-3 mode=override\n").unwrap();
+        assert_eq!(chosen.payload().named()["strength"].as_str(), "-3");
+        assert_eq!(Message::parse(b"MEASURE mode=override\n"), Err(ParseError::MissingValue));
+        assert_eq!(Message::parse(b"MEASURE mode=normal strength=1\n"), Err(ParseError::InvalidValue));
+        assert_eq!(Message::parse(b"MEASURE strength=2\n"), Err(ParseError::MissingValue));
+    "#,
+    );
+}

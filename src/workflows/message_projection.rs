@@ -238,7 +238,7 @@ fn ownership_status(
     entity: &str,
     allow_model_supported: bool,
 ) -> RequirementStatus {
-    use crate::workflows::message_semantics::Fact;
+    use crate::workflows::message_semantics::{Fact, VariantResolution};
     if ir.schema_version < FORMALIZED_MESSAGE_SCHEMA_VERSION {
         return RequirementStatus::Missing;
     }
@@ -248,6 +248,17 @@ fn ownership_status(
             .contains_key(&format!("{subject}:{issue}"))
     }) {
         return RequirementStatus::Unresolved;
+    }
+    if let Some((_, _, resolution)) = ir.payload_alternatives(&subject) {
+        return match resolution {
+            VariantResolution::Disjoint => packet_support(
+                ir,
+                &[format!("{subject}:payload_alternatives")],
+                allow_model_supported,
+            ),
+            VariantResolution::Incomplete => RequirementStatus::Unresolved,
+            VariantResolution::Ambiguous => RequirementStatus::Conflicting,
+        };
     }
     let mut unresolved = false;
     let prefix = format!("{subject}:");
@@ -326,7 +337,12 @@ fn wire_statuses(
         return result;
     };
     let status = |established| if established { Resolved } else { Unresolved };
-    let contract = rust::positional_integer(ir, &subject);
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let contract = catalogue
+        .indexed_slots(message)
+        .is_empty()
+        .then(|| rust::positional_integer(ir, &subject))
+        .flatten();
     let framing_status = match framing {
         Some(Fact::Framing {
             encoding,
@@ -738,6 +754,7 @@ const PACKET_PROFILES: &[&str] = &[
     "application_request_codec",
     "application_response",
     "application_success_response",
+    "application_success_response_codec",
     "application_codec",
     "transport_envelope",
     "escaped_stream_envelope",
@@ -902,7 +919,8 @@ fn application_packet(
         _ => Unresolved,
     };
     result.requirements.insert(boundaries, bound);
-    let empty_request = matches!(payload, Some(PacketPayload::Empty));
+    let empty_request =
+        direction == PayloadDirection::Outgoing && matches!(payload, Some(PacketPayload::Empty));
     if direction == PayloadDirection::Response || empty_request {
         let omission = match payload {
             Some(PacketPayload::Enumeration {
@@ -1094,7 +1112,7 @@ fn packet_scope(
             PayloadDirection::Outgoing,
             status_policy,
         ),
-        "application_success_response" => {
+        "application_success_response" | "application_success_response_codec" => {
             application_packet(ir, entity, &common, allow, PayloadDirection::Response, None)
         }
         _ => ScopedPacket {
@@ -1107,6 +1125,13 @@ fn packet_scope(
             endpoint_capability: None,
         },
     };
+    if profile == "application_success_response_codec" {
+        let (timing, roots) = transaction_requirements(ir, allow);
+        scoped
+            .requirements
+            .insert("sequence_correlation", timing["sequence_correlation"]);
+        scoped.roots.extend(roots);
+    }
     if matches!(profile, "application_request_parse" | "application_codec") {
         scoped
             .requirements
@@ -1267,6 +1292,18 @@ fn text_codec_scope(
         capability: "unsupported_text_payload_layout",
         endpoint_capability: None,
     };
+    let indexed_slots = message_catalogue::Catalogue::from_graph(&ir.graph).indexed_slots(message);
+    if !indexed_slots.is_empty() {
+        let matched = layout.as_ref().is_some_and(|layout| {
+            indexed_slots
+                .iter()
+                .all(|(prefix, &minimum)| layout.covers_indexed_slot(prefix, minimum))
+        });
+        scoped.requirements.insert(
+            "indexed_payload_bindings",
+            if matched { Resolved } else { Conflicting },
+        );
+    }
     if let Some(Fact::TextWireUse {
         syntax, selector, ..
     }) = message_wire_rust::fact(ir, &key)
@@ -1350,7 +1387,9 @@ fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
             Some(
                 Fact::Parameter { message, .. }
                 | Fact::PayloadContract { message, .. }
+                | Fact::PayloadAlternatives { message, .. }
                 | Fact::Cardinality { message, .. }
+                | Fact::OpenCardinality { message, .. }
                 | Fact::BehaviorRule { message, .. }
                 | Fact::TextWireMessage { message, .. }
                 | Fact::LengthDelimitedPayloadUse { message, .. }
@@ -1939,13 +1978,23 @@ pub(super) fn task(
                 );
             }
         }
-        if profile == "application_success_response" {
+        if matches!(
+            profile,
+            "application_success_response" | "application_success_response_codec"
+        ) {
             context["implementation_policy"] = serde_json::json!({
                 "status": "source-defined success",
                 "protocol_version": "current source version",
                 "empty_optional_payload": "omit the terminator where all applicable clauses permit omission",
                 "caller_responsibilities": ["provide the sequence and confirm transaction success", "transport"]
             });
+            if profile == "application_success_response_codec" {
+                context["implementation_policy"]["decode_scope"] = serde_json::json!({
+                    "expect": "current-version response with source-defined success status, matching command and caller-supplied sequence",
+                    "blank_wire_profile": "the common allowed omitted-terminator representation",
+                    "other_statuses": "outside the successful reply codec",
+                });
+            }
         }
         if profile == "escaped_stream_envelope" {
             context["implementation_policy"] = serde_json::json!({

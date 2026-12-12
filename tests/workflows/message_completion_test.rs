@@ -9,9 +9,14 @@ fn options(args: &[&str]) -> Result<Option<DocumentMessageOptions>, String> {
 
 #[test]
 fn document_workflow_has_explicit_assurance_policy_and_bounded_defaults() {
-    assert!(options(&[]).unwrap().is_none());
-    let defaults = options(&["--document-wide", "out"]).unwrap().unwrap();
-    assert!(!defaults.allow_model_supported);
+    assert!(options(&["--extract-only"]).unwrap().is_none());
+    let defaults = options(&[]).unwrap().unwrap();
+    assert_eq!(defaults.destination, std::path::PathBuf::from("generated"));
+    assert!(defaults.allow_model_supported);
+    assert!(defaults.generate);
+    let restricted = options(&["--reviewed-only", "--no-codegen"]).unwrap().unwrap();
+    assert!(!restricted.allow_model_supported);
+    assert!(!restricted.generate);
     assert!(defaults.request_status.is_none());
     assert!(defaults.max_calls > 0);
     assert!(defaults.max_passes > 0);
@@ -36,6 +41,8 @@ fn document_workflow_has_explicit_assurance_policy_and_bounded_defaults() {
 fn document_workflow_rejects_an_implicit_or_ambiguous_request_policy() {
     for args in [
         vec!["--document-wide"],
+        vec!["--extract-only", "--no-codegen"],
+        vec!["--reviewed-only", "--allow-model-supported"],
         vec!["--document-wide", "out", "--request-status-policy", "0"],
         vec![
             "--document-wide",

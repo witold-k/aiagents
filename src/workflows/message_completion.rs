@@ -15,6 +15,7 @@ use std::time::Duration;
 pub(in super::super) struct DocumentMessageOptions {
     pub destination: PathBuf,
     pub allow_model_supported: bool,
+    pub generate: bool,
     pub request_status: Option<RequestStatusPolicy>,
     pub max_calls: usize,
     pub max_passes: usize,
@@ -25,18 +26,13 @@ pub(in super::super) struct DocumentMessageOptions {
 
 impl DocumentMessageOptions {
     pub(in super::super) fn parse(options: &[String]) -> Result<Option<Self>, String> {
-        if options.is_empty() {
+        if options.len() == 1 && options[0] == "--extract-only" {
             return Ok(None);
         }
-        let [flag, path, rest @ ..] = options else {
-            return Err("Supply --document-wide OUTPUT_DIRECTORY after the source".into());
-        };
-        if flag != "--document-wide" || path.is_empty() {
-            return Err("Supply --document-wide OUTPUT_DIRECTORY after the source".into());
-        }
         let mut result = Self {
-            destination: path.into(),
-            allow_model_supported: false,
+            destination: PathBuf::from("generated"),
+            allow_model_supported: true,
+            generate: true,
             request_status: None,
             max_calls: 256,
             max_passes: 3,
@@ -44,15 +40,25 @@ impl DocumentMessageOptions {
             catalogue_tables: 8,
             catalogue_calls: 64,
         };
-        let mut args = rest.iter().map(String::as_str);
+        let mut args = options.iter().map(String::as_str);
         let mut seen = BTreeSet::new();
         while let Some(flag) = args.next() {
             if !seen.insert(flag) {
                 return Err(format!("Repeated document workflow option {flag}"));
             }
-            if flag == "--allow-model-supported" {
-                result.allow_model_supported = true;
-                continue;
+            match flag {
+                "--allow-model-supported" | "--reviewed-only" => {
+                    if seen.contains("--allow-model-supported") && seen.contains("--reviewed-only") {
+                        return Err("Choose one assurance policy".into());
+                    }
+                    result.allow_model_supported = flag == "--allow-model-supported";
+                    continue;
+                }
+                "--no-codegen" => {
+                    result.generate = false;
+                    continue;
+                }
+                _ => {}
             }
             let value = args
                 .next()
@@ -63,6 +69,9 @@ impl DocumentMessageOptions {
                     .map_err(|error| format!("{flag}: {error}"))
             };
             match flag {
+                "--document-wide" if !value.is_empty() && !value.starts_with("--") => {
+                    result.destination = PathBuf::from(value);
+                }
                 "--message-calls" => result.max_calls = number()?,
                 "--message-passes" => result.max_passes = number()?,
                 "--message-seconds" => {
@@ -268,6 +277,7 @@ impl Completion<'_, '_> {
         for entity in &entities {
             self.stage(entity)?;
             if text {
+                self.refine_complex(entity)?;
                 self.text_bindings(entity)?;
             }
             let code = self
@@ -307,8 +317,11 @@ impl Completion<'_, '_> {
         for entity in entities {
             let subject = message_formalization::subject(&entity);
             let authority = self.refine(&entity, &subject, true)?;
-            let payload = text && self.refine(&entity, &subject, false)?;
-            if text && (authority || payload) {
+            let complex = text && authority && self.refine_complex(&entity)?;
+            let payload = text
+                && self.ir.payload_alternatives(&subject).is_none()
+                && self.refine(&entity, &subject, false)?;
+            if text && (authority || complex || payload) {
                 self.text_bindings(&entity)?;
             }
         }
@@ -330,6 +343,96 @@ impl Completion<'_, '_> {
         self.llm
             .text_budget_status()
             .map_or(0, |status| status.calls)
+    }
+
+    fn refine_complex(&mut self, entity: &str) -> Result<bool, super::super::WorkflowResult> {
+        use super::super::WorkflowResult;
+        let Some(prior) = self
+            .checkpoint
+            .message_formalization_reviews
+            .get(entity)
+            .cloned()
+        else {
+            return Ok(false);
+        };
+        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
+            return Ok(false);
+        };
+        if prior.fingerprint != offer.fingerprint()
+            || prior
+                .records
+                .iter()
+                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
+        {
+            return Ok(false);
+        }
+        let indexed = offer.indexed_offer(&prior);
+        let variants = indexed
+            .is_none()
+            .then(|| offer.variant_offer(&prior))
+            .flatten();
+        let (kind, fingerprint) = match (&indexed, &variants) {
+            (Some(offer), _) => ("indexed_payload_review", offer.fingerprint(&prior)),
+            (_, Some(offer)) => ("variant_review", offer.fingerprint(&prior)),
+            _ => return Ok(false),
+        };
+        let attempt = format!("{kind}:{entity}");
+        if self
+            .checkpoint
+            .message_formalization_reviews
+            .get(&attempt)
+            .is_some_and(|review| review.fingerprint == fingerprint)
+        {
+            return Ok(false);
+        }
+        let before = self.calls();
+        println!("## [CHUNKED] DOCUMENT MESSAGE STAGE: {attempt}");
+        let result = match (indexed, variants) {
+            (Some(offer), _) => offer.interpret(&prior, self.llm),
+            (_, Some(offer)) => offer.interpret(&prior, self.llm),
+            _ => unreachable!("checked optional offers above"),
+        };
+        *self.stage_calls.entry(attempt.clone()).or_default() += self.calls() - before;
+        let candidate = result.map_err(WorkflowResult::LlmCallResult)?;
+        self.checkpoint.message_formalization_reviews.insert(
+            attempt.clone(),
+            FormalizationReview {
+                fingerprint,
+                records: BTreeMap::new(),
+            },
+        );
+        let mut admitted = false;
+        if let Some(candidate) = candidate {
+            for id in prior.records.keys() {
+                self.ir.message_semantics.remove(id);
+            }
+            match self.admit(entity, &candidate) {
+                Ok(()) => {
+                    admitted = true;
+                    if prior.records.iter().any(|(id, previous)| {
+                        previous.finding.supported_fact().is_some()
+                            && candidate.records.get(id) != Some(previous)
+                    }) {
+                        let evidence = serde_json::json!(prior.records).to_string();
+                        let digest = extraction_fingerprint(&evidence, &[]);
+                        self.checkpoint.message_formalization_reviews.insert(
+                            format!("superseded_automatic_review:{entity}:{digest}"),
+                            prior,
+                        );
+                    }
+                    self.checkpoint
+                        .message_formalization_reviews
+                        .insert(entity.into(), candidate);
+                }
+                Err(reason) => {
+                    self.ir.message_semantics.extend(prior.records);
+                    self.ir.schema_version = self.ir.expected_schema();
+                    self.blocked.insert(attempt, reason);
+                }
+            }
+        }
+        self.persist()?;
+        Ok(admitted)
     }
 
     fn refine(
@@ -539,7 +642,16 @@ impl Completion<'_, '_> {
                 &BTreeMap::from([(target.into(), review.clone())]),
                 self.source,
             )
-            .and_then(|()| self.ir.validate_graph(self.source, None));
+            .and_then(|()| {
+                if review
+                    .records
+                    .iter()
+                    .any(|(id, proposed)| self.ir.message_semantics.get(id) != Some(proposed))
+                {
+                    return Err("formalization_review_did_not_bind".into());
+                }
+                self.ir.validate_graph(self.source, None)
+            });
         if result.is_err() {
             self.ir
                 .message_semantics

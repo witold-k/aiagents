@@ -124,3 +124,149 @@ fn rejects_a_parameter_reference_to_a_message_or_a_verified_absence() {
     data["records"][PARAMETER]["finding"] = json!({"status":"absent"});
     assert!(MessageReview::from_source(&data.to_string(), SOURCE).is_err());
 }
+
+#[test]
+fn variant_selectors_preserve_separate_contracts_and_withhold_overlapping_dispatch() {
+    let source = "Read uses mode=R and no body. Write uses mode=W and a second value.";
+    let mut records = BTreeMap::new();
+    let proof = format!("evidence:0:{}", source.len());
+    let record = |fact: Fact| Record {
+        evidence: BTreeSet::from([proof.clone()]),
+        requires: fact.dependencies(),
+        finding: Finding::Reviewed { fact },
+    };
+    records.insert(
+        MESSAGE.into(),
+        record(Fact::Message {
+            identifier: Literal::Text("Q".into()),
+            sender: "client".into(),
+            receiver: "device".into(),
+        }),
+    );
+    records.insert(
+        PARAMETER.into(),
+        record(Fact::Parameter {
+            message: MESSAGE.into(),
+            binding: Binding::Key {
+                name: "mode".into(),
+                separator: "=".into(),
+            },
+            value: ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["R".into(), "W".into()]),
+            },
+            presence: Presence::Required {},
+            unit: None,
+            default: None,
+        }),
+    );
+    let body = "message_semantic:body";
+    records.insert(
+        body.into(),
+        record(Fact::Parameter {
+            message: MESSAGE.into(),
+            binding: Binding::Position { index: 0 },
+            value: ValueType::LogicalInteger {},
+            presence: Presence::Required {},
+            unit: None,
+            default: None,
+        }),
+    );
+    let mut variants = Vec::new();
+    for (selector, parameters) in [
+        ("R", BTreeSet::from([PARAMETER.into()])),
+        ("W", BTreeSet::from([PARAMETER.into(), body.into()])),
+    ] {
+        let count = format!("message_semantic:count:{selector}");
+        records.insert(
+            count.clone(),
+            record(Fact::Cardinality {
+                message: MESSAGE.into(),
+                minimum: parameters.len(),
+                maximum: parameters.len(),
+            }),
+        );
+        let contract = format!("message_semantic:contract:{selector}");
+        records.insert(
+            contract.clone(),
+            record(Fact::PayloadContract {
+                message: MESSAGE.into(),
+                parameters,
+                cardinality: count,
+            }),
+        );
+        variants.push(PayloadVariant {
+            id: selector.into(),
+            selector: VariantSelector::Value {
+                parameter: PARAMETER.into(),
+                equals: Literal::Text(selector.into()),
+            },
+            contract: Some(contract),
+            evidence: BTreeSet::from([proof.clone()]),
+        });
+    }
+    let alternatives = "message_semantic:alternatives";
+    records.insert(
+        alternatives.into(),
+        record(Fact::PayloadAlternatives {
+            message: MESSAGE.into(),
+            complete: true,
+            variants: variants.clone(),
+        }),
+    );
+    validate_records(&records, |id| id == proof).unwrap();
+    assert_eq!(
+        variant_resolution(&variants, true, &records),
+        VariantResolution::Disjoint
+    );
+    assert_eq!(
+        variant_resolution(&variants, false, &records),
+        VariantResolution::Incomplete
+    );
+    variants[1].selector = variants[0].selector.clone();
+    assert_eq!(
+        variant_resolution(&variants, true, &records),
+        VariantResolution::Ambiguous
+    );
+    variants[1].selector = VariantSelector::Value {
+        parameter: body.into(),
+        equals: Literal::Text("W".into()),
+    };
+    records.insert(
+        alternatives.into(),
+        record(Fact::PayloadAlternatives {
+            message: MESSAGE.into(),
+            complete: true,
+            variants,
+        }),
+    );
+    assert!(validate_records(&records, |id| id == proof).is_err());
+}
+
+#[test]
+fn decimal_index_bounds_apply_to_the_numeric_suffix() {
+    let finite = IndexDomain {
+        minimum: 2,
+        maximum: Some(12),
+    };
+    for token in ["2", "12", "002"] {
+        assert!(finite.contains(token), "{token}");
+    }
+    for token in [
+        "",
+        "0",
+        "1",
+        "13",
+        "99999999999999999999999",
+        "2x",
+        "٢",
+        "+2",
+    ] {
+        assert!(!finite.contains(token), "{token}");
+    }
+    let open = IndexDomain {
+        minimum: 2,
+        maximum: None,
+    };
+    assert!(open.contains("99999999999999999999999"));
+    assert!(!open.contains("1"));
+}

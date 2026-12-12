@@ -16,6 +16,7 @@ pub(super) enum PacketPayload<'a> {
     Enumeration {
         values: &'a BTreeSet<String>,
         optional: bool,
+        case_sensitive: bool,
     },
 }
 
@@ -51,7 +52,9 @@ fn braced_payload_matches(slot: &str, payload: &PacketPayload<'_>) -> bool {
     };
     match payload {
         PacketPayload::Empty => first.is_empty() && groups.all(str::is_empty),
-        PacketPayload::Enumeration { values, optional } => {
+        PacketPayload::Enumeration {
+            values, optional, ..
+        } => {
             let matches_value = |body: &str| {
                 if body.is_empty() {
                     return *optional;
@@ -89,11 +92,7 @@ pub(super) fn payload_layout<'a>(
     else {
         return None;
     };
-    if *maximum == 0
-        && *minimum == 0
-        && parameters.is_empty()
-        && direction == PayloadDirection::Outgoing
-    {
+    if *maximum == 0 && *minimum == 0 && parameters.is_empty() {
         return Some(PacketPayload::Empty);
     }
     if *maximum != 1
@@ -105,12 +104,7 @@ pub(super) fn payload_layout<'a>(
     }
     let Fact::Parameter {
         binding: Binding::Position { index: 0 } | Binding::Payload {},
-        value:
-            ValueType::CanonicalEnumeration { values }
-            | ValueType::Enumeration {
-                values,
-                case_sensitive: true,
-            },
+        value,
         presence,
         default: None,
         unit: None,
@@ -118,6 +112,16 @@ pub(super) fn payload_layout<'a>(
     } = fact(parameters.first()?)?
     else {
         return None;
+    };
+    let (values, case_sensitive) = match value {
+        ValueType::CanonicalEnumeration { values } => (values, true),
+        ValueType::Enumeration {
+            values,
+            case_sensitive,
+        } if *case_sensitive || direction == PayloadDirection::Response => {
+            (values, *case_sensitive)
+        }
+        _ => return None,
     };
     let optional = *minimum == 0;
     (matches!(
@@ -127,7 +131,11 @@ pub(super) fn payload_layout<'a>(
         && values
             .iter()
             .all(|value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_graphic())))
-    .then_some(PacketPayload::Enumeration { values, optional })
+    .then_some(PacketPayload::Enumeration {
+        values,
+        optional,
+        case_sensitive,
+    })
 }
 
 pub(super) fn width(segments: &[Segment]) -> u32 {
@@ -180,6 +188,7 @@ pub(super) enum Mode<'a> {
     Request(&'a RequestStatusPolicy),
     RequestCodec(&'a RequestStatusPolicy),
     SuccessResponse,
+    SuccessResponseCodec,
 }
 
 impl Mode<'_> {
@@ -188,12 +197,13 @@ impl Mode<'_> {
             Self::Request(_) => "application_request",
             Self::RequestCodec(_) => "application_request_codec",
             Self::SuccessResponse => "application_success_response",
+            Self::SuccessResponseCodec => "application_success_response_codec",
         }
     }
 
     fn direction(self) -> PayloadDirection {
         match self {
-            Self::SuccessResponse => PayloadDirection::Response,
+            Self::SuccessResponse | Self::SuccessResponseCodec => PayloadDirection::Response,
             _ => PayloadDirection::Outgoing,
         }
     }
@@ -262,9 +272,13 @@ pub(super) fn generate(
     let code = u64::try_from(*code).map_err(|_| fallback())?;
     let fields = write_segments(fields, roles).ok_or_else(fallback)?;
     let payload = payload_layout(ir, &subject, mode.direction()).ok_or_else(fallback)?;
-    let (values, optional) = match payload {
-        PacketPayload::Empty => (None, false),
-        PacketPayload::Enumeration { values, optional } => (Some(values), optional),
+    let (values, optional, case_sensitive) = match payload {
+        PacketPayload::Empty => (None, false, true),
+        PacketPayload::Enumeration {
+            values,
+            optional,
+            case_sensitive,
+        } => (Some(values), optional, case_sensitive),
     };
     let len = if values.is_none() {
         "0"
@@ -289,6 +303,7 @@ pub(super) fn generate(
         Mode::Request(_) => "application request encoder",
         Mode::RequestCodec(_) => "application request codec",
         Mode::SuccessResponse => "successful application response encoder",
+        Mode::SuccessResponseCodec => "successful application response codec",
     };
     let mut output = format!(
         "//! Generated {artifact}.\n\n\
@@ -332,7 +347,7 @@ pub(super) fn generate(
         output.push_str(EMPTY_API);
     }
     let encode_docs = match mode {
-        Mode::SuccessResponse => {
+        Mode::SuccessResponse | Mode::SuccessResponseCodec => {
             "/// Encode one successful reply. The caller supplies the correlated sequence."
         }
         _ => "/// Encode one packet. The caller allocates the sequence and selects the endpoint.",
@@ -369,7 +384,7 @@ pub(super) fn generate(
             PacketRoleMeaning::CommandCode {} => code.to_string(),
             PacketRoleMeaning::Version { current } => current.to_string(),
             PacketRoleMeaning::ResponseStatus { success } => match mode {
-                Mode::SuccessResponse => success.to_string(),
+                Mode::SuccessResponse | Mode::SuccessResponseCodec => success.to_string(),
                 _ => "REQUEST_STATUS_POLICY.0".into(),
             },
             PacketRoleMeaning::Sequence {} => {
@@ -443,6 +458,24 @@ pub(super) fn generate(
             ir,
         )?;
     }
+    if matches!(mode, Mode::SuccessResponseCodec) {
+        let response = ResponseDecode {
+            values,
+            optional,
+            case_sensitive,
+            terminator: *terminator,
+            count_terminator: *length_includes_terminator,
+        };
+        write_response_parser(
+            &mut output,
+            &fields,
+            *byte_count,
+            response,
+            code,
+            *trailer_byte_order,
+            ir,
+        )?;
+    }
     Ok(output)
 }
 
@@ -477,6 +510,33 @@ fn write_request_parser(
         writeln!(output, "const MAXIMUM_PAYLOAD: usize = 0;").unwrap();
     }
     output.push_str(REQUEST_DECODE_HEADER);
+    write_decode_fields(output, fields, command, PayloadDirection::Outgoing);
+    if payload.is_some() {
+        output.push_str(REQUEST_DECODE_LENGTH);
+    } else {
+        output.push_str(REQUEST_DECODE_EMPTY_LENGTH);
+    }
+    output.push_str(REQUEST_DECODE_SIZE);
+    writeln!(
+        output,
+        "    if checksum(&packet[..integrity_at]) != u16::{fcs_decode}([packet[integrity_at], packet[integrity_at + 1]]) {{\n        return Err(DecodeError::IntegrityMismatch);\n    }}"
+    ).unwrap();
+    if payload.is_some() {
+        output.push_str(REQUEST_DECODE_PAYLOAD);
+    } else {
+        output.push_str("    Ok(Request { sequence })\n}\n\n");
+    }
+    output.push_str(REQUEST_DECODE_FIELDS);
+    Ok(())
+}
+
+fn write_decode_fields(
+    output: &mut String,
+    fields: &[(PacketRoleMeaning, Vec<Segment>)],
+    command: u64,
+    direction: PayloadDirection,
+) {
+    use std::fmt::Write as _;
     for (role, segments) in fields {
         let expression = format!(
             "read(header, &{:?})",
@@ -494,15 +554,25 @@ fn write_request_parser(
             }
             _ => {
                 let (expected, error) = match role {
-                    PacketRoleMeaning::Direction { request, .. } => {
-                        (request.to_string(), "WrongDirection")
+                    PacketRoleMeaning::Direction { request, response } => {
+                        let value = if direction == PayloadDirection::Outgoing {
+                            request
+                        } else {
+                            response
+                        };
+                        (value.to_string(), "WrongDirection")
                     }
                     PacketRoleMeaning::CommandCode {} => (command.to_string(), "WrongCommand"),
                     PacketRoleMeaning::Version { current } => {
                         (current.to_string(), "UnsupportedVersion")
                     }
-                    PacketRoleMeaning::ResponseStatus { .. } => {
-                        ("REQUEST_STATUS_POLICY.0".into(), "UnexpectedStatus")
+                    PacketRoleMeaning::ResponseStatus { success } => {
+                        let value = if direction == PayloadDirection::Outgoing {
+                            "REQUEST_STATUS_POLICY.0".into()
+                        } else {
+                            success.to_string()
+                        };
+                        (value, "UnexpectedStatus")
                     }
                     _ => unreachable!("value and length fields emit bindings"),
                 };
@@ -510,20 +580,109 @@ fn write_request_parser(
             }
         }
     }
-    if payload.is_some() {
-        output.push_str(REQUEST_DECODE_LENGTH);
+}
+
+struct ResponseDecode<'a> {
+    values: Option<&'a BTreeSet<String>>,
+    optional: bool,
+    case_sensitive: bool,
+    terminator: u8,
+    count_terminator: bool,
+}
+
+fn write_response_parser(
+    output: &mut String,
+    fields: &[(PacketRoleMeaning, Vec<Segment>)],
+    header_bytes: u8,
+    payload: ResponseDecode<'_>,
+    command: u64,
+    byte_order: OctetOrder,
+    ir: &SemanticIr,
+) -> Result<(), String> {
+    use std::fmt::Write as _;
+    let fcs_decode = match byte_order {
+        OctetOrder::MostSignificantFirst => "from_be_bytes",
+        OctetOrder::LeastSignificantFirst => "from_le_bytes",
+    };
+    let errors = REQUEST_DECODE_TYPES
+        .replace("    InvalidPayload,","    InvalidPayload,\n    WrongSequence,")
+        .replace("            Self::InvalidPayload =>",
+            "            Self::WrongSequence => \"the reply sequence does not match the outstanding request\",\n            Self::InvalidPayload =>")
+        .replace("selected request policy", "source-defined success status")
+        .replace("selected request", "selected response");
+    output.push_str(&errors);
+    output.push_str("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct Response {\n    pub sequence: u64,\n");
+    if payload.values.is_some() {
+        let payload_type = if payload.optional {
+            "Option<Payload>"
+        } else {
+            "Payload"
+        };
+        writeln!(output, "    pub payload: {payload_type},").unwrap();
+    }
+    writeln!(output, "}}\n\nconst HEADER_BYTES: usize = {header_bytes};").unwrap();
+    let maximum = if payload.values.is_some() {
+        message_packet_rules::payload_maximum(ir)?.ok_or("Missing packet payload limit")?
     } else {
+        0
+    };
+    writeln!(output, "const MAXIMUM_PAYLOAD: usize = {maximum};").unwrap();
+    if payload.values.is_some() {
+        writeln!(
+            output,
+            "const TERMINATOR: u8 = {};\nconst COUNT_TERMINATOR: bool = {};",
+            payload.terminator, payload.count_terminator
+        )
+        .unwrap();
+    }
+    output.push_str(
+        &REQUEST_DECODE_HEADER
+            .replace(
+                "Decode one request in the same version and status policy as the encoder.",
+                "Decode one current-version successful reply for the expected request sequence.",
+            )
+            .replace(
+                "packet: &[u8]) -> Result<Request",
+                "packet: &[u8], expected_sequence: u64) -> Result<Response",
+            ),
+    );
+    write_decode_fields(output, fields, command, PayloadDirection::Response);
+    if payload.values.is_none() {
         output.push_str(REQUEST_DECODE_EMPTY_LENGTH);
+    } else if payload.optional {
+        output.push_str("    let uncounted_terminator = usize::from(declared != 0 && !COUNT_TERMINATOR);\n    if declared > (MAXIMUM_PAYLOAD - uncounted_terminator) as u64 {\n        return Err(DecodeError::Oversized);\n    }\n    let integrity_at = HEADER_BYTES + declared as usize + uncounted_terminator;\n");
+    } else {
+        output.push_str(REQUEST_DECODE_LENGTH);
     }
     output.push_str(REQUEST_DECODE_SIZE);
-    writeln!(
-        output,
-        "    if checksum(&packet[..integrity_at]) != u16::{fcs_decode}([packet[integrity_at], packet[integrity_at + 1]]) {{\n        return Err(DecodeError::IntegrityMismatch);\n    }}"
-    ).unwrap();
-    if payload.is_some() {
-        output.push_str(REQUEST_DECODE_PAYLOAD);
+    writeln!(output, "    if checksum(&packet[..integrity_at]) != u16::{fcs_decode}([packet[integrity_at], packet[integrity_at + 1]]) {{\n        return Err(DecodeError::IntegrityMismatch);\n    }}").unwrap();
+    output.push_str(
+        "    if sequence != expected_sequence { return Err(DecodeError::WrongSequence); }\n",
+    );
+    if let Some(values) = payload.values {
+        if payload.optional {
+            output.push_str("    let payload = if declared == 0 { None } else {\n        Some(decode_payload(&packet[HEADER_BYTES..integrity_at])?)\n    };\n");
+        } else {
+            output.push_str(
+                "    let payload = decode_payload(&packet[HEADER_BYTES..integrity_at])?;\n",
+            );
+        }
+        output.push_str("    Ok(Response { sequence, payload })\n}\n\nfn decode_payload(payload: &[u8]) -> Result<Payload, DecodeError> {\n    let content = payload.strip_suffix(&[TERMINATOR]).ok_or(DecodeError::InvalidTerminator)?;\n    let text = std::str::from_utf8(content).map_err(|_| DecodeError::InvalidPayload)?;\n");
+        if payload.case_sensitive {
+            output
+                .push_str("    Payload::try_from(text).map_err(|_| DecodeError::InvalidPayload)\n");
+        } else {
+            writeln!(
+                output,
+                "    let values = &{:?};",
+                values.iter().collect::<Vec<_>>()
+            )
+            .unwrap();
+            output.push_str("    values.iter().copied().find(|value| value.eq_ignore_ascii_case(text)).map(Payload).ok_or(DecodeError::InvalidPayload)\n");
+        }
+        output.push_str("}\n\n");
     } else {
-        output.push_str("    Ok(Request { sequence })\n}\n\n");
+        output.push_str("    Ok(Response { sequence })\n}\n\n");
     }
     output.push_str(REQUEST_DECODE_FIELDS);
     Ok(())

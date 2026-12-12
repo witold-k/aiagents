@@ -553,7 +553,11 @@ impl<'a> Offer<'a> {
         match &self.subject {
             Some(subject) => BTreeSet::from([
                 subject.clone(),
-                format!("{subject}:payload_contract"),
+                if self.frame_only && self.ir.payload_alternatives(subject).is_some() {
+                    format!("{subject}:payload_alternatives")
+                } else {
+                    format!("{subject}:payload_contract")
+                },
                 SYNTAX_RECORD.into(),
             ]),
             None => BTreeSet::from([message_framing::RECORD.into()]),
