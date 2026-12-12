@@ -213,3 +213,24 @@ interpretations and independently positioned evidence fragments, including
 logical table cells where available. Only independently reviewed identity
 equivalence can combine declarations. The protocol compatibility index has
 no input to these decisions.
+
+## 10. Scoped message generation
+
+```mermaid
+flowchart LR
+    I["Validated Semantic IR"] --> R["Readiness for the selected scope"]
+    P["Scope, assurance and explicit implementation policy"] --> R
+    R -->|missing or conflicting evidence| B["Blocked requirements with provenance"]
+    R -->|complete dependency closure| G["Check deterministic emitter capability"]
+    G -->|unsupported contract shape| U["Capability limitation"]
+    G -->|supported contract shape| S["Standalone Rust with scope metadata"]
+    V["Independent source examples and acceptance cases"] --> T["Compile and execute"]
+    S --> T
+```
+
+An application packet serializer uses the fixed header, application payload
+and integrity contract. A separately selected escaped stream frame wraps the
+serialized packet. A request decoder accepts the selected version and status
+policy. General receive behavior and stateful transactions have their own
+readiness requirements. The caller implements sequence allocation, endpoint
+behavior and transport I/O. [Scoped wire generation](semantic_ir.md#scoped-wire-generation)

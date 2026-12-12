@@ -36,8 +36,10 @@ mod semantic_evidence;
 #[path = "semantic_ir.rs"]
 mod semantic_ir;
 pub use semantic_ir::{
-    inspect_message_ir, prepare_message_ir, projected_message_task,
-    projected_message_task_with_policy,
+    RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
+    generate_message_rust, generate_stream_envelope_rust, generate_stream_frame_rust,
+    generate_text_frame_rust, inspect_message_ir, prepare_message_ir, projected_message_task,
+    projected_message_task_with_policy, projected_message_task_with_request_status,
 };
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;

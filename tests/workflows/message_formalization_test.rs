@@ -952,3 +952,32 @@ fn a_count_is_not_a_literal_rule_witness() {
             .contains_key(&format!("{}:rule:suppress", subject(ENTITY)))
     );
 }
+
+#[test]
+fn decimal_default_requires_the_explicit_value_and_preserves_a_fraction() {
+    let zero = Scalar::Integer(0);
+    assert!(decimal_default_witness(
+        "The second field defaults to zero if absent.",
+        &zero
+    ));
+    assert!(decimal_default_witness("The default is 0.", &zero));
+    assert!(!decimal_default_witness("The default is 0.5.", &zero));
+    assert!(!decimal_default_witness(
+        "For example, the field is 0.",
+        &zero
+    ));
+}
+
+#[test]
+fn packed_decimal_ids_preserve_the_written_position_and_ignore_prose() {
+    assert_eq!(
+        packed_decimal_ids("float upper anglefloat lower angle"),
+        Some(vec!["upper_angle".into(), "lower_angle".into()])
+    );
+    assert_eq!(packed_decimal_ids("float upper angle"), None);
+    assert_eq!(
+        packed_decimal_ids("examples include float anglefloat angle"),
+        None
+    );
+    assert_eq!(packed_decimal_ids("float anglefloat angle"), None);
+}

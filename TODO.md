@@ -61,8 +61,17 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Recover representative operative declarations and bind exact wire selectors from original catalogue evidence. Treat revision entries and worked examples as retrieval context.
 - [x] Formalize framing, outgoing payload contracts, positional and keyed bindings, typed domains, cardinality, presence and bounded behavior rules as schema-4 records. Keep each automatic fact `model_supported` with exact evidence and explicit unresolved issues.
 - [x] Prepare typed payload, framed-payload and behavior tasks from automatic IR only, and independently verify generated OpenAMIP and OpenBMIP Rust in an external sandbox.
+- [x] Represent shared text wire grammar and receive compatibility in the Semantic IR, and lower a closed text message contract to standalone Rust through the wire readiness gate.
+- [x] Bind fixed packet header geometry to the original bit diagram and expose it in the wire assessment.
+- [x] Formalize source-backed binary header roles, numeric slice order and bounded packet and transaction facts. Report their assurance and any conflicting or unresolved requirements.
+- [x] Independently verify current-version binary Set and Get Polarization request codecs under an explicit outgoing status policy. Keep the source status requirement unresolved and retain endpoint capability evidence.
+- [x] Bind a parameterized CRC algorithm to original packet vectors and verify whole-packet coverage, trailer order and application-before-escaping order.
+- [x] Verify canonical successful response encoding and a bounded escaped-stream frame codec under their own readiness profiles.
+- [x] Verify OpenAMIP single and multiple positional decimal fields, including a source-defined trailing omission default, while preserving the original integer regression.
+- [ ] Obtain authoritative outgoing request status and general incoming version policy. Bind explicit applicability or an evidenced absence of restrictions for additional binary targets.
+- [ ] Resolve the empty-response terminator disagreement for general receive behavior. Establish error reply dispositions and outgoing UDP framing applicability.
 - [ ] Extend automatic coverage to the full OpenAMIP and OpenBMIP pilot, including OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.
-- [ ] Resolve the IFL calibration cause field and the success-response and framing rules needed for independently verified OpenBMIP wire generation.
+- [ ] Resolve the IFL calibration cause field and verify its request and response under their own applicability and framing rules.
 - [ ] Independently score discriminator recall, payload completeness and behavior accuracy across the complete specifications rather than representative messages.
 - [ ] Model and independently verify version negotiation and transaction state before attempting full frame implementations.
 

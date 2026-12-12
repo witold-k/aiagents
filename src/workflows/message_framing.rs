@@ -159,9 +159,9 @@ impl<'a> Offer<'a> {
     }
 
     pub(super) fn supports_record(&self, record: &Record) -> bool {
-        matches!(&record.finding, Finding::ModelSupported {
-                fact: Fact::Framing { encoding, delimiters, field_separators, comment_prefix }
-            } if !encoding.trim().is_empty() && valid_tokens(delimiters) && valid_tokens(field_separators)
+        matches!(record.finding.supported_fact(),
+            Some(Fact::Framing { encoding, delimiters, field_separators, comment_prefix })
+            if !encoding.trim().is_empty() && valid_tokens(delimiters) && valid_tokens(field_separators)
                  && comment_prefix.as_ref().is_none_or(|prefix| !prefix.is_empty() && prefix.len() <= 16))
             && record.requires.is_empty()
             && !record.evidence.is_empty()
@@ -184,7 +184,11 @@ impl<'a> Offer<'a> {
         let record = review
             .records
             .get(RECORD)
-            .filter(|record| review.records.len() == 1 && self.supports_record(record))
+            .filter(|record| {
+                review.records.len() == 1
+                    && !record.finding.is_reviewed()
+                    && self.supports_record(record)
+            })
             .ok_or("Invalid recorded framing interpretation")?;
         Ok(self
             .excerpts

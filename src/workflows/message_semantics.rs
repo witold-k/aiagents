@@ -150,6 +150,65 @@ pub(super) enum Fact {
         field_separators: Vec<String>,
         comment_prefix: Option<String>,
     },
+    TextWireSyntax {
+        framing: String,
+        integer: Option<IntegerSyntax>,
+        tail: Option<TrailingFields>,
+        short: Option<ShortMessage>,
+        layout: Option<TextBodyLayout>,
+        comment: Option<CommentBody>,
+    },
+    TextWireMessage {
+        message: String,
+        syntax: String,
+        selector: String,
+        sender: String,
+        receiver: String,
+        behavior: TextMessageBehavior,
+    },
+    TextWireUse {
+        message: String,
+        syntax: String,
+        selector: String,
+    },
+    TextDecimalSyntax {
+        syntax: String,
+        fraction_separator: u8,
+    },
+    LengthDelimitedPayload {
+        encoding: String,
+        terminator: u8,
+        length_includes_terminator: bool,
+    },
+    LengthDelimitedPayloadUse {
+        message: String,
+        encoding: String,
+    },
+    PacketHeader {
+        payload_encoding: String,
+        table: String,
+        byte_count: u8,
+        fields: Vec<PacketHeaderField>,
+    },
+    PacketHeaderRoles {
+        header: String,
+        roles: Vec<PacketRole>,
+    },
+    PacketRules {
+        subject: String,
+        rules: Vec<PacketRule>,
+    },
+    PacketIntegrity {
+        rules: String,
+        roles: String,
+        algorithm: IntegrityAlgorithm,
+        coverage: IntegrityCoverage,
+        trailer_byte_order: OctetOrder,
+    },
+    StreamEnvelopeReceive {
+        envelope: String,
+        empty_delimiter: EmptyDelimiterPolicy,
+    },
     Parameter {
         message: String,
         binding: Binding,
@@ -174,6 +233,267 @@ pub(super) enum Fact {
         applicability: Applicability,
         effect: Effect,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum IntegerSyntax {
+    SignedDecimal,
+    UnsignedDecimal,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum TextBodyLayout {
+    SelectorThenDelimitedFields,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum CommentBody {
+    NonemptyPrintableAscii,
+    PrintableAscii,
+    NoComment,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum TrailingFields {
+    Ignore,
+    Reject,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum ShortMessage {
+    ContinueWithoutValue,
+    Reject,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum TextMessageBehavior {
+    PeriodicReport {
+        report: String,
+        report_entity: String,
+        zero_disables: bool,
+        positive_interval: PositiveInterval,
+    },
+    CodecOnly {},
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum PositiveInterval {
+    Maximum,
+    Exact,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PacketHeaderField {
+    pub(super) byte_offset: u8,
+    pub(super) low_bit: u8,
+    pub(super) width: u8,
+    pub(super) label: String,
+    pub(super) evidence: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PacketRole {
+    /// Original cell evidence IDs, most significant segment first.
+    pub(super) segments: Vec<String>,
+    pub(super) evidence: String,
+    pub(super) meaning: PacketRoleMeaning,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum PacketRoleMeaning {
+    Direction { request: u64, response: u64 },
+    CommandCode {},
+    ResponseStatus { success: u64 },
+    Version { current: u64 },
+    Sequence {},
+    PayloadLength {},
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PacketRule {
+    pub(super) evidence: BTreeSet<String>,
+    pub(super) rule: PacketRuleKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum PacketRuleKind {
+    PayloadLimit {
+        maximum_bytes: u16,
+    },
+    EmptyTerminator {
+        policy: EmptyTerminator,
+    },
+    Integrity {
+        width_bits: u16,
+        algorithm_reference: String,
+        coverage: IntegrityCoverage,
+    },
+    EscapedEnvelope {
+        scheme: String,
+        delimiter: u8,
+        escape: u8,
+        substitutions: Vec<OctetSubstitution>,
+        initial_delimiter_optional: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        placement: Option<EscapePlacement>,
+    },
+    SingleMessageDatagram {
+        transport: String,
+    },
+    StopAndWait {},
+    Sequence {
+        initial: u64,
+        increment: u64,
+        echo_in_response: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        echo_modality: Option<Modality>,
+    },
+    SequenceRollover {
+        maximum: u64,
+        wraps_to: u64,
+    },
+    ResponseTimeout {
+        seconds: u16,
+    },
+    InterOctetTimeout {
+        seconds: u16,
+        response_code: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        comparison: Option<TimeoutComparison>,
+    },
+    DeviceCapability {
+        capability: String,
+        unsupported_response_codes: BTreeSet<u8>,
+    },
+    RequestApplicability {
+        capability: String,
+    },
+    ResponsePayload {
+        optional: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum EmptyTerminator {
+    Omitted,
+    Optional,
+    Required,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum IntegrityCoverage {
+    PrecedingOctets,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum EscapePlacement {
+    /// Escape the complete application packet, then append the uncounted delimiter.
+    WholePacketThenDelimiter,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum EmptyDelimiterPolicy {
+    Ignore,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum TimeoutComparison {
+    StrictlyGreater,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum IntegrityAlgorithm {
+    /// RFC 1171 appendix B and RFC 1662 appendix C.2 define the calculation.
+    Crc16IbmSdlc,
+}
+
+impl IntegrityAlgorithm {
+    /// Width, reflected polynomial, initial register and final XOR.
+    pub(super) const fn reflected_parameters(self) -> (u8, u16, u16, u16) {
+        match self {
+            Self::Crc16IbmSdlc => (16, 0x8408, 0xffff, 0xffff),
+        }
+    }
+
+    pub(super) fn checksum(self, bytes: &[u8]) -> u16 {
+        let (_, polynomial, mut register, final_xor) = self.reflected_parameters();
+        for &byte in bytes {
+            register ^= u16::from(byte);
+            for _ in 0..8 {
+                let feedback = if register & 1 == 1 { polynomial } else { 0 };
+                register = (register >> 1) ^ feedback;
+            }
+        }
+        register ^ final_xor
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum OctetOrder {
+    MostSignificantFirst,
+    LeastSignificantFirst,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct OctetSubstitution {
+    pub(super) original: u8,
+    pub(super) escaped: u8,
+}
+
+impl PacketRoleMeaning {
+    pub(super) fn values(&self) -> Vec<u64> {
+        match *self {
+            Self::Direction { request, response } => vec![request, response],
+            Self::ResponseStatus { success } => vec![success],
+            Self::Version { current } => vec![current],
+            _ => Vec::new(),
+        }
+    }
+}
+pub(super) fn valid_packet_geometry(byte_count: u8, fields: &[PacketHeaderField]) -> bool {
+    let mut occupied = vec![0u8; usize::from(byte_count)];
+    let mut witnesses = BTreeSet::new();
+    byte_count > 0
+        && fields.iter().all(|field| {
+            let Some(byte) = occupied.get_mut(usize::from(field.byte_offset)) else {
+                return false;
+            };
+            let end = u16::from(field.low_bit) + u16::from(field.width);
+            if end > 8
+                || field.width == 0
+                || field.label.trim().is_empty()
+                || field.evidence.is_empty()
+                || !witnesses.insert(&field.evidence)
+            {
+                return false;
+            }
+            let mask = (((1u16 << field.width) - 1) << field.low_bit) as u8;
+            if *byte & mask != 0 {
+                return false;
+            }
+            *byte |= mask;
+            true
+        })
+        && occupied.iter().all(|&bits| bits == u8::MAX)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -371,6 +691,12 @@ enum ReferenceKind {
     Message,
     Parameter,
     Cardinality,
+    Framing,
+    TextWireSyntax,
+    LengthDelimitedPayload,
+    PacketHeader,
+    PacketHeaderRoles,
+    PacketRules,
 }
 
 impl ReferenceKind {
@@ -383,6 +709,15 @@ impl ReferenceKind {
                 (Self::Message, Fact::Message { .. } | Fact::Subject { .. })
                     | (Self::Parameter, Fact::Parameter { .. })
                     | (Self::Cardinality, Fact::Cardinality { .. })
+                    | (Self::Framing, Fact::Framing { .. })
+                    | (Self::TextWireSyntax, Fact::TextWireSyntax { .. })
+                    | (
+                        Self::LengthDelimitedPayload,
+                        Fact::LengthDelimitedPayload { .. }
+                    )
+                    | (Self::PacketHeader, Fact::PacketHeader { .. })
+                    | (Self::PacketHeaderRoles, Fact::PacketHeaderRoles { .. })
+                    | (Self::PacketRules, Fact::PacketRules { .. })
             ),
             Finding::Absent {} | Finding::NotApplicable {} => false,
             _ => true,
@@ -501,6 +836,93 @@ impl Fact {
                 !encoding.is_empty()
                     && !delimiters.is_empty()
                     && delimiters.iter().all(|d| !d.is_empty())
+            }
+            Self::TextWireSyntax { framing, .. } => {
+                ids.insert((framing, ReferenceKind::Framing));
+                true
+            }
+            Self::LengthDelimitedPayload { encoding, .. } => !encoding.trim().is_empty(),
+            Self::LengthDelimitedPayloadUse { message, encoding } => {
+                ids.insert((message, ReferenceKind::Message));
+                ids.insert((encoding, ReferenceKind::LengthDelimitedPayload));
+                true
+            }
+            Self::PacketHeader {
+                payload_encoding,
+                table,
+                byte_count,
+                fields,
+            } => {
+                ids.insert((payload_encoding, ReferenceKind::LengthDelimitedPayload));
+                !table.is_empty() && valid_packet_geometry(*byte_count, fields)
+            }
+            Self::PacketHeaderRoles { header, roles } => {
+                ids.insert((header, ReferenceKind::PacketHeader));
+                !roles.is_empty()
+            }
+            Self::PacketRules { subject, rules } => {
+                let kind = if rules.iter().any(|entry| {
+                    matches!(
+                        entry.rule,
+                        PacketRuleKind::DeviceCapability { .. }
+                            | PacketRuleKind::RequestApplicability { .. }
+                            | PacketRuleKind::ResponsePayload { .. }
+                    )
+                }) {
+                    ReferenceKind::Message
+                } else {
+                    ReferenceKind::PacketHeader
+                };
+                ids.insert((subject, kind));
+                !rules.is_empty()
+            }
+            Self::PacketIntegrity { rules, roles, .. } => {
+                ids.insert((rules, ReferenceKind::PacketRules));
+                ids.insert((roles, ReferenceKind::PacketHeaderRoles));
+                true
+            }
+            Self::StreamEnvelopeReceive { envelope, .. } => {
+                ids.insert((envelope, ReferenceKind::PacketRules));
+                true
+            }
+            Self::TextWireMessage {
+                message,
+                syntax,
+                selector,
+                sender,
+                receiver,
+                behavior,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                ids.insert((syntax, ReferenceKind::TextWireSyntax));
+                !selector.is_empty()
+                    && !sender.trim().is_empty()
+                    && !receiver.trim().is_empty()
+                    && sender != receiver
+                    && match behavior {
+                        TextMessageBehavior::PeriodicReport {
+                            report,
+                            report_entity,
+                            ..
+                        } => !report.is_empty() && !report_entity.is_empty(),
+                        TextMessageBehavior::CodecOnly {} => true,
+                    }
+            }
+            Self::TextWireUse {
+                message,
+                syntax,
+                selector,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                ids.insert((syntax, ReferenceKind::TextWireSyntax));
+                !selector.is_empty()
+            }
+            Self::TextDecimalSyntax {
+                syntax,
+                fraction_separator,
+            } => {
+                ids.insert((syntax, ReferenceKind::TextWireSyntax));
+                fraction_separator.is_ascii_punctuation() && *fraction_separator != b'-'
             }
         }
     }
@@ -791,8 +1213,13 @@ fn validate_record(
                 }
         }
         Finding::Structural { fact } => {
-            matches!(fact, Fact::Subject { .. })
-                && fact.references(&mut implicit)
+            matches!(
+                fact,
+                Fact::Subject { .. }
+                    | Fact::PacketIntegrity { .. }
+                    | Fact::StreamEnvelopeReceive { .. }
+                    | Fact::TextDecimalSyntax { .. }
+            ) && fact.references(&mut implicit)
                 && !record.evidence.is_empty()
         }
         Finding::Absent {} | Finding::NotApplicable {} => !record.evidence.is_empty(),

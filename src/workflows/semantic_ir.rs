@@ -29,6 +29,22 @@ use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
 pub(super) mod message_formalization;
 #[path = "message_framing.rs"]
 mod message_framing;
+#[path = "message_packet_header.rs"]
+mod message_packet_header;
+#[path = "message_packet_integrity.rs"]
+mod message_packet_integrity;
+#[path = "message_packet_payload.rs"]
+mod message_packet_payload;
+#[path = "message_packet_roles.rs"]
+mod message_packet_roles;
+#[path = "message_packet_rules.rs"]
+mod message_packet_rules;
+#[path = "message_packet_rust.rs"]
+mod message_packet_rust;
+#[path = "message_wire.rs"]
+mod message_wire;
+#[path = "message_wire_rust.rs"]
+mod message_wire_rust;
 use message_formalization::{Offer as FormalizationOffer, Review as FormalizationReview};
 use message_identifier::IdentifierReview;
 
@@ -55,6 +71,14 @@ const SCHEMA_VERSION: u32 = 1;
 const MESSAGE_SCHEMA_VERSION: u32 = 2;
 const PROJECTED_MESSAGE_SCHEMA_VERSION: u32 = 3;
 const FORMALIZED_MESSAGE_SCHEMA_VERSION: u32 = 4;
+const WIRE_MESSAGE_SCHEMA_VERSION: u32 = 5;
+const PACKET_HEADER_SCHEMA_VERSION: u32 = 6;
+const PACKET_ROLES_SCHEMA_VERSION: u32 = 7;
+const PACKET_INTEGRITY_SCHEMA_VERSION: u32 = 8;
+const PACKET_SCOPED_RULES_SCHEMA_VERSION: u32 = 9;
+const TEXT_CODEC_SCHEMA_VERSION: u32 = 10;
+const PACKET_TRANSACTION_SCHEMA_VERSION: u32 = 11;
+const PACKET_STREAM_CODEC_SCHEMA_VERSION: u32 = 12;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1208,16 +1232,7 @@ impl SemanticIr {
         source: &str,
         registry: Option<&EntityRegistry>,
     ) -> Result<(), String> {
-        let expected_schema = if self.message_index.is_some() && self.message_semantics.is_empty() {
-            PROJECTED_MESSAGE_SCHEMA_VERSION
-        } else if self.message_index.is_some() {
-            FORMALIZED_MESSAGE_SCHEMA_VERSION
-        } else if self.message_semantics.is_empty() {
-            SCHEMA_VERSION
-        } else {
-            MESSAGE_SCHEMA_VERSION
-        };
-        if self.schema_version != expected_schema
+        if self.schema_version != self.expected_schema()
             || self.document.source_bytes != source.len()
             || self.document.source_fingerprint != extraction_fingerprint(source, &[])
         {
@@ -1669,7 +1684,7 @@ impl SemanticIr {
                 return Err("Message index does not match the consolidated graph".into());
             }
         }
-        if self.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION {
+        if self.schema_version >= FORMALIZED_MESSAGE_SCHEMA_VERSION {
             self.validate_formalization(source)?;
         }
         Ok(())
@@ -1711,17 +1726,180 @@ pub fn projected_message_task_with_policy(
     assess: bool,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    projected_message_task_with_request_status(
+        json,
+        source,
+        profile,
+        messages,
+        assess,
+        allow_model_supported,
+        None,
+    )
+}
+
+/// A caller-selected outgoing value for an unresolved request status field.
+/// The policy is part of the task and artifact, never a source-derived fact.
+#[derive(Debug, Serialize)]
+pub struct RequestStatusPolicy {
+    pub value: u64,
+    pub reason: String,
+}
+
+/// Assess or prepare a task with an explicitly selected outgoing status policy.
+pub fn projected_message_task_with_request_status(
+    json: &str,
+    source: &str,
+    profile: &str,
+    messages: &[String],
+    assess: bool,
+    allow_model_supported: bool,
+    request_status_policy: Option<&RequestStatusPolicy>,
+) -> Result<String, String> {
+    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
     if matches!(
         profile,
+        "application_request" | "application_request_codec" | "application_success_response"
+    ) {
+        ir.derive_packet_integrity(source);
+    }
+    if profile == "escaped_stream_frame_codec" {
+        ir.derive_stream_envelope_receive();
+    }
+    if request_status_policy.is_some()
+        && !matches!(profile, "application_request" | "application_request_codec")
+    {
+        return Err("A request status policy requires an application request scope".into());
+    }
+    if matches!(
+        profile,
         "framing" | "framed_payload" | "response_payload" | "empty_wire_payload"
-    ) || (ir.schema_version == FORMALIZED_MESSAGE_SCHEMA_VERSION
+    ) || (ir.schema_version >= FORMALIZED_MESSAGE_SCHEMA_VERSION
         && matches!(profile, "payload" | "behavior"))
     {
         return ir.formalized_task(profile, messages, assess, allow_model_supported);
     }
-    message_projection::task(&ir, profile, messages, assess, allow_model_supported)
+    message_projection::task(
+        &ir,
+        profile,
+        messages,
+        assess,
+        allow_model_supported,
+        request_status_policy,
+    )
+}
+
+/// Lower a single source-validated, wire-ready message to a standalone Rust module.
+pub fn generate_message_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    allow_model_supported: bool,
+) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    message_projection::task(
+        &ir,
+        "wire",
+        &[entity.into()],
+        false,
+        allow_model_supported,
+        None,
+    )?;
+    message_wire_rust::generate(&ir, entity)
+}
+
+/// Lower a scoped, source-validated application request to a standalone Rust module.
+pub fn generate_application_request_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    allow_model_supported: bool,
+    request_status_policy: Option<&RequestStatusPolicy>,
+) -> Result<String, String> {
+    generate_application_packet_rust(
+        json,
+        source,
+        entity,
+        "application_request",
+        allow_model_supported,
+        request_status_policy,
+    )
+}
+
+/// Lower a selected application packet scope to standalone Rust.
+pub fn generate_application_packet_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    scope: &str,
+    allow_model_supported: bool,
+    request_status_policy: Option<&RequestStatusPolicy>,
+) -> Result<String, String> {
+    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    ir.derive_packet_integrity(source);
+    message_projection::task(
+        &ir,
+        scope,
+        &[entity.into()],
+        false,
+        allow_model_supported,
+        request_status_policy,
+    )?;
+    use message_packet_rust::Mode;
+    let mode = match (scope, request_status_policy) {
+        ("application_request", Some(policy)) => Mode::Request(policy),
+        ("application_request_codec", Some(policy)) => Mode::RequestCodec(policy),
+        ("application_success_response", None) => Mode::SuccessResponse,
+        _ => {
+            return Err(format!(
+                "Unsupported application packet generation scope or policy {scope}"
+            ));
+        }
+    };
+    message_packet_rust::generate(&ir, entity, allow_model_supported, mode)
+}
+
+/// Lower a selected outgoing byte-stream envelope over already assembled packets.
+pub fn generate_stream_envelope_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    allow_model_supported: bool,
+) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    message_projection::task(
+        &ir,
+        "escaped_stream_envelope",
+        &[entity.into()],
+        false,
+        allow_model_supported,
+        None,
+    )?;
+    message_packet_rust::generate_envelope(&ir, allow_model_supported, false)
+}
+
+/// Lower a codec for one complete, explicitly selected byte-stream envelope.
+pub fn generate_stream_frame_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    allow_model_supported: bool,
+) -> Result<String, String> {
+    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    ir.derive_stream_envelope_receive();
+    message_projection::task(
+        &ir,
+        "escaped_stream_frame_codec",
+        &[entity.into()],
+        false,
+        allow_model_supported,
+        None,
+    )?;
+    message_packet_rust::generate_envelope(&ir, allow_model_supported, true)
 }
 
 /// Inspect a document's validated message inventory and its readiness.
@@ -1733,6 +1911,26 @@ pub fn inspect_message_ir(
     let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
     message_projection::inspect(&ir, machine_readable)
+}
+
+/// Lower one selected source-validated text frame codec.
+pub fn generate_text_frame_rust(
+    json: &str,
+    source: &str,
+    entity: &str,
+    allow_model_supported: bool,
+) -> Result<String, String> {
+    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    ir.validate_graph(source, None)?;
+    message_projection::task(
+        &ir,
+        "text_frame_codec",
+        &[entity.into()],
+        false,
+        allow_model_supported,
+        None,
+    )?;
+    message_wire_rust::generate_decimal_frame(&ir, entity, allow_model_supported)
 }
 
 impl EdgeKind {
@@ -1874,16 +2072,8 @@ impl Export<'_, '_> {
         if canonical_review && message_index.is_none() {
             return Err("Canonical message review requires projected message identities".into());
         }
-        let ir = SemanticIr {
-            schema_version: if canonical_review {
-                FORMALIZED_MESSAGE_SCHEMA_VERSION
-            } else if message_index.is_some() {
-                PROJECTED_MESSAGE_SCHEMA_VERSION
-            } else if message_semantics.is_empty() {
-                SCHEMA_VERSION
-            } else {
-                MESSAGE_SCHEMA_VERSION
-            },
+        let mut ir = SemanticIr {
+            schema_version: SCHEMA_VERSION,
             document: Document {
                 name: name.into(),
                 source_fingerprint: extraction_fingerprint(source, &[]),
@@ -1893,6 +2083,7 @@ impl Export<'_, '_> {
             message_semantics,
             message_index,
         };
+        ir.schema_version = ir.expected_schema();
         // A canonical review can cite a detailed definition located by a
         // saved selector. Validate it after those selectors have been bound.
         if !canonical_review {
@@ -1932,6 +2123,93 @@ impl Export<'_, '_> {
 }
 
 impl SemanticIr {
+    fn expected_schema(&self) -> u32 {
+        use crate::workflows::message_semantics::Fact;
+        match (
+            self.message_index.is_some(),
+            self.message_semantics.is_empty(),
+        ) {
+            (false, true) => SCHEMA_VERSION,
+            (false, false) => MESSAGE_SCHEMA_VERSION,
+            (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
+            (true, false)
+                if self
+                    .message_semantics
+                    .contains_key(message_packet_rules::STREAM_RECEIVE_RECORD) =>
+            {
+                PACKET_STREAM_CODEC_SCHEMA_VERSION
+            }
+            (true, false)
+                if self
+                    .message_semantics
+                    .contains_key(message_packet_rules::TRANSACTION_RECORD) =>
+            {
+                PACKET_TRANSACTION_SCHEMA_VERSION
+            }
+            (true, false)
+                if self
+                    .message_semantics
+                    .keys()
+                    .any(|id| id.ends_with(":text_wire_use")) =>
+            {
+                TEXT_CODEC_SCHEMA_VERSION
+            }
+            (true, false)
+                if self.message_semantics.keys().any(|id| {
+                    id.ends_with(":request_packet_rules")
+                        || id == message_packet_rules::STREAM_RECORD
+                        || (id.starts_with("message_semantic:response:")
+                            && id.ends_with(":length_delimited_payload"))
+                }) =>
+            {
+                PACKET_SCOPED_RULES_SCHEMA_VERSION
+            }
+            (true, false)
+                if self
+                    .message_semantics
+                    .contains_key(message_packet_integrity::RECORD) =>
+            {
+                PACKET_INTEGRITY_SCHEMA_VERSION
+            }
+            (true, false)
+                if self.message_semantics.values().any(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::PacketHeaderRoles { .. } | Fact::PacketRules { .. })
+                    )
+                }) =>
+            {
+                PACKET_ROLES_SCHEMA_VERSION
+            }
+            (true, false)
+                if self.message_semantics.values().any(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::PacketHeader { .. })
+                    )
+                }) =>
+            {
+                PACKET_HEADER_SCHEMA_VERSION
+            }
+            (true, false)
+                if self.message_semantics.values().any(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(
+                            Fact::TextWireSyntax { .. }
+                                | Fact::TextWireMessage { .. }
+                                | Fact::LengthDelimitedPayload { .. }
+                                | Fact::LengthDelimitedPayloadUse { .. }
+                        )
+                    )
+                }) =>
+            {
+                WIRE_MESSAGE_SCHEMA_VERSION
+            }
+            (true, false) => FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        }
+    }
+
     fn apply_identifier_reviews(
         &mut self,
         reviews: &BTreeMap<String, IdentifierReview>,
@@ -2053,11 +2331,139 @@ impl SemanticIr {
             }
         }
         for (id, record) in &self.message_semantics {
+            if matches!(
+                &record.finding,
+                Finding::Structural {
+                    fact: Fact::StreamEnvelopeReceive { .. }
+                }
+            ) {
+                if id != message_packet_rules::STREAM_RECEIVE_RECORD
+                    || message_packet_rules::derive_envelope_receive(self).as_ref() != Some(record)
+                {
+                    return Err(format!(
+                        "Invalid incoming stream envelope witnesses for {id}"
+                    ));
+                }
+                continue;
+            }
+            if matches!(
+                &record.finding,
+                Finding::Structural {
+                    fact: Fact::TextDecimalSyntax { .. }
+                }
+            ) {
+                if id != message_wire::DECIMAL_RECORD
+                    || message_wire::derive_decimal(self).as_ref() != Some(record)
+                {
+                    return Err(format!(
+                        "Invalid original decimal syntax witnesses for {id}"
+                    ));
+                }
+                continue;
+            }
+            if matches!(
+                &record.finding,
+                Finding::Structural {
+                    fact: Fact::PacketIntegrity { .. }
+                }
+            ) {
+                if id != message_packet_integrity::RECORD
+                    || message_packet_integrity::derive(self, source).as_ref() != Some(record)
+                {
+                    return Err(format!("Invalid packet integrity witnesses for {id}"));
+                }
+                continue;
+            }
             if id == message_framing::RECORD {
                 if !message_framing::Offer::new(self, source)
                     .is_some_and(|offer| offer.supports_record(record))
                 {
                     return Err("Invalid original syntax evidence for document framing".into());
+                }
+                continue;
+            }
+            if matches!(
+                record.finding.supported_fact(),
+                Some(
+                    Fact::TextWireSyntax { .. }
+                        | Fact::TextWireMessage { .. }
+                        | Fact::TextWireUse { .. }
+                        | Fact::LengthDelimitedPayload { .. }
+                        | Fact::LengthDelimitedPayloadUse { .. }
+                        | Fact::PacketHeader { .. }
+                        | Fact::PacketHeaderRoles { .. }
+                        | Fact::PacketRules { .. }
+                )
+            ) {
+                let target = match record.finding.supported_fact() {
+                    Some(Fact::TextWireUse { message, .. }) => format!(
+                        "{}{}",
+                        message_wire::CODEC_PREFIX,
+                        message
+                            .strip_prefix("message_semantic:")
+                            .ok_or("Invalid text codec subject")?
+                    ),
+                    Some(Fact::TextWireSyntax { .. }) => message_wire::SYNTAX_TARGET.to_owned(),
+                    Some(Fact::TextWireMessage { message, .. }) => format!(
+                        "wire:{}",
+                        message
+                            .strip_prefix("message_semantic:")
+                            .ok_or("Invalid wire subject")?
+                    ),
+                    Some(Fact::LengthDelimitedPayload { .. }) => {
+                        message_packet_payload::TARGET.into()
+                    }
+                    Some(Fact::LengthDelimitedPayloadUse { message, .. }) => format!(
+                        "{}{}",
+                        message_packet_payload::PREFIX,
+                        message
+                            .strip_prefix("message_semantic:")
+                            .ok_or("Invalid packet payload subject")?
+                    ),
+                    Some(Fact::PacketHeader { .. }) => message_packet_header::TARGET.into(),
+                    Some(Fact::PacketHeaderRoles { .. }) => message_packet_roles::TARGET.into(),
+                    Some(Fact::PacketRules { subject, .. })
+                        if id == message_packet_rules::TRANSACTION_RECORD
+                            && subject == message_packet_header::RECORD =>
+                    {
+                        message_packet_rules::TRANSACTION_TARGET.into()
+                    }
+                    Some(Fact::PacketRules { subject, .. })
+                        if id == message_packet_rules::STREAM_RECORD
+                            && subject == message_packet_header::RECORD =>
+                    {
+                        message_packet_rules::STREAM_TARGET.into()
+                    }
+                    Some(Fact::PacketRules { subject, .. })
+                        if subject == message_packet_header::RECORD =>
+                    {
+                        message_packet_rules::SHARED.into()
+                    }
+                    Some(Fact::PacketRules { subject, .. })
+                        if id.ends_with(":request_packet_rules") =>
+                    {
+                        format!(
+                            "{}{}",
+                            message_packet_rules::REQUEST_PREFIX,
+                            subject
+                                .strip_prefix("message_semantic:")
+                                .ok_or("Invalid packet request rule subject")?
+                        )
+                    }
+                    Some(Fact::PacketRules { subject, .. }) => format!(
+                        "{}{}",
+                        message_packet_rules::TARGET_PREFIX,
+                        subject
+                            .strip_prefix("message_semantic:")
+                            .ok_or("Invalid packet rules subject")?
+                    ),
+                    _ => unreachable!(),
+                };
+                if id != &message_wire::record_id(&target)
+                    || !message_wire::WireOffer::new(self, source, &target)
+                        .is_some_and(|offer| offer.supports_record(record))
+                {
+                    return Err(format!("Invalid original evidence for wire fact {id}"));
                 }
                 continue;
             }
@@ -2161,11 +2567,12 @@ impl SemanticIr {
                 return Err(format!("Missing operative definition for {id}"));
             }
             if !offers.get(root.as_str()).is_some_and(|offer| {
-                if reviewed {
+                let grounded = if reviewed {
                     offer.supports_reviewed_evidence(record, operative, &spans)
                 } else {
                     offer.supports_evidence(record)
-                }
+                };
+                grounded && offer.supports_decimal_binding(id, record)
             }) {
                 return Err(format!("Bad fact evidence for {id}"));
             }
@@ -2378,8 +2785,14 @@ impl SemanticIr {
         source: &str,
     ) -> Result<(), String> {
         let mut evidence = BTreeMap::new();
-        for (entity, review) in reviews {
+        for (entity, review) in reviews
+            .iter()
+            .filter(|(target, _)| !target.starts_with("wire:"))
+        {
             let bound = if entity == message_framing::TARGET {
+                if self.message_semantics.contains_key(message_framing::RECORD) {
+                    continue;
+                }
                 message_framing::Offer::new(self, source)
                     .ok_or("Missing original syntax evidence for document framing")?
                     .bind(review)?
@@ -2403,8 +2816,101 @@ impl SemanticIr {
             evidence.extend(bound.into_iter().map(|n| (n.id.clone(), n)));
             self.message_semantics.extend(review.records.clone());
         }
+        self.add_formalization_evidence(evidence);
+        let mut pending = reviews
+            .iter()
+            .filter(|(target, _)| target.starts_with("wire:"))
+            .filter(|(target, review)| {
+                !review.records.is_empty()
+                    && !self
+                        .message_semantics
+                        .contains_key(&message_wire::record_id(target))
+            })
+            .collect::<Vec<_>>();
+        while !pending.is_empty() {
+            let count = pending.len();
+            let mut deferred = Vec::new();
+            for (target, review) in pending {
+                if review
+                    .records
+                    .values()
+                    .flat_map(|record| &record.requires)
+                    .any(|id| {
+                        !self.message_semantics.contains_key(id) && !review.records.contains_key(id)
+                    })
+                {
+                    deferred.push((target, review));
+                    continue;
+                }
+                let offer =
+                    message_wire::WireOffer::new(self, source, target).ok_or_else(|| {
+                        format!("Missing source context for checkpointed wire review {target}")
+                    })?;
+                let evidence = offer.bind(target, review)?;
+                self.message_semantics.extend(review.records.clone());
+                self.add_formalization_evidence(
+                    evidence
+                        .into_iter()
+                        .map(|node| (node.id.clone(), node))
+                        .collect(),
+                );
+            }
+            if deferred.len() == count {
+                let targets = deferred
+                    .iter()
+                    .map(|(target, _)| target.as_str())
+                    .collect::<Vec<_>>();
+                return Err(format!(
+                    "Unresolved dependencies for checkpointed wire reviews: {}",
+                    targets.join(", ")
+                ));
+            }
+            pending = deferred;
+        }
+        self.derive_packet_integrity(source);
+        if !self
+            .message_semantics
+            .contains_key(message_wire::DECIMAL_RECORD)
+            && self
+                .message_semantics
+                .keys()
+                .any(|id| id.ends_with(":text_wire_use"))
+            && let Some(decimal) = message_wire::derive_decimal(self)
+        {
+            self.message_semantics
+                .insert(message_wire::DECIMAL_RECORD.into(), decimal);
+            self.schema_version = self.expected_schema();
+        }
+        Ok(())
+    }
+
+    fn derive_packet_integrity(&mut self, source: &str) {
+        if !self
+            .message_semantics
+            .contains_key(message_packet_integrity::RECORD)
+            && let Some(integrity) = message_packet_integrity::derive(self, source)
+        {
+            self.message_semantics
+                .insert(message_packet_integrity::RECORD.into(), integrity);
+            self.schema_version = self.expected_schema();
+        }
+    }
+
+    fn derive_stream_envelope_receive(&mut self) {
+        if !self
+            .message_semantics
+            .contains_key(message_packet_rules::STREAM_RECEIVE_RECORD)
+            && let Some(receive) = message_packet_rules::derive_envelope_receive(self)
+        {
+            self.message_semantics
+                .insert(message_packet_rules::STREAM_RECEIVE_RECORD.into(), receive);
+            self.schema_version = self.expected_schema();
+        }
+    }
+
+    fn add_formalization_evidence(&mut self, evidence: BTreeMap<String, Node>) {
         if !self.message_semantics.is_empty() && self.message_index.is_some() {
-            self.schema_version = FORMALIZED_MESSAGE_SCHEMA_VERSION;
+            self.schema_version = self.expected_schema();
             let existing: BTreeSet<_> = self.graph.nodes.iter().map(|n| n.id.clone()).collect();
             self.graph.nodes.extend(
                 evidence
@@ -2413,7 +2919,6 @@ impl SemanticIr {
             );
             self.graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
         }
-        Ok(())
     }
 
     fn has_formalized_subject(&self, subject: &str) -> bool {
@@ -2437,6 +2942,9 @@ impl SemanticIr {
             .filter(|s| !s.is_empty())
             .collect::<BTreeSet<_>>()
         {
+            if entity.starts_with("wire:") {
+                continue;
+            }
             if entity == message_framing::TARGET {
                 if !reviews.contains_key(entity)
                     && let Some(offer) = message_framing::Offer::new(self, source)
@@ -2465,7 +2973,48 @@ impl SemanticIr {
             reviews.insert(entity.into(), review);
         }
         self.apply_formalization(reviews, source)
-            .and_then(|_| self.validate_graph(source, None))
+            .map_err(super::WorkflowResult::Error)?;
+        let mut pending = targets
+            .split(',')
+            .map(str::trim)
+            .filter(|target| target.starts_with("wire:"))
+            .collect::<BTreeSet<_>>();
+        while !pending.is_empty() {
+            let count = self.message_semantics.len();
+            let mut deferred = BTreeMap::new();
+            for target in pending {
+                if reviews.contains_key(target)
+                    || self
+                        .message_semantics
+                        .contains_key(&message_wire::record_id(target))
+                {
+                    continue;
+                }
+                let Some(offer) = message_wire::WireOffer::new(self, source, target) else {
+                    deferred.insert(target, "no bounded source context");
+                    continue;
+                };
+                if !offer.has_dependencies() {
+                    deferred.insert(target, "missing shared syntax or payload contract");
+                    continue;
+                }
+                println!("## [CHUNKED] TEXT WIRE REVIEW: {target}");
+                let review = offer
+                    .interpret(target, llm)
+                    .map_err(super::WorkflowResult::LlmCallResult)?;
+                reviews.insert(target.into(), review.clone());
+                self.apply_formalization(&BTreeMap::from([(target.into(), review)]), source)
+                    .map_err(super::WorkflowResult::Error)?;
+            }
+            if self.message_semantics.len() == count {
+                for (target, issue) in deferred {
+                    println!("## [CHUNKED] TEXT WIRE BLOCKED: {target}: {issue}");
+                }
+                break;
+            }
+            pending = deferred.into_keys().collect();
+        }
+        self.validate_graph(source, None)
             .map_err(super::WorkflowResult::Error)
     }
 

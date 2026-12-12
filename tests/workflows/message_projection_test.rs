@@ -398,3 +398,396 @@ fn typed_parameters_follow_the_validated_subject_instead_of_the_spelling() {
             .contains("Payload field ownership remains ambiguous")
     );
 }
+
+#[test]
+fn packet_header_and_request_facts_leave_response_and_complete_wire_blocked() {
+    use crate::workflows::message_semantics::{
+        EmptyTerminator, Finding, PacketRule, PacketRuleKind,
+    };
+    let mut ir = fixture();
+    let entity = "entity:0";
+    let subject = message_formalization::subject(entity);
+    let payload =
+        message_packet_payload::record_id(&format!("{}{entity}", message_packet_payload::PREFIX));
+    let mut insert = |id: &str, fact| {
+        ir.message_semantics.insert(
+            id.into(),
+            Record {
+                evidence: BTreeSet::new(),
+                requires: BTreeSet::new(),
+                finding: Finding::ModelSupported { fact },
+            },
+        );
+    };
+    insert(
+        &payload,
+        Fact::LengthDelimitedPayloadUse {
+            message: subject,
+            encoding: message_packet_payload::RECORD.into(),
+        },
+    );
+    insert(
+        message_packet_header::RECORD,
+        Fact::PacketHeader {
+            payload_encoding: message_packet_payload::RECORD.into(),
+            table: "table".into(),
+            byte_count: 1,
+            fields: Vec::new(),
+        },
+    );
+    insert(
+        message_packet_rules::RECORD,
+        Fact::PacketRules {
+            subject: message_packet_header::RECORD.into(),
+            rules: [EmptyTerminator::Omitted, EmptyTerminator::Optional]
+                .into_iter()
+                .map(|policy| PacketRule {
+                    evidence: BTreeSet::new(),
+                    rule: PacketRuleKind::EmptyTerminator { policy },
+                })
+                .collect(),
+        },
+    );
+    let message = &ir.message_index.as_ref().unwrap()[entity];
+    let reviewed = packet_subrequirements(&ir, entity, message, false);
+    assert!(reviewed["header_layout"] == RequirementStatus::AssuranceRequired);
+    let automatic = packet_subrequirements(&ir, entity, message, true);
+    assert!(automatic["header_layout"] == RequirementStatus::Resolved);
+    assert!(automatic["response_payload_structure"] == RequirementStatus::Missing);
+    assert!(automatic["packet_boundaries"] == RequirementStatus::Conflicting);
+    assert!(automatic["integrity"] == RequirementStatus::Missing);
+    let core = wire_statuses(&ir, entity, message, true);
+    assert!(core["framing"] == RequirementStatus::Missing);
+    assert!(!core.values().all(|status| status.ready()));
+}
+
+fn scoped_packet_fixture() -> SemanticIr {
+    use crate::workflows::message_semantics::{
+        Binding, EmptyTerminator, Finding, IntegrityAlgorithm, IntegrityCoverage, OctetOrder,
+        PacketHeaderField, PacketRole, PacketRoleMeaning, PacketRule, PacketRuleKind, Presence,
+        ValueType,
+    };
+    let mut ir = fixture();
+    let entity = "entity:0";
+    let subject = message_formalization::subject(entity);
+    let cardinality = format!("{subject}:cardinality");
+    let parameter = format!("{subject}:field");
+    let contract = format!("{subject}:payload_contract");
+    let payload =
+        message_packet_payload::record_id(&format!("{}{entity}", message_packet_payload::PREFIX));
+    ir.message_index.as_mut().unwrap().get_mut(entity).unwrap().wire_discriminator = Some(
+        serde_json::from_value(serde_json::json!({
+            "status":"model_supported", "proposal":{"encoding":"integer","token":"15","evidence":"evidence:0:4"}, "value":Literal::Integer(15)
+        })).unwrap(),
+    );
+    let fields = [
+        (0, 0, 6),
+        (0, 6, 2),
+        (1, 0, 3),
+        (1, 3, 5),
+        (2, 0, 4),
+        (2, 4, 4),
+        (3, 0, 8),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, (byte_offset, low_bit, width))| PacketHeaderField {
+        byte_offset,
+        low_bit,
+        width,
+        label: format!("field {index}"),
+        evidence: format!("cell_{index}"),
+    })
+    .collect::<Vec<_>>();
+    let roles = [
+        (PacketRoleMeaning::CommandCode {}, vec![0]),
+        (
+            PacketRoleMeaning::Direction {
+                request: 1,
+                response: 2,
+            },
+            vec![1],
+        ),
+        (PacketRoleMeaning::Version { current: 3 }, vec![2]),
+        (PacketRoleMeaning::ResponseStatus { success: 5 }, vec![3]),
+        (PacketRoleMeaning::Sequence {}, vec![4, 6]),
+        (PacketRoleMeaning::PayloadLength {}, vec![5]),
+    ]
+    .into_iter()
+    .map(|(meaning, indices)| PacketRole {
+        evidence: "evidence:0:18".into(),
+        segments: indices
+            .into_iter()
+            .map(|index| fields[index].evidence.clone())
+            .collect(),
+        meaning,
+    })
+    .collect();
+    let mut register = |id: &str, required: &[&str], finding| {
+        ir.message_semantics.insert(
+            id.into(),
+            Record {
+                requires: required.iter().map(|&id| id.into()).collect(),
+                evidence: BTreeSet::from(["evidence:0:18".into()]),
+                finding,
+            },
+        );
+    };
+    let reviewed = |fact| Finding::Reviewed { fact };
+    let structural = |fact| Finding::Structural { fact };
+    register(
+        &subject,
+        &[],
+        structural(Fact::Subject {
+            entity: entity.into(),
+            direction: Default::default(),
+        }),
+    );
+    register(
+        &cardinality,
+        &[&subject],
+        reviewed(Fact::Cardinality {
+            message: subject.clone(),
+            minimum: 1,
+            maximum: 1,
+        }),
+    );
+    register(
+        &parameter,
+        &[&subject],
+        reviewed(Fact::Parameter {
+            message: subject.clone(),
+            binding: Binding::Position { index: 0 },
+            value: ValueType::CanonicalEnumeration {
+                values: BTreeSet::from(["ON".into(), "OFF".into()]),
+            },
+            presence: Presence::Required {},
+            unit: None,
+            default: None,
+        }),
+    );
+    register(
+        &contract,
+        &[&subject, &cardinality, &parameter],
+        reviewed(Fact::PayloadContract {
+            message: subject.clone(),
+            parameters: BTreeSet::from([parameter.clone()]),
+            cardinality: cardinality.clone(),
+        }),
+    );
+    let encoding_id = message_packet_payload::RECORD;
+    let header_id = message_packet_header::RECORD;
+    let roles_id = message_packet_roles::RECORD;
+    let rules_id = message_packet_rules::RECORD;
+    register(
+        encoding_id,
+        &[],
+        reviewed(Fact::LengthDelimitedPayload {
+            encoding: "ASCII".into(),
+            terminator: 0,
+            length_includes_terminator: true,
+        }),
+    );
+    register(
+        &payload,
+        &[&subject, &contract, encoding_id],
+        reviewed(Fact::LengthDelimitedPayloadUse {
+            message: subject.clone(),
+            encoding: encoding_id.into(),
+        }),
+    );
+    register(
+        header_id,
+        &[encoding_id],
+        reviewed(Fact::PacketHeader {
+            payload_encoding: encoding_id.into(),
+            table: "test table".into(),
+            byte_count: 4,
+            fields,
+        }),
+    );
+    register(
+        roles_id,
+        &[header_id],
+        reviewed(Fact::PacketHeaderRoles {
+            header: header_id.into(),
+            roles,
+        }),
+    );
+    register(
+        rules_id,
+        &[header_id],
+        reviewed(Fact::PacketRules {
+            subject: header_id.into(),
+            rules: [
+                PacketRuleKind::PayloadLimit { maximum_bytes: 10 },
+                PacketRuleKind::EmptyTerminator {
+                    policy: EmptyTerminator::Omitted,
+                },
+                PacketRuleKind::EmptyTerminator {
+                    policy: EmptyTerminator::Optional,
+                },
+            ]
+            .into_iter()
+            .map(|rule| PacketRule {
+                rule,
+                evidence: BTreeSet::new(),
+            })
+            .collect(),
+        }),
+    );
+    register(
+        message_packet_integrity::RECORD,
+        &[rules_id, roles_id],
+        structural(Fact::PacketIntegrity {
+            rules: rules_id.into(),
+            roles: roles_id.into(),
+            algorithm: IntegrityAlgorithm::Crc16IbmSdlc,
+            coverage: IntegrityCoverage::PrecedingOctets,
+            trailer_byte_order: OctetOrder::LeastSignificantFirst,
+        }),
+    );
+    ir
+}
+
+#[test]
+fn ready_outgoing_packet_keeps_other_scopes_blocked() {
+    let ir = scoped_packet_fixture();
+    let entity = "entity:0";
+    let roots = [entity.into()];
+    let policy = RequestStatusPolicy {
+        value: 4,
+        reason: "Sender configuration".into(),
+    };
+    let prepare = |profile, assess, allow, status| -> Value {
+        serde_json::from_str(&task(&ir, profile, &roots, assess, allow, status).unwrap()).unwrap()
+    };
+    let request = prepare("application_request", false, true, Some(&policy));
+    assert_eq!(request["ready"], true);
+    assert_eq!(request["generation_scope"], "application_request");
+    assert_eq!(request["assurance_policy"], "model_supported");
+    assert_eq!(
+        request["implementation_policy"]["request_status_source_status"],
+        "unresolved"
+    );
+    assert_eq!(
+        request["implementation_policy"]["request_status"]["value"],
+        4
+    );
+    assert!(
+        !request["records"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .any(|key| key.contains(":response:"))
+    );
+    assert_eq!(
+        prepare("application_request", true, true, None)["ready"],
+        false
+    );
+    assert_eq!(
+        prepare("application_request", true, false, Some(&policy))["ready"],
+        false
+    );
+    assert_eq!(
+        prepare("application_request_codec", false, true, Some(&policy))["ready"],
+        true
+    );
+    for profile in [
+        "application_request_parse",
+        "application_response",
+        "application_success_response",
+        "application_codec",
+        "transport_envelope",
+        "transaction",
+        "complete_message",
+        "wire",
+    ] {
+        assert_eq!(
+            prepare(profile, true, true, None)["ready"],
+            false,
+            "{profile}"
+        );
+    }
+}
+
+#[test]
+fn packet_readiness_rejects_conflicting_limits_and_overflowing_policy() {
+    use crate::workflows::message_semantics::{Finding, PacketRule, PacketRuleKind};
+    let mut ir = scoped_packet_fixture();
+    let entity = "entity:0";
+    let roots = [entity.into()];
+    let Finding::Reviewed {
+        fact: Fact::PacketRules { rules, .. },
+    } = &mut ir
+        .message_semantics
+        .get_mut(message_packet_rules::RECORD)
+        .unwrap()
+        .finding
+    else {
+        unreachable!();
+    };
+    rules.push(PacketRule {
+        rule: PacketRuleKind::PayloadLimit { maximum_bytes: 4 },
+        evidence: BTreeSet::new(),
+    });
+    let policy = RequestStatusPolicy {
+        value: 32,
+        reason: "Overflows the five-bit field".into(),
+    };
+    let context = task(
+        &ir,
+        "application_request",
+        &roots,
+        true,
+        true,
+        Some(&policy),
+    )
+    .unwrap();
+    let context: Value = serde_json::from_str(&context).unwrap();
+    assert_eq!(
+        context["requirements"][entity]["request_packet_boundaries"],
+        "conflicting"
+    );
+    assert_eq!(
+        context["requirements"][entity]["request_status_policy"],
+        "conflicting"
+    );
+    assert_eq!(context["ready"], false);
+}
+
+#[test]
+fn packet_codec_with_exact_match_lowering_blocks_case_insensitive_domains() {
+    use crate::workflows::message_semantics::{Finding, ValueType};
+    let mut ir = scoped_packet_fixture();
+    let entity = "entity:0";
+    let parameter = format!("{}:field", message_formalization::subject(entity));
+    let Finding::Reviewed {
+        fact: Fact::Parameter { value, .. },
+    } = &mut ir.message_semantics.get_mut(&parameter).unwrap().finding
+    else {
+        unreachable!();
+    };
+    *value = ValueType::Enumeration {
+        values: BTreeSet::from(["ON".into(), "OFF".into()]),
+        case_sensitive: false,
+    };
+    let policy = RequestStatusPolicy {
+        value: 4,
+        reason: "Sender configuration".into(),
+    };
+    let result: Value = serde_json::from_str(
+        &task(
+            &ir,
+            "application_request_codec",
+            &[entity.into()],
+            true,
+            true,
+            Some(&policy),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(result["ready"], false);
+    assert_eq!(result["generator_capability"][entity], "unsupported_layout");
+}

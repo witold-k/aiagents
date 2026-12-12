@@ -350,6 +350,150 @@ generator and sandboxed verifier are described in the
 The [AIAGENTS6 evaluation](reviews/automated_message_semantics.md) covers
 the preceding discriminator-only stage and its measured accuracy.
 
+## Wire generation
+
+Schema 5 adds optional wire facts to the existing semantic records. Schema 4
+payload and behavior exports remain readable. The wire records keep the
+original excerpt IDs and assurance status. Messages reference a shared
+document framing and text grammar instead of copying those facts.
+
+```sh
+AIFIX_FORMALIZE_MESSAGES=document,entity:123,wire:document,wire:entity:123 \
+  aifix -t extract_message_tables -a document.md
+aifix_message_context --assess-ir wire document.md audit.json.semantic-ir.json entity:123 --allow-model-supported
+aifix_message_context --prepare-ir wire document.md audit.json.semantic-ir.json entity:123 --allow-model-supported
+aifix_message_context --generate-rust document.md audit.json.semantic-ir.json entity:123 --allow-model-supported > message.rs
+```
+
+The `wire` gate requires the selected message's canonical identity, direction,
+selector, framing applicability, complete payload, receive rules and any
+message-specific effect. Its prepared context includes the dependency closure
+with original source witnesses. The default policy requires reviewed facts.
+Pass `--allow-model-supported` for bounded automatic work and verify the
+generated Rust independently. Conflicting selectors, unsupported grammar,
+missing facts and open scope block generation.
+
+The full-wire text emitter supports ASCII frames with a first-field
+discriminator and one required positional decimal integer. Generated Rust
+uses an arbitrary-length integer type, validates framing and fields and
+serializes the value canonically using permitted delimiters. A shared
+compatibility rule can let a receiver retain an incomplete message with no
+invented default. Such a value has no outgoing serialized form. When the
+source defines periodic reporting, the module exposes the report selector
+and requested interval or repeat suppression. The caller implements
+transport, timers and report dispatch. Parsing errors are local API results.
+
+For length-delimited packets, `wire:packet:document` and
+`wire:packet:entity:<offset>` request the shared encoding and its applicability
+to the entire nonempty outgoing payload. A passing payload-encoding
+requirement leaves other binary framing and transaction requirements open.
+
+Schema 6 adds fixed packet header geometry. Use
+`AIFIX_FORMALIZE_MESSAGES=wire:packet:header` after establishing the shared
+packet payload. Bounded interpretation selects the operative bit diagram
+and first payload byte. The original grid determines the byte offsets,
+low bit, width and label of each header segment. The record cites the
+axis, byte labels, field cells and payload boundary. The wire assessment
+reports `header_layout` for messages bound to the packet payload. A fixed
+layout leaves field roles, cross-byte interpretation, integrity and the
+transport envelope to their own evidence.
+
+Schema 7 adds packed unsigned field roles and source-backed packet rules.
+`wire:packet:roles` matches original definitions with fixed-header cells.
+Each role carries the exact defining passage and its ordered original
+cell witnesses. Admission binds selector, sequence and length to their
+defining clauses and binds fixed numbers to their direction, status or
+current-version roles. `wire:packet:scope` records separately supported payload,
+integrity, framing and timing clauses. `wire:packet:target:entity:<offset>`
+reviews command-specific capability and response applicability against
+the independent request and response payload contracts.
+
+The binary subrequirements expose header layout, numeric roles, request
+and response structure, transport and transaction applicability, integrity
+and error behavior. Distinct empty-terminator claims remain visible when
+they conflict. Each source record retains its separate evidence and assurance.
+The [binary packet baseline](reviews/binary_packet_contract9.md) and
+[original text evaluation](reviews/end_to_end_message_generation9.md)
+document the state before scoped generation.
+
+### Scoped wire generation
+
+The scoped profiles select an implementation boundary from the same
+Semantic IR. Assessment records requirements and their current status.
+Preparation includes the transitive source dependencies, assurance policy,
+generator capability, and any implementation policy. Generated modules
+embed their scope and assurance. The `wire` and `complete_message` profiles
+continue to require the full wire contract.
+
+| Profile | Implementation boundary |
+| --- | --- |
+| `application_request` | Encode one outgoing application packet with a fixed header and an empty or exact-match enumerated ASCII payload. |
+| `application_request_codec` | Encode and decode one packet in the current source version with the selected outgoing status value. |
+| `application_request_parse` | Assess general incoming request parsing, including version and status acceptance and receive behavior. |
+| `application_success_response` | Encode one successful reply in the current source version. An optional empty reply uses omission when every applicable clause permits it. |
+| `application_response`, `application_codec` | Assess the full response or combined request and response contract. |
+| `escaped_stream_envelope` | Escape an already constructed packet and append the required delimiter. |
+| `escaped_stream_frame_codec` | Encode and decode one bounded frame using source-supported inverse pairs and empty-delimiter handling. |
+| `transport_envelope`, `transaction` | Assess transport applicability or timing, correlation, endpoint applicability and error behavior. |
+| `text_frame_codec` | Encode and decode an ASCII frame with a first-field selector and ordered positional decimals. A trailing optional field can carry an evidenced omission default. |
+
+Use the assessment before attempting a supported generator. In a request,
+the caller supplies the sequence, checks endpoint capability and selects
+the transport. Header direction, command, version and length come from
+source-backed roles and the payload. The status field uses an explicit
+implementation policy whenever the normative outgoing value is unresolved.
+The field must fit its admitted width and carry a reason. The reason is
+preserved alongside the unresolved source status.
+
+```sh
+aifix_message_context --assess-ir application_request document.md ir.json entity:123 \
+  --allow-model-supported --request-status-policy 0 'Compatibility with the worked request'
+aifix_message_context --prepare-ir application_request document.md ir.json entity:123 \
+  --allow-model-supported --request-status-policy 0 'Compatibility with the worked request'
+aifix_message_context --generate-request-rust document.md ir.json entity:123 \
+  --allow-model-supported --request-status-policy 0 'Compatibility with the worked request' > request.rs
+aifix_message_context --generate-text-frame-rust document.md ir.json entity:456 \
+  --allow-model-supported > text.rs
+```
+
+The example status value is a deployment choice for a contract whose
+worked request uses that value. `--generate-request-codec-rust` uses the
+same policy. `--generate-success-response-rust` accepts a caller-selected
+sequence after the caller has confirmed success.
+`--generate-envelope-rust` and `--generate-stream-frame-rust` use the
+independently selected stream profiles. The bounded decoder takes a
+decoded size limit and returns typed local errors for malformed escape
+sequences. Buffering, resynchronization, packet verification and I/O belong
+to the enclosing caller. Text decimals retain precision as canonical text.
+
+Schema 8 adds validated packet integrity. The algorithm reference and
+calculation parameters are separate from coverage, trailer placement and
+serialization order. The current backend supports CRC-16/IBM-SDLC with
+the parameters defined by the equivalent PPP FCS calculation. Original
+command and reply vectors establish trailer byte order for the selected
+application contract. A transport profile must establish its own integrity
+ordering. [RFC 1171 appendix B](https://datatracker.ietf.org/doc/html/rfc1171#appendix-B),
+[RFC 1662 appendix C](https://www.rfc-editor.org/rfc/rfc1662)
+
+Schema 9 adds independent request applicability, response payload use and
+escaped stream records. With the shared header and rules available, request
+the corresponding stages through `AIFIX_FORMALIZE_MESSAGES` using
+`wire:packet:request:entity:<offset>`,
+`wire:packet:response:entity:<offset>`, and
+`wire:packet:envelope:document`. Schema 10 adds scoped text codec evidence
+through `wire:codec:entity:<offset>`. Schema 11 adds clause-specific shared
+transaction rules through `wire:packet:transaction:document` and
+message-specific applicability through `wire:packet:transaction:entity:<offset>`.
+Schema 12 materializes incoming stream evidence in the selected task from
+the admitted original clauses. Replay preserves existing checkpoints and
+orders accepted stage records so their dependencies are available at
+validation time.
+
+A passing scoped packet or frame contract leaves any unresolved general
+version interoperation, error responses, transport deployment or endpoint
+behavior visible in their own assessments. An independently testable
+application encoder may be ready while the complete message is gated.
+
 ## Canonical message inventory
 
 Each physical declaration is anchored at the byte offset of its original

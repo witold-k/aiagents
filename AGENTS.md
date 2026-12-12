@@ -14,6 +14,17 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Preserve existing user changes. Do not force-push or rewrite history without authorization.
 - Keep changes focused and report commit IDs, outstanding work and verification results.
 
+## Autonomous execution and time budgets
+
+- For autonomous engineering tasks, follow the user-specified minimum active execution duration. Unless the user specifies otherwise, plan for at least 120 minutes, reserving the final 20 minutes for consolidation, verification, documentation and merge preparation.
+- Measure elapsed execution time from task start. A passing test suite, completed initial plan or merge-ready checkpoint is an intermediate milestone, not a reason to terminate before the minimum duration.
+- When a milestone is reached early, preserve the verified state in a commit on the designated feature branch, push it when authorized, reassess remaining gaps, formulate the next prioritized engineering plan and continue on the same branch within the authorized scope. Do not merge or create a PR.
+- If a blocker cannot be resolved through bounded investigation, record it and switch to another productive work package. Do not invent semantics, broaden the domain or weaken verification gates to achieve a milestone.
+- Use the available time productively; do not pad runtime with sleeping, idle waiting, redundant tests or unnecessary inference. Reserve the final consolidation window rather than entering it prematurely.
+- Routine repository inspection, edits, builds, tests, local inference, feature-branch commits and pushes may proceed without repeated confirmation when authorized by the task and existing permissions. Prefer already permitted alternatives if platform approval is required. Never bypass security controls, broaden permissions or treat this policy as authorization for destructive operations, master commits, PRs or merges.
+- If a platform limit or interruption prevents the minimum duration, preserve completed work where possible, report the actual elapsed time and blocker, and resume from the latest verified checkpoint when execution continues. Do not claim the requested duration was reached if it was not.
+- Final reports must include actual elapsed time, active development and consolidation time, intermediate commit IDs, revised plans, verification results, remaining blockers and a manual merge recommendation. Explicit user instructions override these default timing rules.
+
 ## Domain independence
 
 - Use OpenAMIP and OpenBMIP as regression inputs. Derive the architecture from evidence and behavior that carry across document domains. Do not hard-code its names, commands, identifiers, table layouts, section headings or document-specific semantics in production code or generic prompts.

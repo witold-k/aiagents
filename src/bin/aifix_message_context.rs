@@ -5,7 +5,10 @@ use std::{env, fs, process::ExitCode};
 
 use aiagents::workflows::{
     chunked_transform::{
-        inspect_message_ir, prepare_message_ir, projected_message_task_with_policy,
+        RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
+        generate_message_rust, generate_stream_envelope_rust, generate_stream_frame_rust,
+        generate_text_frame_rust, inspect_message_ir, prepare_message_ir,
+        projected_message_task_with_request_status,
     },
     message_semantics::MessageReview,
 };
@@ -16,8 +19,15 @@ fn run() -> Result<(), String> {
         "Usage: aifix_message_context SOURCE REVIEW REQUIRED_ID...\n",
         "       aifix_message_context --ir SOURCE IR REQUIRED_ID...\n",
         "       aifix_message_context --inspect-ir SOURCE IR [--json]\n",
-        "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID...\n",
-        "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]"
+        "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
+        "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
+        "       aifix_message_context --generate-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "       aifix_message_context --generate-request-rust SOURCE IR MESSAGE_ID [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
+        "       aifix_message_context --generate-request-codec-rust SOURCE IR MESSAGE_ID [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
+        "       aifix_message_context --generate-success-response-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "       aifix_message_context --generate-envelope-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "       aifix_message_context --generate-stream-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "       aifix_message_context --generate-text-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]"
     );
     let first = args.next().ok_or(usage)?;
     let (mode, profile, source_path) = match first.as_str() {
@@ -26,6 +36,13 @@ fn run() -> Result<(), String> {
             (first.as_str(), Some(profile), args.next().ok_or(usage)?)
         }
         "--ir" | "--inspect-ir" => (first.as_str(), None, args.next().ok_or(usage)?),
+        "--generate-rust"
+        | "--generate-request-rust"
+        | "--generate-request-codec-rust"
+        | "--generate-success-response-rust"
+        | "--generate-envelope-rust"
+        | "--generate-stream-frame-rust"
+        | "--generate-text-frame-rust" => (first.as_str(), None, args.next().ok_or(usage)?),
         "--help" | "-h" => {
             println!("{usage}");
             return Ok(());
@@ -35,7 +52,45 @@ fn run() -> Result<(), String> {
     let source = fs::read_to_string(source_path).map_err(|error| error.to_string())?;
     let data = fs::read_to_string(args.next().ok_or(usage)?).map_err(|error| error.to_string())?;
     let mut roots = args.collect::<Vec<_>>();
-    let allow_model_supported = profile.is_some()
+    let request_status = match roots
+        .iter()
+        .position(|arg| arg == "--request-status-policy")
+    {
+        Some(index)
+            if matches!(
+                profile.as_deref(),
+                Some("application_request" | "application_request_codec")
+            ) || matches!(
+                mode,
+                "--generate-request-rust" | "--generate-request-codec-rust"
+            ) =>
+        {
+            let value = roots
+                .get(index + 1)
+                .ok_or(usage)?
+                .parse::<u64>()
+                .map_err(|_| "Request status values must be unsigned decimal integers")?;
+            let reason = roots.get(index + 2).ok_or(usage)?.clone();
+            if reason.trim().is_empty() {
+                return Err("Supply a reason for the outgoing request status policy".into());
+            }
+            roots.drain(index..index + 3);
+            Some(RequestStatusPolicy { value, reason })
+        }
+        Some(_) => return Err(usage.into()),
+        None => None,
+    };
+    let allow_model_supported = (profile.is_some()
+        || matches!(
+            mode,
+            "--generate-rust"
+                | "--generate-request-rust"
+                | "--generate-request-codec-rust"
+                | "--generate-success-response-rust"
+                | "--generate-envelope-rust"
+                | "--generate-stream-frame-rust"
+                | "--generate-text-frame-rust"
+        ))
         && roots
             .last()
             .is_some_and(|arg| arg == "--allow-model-supported");
@@ -49,13 +104,62 @@ fn run() -> Result<(), String> {
             _ => return Err(usage.into()),
         },
         ("--ir", _) => prepare_message_ir(&data, &source, &roots)?,
-        (_, Some(profile)) => projected_message_task_with_policy(
+        ("--generate-rust", _) => match roots.as_slice() {
+            [entity] => generate_message_rust(&data, &source, entity, allow_model_supported)?,
+            _ => return Err(usage.into()),
+        },
+        ("--generate-request-rust", _) => match roots.as_slice() {
+            [entity] => generate_application_request_rust(
+                &data,
+                &source,
+                entity,
+                allow_model_supported,
+                request_status.as_ref(),
+            )?,
+            _ => return Err(usage.into()),
+        },
+        ("--generate-request-codec-rust" | "--generate-success-response-rust", _) => {
+            match roots.as_slice() {
+                [entity] => {
+                    let scope = if mode == "--generate-request-codec-rust" {
+                        "application_request_codec"
+                    } else {
+                        "application_success_response"
+                    };
+                    generate_application_packet_rust(
+                        &data,
+                        &source,
+                        entity,
+                        scope,
+                        allow_model_supported,
+                        request_status.as_ref(),
+                    )?
+                }
+                _ => return Err(usage.into()),
+            }
+        }
+        ("--generate-envelope-rust", _) => match roots.as_slice() {
+            [entity] => {
+                generate_stream_envelope_rust(&data, &source, entity, allow_model_supported)?
+            }
+            _ => return Err(usage.into()),
+        },
+        ("--generate-text-frame-rust", _) => match roots.as_slice() {
+            [entity] => generate_text_frame_rust(&data, &source, entity, allow_model_supported)?,
+            _ => return Err(usage.into()),
+        },
+        ("--generate-stream-frame-rust", _) => match roots.as_slice() {
+            [entity] => generate_stream_frame_rust(&data, &source, entity, allow_model_supported)?,
+            _ => return Err(usage.into()),
+        },
+        (_, Some(profile)) => projected_message_task_with_request_status(
             &data,
             &source,
             &profile,
             &roots,
             mode == "--assess-ir",
             allow_model_supported,
+            request_status.as_ref(),
         )?,
         _ => MessageReview::from_source(&data, &source)?.prepare(&roots)?,
     };

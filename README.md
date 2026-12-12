@@ -85,6 +85,8 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
+- [AIAGENTS9 end-to-end wire generation](docs/reviews/end_to_end_message_generation9.md) — readiness, deterministic Rust and independent verification
+- [Binary packet contract](docs/reviews/binary_packet_contract9.md) — header roles, packet constraints and readiness results
 - [AIAGENTS8 semantic consolidation](docs/reviews/semantic_message_consolidation8.md) — corrected request and response payloads, canonical ownership review and Rust verification
 - [AIAGENTS4 post-merge review](docs/reviews/aiagents4_post_merge.md) — merged prototype, known semantic defects and next steps
 - [AIAGENTS7 automatic formalization](docs/reviews/automated_message_semantics7.md) — schema-4 payload/behaviour facts and independently verified Rust
@@ -138,6 +140,14 @@ exact evidence. An explicit canonical review can bind independently checked
 facts to the same message identities. Task preparation requires opt-in for
 model-supported facts and blocks profiles whose required semantics are missing.
 [Semantic IR and message task preparation](docs/semantic_ir.md#automatic-message-formalization)
+
+The scoped generation profiles produce standalone Rust for fixed-header request
+packets, canonical successful replies, bounded escaped stream frames and
+positional decimal text frames. Preparation reports the selected scope,
+source assurance, dependency roots, generator capabilities and caller
+responsibilities. Use `--assess-ir PROFILE SOURCE IR MESSAGE_ID` to see which
+requirements resolve. The `complete_message` profile retains the full-wire gate.
+[Scoped wire generation](docs/semantic_ir.md#scoped-wire-generation)
 
 ```sh
 aifix -t extract_message_tables -a document.md

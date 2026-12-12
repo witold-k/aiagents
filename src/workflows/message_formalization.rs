@@ -43,6 +43,19 @@ ws ::= [ \t\n\r]*
 const AUTHORITY: &str = "Does the candidate source passage define the selected message in the current specification? A named row in the command index or the normative definition table counts. A worked frame, a revision log entry, or a heading alone does not count. Focus on the candidate passage and its section. Reply 1 for a definition, 2 for an example, revision history, a different message, or insufficient evidence.";
 const SELECTOR_AUTHORITY: &str = "Determine whether this key-value table supplies the current payload definition for the candidate wire code. The table restates the reviewed code. Read the section title and purpose relative to the catalogue reference. If the code and referenced section match, differing printed names should remain separate while this passage supplies payload evidence for the code. Reply 1 for an operative payload definition in the referenced section, or 2 for an example, a different section or insufficient evidence.";
 const FIELD_REVIEW: &str = "Does the cited specification support the proposed logical field? Local names in the claim are implementation labels. A table listing one integer field and output count one supports a required integer at position zero. Named document metadata and response data are not outgoing payload fields. Check the actual cited text for type, count, units and optionality. Reply 1 if supported and 2 otherwise.";
+const DECIMAL_FIELD_REVIEW: &str = "Audit this individual logical numeric field against the selected current definition. A source field labelled float or decimal supports a logical number with a possible fraction. The first field of an ordered list has positional index zero and the second has index one. Check the stated units and the matching field's presence and default. A default for an omitted field makes that field optional. The parameter count can include trailing optional fields. Reply 1 if this individual field is supported and 2 otherwise.";
+const DECIMAL_TUPLE_REVIEW: &str = r#"Audit every decimal field against the cited operative row as one ordered payload. Verify that the column's decimal or float entries establish all ordered fields, even if the source conversion runs adjacent words together. Verify the units, which slots can be omitted, and the named default for each omitted slot. Keep an explicitly defaulted trailing value optional when the table lists the maximum number of fields. A default for one named field does not make the other fields optional. Ignore transmitter or receiver actions. Return exactly {"entailed":true} if every proposed payload fact follows from the original row, otherwise {"entailed":false}."#;
+const DECIMAL_FIELDS_REFINE: &str = r#"Complete the logical outgoing decimal field list using the selected original definition. When supplied, verify the candidate position and local ID for each typed field in the original row, then preserve those IDs and positions. The title alone never defines a field. Look for an omission clause matching each field by name, including common long and short forms of the same words. If a field has a default when omitted, mark it optional and include that exact value. Use the source-stated units for every field they apply to. Cite the numbered definition row for each field. Return a JSON object with payload and fields. Each field uses id, at, type decimal, values [], unit, optional, default and evidence. Use complete only if the cited definition supports every field. Ignore endpoint effects."#;
+const DECIMAL_FIELDS_GRAMMAR: &str = r#"
+root ::= ws "{" ws "\"payload\"" ws ":" ws coverage ws "," ws "\"fields\"" ws ":" ws "[" ws (field (ws "," ws field)*)? ws "]" ws "}" ws
+coverage ::= "\"complete\"" | "\"partial\""
+field ::= "{" ws "\"id\"" ws ":" ws name ws "," ws "\"at\"" ws ":" ws binding ws "," ws "\"type\"" ws ":" ws "\"decimal\"" ws "," ws "\"values\"" ws ":" ws "[]" ws "," ws "\"unit\"" ws ":" ws (string | "null") ws "," ws "\"optional\"" ws ":" ws ("true" | "false") ws "," ws ("\"default\"" ws ":" ws (number | "null") ws "," ws)? "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]" ws "}"
+binding ::= number | "{" ws "\"name\"" ws ":" ws name ws "," ws "\"separator\"" ws ":" ws string ws "}"
+name ::= "\"" [a-zA-Z] [a-zA-Z0-9_-]* "\""
+string ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt])* "\""
+number ::= "-"? ("0" | [1-9] [0-9]*)
+ws ::= [ \t\r\n]*
+"#;
 const OPEN_DOMAIN_REVIEW: &str = r#"Check the proposed open logical field against the cited source. An explicitly declared integer can have special values without becoming an enumeration. Confirm the type, binding, presence and units. Treat the field as open only when the source does not limit it to the listed values. Return exactly {"entailed":true} or {"entailed":false}."#;
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
@@ -887,6 +900,49 @@ impl<'a> Offer<'a> {
         excerpts
     }
 
+    fn decimal_list_hint(&self, selected: &BTreeSet<String>) -> Option<(usize, Vec<String>)> {
+        let rows: Vec<_> = self
+            .ordered()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, (id, span))| {
+                let text = self.source[span.clone()].to_ascii_lowercase();
+                (selected.contains(id)
+                    && self.declaration_proof.contains(id)
+                    && ["float ", "decimal "]
+                        .iter()
+                        .any(|marker| text.match_indices(marker).nth(1).is_some()))
+                .then_some((index + 1, span))
+            })
+            .collect();
+        if rows.is_empty() {
+            return None;
+        }
+        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(self.source);
+        let mut candidate = None;
+        for item in &analysis.tables {
+            let table = analysis.table(item);
+            for row in &table.rows {
+                let Some((number, _)) = rows
+                    .iter()
+                    .find(|(_, span)| row.span.start == span.start && row.span.end == span.end)
+                else {
+                    continue;
+                };
+                for labels in row
+                    .cells
+                    .iter()
+                    .filter_map(|cell| packed_decimal_ids(cell.text))
+                {
+                    if candidate.replace((*number, labels)).is_some() {
+                        return None;
+                    }
+                }
+            }
+        }
+        candidate
+    }
+
     fn context(&self, selected: Option<&BTreeSet<String>>) -> String {
         let excerpts: Vec<_> = self
             .ordered()
@@ -1469,7 +1525,14 @@ impl<'a> Offer<'a> {
 
     pub(super) fn interpret(&self, llm: &LlmCall<'_>) -> Result<Review, LlmCallResult> {
         self.interpret_with(|prompt, data| {
-            let response = if matches!(prompt, SEND_GATE_PROPOSE | SEND_GATE_REPAIR) {
+            let response = if prompt == DECIMAL_FIELDS_REFINE {
+                llm.run_text_grammar_step(
+                    prompt,
+                    data,
+                    llm.max_tokens().min(900),
+                    DECIMAL_FIELDS_GRAMMAR,
+                )
+            } else if matches!(prompt, SEND_GATE_PROPOSE | SEND_GATE_REPAIR) {
                 llm.run_text_grammar_step(
                     prompt,
                     data,
@@ -1494,6 +1557,7 @@ impl<'a> Offer<'a> {
                     | SEND_GATE_REVIEW
                     | EXPLICIT_SEND_MODAL_REVIEW
                     | OPEN_DOMAIN_REVIEW
+                    | DECIMAL_TUPLE_REVIEW
             ) {
                 llm.run_text_step_limited_with_temperature(
                     prompt,
@@ -1597,9 +1661,48 @@ impl<'a> Offer<'a> {
             ask(PROPOSE, &context)?
         };
         let mut proposal = Proposal::parse(&answer);
+        let mut decimal_hint = None;
+        if !response
+            && proposal.payload == PayloadCoverage::Partial
+            && proposal
+                .fields
+                .iter()
+                .any(|field| matches!(field.value, FieldValue::Decimal))
+        {
+            decimal_hint = self.decimal_list_hint(&selected);
+            let input = match &decimal_hint {
+                Some((evidence, ids)) => format!(
+                    "{context}\nCandidate ordered field IDs derived from the typed cells at evidence {evidence}\n{}",
+                    serde_json::json!(ids)
+                ),
+                None => context.clone(),
+            };
+            let mut refined = Proposal::parse(&ask(DECIMAL_FIELDS_REFINE, &input)?);
+            if let Some((evidence, ids)) = &decimal_hint {
+                for field in &mut refined.fields {
+                    if field.evidence.contains(evidence)
+                        && let Some(position) = ids.iter().position(|id| id == &field.id)
+                    {
+                        field.at = FieldBinding::Position(position);
+                    }
+                }
+            }
+            if refined.fields_well_formed && refined.fields.len() > proposal.fields.len() {
+                proposal.fields = refined.fields;
+                proposal.fields_well_formed = true;
+                proposal.payload = refined.payload;
+            }
+        }
         if response {
             proposal.rule = None;
         }
+        let packed_decimal_tuple = decimal_hint.as_ref().is_some_and(|(evidence, ids)| {
+            proposal.fields.len() == ids.len()
+                && proposal.fields.iter().map(|field| field.id.as_str()).collect::<BTreeSet<_>>().len() == ids.len()
+                && proposal.fields.iter().all(|field| matches!(field.value, FieldValue::Decimal)
+                    && matches!(field.at, FieldBinding::Position(position)
+                        if ids.get(position) == Some(&field.id) && field.evidence.contains(evidence)))
+        });
         proposal.operative = proof;
         if !proposal.operative.is_empty() && proposal.fields.is_empty() {
             let candidates: Vec<_> = ordered
@@ -1755,13 +1858,23 @@ impl<'a> Offer<'a> {
             decision.operative = true;
             if decision.operative {
                 for field in &mut proposal.fields {
+                    if matches!(field.value, FieldValue::Decimal)
+                        && let Some((evidence, ids)) = &decimal_hint
+                        && !matches!(&field.at, FieldBinding::Position(position)
+                            if ids.get(*position) == Some(&field.id) && field.evidence.contains(evidence))
+                    {
+                        continue;
+                    }
                     if !field.evidence.iter().any(|index| {
                         index
                             .checked_sub(1)
                             .and_then(|i| ordered.get(i))
                             .is_some_and(|(id, span)| {
+                                let original = self.source[(*span).clone()].trim();
                                 selected.contains(*id)
-                                    && !self.names.contains(self.source[(*span).clone()].trim())
+                                    && !self.names.contains(original)
+                                    && (!matches!(field.value, FieldValue::Decimal)
+                                        || !original.starts_with('#'))
                             })
                     }) {
                         continue;
@@ -1836,6 +1949,12 @@ impl<'a> Offer<'a> {
                     if !field.values.is_empty() {
                         input.push_str(" Verify that the exact literals are the complete domain of this field, not sample values.");
                     }
+                    if matches!(field.value, FieldValue::Decimal) {
+                        input.push_str(&format!(
+                            " The local field label is {:?}.",
+                            field.id.replace('_', " ")
+                        ));
+                    }
                     if let Some(condition) = &field.condition {
                         if !contains_token(&cited, &condition.equals.spelling()) {
                             continue;
@@ -1846,7 +1965,12 @@ impl<'a> Offer<'a> {
                         ));
                     }
                     if let Some(default) = &field.default {
-                        if !contains_token(&cited, &default.spelling()) {
+                        let source_has_default = if matches!(field.value, FieldValue::Decimal) {
+                            decimal_default_witness(&cited, default)
+                        } else {
+                            contains_token(&cited, &default.spelling())
+                        };
+                        if !source_has_default {
                             continue;
                         }
                         input.push_str(&format!(
@@ -1855,17 +1979,33 @@ impl<'a> Offer<'a> {
                         ));
                     }
 
-                    if ask(
-                        if response {
-                            RESPONSE_FIELD_REVIEW
-                        } else {
-                            FIELD_REVIEW
-                        },
-                        &input,
-                    )?
-                    .trim()
-                        == "1"
-                    {
+                    let supported = if packed_decimal_tuple {
+                        field
+                            .unit
+                            .as_ref()
+                            .is_none_or(|unit| contains_token(&cited, unit))
+                            && match named_decimal_default(&cited, &field.id) {
+                                Some(value) => {
+                                    field.optional
+                                        && matches!(field.default, Some(Scalar::Integer(actual)) if value == actual)
+                                }
+                                None => field.default.is_none(),
+                            }
+                    } else {
+                        ask(
+                            if response {
+                                RESPONSE_FIELD_REVIEW
+                            } else if matches!(field.value, FieldValue::Decimal) {
+                                DECIMAL_FIELD_REVIEW
+                            } else {
+                                FIELD_REVIEW
+                            },
+                            &input,
+                        )?
+                        .trim()
+                            == "1"
+                    };
+                    if supported {
                         if response
                             && field
                                 .values
@@ -2065,6 +2205,8 @@ impl<'a> Offer<'a> {
                     decision.complete_payload = ask(
                         if response {
                             RESPONSE_COVERAGE_REVIEW
+                        } else if packed_decimal_tuple {
+                            DECIMAL_TUPLE_REVIEW
                         } else {
                             COVERAGE_REVIEW
                         },
@@ -2103,6 +2245,9 @@ impl<'a> Offer<'a> {
                     }
                 }
             }
+        }
+        if packed_decimal_tuple && !decision.complete_payload {
+            decision.accepted.clear();
         }
         Ok(Review {
             fingerprint: self.fingerprint(),
@@ -2234,6 +2379,40 @@ impl<'a> Offer<'a> {
         true
     }
 
+    pub(super) fn supports_decimal_binding(&self, id: &str, record: &Record) -> bool {
+        let Some(Fact::Parameter {
+            binding,
+            value: ValueType::LogicalDecimal {},
+            presence,
+            default,
+            ..
+        }) = record.finding.supported_fact()
+        else {
+            return true;
+        };
+        let Some((index, ordered)) = self.decimal_list_hint(&record.evidence) else {
+            return true;
+        };
+        let Binding::Position { index: position } = binding else {
+            return false;
+        };
+        let Some(label) = ordered.get(*position) else {
+            return false;
+        };
+        if id != format!("{}:{label}", self.subject()) {
+            return false;
+        }
+        let spans = self.ordered();
+        let source = &self.source[spans[index - 1].1.clone()];
+        match named_decimal_default(source, label) {
+            Some(value) => {
+                matches!(presence, Presence::Optional {})
+                    && default.as_ref() == Some(&Literal::Integer(value))
+            }
+            None => default.is_none(),
+        }
+    }
+
     pub(super) fn supports_subject_evidence(&self, record: &Record) -> bool {
         record.evidence == self.declaration_proof
     }
@@ -2342,6 +2521,96 @@ fn contains_token(text: &str, value: &str) -> bool {
             !text[..start].chars().next_back().is_some_and(word)
                 && !text[start + token.len()..].chars().next().is_some_and(word)
         })
+}
+
+fn decimal_default_witness(source: &str, value: &Scalar) -> bool {
+    let Scalar::Integer(value) = value else {
+        return false;
+    };
+    let text = source.to_ascii_lowercase();
+    ["defaults to ", "default is "].iter().any(|clause| {
+        text.match_indices(clause).any(|(start, _)| {
+            if text[..start]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+            {
+                return false;
+            }
+            let literal = text[start + clause.len()..]
+                .split_ascii_whitespace()
+                .next()
+                .unwrap_or_default()
+                .trim_end_matches(['.', ',', ';']);
+            literal.parse::<i64>().ok() == Some(*value)
+                || u64::try_from(*value).ok().is_some_and(|expected| {
+                    message_wire::unsigned_number(literal) == Some(expected)
+                })
+        })
+    })
+}
+
+fn packed_decimal_ids(cell: &str) -> Option<Vec<String>> {
+    let text = cell.trim().to_ascii_lowercase();
+    let marker = ["float ", "decimal "]
+        .into_iter()
+        .find(|marker| text.starts_with(marker))?;
+    let labels: Vec<_> = text
+        .strip_prefix(marker)?
+        .split(marker)
+        .map(str::trim)
+        .collect();
+    if !(2..=8).contains(&labels.len())
+        || labels.iter().any(|label| {
+            label.is_empty()
+                || !label
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'_' | b'-'))
+        })
+    {
+        return None;
+    }
+    let ids = labels
+        .iter()
+        .map(|label| label.split_ascii_whitespace().collect::<Vec<_>>().join("_"))
+        .collect::<Vec<_>>();
+    (ids.iter().collect::<BTreeSet<_>>().len() == ids.len()).then_some(ids)
+}
+
+fn named_decimal_default(source: &str, label: &str) -> Option<i64> {
+    let text = source.to_ascii_lowercase();
+    let long = label
+        .split('_')
+        .map(|word| match word {
+            "min" => "minimum",
+            "max" => "maximum",
+            _ => word,
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    for label in [label.replace('_', " "), long] {
+        let prefix = format!("{label} defaults to ");
+        for (start, _) in text.match_indices(&prefix) {
+            if text[..start]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric)
+            {
+                continue;
+            }
+            let tail = &text[start + prefix.len()..];
+            let Some((token, rest)) = tail.split_once(' ') else {
+                continue;
+            };
+            if rest.starts_with("if absent") || rest.starts_with("if omitted") {
+                return token
+                    .parse::<i64>()
+                    .ok()
+                    .or_else(|| i64::try_from(message_wire::unsigned_number(token)?).ok());
+            }
+        }
+    }
+    None
 }
 
 fn local_id(root: &str, name: &str) -> Option<String> {
