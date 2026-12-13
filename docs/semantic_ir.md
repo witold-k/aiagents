@@ -1,5 +1,7 @@
 # Semantic Graph and Semantic IR
 
+See [source-file architecture and dependency diagrams](message_extraction_files.md) for the current physical module layout.
+
 The document workflow exports `<audit-path>.semantic-ir.json` with
 `schema_version: 1`. Its default path is
 `coverage-audit.json.semantic-ir.json`. Set `AIFIX_COVERAGE_AUDIT_JSON`

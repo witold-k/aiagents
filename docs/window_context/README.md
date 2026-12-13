@@ -1,6 +1,6 @@
 # P4 source windows and context lifetime
 
-[Current workflow](../chunked_transform.md) · [Task overview](../tasks/extract_message_tables/README.md) · [Implementation](../../src/workflows/chunked_transform.rs)
+[Current workflow](../chunked_transform.md) · [Task overview](../tasks/extract_message_tables/README.md) · [Implementation](../../src/workflows/chunked_transform/mod.rs)
 
 This document distinguishes **implemented behavior** from **proposed deterministic context management**. It is a design reference, not a claim that the proposed context state machine already exists.
 
@@ -12,7 +12,7 @@ This document distinguishes **implemented behavior** from **proposed determinist
 4. Parse the normalized text separately. Original-source and normalized-source byte offsets are **different coordinate spaces**.
 5. Call `chunks(&masked_source, CHUNK_CHARS)`. The primary extraction and coverage passes both iterate over this same list in source order.
 
-Current constants in `src/workflows/chunked_transform.rs`:
+Current constants in `src/workflows/chunked_transform/mod.rs`:
 
 | Parameter | Value | Meaning |
 | --- | --- | --- |
@@ -100,8 +100,12 @@ flowchart TB
     L -- "Extraction complete" --> M
     N --> O
 
-    classDef llm fill:#fff0d4,stroke:#9a6a19,color:#262626
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-dasharray:5 3
     class G,K,N llm
+    class A,B,C,D,E,F,H,J,I,L,M,O det
+    class P hybrid
 ```
 
 The numbered boxes group responsibilities: **source preparation**, **LLM-assisted extraction**, **recovery**, **checkpointed staging**, **coverage**, and **attribution/audit/publication**. Yellow nodes indicate LLM-assisted steps; Rust owns source coordinates, parsing, progress and checkpoint state. The diagram is a simplified overview, not a claim that LLM output is verified. Recovery has minimum-size and maximum-window limits; exhausted recovery may stop extraction or mark coverage unresolved. It is **not** an unbounded retry loop. The preceding tail is a source-derived hint, not an authoritative semantic memory.
@@ -118,6 +122,8 @@ stateDiagram-v2
     ActiveMessage --> AmbiguousBoundary: Boundary cannot be established
     AmbiguousBoundary --> ActiveMessage: Source structure resolves continuation
     AmbiguousBoundary --> NoActiveMessage: Source structure confirms end
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    class NoActiveMessage,ActiveMessage,AmbiguousBoundary det
 ```
 
 This diagram is the **target state machine**. The current runtime implements a conservative subset using explicit headings and `Type:` declarations; ambiguous and implicit boundaries are not yet modeled as distinct states. A message may start or end *inside* a primary window. The 1,000-character source overlap remains unchanged regardless of the active semantic context.

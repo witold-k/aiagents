@@ -3,7 +3,7 @@
 [Current status and measured checkpoint](current_status.md) · [Detailed extraction](chunked_transform.md)
 
 These diagrams describe responsibilities, not a claim of semantic correctness.
-Labels distinguish **LLM** from **deterministic Rust** operations without relying on color.
+Orange = LLM, blue = non-LLM, charcoal = hybrid orchestration. Labels and border styles supplement color. See [file-level extraction architecture](message_extraction_files.md) for source dependencies.
 
 ## 1. Runtime and repair workflow
 
@@ -14,6 +14,11 @@ flowchart TD
     L --> T["Rust: validate and dispatch controlled tools"]
     T --> B["Build / lint / test commands"]
     B --> R
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class L llm
+    class U,R,T,B det
 ```
 
 See [BLT execution](blt_execute.md) for the detailed repair cycle and its limitations.
@@ -28,6 +33,11 @@ flowchart TD
     V --> C["Rust: checkpoint"]
     C --> G["LLM: compare window to located primary assertions"]
     G --> H["Rust: validate and stage coverage assertions"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class E,G llm
+    class S,W,V,C,H det
 ```
 
 ## 3. Identity projection and provenance
@@ -47,6 +57,11 @@ flowchart TD
     A --> T["Typed review checkpoint"]
     T -->|normal mode| O["Protocol JSON projection"]
     T -->|analysis only| R["Retain complete analysis"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class C,P,I,M,S,U,D,L,O,R det
+    class A,T hybrid
 ```
 
 The resolver combines window-local evidence with document-wide structural context. A generic verified declaration index is still missing. An explicit type signal
@@ -66,6 +81,11 @@ flowchart TD
     Q -->|no| P{"Output already published?"}
     P -->|yes| Z["Return without overwrite"]
     P -->|no| A["Normal workflow / audit / publication"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class X,V,F,Q,I,D,P,Z det
+    class A hybrid
 ```
 
 Checkpoint schema 25 is required for current extraction and replay.
@@ -85,6 +105,11 @@ flowchart LR
     Q["Exact source quotation"] --> S["Quote-supported fact"]
     S --> M["Semantic / identity review still required"]
     M --> V["Independently validated semantic model"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class Q,S,V det
+    class M hybrid
 ```
 
 A byte-for-byte matching quotation is **not** semantic verification.
@@ -106,6 +131,12 @@ flowchart TD
     N --> O["Rust: assemble document and Git-derived changed-files appendix"]
     A --> O
     Y --> O
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class P,C,N,R,V,X llm
+    class G,D,O det
+    class A,Y hybrid
 ```
 
 The review, validation, and revision stages are **best-effort**. Failures retain already generated release notes and produce explicit review-status text; the diagram shows the successful path. Review inputs may omit diffs that do not fit the shared byte budget. See [release documentation](tasks/release_doc/README.md) for failure behavior and diagnostic traces.
@@ -131,6 +162,11 @@ flowchart TD
     P --> D
     D --> Q["Unverified lexical assemblies and unresolved evidence"]
     Q -.->|future: independent review| Z["Verified protocol schema"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class X,V llm
+    class S,L,N,I,G,U,H,R,P,D,Q,Z det
 ```
 
 The diagnostic model does not infer missing table cells, canonical owners, or complete wire types. `reconstructed_table_entries` retain observed fragments in order; `assembled_parameters` are syntax-based, explicitly **unverified**. The former bare-column layout repair heuristic was removed because its assumptions were too document-shaped.
@@ -148,6 +184,11 @@ flowchart LR
     G --> H{"Complete and independently verified?"}
     H -->|no| I["Unknown / competing evidence retained"]
     H -->|yes, future| J["Versioned verified schema"]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class A,B,C,D,E,F,H,I,J det
+    class G hybrid
 ```
 
 This is a **verification gate**, not a claim that independent verification already exists. See [current status](current_status.md) for measured counts and remaining gaps.
@@ -192,6 +233,11 @@ flowchart TD
     C --> L["Literal property and protocol compatibility projections"]
     S --> G["Logical groups from explicit source grid spans"]
     G --> L
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class S,W,O,D,C,R,E,A,N,H,U,M,P,L,G det
+    class I,K,B,V hybrid
 ```
 
 Rust indexes original UTF-8 byte positions and exact spelling. Independent
@@ -226,6 +272,10 @@ flowchart LR
     G -->|supported contract shape| S["Standalone Rust with scope metadata"]
     V["Independent source examples and acceptance cases"] --> T["Compile and execute"]
     S --> T
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class I,R,P,B,G,U,S,V,T det
 ```
 
 An application packet serializer uses the fixed header, application payload

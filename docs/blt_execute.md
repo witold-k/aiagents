@@ -35,8 +35,8 @@ flowchart TD
     Y --> A["LLM: Apply selected fix plan"]
     A --> B
 
-    classDef llm fill:#dbeafe,stroke:#1d4ed8,color:#111827;
-    classDef nonllm fill:#dcfce7,stroke:#15803d,color:#111827;
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px;
+    classDef nonllm fill:#1756A9,stroke:#0B2545,color:#FFFFFF;
     class S,D,P,C,Y,A llm;
     class B,L,T,OK nonllm;
 ```

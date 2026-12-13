@@ -27,13 +27,18 @@ Replay requires a completed extraction and coverage checkpoint. Model-backed sta
 
 The task description and [Quickstart](../../../QUICKSTART.md) document invocation details.
 
+## Source architecture
+
+The implementation is grouped in `src/workflows/chunked_transform/`. See [file-level dependency and runtime diagrams](../../message_extraction_files.md).
+
 ## How the current workflow works
 
 1. Read overlapping windows with structural context from Simplelexer.
 2. Stage assertions and declaration proposals against numbered source segments.
 3. Register original declarations from staged evidence and agreed table columns. Resolve explicitly reviewed equivalences and retain unresolved identities.
 4. Retrieve document-wide candidates for explicit owner mentions or uniquely positioned names cited by unbound entity proposals. Review eligible applicability and retain competing identities. Reconcile entity, document, section and supporting-component applicability. Review the complete assertion against positioned original evidence.
-5. Publish reviewed JSON facts and declaration evidence. Record parameter, enum and continuation observations in separate compatibility reports.
+5. In extraction-only mode, publish reviewed JSON facts and declaration evidence. Record parameter, enum and continuation observations in separate compatibility reports.
+6. In the default document-wide mode, complete typed message semantics within bounded inference budgets, assess readiness and generate supported Rust scopes with a manifest. Blocked scopes retain their reasons.
 
 ## Diagnostic outputs
 

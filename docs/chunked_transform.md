@@ -1,5 +1,7 @@
 # Chunked extraction — current implementation
 
+See [source-file architecture and dependency diagrams](message_extraction_files.md) for the current physical module layout.
+
 [Current status and checkpoint metrics](current_status.md) · [Architecture diagrams](architecture_diagrams.md)
 
 > Experimental workflow. Source quotations and structural diagnostics do **not** establish semantic correctness or completeness.
@@ -145,7 +147,7 @@ Changing chunk size or overlap can alter chunk numbering, source-window-relative
 
 ## Internal data and checkpoint responsibilities
 
-The following types live in `src/workflows/chunked_transform.rs`:
+The following types live in `src/workflows/chunked_transform/mod.rs`:
 
 | Type | Current role |
 | --- | --- |
@@ -370,12 +372,12 @@ Publication is staged and does not silently overwrite an existing output directo
 
 ## Implementation and related documentation
 
-- [Implementation](../src/workflows/chunked_transform.rs)
-- [Assertion staging](../src/workflows/assertion_staging.rs)
-- [Entity registry](../src/workflows/entity_registry.rs)
-- [Scope resolution](../src/workflows/scope_resolution.rs)
-- [Protocol compatibility diagnostics](../src/workflows/message_identity.rs)
-- [Evidence coverage and semantic review](../src/workflows/coverage_audit.rs)
+- [Implementation](../src/workflows/chunked_transform/mod.rs)
+- [Assertion staging](../src/workflows/chunked_transform/assertion_staging.rs)
+- [Entity registry](../src/workflows/chunked_transform/entity_registry.rs)
+- [Scope resolution](../src/workflows/chunked_transform/scope_resolution.rs)
+- [Protocol compatibility diagnostics](../src/workflows/chunked_transform/message_identity.rs)
+- [Evidence coverage and semantic review](../src/workflows/chunked_transform/coverage_audit.rs)
 - [Task contract](../task_descriptions/tasks/extract_message_tables.md)
 - [Task overview](tasks/extract_message_tables/README.md)
 - [Architecture diagrams](architecture_diagrams.md)

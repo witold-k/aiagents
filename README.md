@@ -50,6 +50,11 @@ flowchart TD
     R --> L
     B --> L
     L --> I[LLM access, execution, evidence, persistence and verification]
+    classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px
+    classDef det fill:#1756A9,stroke:#0B2545,color:#FFFFFF
+    classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
+    class C,L det
+    class P,R,B,I hybrid
 ```
 
 Technical specification processing resembles a semantic compiler: structural
@@ -186,12 +191,16 @@ use the current technical guides for operational details.
 - The project focuses on inspectable workflows and smaller locally hosted models rather than autonomous unsupervised changes.
 - Test files live under `tests/`, mirroring the source-module directory hierarchy. See **Test layout** below.
 
+## Workflow source layout
+
+Task-specific implementations now live in dedicated directories under `src/workflows/`. See [ownership rules](src/workflows/README.md) and [message extraction file dependencies](docs/message_extraction_files.md). Physical separation preserves existing Rust module paths; independent service interfaces and enforced dependency boundaries remain future work.
+
 ## Test layout
 
 Keep Rust tests separate from production source files while preserving the `src/` → `tests/` module mapping:
 
-- `src/workflows/source_tree.rs` → `tests/workflows/source_tree_test.rs`
-- `src/workflows/message_identity.rs` → `tests/workflows/message_identity_test.rs` (plus focused `message_identity_*_tests.rs` modules)
+- `src/workflows/chunked_transform/source_tree.rs` → `tests/workflows/source_tree_test.rs`
+- `src/workflows/chunked_transform/message_identity.rs` → `tests/workflows/message_identity_test.rs` (plus focused `message_identity_*_tests.rs` modules)
 - `src/agenttools/list_dir.rs` → `tests/agenttools/list_dir_test.rs`
 
 **Target layout:** test code belongs exclusively under `tests/` and is registered by Cargo integration-test entry points (such as `tests/mod.rs`) and their normal `mod` declarations. Production modules under `src/` must not import tests via `#[path = "../../tests/..."]`, `include!`, or equivalent test-only source inclusion. The generated production `include!` declarations in `src/lib.rs` are outside this rule.

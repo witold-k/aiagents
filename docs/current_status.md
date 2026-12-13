@@ -1,5 +1,9 @@
 # Current project status — 2026-12-11
 
+## Workflow directory refactor — 2026-12-13
+
+Merged revision `69a385e` groups task implementations in dedicated directories, preserves public module paths and switches CI coverage to `cargo llvm-cov`. The verified post-fixture-fix test run passed 676 tests; this is regression evidence, not a new protocol quality evaluation. Dependency enforcement and independent service interfaces remain future work. See [source-file architecture](message_extraction_files.md).
+
 [Overview](../README.md) · [Architecture](architecture_diagrams.md) · [Extraction](chunked_transform.md) · [History](project_status_history.md) · [TODO](../TODO.md)
 
 ## AIAGENTS8 semantic consolidation
