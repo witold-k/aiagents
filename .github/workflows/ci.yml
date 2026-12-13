@@ -39,6 +39,8 @@ jobs:
   coverage:
     name: Test Coverage
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -49,25 +51,18 @@ jobs:
           toolchain: stable
           components: llvm-tools-preview
 
-      - name: Install grcov
-        run: cargo install grcov
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --locked
 
-      - name: Generate profile data
-        env:
-          CARGO_INCREMENTAL: "0"
-          RUSTFLAGS: "-Cinstrument-coverage"
-          LLVM_PROFILE_FILE: "target/coverage/cargo-test-%p-%m.profraw"
-        run: cargo test
-
-      - name: Process report with grcov
+      - name: Generate LCOV report
         run: |
-          mkdir -p target/coverage/html
-          grcov . --binary-path ./target/debug/deps/ -s . -t html --branch --ignore-not-existing --ignore '../*' --ignore "/*" -o target/coverage/html
+          mkdir -p "$CARGO_TARGET_DIR/coverage"
+          cargo llvm-cov --all-features --workspace --lcov --output-path "$CARGO_TARGET_DIR/coverage/lcov.info"
 
       - name: Upload coverage report artifact
-        uses: actions/upload-artifact@v7 
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
-          path: target/coverage/html/
+          path: target/coverage/lcov.info
+          if-no-files-found: error
           retention-days: 1
-

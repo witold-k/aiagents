@@ -30,6 +30,8 @@ pub mod build_lint_test;
 pub mod chunked_transform;
 pub mod doc;
 pub mod endless;
+// Message semantics belong to ExtractMessageTables, but retain their established API path.
+#[path = "chunked_transform/message_semantics.rs"]
 pub mod message_semantics;
 pub mod release_doc;
 pub mod select_workflow;

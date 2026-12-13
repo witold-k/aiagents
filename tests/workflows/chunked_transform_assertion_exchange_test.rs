@@ -335,6 +335,8 @@ fn run_fixture_with_flags(
         "extract_message_tables",
         "-a",
         "source.md",
+        // This fixture exercises extraction and publication, not document-wide code generation.
+        "--extract-only",
     ]);
     for flag in [
         "AIFIX_IDENTITY_REPLAY",
