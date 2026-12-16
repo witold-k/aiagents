@@ -67,14 +67,18 @@ const GRAMMAR: &str = r#"Read the ordinary text message body and comment product
 - "comment": "nonempty_printable_ascii" for a trailing comment whose production has a single printable character as its shortest alternative, "printable_ascii" only if its production has an explicit empty alternative, "no_comment" if comments are explicitly forbidden, otherwise null.
 - "evidence": an array of the excerpt numbers as JSON integers.
 Return JSON only."#;
+const RECOVER_GRAMMAR: &str = r#"Read only the original rules for the layout of an ordinary text frame. Use both unambiguous grammar and operative prose. Return JSON with layout, comment, and evidence (an array of excerpt numbers). Use selector_then_delimited_fields only if the selector comes first, separators can repeat, and trailing separators are optional. Use nonempty_printable_ascii for a trailing comment that requires at least one printable ASCII character, printable_ascii if it can be empty, no_comment for explicit prohibition. Use null for any property the excerpts do not establish. Do not repair malformed productions."#;
 
 const COMPATIBILITY: &str = r#"Read the original prose for what a recipient must do with extra trailing fields or with absent required fields. Only classify the receive policy. Return exactly JSON keys "tail" ("ignore", "reject" or null), "short" ("continue_without_value" if it must remain operable and the passage establishes no universal replacement value, "reject" if explicitly required, or null), and "evidence" (excerpt numbers as JSON integers). Do not convert a normative requirement for the sender into a receiver rule."#;
+const RECEIVE_TAIL: &str = r#"Identify only the rule for an ordinary recipient that encounters unexpected fields appended at the end of a frame. Return {"tail":"ignore","evidence":[1]} or the value "reject" with actual cited excerpt numbers. Return null if no unconditional recipient action is established. Sender restrictions and treatment of unknown message types are separate rules."#;
+const RECEIVE_SHORT: &str = r#"Identify only the rule for an ordinary recipient receiving a message with too few fields. Return {"short":"continue_without_value","evidence":[1]} if continued operation is required without one universal replacement value. Individual field defaults do not establish such a universal value. Use "reject" only for explicit rejection. Use actual excerpt numbers. Return null if the recipient rule is missing, conditional or contradictory."#;
 
 const MESSAGE: &str = r#"Which exact text token distinguishes the selected declared message in the first field? Who sends it and who receives it? Read the original declaration, heading and framing rule. Return one JSON object with exactly selector, sender, receiver and evidence. Use the precise selector and endpoint names from the source. Evidence is an array of the excerpt NUMBERS as JSON integers, with both the first-field rule and the selected declaration. Return null if the ordinary first-field format or direction is uncertain or conditional. Do not analyze payload behavior in this step."#;
 
 const ACTION: &str = r#"Read the selected normative message declaration for its message-specific effect. If a repeat interval requests a report, select its exact case-sensitive identifier from the referenced declarations. Set positive_interval to "maximum" when the report must happen at least this often (shorter intervals are permitted), or "exact" when the interval is explicitly exact. Set zero_disables to true when zero explicitly suppresses repeats. Return one JSON object with exactly kind ("periodic_report"), report, positive_interval and zero_disables. Return {"kind":"codec_only"} only if there is no normative effect beyond carrying data. Return null if a required effect or condition is unclear or unsupported. Reply with JSON only."#;
 
 const AUDIT_SHARED: &str = r#"Audit every non-null proposed fact using the quoted original passages. Use the detailed grammar for lexical shape, message layout and comment length. Use only explicit recipient prose for unexpected or missing fields. A short-message rule can instruct continued operation even if the exact missing value is unspecified. Return exactly {"entailed":true} or {"entailed":false}."#;
+const AUDIT_RECEIVE_PROPERTY: &str = r#"Independently verify the proposed grammar and the single non-null receive rule against the original passages. Use only explicit current recipient requirements for the proposed field-count condition. Sender restrictions and treatment of unknown message types are separate. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 const AUDIT_MESSAGE: &str = r#"Audit the full proposed result against the cited source. The selector must be in the first field for this ordinary message. Verify the direction and the local behavior, including the report selector, maximum or exact positive interval, and zero rule when present. Reject an unmodeled message-specific payload framing rule, condition, or effect if apparent in the quoted source. Return exactly {"entailed":true} or {"entailed":false}."#;
 const CODEC_USE: &str = r#"Resolve only the syntax of encoding and decoding one frame for the selected declaration. Does its field syntax use the shared ordinary text format with its exact declared selector as the first field, followed by its fields? Cite both the shared grammar and the original definition. Ignore sender and receiver identity, reactions to a decoded frame, scheduling and transactions. Return {"selector":"exact source token","evidence":[1,2]} with the actual excerpt numbers, or null if the message uses different or unresolved framing."#;
@@ -191,10 +195,17 @@ impl<'a> WireOffer<'a> {
 
     pub(super) fn has_dependencies(&self) -> bool {
         match self {
-            Self::Text(offer) => offer
-                .requirements()
-                .iter()
-                .all(|id| offer.ir.message_semantics.contains_key(id)),
+            Self::Text(offer) => offer.requirements().iter().all(|id| {
+                offer.ir.message_semantics.get(id).is_some_and(|record| {
+                    record.finding.supported_fact().is_some()
+                        || matches!(
+                            record.finding,
+                            Finding::Structural {
+                                fact: Fact::Subject { .. }
+                            }
+                        )
+                })
+            }),
             Self::PacketPayload(_)
             | Self::PacketHeader(_)
             | Self::PacketRoles(_)
@@ -210,6 +221,63 @@ impl<'a> WireOffer<'a> {
             Self::PacketRoles(offer) => offer.fingerprint(),
             Self::PacketRules(offer) => offer.fingerprint(),
         }
+    }
+
+    pub(super) fn attempt_fingerprint(&self, ir: &SemanticIr) -> String {
+        let prior = match self {
+            Self::PacketPayload(offer) => offer.attempt_fingerprint(),
+            Self::PacketHeader(offer) => offer.attempt_fingerprint(),
+            Self::Text(offer) if offer.subject.is_none() => extraction_fingerprint(
+                &self.previous_attempt_fingerprint(),
+                &[AUDIT_RECEIVE_PROPERTY],
+            ),
+            _ => self.previous_attempt_fingerprint(),
+        };
+        self.bind_packet_prerequisites(ir, &prior)
+    }
+
+    pub(super) fn previous_attempt_fingerprint(&self) -> String {
+        let fingerprint = self.fingerprint();
+        let Self::Text(offer) = self else {
+            return fingerprint;
+        };
+        extraction_fingerprint(
+            &serde_json::json!(offer.prerequisites()).to_string(),
+            &[&fingerprint, RECOVER_GRAMMAR, RECEIVE_TAIL, RECEIVE_SHORT],
+        )
+    }
+
+    pub(super) fn admission_fingerprint(&self, ir: &SemanticIr) -> String {
+        self.bind_packet_prerequisites(ir, &self.previous_admission_fingerprint())
+    }
+
+    pub(super) fn previous_admission_fingerprint(&self) -> String {
+        let fingerprint = self.fingerprint();
+        if let Self::Text(offer) = self {
+            extraction_fingerprint(
+                &serde_json::json!(offer.prerequisites()).to_string(),
+                &[&fingerprint],
+            )
+        } else {
+            fingerprint
+        }
+    }
+
+    fn bind_packet_prerequisites(&self, ir: &SemanticIr, fingerprint: &str) -> String {
+        let requirements = match self {
+            Self::Text(_) => return fingerprint.into(),
+            Self::PacketPayload(offer) => offer.requirements(),
+            Self::PacketHeader(_) => BTreeSet::from([message_packet_payload::RECORD.into()]),
+            Self::PacketRoles(_) => BTreeSet::from([message_packet_header::RECORD.into()]),
+            Self::PacketRules(offer) => offer.requirements(),
+        };
+        if requirements.is_empty() {
+            return fingerprint.into();
+        }
+        extraction_fingerprint(
+            &serde_json::json!(prerequisite_records(ir, requirements)).to_string(),
+            &[fingerprint],
+        )
     }
 
     pub(super) fn supports_record(&self, record: &Record) -> bool {
@@ -241,12 +309,21 @@ impl<'a> WireOffer<'a> {
         target: &str,
         llm: &LlmCall<'_>,
     ) -> Result<FormalizationReview, LlmCallResult> {
+        self.interpret_with_issues(target, llm, &mut Vec::new())
+    }
+
+    pub(super) fn interpret_with_issues(
+        &self,
+        target: &str,
+        llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
+    ) -> Result<FormalizationReview, LlmCallResult> {
         match self {
-            Self::Text(offer) => offer.interpret(target, llm),
-            Self::PacketPayload(offer) => offer.interpret(target, llm),
-            Self::PacketHeader(offer) => offer.interpret(llm),
-            Self::PacketRoles(offer) => offer.interpret(llm),
-            Self::PacketRules(offer) => offer.interpret(target, llm),
+            Self::Text(offer) => offer.interpret(target, llm, issues),
+            Self::PacketPayload(offer) => offer.interpret(target, llm, issues),
+            Self::PacketHeader(offer) => offer.interpret(llm, issues),
+            Self::PacketRoles(offer) => offer.interpret(llm, issues),
+            Self::PacketRules(offer) => offer.interpret(target, llm, issues),
         }
     }
 }
@@ -264,6 +341,24 @@ pub(super) struct Offer<'a> {
 }
 
 type RangeKey = (usize, usize);
+
+fn prerequisite_records(
+    ir: &SemanticIr,
+    mut pending: BTreeSet<String>,
+) -> BTreeMap<String, Option<&Record>> {
+    let mut inputs = BTreeMap::new();
+    while let Some(id) = pending.pop_first() {
+        if inputs.contains_key(&id) {
+            continue;
+        }
+        let record = ir.message_semantics.get(&id);
+        if let Some(record) = record {
+            pending.extend(record.requires.iter().cloned());
+        }
+        inputs.insert(id, record);
+    }
+    inputs
+}
 
 fn key(span: &Range<usize>) -> RangeKey {
     (span.start, span.end)
@@ -564,6 +659,25 @@ impl<'a> Offer<'a> {
         }
     }
 
+    fn prerequisites(&self) -> BTreeMap<String, Option<&Record>> {
+        prerequisite_records(self.ir, self.requirements())
+    }
+
+    fn context_with_requirements(&self, evidence: &str) -> String {
+        // The audit still cites only original source excerpts. Previously admitted
+        // facts define what must be checked and prevent stale request cache hits.
+        format!(
+            "{evidence}\nAdmitted prerequisite facts\n{}",
+            serde_json::json!(
+                self.prerequisites()
+                    .into_values()
+                    .flatten()
+                    .map(|record| &record.finding)
+                    .collect::<Vec<_>>()
+            )
+        )
+    }
+
     fn supports(&self, record: &Record, reviewed: bool) -> bool {
         let witnesses = self.witness(record);
         if witnesses.len() != record.evidence.len()
@@ -701,13 +815,17 @@ impl<'a> Offer<'a> {
         &self,
         target: &str,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        self.interpret_with(target, |prompt, context| {
+        self.interpret_with(target, issues, |prompt, context| {
             match llm.run_semantic_text_step(
                 prompt,
                 context,
                 llm.max_tokens().min(512),
-                matches!(prompt, AUDIT_SHARED | AUDIT_MESSAGE | CODEC_AUDIT),
+                matches!(
+                    prompt,
+                    AUDIT_SHARED | AUDIT_RECEIVE_PROPERTY | AUDIT_MESSAGE | CODEC_AUDIT
+                ),
             ) {
                 Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
                 result => result,
@@ -718,22 +836,25 @@ impl<'a> Offer<'a> {
     fn interpret_with<E>(
         &self,
         target: &str,
+        issues: &mut Vec<String>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let mut review = FormalizationReview {
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };
-        let request = self.numbered(|_| true);
+        let request = self.context_with_requirements(&self.numbered(|_| true));
         let result = if self.frame_only {
             let Some(subject) = &self.subject else {
                 return Ok(review);
             };
-            let response = ask(CODEC_USE, &self.numbered(|_| true))?;
-            let Ok(proposal) =
-                serde_json::from_str::<CodecUseProposal>(&strip_code_fences(&response))
-            else {
-                return Ok(review);
+            let response = ask(CODEC_USE, &request)?;
+            let proposal = match parse_stage_response::<CodecUseProposal>(&response) {
+                Ok(proposal) => proposal,
+                Err(reason) => {
+                    issues.push(format!("selector/1/{reason}"));
+                    return Ok(review);
+                }
             };
             Some((
                 Fact::TextWireUse {
@@ -746,35 +867,40 @@ impl<'a> Offer<'a> {
             ))
         } else if let Some(subject) = &self.subject {
             let response = ask(MESSAGE, &request)?;
-            let Ok(proposal) =
-                serde_json::from_str::<MessageProposal>(&strip_code_fences(&response))
-            else {
-                return Ok(review);
+            let proposal = match parse_stage_response::<MessageProposal>(&response) {
+                Ok(proposal) => proposal,
+                Err(reason) => {
+                    issues.push(format!("selector_and_direction/1/{reason}"));
+                    return Ok(review);
+                }
             };
             let response = ask(ACTION, &serde_json::json!({
                 "selected_declaration": self.declarations.iter().map(|&(start, end)| &self.source[start..end]).collect::<Vec<_>>(),
                 "referenced_declarations": self.reports.keys().collect::<Vec<_>>(),
             }).to_string())?;
-            let behavior =
-                match serde_json::from_str::<ActionProposal>(&strip_code_fences(&response)) {
-                    Ok(ActionProposal::PeriodicReport {
+            let behavior = match parse_stage_response::<ActionProposal>(&response) {
+                Ok(ActionProposal::PeriodicReport {
+                    report,
+                    zero_disables,
+                    positive_interval,
+                }) => {
+                    let Some((entity, _)) = self.reports.get(&report) else {
+                        issues.push("message_effect/1/invalid_evidence_reference".into());
+                        return Ok(review);
+                    };
+                    TextMessageBehavior::PeriodicReport {
                         report,
+                        report_entity: entity.clone(),
                         zero_disables,
                         positive_interval,
-                    }) => {
-                        let Some((entity, _)) = self.reports.get(&report) else {
-                            return Ok(review);
-                        };
-                        TextMessageBehavior::PeriodicReport {
-                            report,
-                            report_entity: entity.clone(),
-                            zero_disables,
-                            positive_interval,
-                        }
                     }
-                    Ok(ActionProposal::CodecOnly {}) => TextMessageBehavior::CodecOnly {},
-                    Err(_) => return Ok(review),
-                };
+                }
+                Ok(ActionProposal::CodecOnly {}) => TextMessageBehavior::CodecOnly {},
+                Err(reason) => {
+                    issues.push(format!("message_effect/1/{reason}"));
+                    return Ok(review);
+                }
+            };
             Some((
                 Fact::TextWireMessage {
                     message: subject.clone(),
@@ -788,49 +914,46 @@ impl<'a> Offer<'a> {
                 AUDIT_MESSAGE,
             ))
         } else {
-            let integer = self.integer_syntax(&mut ask)?;
-            let grammar_response = ask(
-                GRAMMAR,
+            let grammar_context = self.context_with_requirements(
                 &self.numbered(|span| self.framing_excerpts.contains(&key(span))),
-            )?;
-            let compat_response = ask(
-                COMPATIBILITY,
-                &self.numbered(|span| !self.framing_excerpts.contains(&key(span))),
-            )?;
-            match (
-                serde_json::from_str::<GrammarProposal>(&strip_code_fences(&grammar_response)),
-                serde_json::from_str::<CompatibilityProposal>(&strip_code_fences(&compat_response)),
-            ) {
-                (Ok(mut grammar), Ok(compat)) => {
-                    if !self.valid_partition(&grammar.evidence, true)
-                        || !self.valid_partition(&compat.evidence, false)
-                    {
-                        return Ok(review);
+            );
+            let grammar = self.grammar_proposal(&ask(GRAMMAR, &grammar_context)?);
+            let grammar = match grammar {
+                Ok(grammar) => grammar,
+                Err(reason) => {
+                    issues.push(format!("grammar/1/{reason}"));
+                    match self.grammar_proposal(&ask(RECOVER_GRAMMAR, &grammar_context)?) {
+                        Ok(grammar) => grammar,
+                        Err(reason) => {
+                            issues.push(format!("grammar/2/{reason}"));
+                            return Ok(review);
+                        }
                     }
-                    grammar
-                        .evidence
-                        .extend(integer.iter().map(|(index, _)| *index));
-                    grammar.evidence.extend(compat.evidence);
-                    Some((
-                        Fact::TextWireSyntax {
-                            framing: message_framing::RECORD.into(),
-                            integer: integer.map(|(_, syntax)| syntax),
-                            layout: grammar.layout,
-                            comment: grammar.comment,
-                            tail: compat.tail,
-                            short: compat.short,
-                        },
-                        grammar.evidence,
-                        AUDIT_SHARED,
-                    ))
                 }
-                _ => None,
-            }
+            };
+            let integer = self.integer_syntax(&mut ask)?;
+            let mut evidence = grammar.evidence;
+            evidence.extend(integer.iter().map(|(index, _)| *index));
+            let compat = self.receive_compatibility(&mut ask, issues)?;
+            evidence.extend(compat.evidence);
+            Some((
+                Fact::TextWireSyntax {
+                    framing: message_framing::RECORD.into(),
+                    integer: integer.map(|(_, syntax)| syntax),
+                    layout: grammar.layout,
+                    comment: grammar.comment,
+                    tail: compat.tail,
+                    short: compat.short,
+                },
+                evidence,
+                AUDIT_SHARED,
+            ))
         };
         let Some((fact, citations, audit)) = result else {
             return Ok(review);
         };
         let Some(mut evidence) = self.cited(&citations) else {
+            issues.push("proposal/1/invalid_evidence_reference".into());
             return Ok(review);
         };
         if self.subject.is_some() {
@@ -850,27 +973,176 @@ impl<'a> Offer<'a> {
         {
             evidence.insert(evidence_id(&self.reports[report].1));
         }
-        let record = Record {
+        let mut record = Record {
             evidence,
             requires: self.requirements(),
             finding: Finding::ModelSupported { fact },
         };
         if !self.supports(&record, false) {
+            issues.push("proposal/1/unsupported_interpretation".into());
             return Ok(review);
         }
+        if let Err(reason) = self.audit(&record, audit, &mut ask)? {
+            issues.push(format!("semantic_review/1/{reason}"));
+            if let Some(partial) = self.audit_receive_properties(&record, issues, &mut ask)? {
+                review.records.insert(record_id(target), partial);
+                return Ok(review);
+            }
+            if let Finding::ModelSupported {
+                fact: Fact::TextWireSyntax { tail, short, .. },
+            } = &mut record.finding
+                && (tail.is_some() || short.is_some())
+            {
+                *tail = None;
+                *short = None;
+                record.evidence.retain(|id| {
+                    self.framing_excerpts
+                        .iter()
+                        .any(|&(start, end)| *id == evidence_id(&(start..end)))
+                });
+                if let Err(reason) = self.audit(&record, audit, &mut ask)? {
+                    issues.push(format!("grammar_only_review/1/{reason}"));
+                    return Ok(review);
+                }
+            } else {
+                return Ok(review);
+            }
+        }
+        review.records.insert(record_id(target), record);
+        Ok(review)
+    }
+
+    fn audit_receive_properties<E>(
+        &self,
+        record: &Record,
+        issues: &mut Vec<String>,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Option<Record>, E> {
+        let Some(Fact::TextWireSyntax {
+            tail: Some(_),
+            short: Some(_),
+            ..
+        }) = record.finding.supported_fact()
+        else {
+            return Ok(None);
+        };
+        let mut supported = Vec::new();
+        for (review_tail, stage) in [(true, "trailing_fields"), (false, "missing_fields")] {
+            let mut candidate = record.clone();
+            if let Finding::ModelSupported {
+                fact: Fact::TextWireSyntax { tail, short, .. },
+            } = &mut candidate.finding
+            {
+                if review_tail {
+                    *short = None;
+                } else {
+                    *tail = None;
+                }
+            }
+            match self.audit(&candidate, AUDIT_RECEIVE_PROPERTY, ask)? {
+                Ok(()) => supported.push(candidate),
+                Err(reason) => issues.push(format!("{stage}_review/1/{reason}")),
+            }
+        }
+        if supported.len() > 1 {
+            issues.push("receive_compatibility_review/1/contradictory_interpretation".into());
+            return Ok(None);
+        }
+        Ok(supported.pop())
+    }
+
+    fn audit<E>(
+        &self,
+        record: &Record,
+        prompt: &str,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Result<(), &'static str>, E> {
         let request = serde_json::json!({
             "proposal": record.finding.supported_fact(),
-            "original_excerpts": self.witness(&record).into_iter()
+            "original_excerpts": self.witness(record).into_iter()
                 .map(|span| &self.source[span.clone()]).collect::<Vec<_>>(),
         })
         .to_string();
-        let response = ask(audit, &request)?;
-        if serde_json::from_str::<Audit>(&strip_code_fences(&response))
-            .is_ok_and(|audit| audit.entailed)
-        {
-            review.records.insert(record_id(target), record);
+        Ok(
+            match parse_stage_response::<Audit>(&ask(prompt, &request)?) {
+                Ok(Audit { entailed: true }) => Ok(()),
+                Ok(Audit { entailed: false }) => Err("semantic_review_rejection"),
+                Err(reason) => Err(reason),
+            },
+        )
+    }
+
+    fn grammar_proposal(&self, response: &str) -> Result<GrammarProposal, &'static str> {
+        let grammar = parse_stage_response::<GrammarProposal>(response)?;
+        if grammar.layout.is_none() || grammar.comment.is_none() {
+            return Err("incomplete_response");
         }
-        Ok(review)
+        if grammar.evidence.is_empty() || !self.valid_partition(&grammar.evidence, true) {
+            return Err("invalid_evidence_reference");
+        }
+        Ok(grammar)
+    }
+
+    fn receive_compatibility<E>(
+        &self,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+        issues: &mut Vec<String>,
+    ) -> Result<CompatibilityProposal, E> {
+        let empty = || CompatibilityProposal {
+            tail: None,
+            short: None,
+            evidence: Vec::new(),
+        };
+        if self.excerpts.len() == self.framing_excerpts.len() {
+            issues.push("receive_compatibility/0/missing_source_evidence".into());
+            return Ok(empty());
+        }
+        let context = self.numbered(|span| !self.framing_excerpts.contains(&key(span)));
+        let parse = |response: &str| {
+            let compat = parse_stage_response::<CompatibilityProposal>(response)?;
+            if compat.evidence.is_empty() || !self.valid_partition(&compat.evidence, false) {
+                return Err("invalid_evidence_reference");
+            }
+            Ok(compat)
+        };
+        let mut compat = match parse(&ask(COMPATIBILITY, &context)?) {
+            Ok(compat) => compat,
+            Err(reason) => {
+                issues.push(format!("receive_compatibility/1/{reason}"));
+                empty()
+            }
+        };
+        for (prompt, label) in [
+            (RECEIVE_TAIL, "trailing_fields"),
+            (RECEIVE_SHORT, "missing_fields"),
+        ] {
+            if (prompt == RECEIVE_TAIL && compat.tail.is_some())
+                || (prompt == RECEIVE_SHORT && compat.short.is_some())
+            {
+                continue;
+            }
+            match parse(&ask(prompt, &context)?) {
+                Ok(focused)
+                    if prompt == RECEIVE_TAIL
+                        && focused.tail.is_some()
+                        && focused.short.is_none() =>
+                {
+                    compat.tail = focused.tail;
+                    compat.evidence.extend(focused.evidence);
+                }
+                Ok(focused)
+                    if prompt == RECEIVE_SHORT
+                        && focused.short.is_some()
+                        && focused.tail.is_none() =>
+                {
+                    compat.short = focused.short;
+                    compat.evidence.extend(focused.evidence);
+                }
+                Ok(_) => issues.push(format!("{label}/1/incomplete_or_out_of_scope_response")),
+                Err(reason) => issues.push(format!("{label}/1/{reason}")),
+            }
+        }
+        Ok(compat)
     }
 
     fn valid_partition(&self, citations: &[usize], framing: bool) -> bool {

@@ -272,7 +272,27 @@ fn run_fixture_with_flags(
     calls: usize,
     analysis_only: bool,
     flags: &[(&str, &str)],
-    mut reply: impl FnMut(usize, &str) -> String + Send + 'static,
+    reply: impl FnMut(usize, &str) -> String + Send + 'static,
+) -> (PathBuf, Command, Output) {
+    run_fixture_with_options(
+        name,
+        source,
+        calls,
+        analysis_only,
+        flags,
+        &["--extract-only"],
+        reply,
+    )
+}
+
+fn run_fixture_with_options(
+    name: &str,
+    source: &str,
+    calls: usize,
+    analysis_only: bool,
+    flags: &[(&str, &str)],
+    options: &[&str],
+    reply: impl FnMut(usize, &str) -> String + Send + 'static,
 ) -> (PathBuf, Command, Output) {
     let dir = std::env::temp_dir().join(format!(
         "aifix-assertion-exchange-{}-{name}",
@@ -281,17 +301,13 @@ fn run_fixture_with_flags(
     fs::create_dir(&dir).unwrap();
     fs::create_dir(dir.join("config")).unwrap();
     fs::write(dir.join("source.md"), source).unwrap();
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    listener.set_nonblocking(true).unwrap();
+    let (endpoint, server) = serve_fixture(calls, reply);
     let config = Config {
         provider: "fixture".into(),
         providerlist: vec![AIProvider {
             name: "fixture".into(),
             active: true,
-            endpoint: format!(
-                "http://{}/v1/chat/completions",
-                listener.local_addr().unwrap()
-            ),
+            endpoint,
             model: "fixture".into(),
             ..Default::default()
         }],
@@ -303,41 +319,21 @@ fn run_fixture_with_flags(
         serde_json::to_vec(&config).unwrap(),
     )
     .unwrap();
-    let server = thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        for call in 0..calls {
-            let mut stream = loop {
-                match listener.accept() {
-                    Ok((stream, _)) => break stream,
-                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                        assert!(Instant::now() < deadline, "missing request {call}");
-                        thread::sleep(Duration::from_millis(5));
-                    }
-                    Err(err) => panic!("cannot accept request: {err}"),
-                }
-            };
-            let request = read_request(&mut stream);
-            let payload: Value = serde_json::from_str(&request).unwrap();
-            let request_text = payload["messages"][0]["content"].as_str().unwrap();
-            let content = reply(call, request_text);
-            let body = json!({"choices": [{"message": {"content": content}}]}).to_string();
-            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
-        }
-    });
 
     let mut command = Command::new(env!("CARGO_BIN_EXE_aifix"));
-    command.current_dir(&dir).args([
-        "-c",
-        "config/config.json",
-        "-f",
-        ".",
-        "-t",
-        "extract_message_tables",
-        "-a",
-        "source.md",
-        // This fixture exercises extraction and publication, not document-wide code generation.
-        "--extract-only",
-    ]);
+    command
+        .current_dir(&dir)
+        .args([
+            "-c",
+            "config/config.json",
+            "-f",
+            ".",
+            "-t",
+            "extract_message_tables",
+            "-a",
+            "source.md",
+        ])
+        .args(options);
     for flag in [
         "AIFIX_IDENTITY_REPLAY",
         "AIFIX_LLM_TABLE_ROLES",
@@ -356,6 +352,499 @@ fn run_fixture_with_flags(
     let output = command.output().unwrap();
     server.join().unwrap();
     (dir, command, output)
+}
+
+fn serve_fixture(
+    calls: usize,
+    mut reply: impl FnMut(usize, &str) -> String + Send + 'static,
+) -> (String, thread::JoinHandle<()>) {
+    serve_fixture_requests(calls, move |call, payload| {
+        reply(call, payload["messages"][0]["content"].as_str().unwrap())
+    })
+}
+
+fn serve_fixture_requests(
+    calls: usize,
+    mut reply: impl FnMut(usize, &Value) -> String + Send + 'static,
+) -> (String, thread::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!(
+        "http://{}/v1/chat/completions",
+        listener.local_addr().unwrap()
+    );
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        for call in 0..calls {
+            let mut stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                        assert!(Instant::now() < deadline, "missing request {call}");
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(err) => panic!("cannot accept request: {err}"),
+                }
+            };
+            let request = read_request(&mut stream);
+            let payload: Value = serde_json::from_str(&request).unwrap();
+            let content = reply(call, &payload);
+            let body = json!({"choices": [{"message": {"content": content}}]}).to_string();
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        }
+    });
+    (endpoint, server)
+}
+
+const FRAMING_SOURCE: &str = concat!(
+    "## Transport\nASCII messages end in LF. Comments are prohibited.\n\n",
+    "## Grammar\n```\n",
+    "<message>::=<a><separator><b>\n<a>::='r'\n<b>::='x'\n<separator>::=' '|'\\t'\n",
+    "```\n",
+);
+
+#[test]
+fn document_wide_framing_can_complete_with_an_empty_message_index() {
+    let (dir, mut command, output) = run_fixture_with_options(
+        "framing-without-identities",
+        FRAMING_SOURCE,
+        10,
+        false,
+        &[],
+        &["--document-wide", "artifacts", "--message-calls", "8"],
+        |call, prompt| match call {
+            0 | 1 => r#"{"facts":[]}"#.into(),
+            2 => {
+                assert!(prompt.contains("Read the original prose for shared text message framing"));
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[99]}"#
+                    .into()
+            }
+            3 => {
+                assert!(prompt.contains("Extract shared text framing from the numbered"));
+                "{".into()
+            }
+            4 => {
+                assert!(prompt.contains("Identify only the complete text frame endings"));
+                r#"{"delimiters":["\n"],"evidence":[1]}"#.into()
+            }
+            5 => {
+                assert!(prompt.contains("Identify only the trailing comment rule"));
+                r#"{"status":"absent","evidence":[1]}"#.into()
+            }
+            6 => {
+                assert!(prompt.contains("Extract only the explicitly named text encoding"));
+                r#"{"encoding":"ASCII","evidence":[1]}"#.into()
+            }
+            7 => {
+                assert!(prompt.contains("Find the permitted whitespace or delimiters"));
+                r#"{"rule":"<separator>","tokens":[],"evidence":[2]}"#.into()
+            }
+            8 => {
+                assert!(prompt.contains("Audit the shared framing"));
+                r#"{"entailed":"yes"}"#.into()
+            }
+            9 => {
+                assert!(prompt.contains("Do the cited original passages establish all four"));
+                r#"{"entailed":true}"#.into()
+            }
+            _ => unreachable!(),
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let manifest = read_json(&dir.join("artifacts/manifest.json"));
+    assert_eq!(manifest["completion"]["stop"], "inference_calls");
+    assert_eq!(
+        manifest["completion"]["formalization"]["evidence_review_calls"],
+        2
+    );
+    assert_eq!(
+        manifest["completion"]["attempts"]["document"]["issues"],
+        json!([
+            "proposal/1/invalid_evidence_reference",
+            "proposal/2/invalid_json",
+            "review/1/invalid_response_schema"
+        ])
+    );
+    assert_eq!(
+        manifest["completion"]["attempts"]["wire:document"]["outcome"]["status"],
+        "interrupted"
+    );
+    let key = "message_semantic:document_framing";
+    assert_eq!(report["message_index"], json!({}));
+    assert_eq!(
+        report["message_semantics"][key]["finding"]["status"],
+        "model_supported"
+    );
+    let evidence = report["message_semantics"][key]["evidence"]
+        .as_array()
+        .unwrap();
+    assert_eq!(evidence.len(), 2);
+
+    let replay = command.env("AIFIX_IDENTITY_REPLAY", "1").output().unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(read_json(&dir.join("audit.json.semantic-ir.json")), report);
+
+    // Reproduce a schema-34 checkpoint created before explicit attempt outcomes.
+    // The fingerprint is the real offer fingerprint from the preceding run.
+    let path = dir.join("source_messages.v10.checkpoint.json");
+    let mut legacy = read_json(&path);
+    legacy["message_formalization_reviews"]["document"]["records"] = json!({});
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("message_completion_attempts");
+    fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
+
+    let (endpoint, server) = serve_fixture(3, |call, prompt| {
+        let expected = [
+            "Read the original prose for shared text message framing",
+            "Extract shared text framing from the numbered",
+            "Identify only the complete text frame endings",
+        ];
+        assert!(prompt.contains(expected[call]));
+        "{".into()
+    });
+    let config_path = dir.join("config/config.json");
+    let mut config = read_json(&config_path);
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(config_path, serde_json::to_vec(&config).unwrap()).unwrap();
+    command.env("AIFIX_IDENTITY_REPLAY", "0");
+    let retry = command.output().unwrap();
+    server.join().unwrap();
+    assert!(retry.status.success(), "{retry:?}");
+    let exhausted = read_json(&dir.join("artifacts/manifest.json"));
+    let completion = &exhausted["completion"];
+    assert_eq!(completion["stop"], "no_progress");
+    assert_eq!(completion["formalization"]["calls"], 3);
+    assert_eq!(completion["formalization"]["cache_hits"], 0);
+    assert_eq!(
+        completion["unavailable_stages"]["document"],
+        "proposal/1/invalid_json,proposal/2/invalid_json,terminators/1/invalid_json"
+    );
+    assert_eq!(
+        completion["unavailable_stages"]["wire:document"],
+        "prerequisite_missing:document_framing"
+    );
+    assert_eq!(exhausted["counts"]["generated_artifacts"], 0);
+
+    // The fixture endpoint has closed. Resumption must reuse the exhausted
+    // outcome, without repeating an invalid request.
+    let resumed = command.output().unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+    let resumed = read_json(&dir.join("artifacts/manifest.json"));
+    assert_eq!(resumed["completion"]["formalization"]["calls"], 0);
+    assert_eq!(
+        resumed["completion"]["attempts"]["document"],
+        completion["attempts"]["document"]
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn budget_resumption_reuses_pending_framing_and_preserves_attempt_counts() {
+    let (dir, mut command, output) = run_fixture_with_options(
+        "framing-substeps-after-budget",
+        FRAMING_SOURCE,
+        6,
+        false,
+        &[],
+        &["--message-calls", "4"],
+        |call, prompt| match call {
+            0 | 1 => r#"{"facts":[]}"#.into(),
+            2 | 3 => "{".into(),
+            4 => {
+                assert!(prompt.contains("Identify only the complete text frame endings"));
+                r#"{"delimiters":["\n"],"evidence":[1]}"#.into()
+            }
+            5 => {
+                assert!(prompt.contains("Identify only the trailing comment rule"));
+                r#"{"status":"absent","evidence":[1]}"#.into()
+            }
+            _ => unreachable!(),
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let interrupted = read_json(&checkpoint);
+    let attempt = &interrupted["message_completion_attempts"]["document"];
+    assert_eq!(attempt["outcome"]["status"], "interrupted");
+    assert_eq!(attempt["pending_framing"]["failed_joint_proposals"], 2);
+    assert_eq!(
+        attempt["pending_framing"]["terminators"]["value"],
+        json!(["\n"])
+    );
+    assert_eq!(attempt["provider_calls"], 4);
+    assert!(interrupted["message_formalization_reviews"]["document"].is_null());
+
+    let (endpoint, server) = serve_fixture_requests(4, |call, payload| {
+        let prompt = payload["messages"][0]["content"].as_str().unwrap();
+        match call {
+            0 => {
+                assert!(prompt.contains("Extract only the explicitly named text encoding"));
+                let grammar = payload["grammar"].as_str().unwrap();
+                assert!(grammar.starts_with("root ::= ws (\"null\" | encoding) ws"));
+                assert!(grammar.ends_with("reference ::= \"1\" | \"2\"\n"));
+                r#"{"encoding":"ASCII","evidence":[1]}"#.into()
+            }
+            1 => {
+                assert!(prompt.contains("Find the permitted whitespace or delimiters"));
+                let grammar = payload["grammar"].as_str().unwrap();
+                assert!(grammar.starts_with("root ::= ws (\"null\" | separator-selection) ws"));
+                assert!(grammar.ends_with("reference ::= \"1\" | \"2\"\n"));
+                r#"{"rule":"separator","tokens":[],"evidence":[2]}"#.into()
+            }
+            2 => {
+                assert!(prompt.contains("Audit the shared framing"));
+                r#"{"entailed":true}"#.into()
+            }
+            3 => {
+                assert!(
+                    prompt.contains("Read the ordinary text message body and comment productions")
+                );
+                "null".into()
+            }
+            _ => unreachable!(),
+        }
+    });
+    let config_file = dir.join("config/config.json");
+    let mut config = read_json(&config_file);
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+
+    let resumed = command.output().unwrap();
+    server.join().unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+    let saved = read_json(&checkpoint);
+    let attempt = &saved["message_completion_attempts"]["document"];
+    assert_eq!(attempt["provider_calls"], 7);
+    assert_eq!(attempt["invocations"], 2);
+    assert_eq!(attempt["outcome"]["status"], "admitted");
+    assert_eq!(
+        attempt["issues"],
+        json!(["proposal/1/invalid_json", "proposal/2/invalid_json"])
+    );
+    assert!(attempt["pending_framing"].is_null());
+    assert!(saved["message_formalization_reviews"]["document"]["records"]
+        ["message_semantic:document_framing"]
+        .is_object());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn fresh_document_fixture_generates_a_case_sensitive_text_codec() {
+    exercise_automatic_text_codec(false);
+}
+
+#[test]
+fn failed_joint_framing_can_recover_through_discriminator_and_codec_generation() {
+    exercise_automatic_text_codec(true);
+}
+
+fn exercise_automatic_text_codec(recover_framing: bool) {
+    const DEFINITION: &str =
+        "ReadV2 is the case-sensitive wire selector for an empty gauge-read request.";
+    const SOURCE: &str = concat!(
+        "## Transport\nASCII messages terminate in LF. Comments are prohibited. The selector is the first field. One or more separators delimit fields. Trailing separators are optional.\n\n",
+        "## Grammar\n```\n",
+        "<message>::=<selector><fields><optional_spacing>\n",
+        "<fields>::=''|<spacing><integer><fields>\n<optional_spacing>::=''|<spacing>\n",
+        "<spacing>::=<separator>|<separator><spacing>\n<separator>::=' '|'\\t'\n",
+        "<integer>::='-'<digits>|<digits>\n",
+        "<digits>::=<digit>|<digit><digits>\n",
+        "<digit>::='0'|'1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'\n```\n\n",
+        "## Receive rules\nThe receiver must reject unexpected trailing fields and messages with missing required fields.\n\n",
+        "## Gauge commands\nReadV2 is the case-sensitive wire selector for an empty gauge-read request.\n",
+    );
+    let segments = aiagents::workflows::chunked_transform::evidence_segments(SOURCE);
+    let declaration = segments
+        .iter()
+        .find(|segment| segment.text.trim() == DEFINITION)
+        .unwrap();
+    let evidence = format!(
+        "evidence:{}:{}",
+        declaration.byte_offset,
+        declaration.byte_offset + declaration.text.len()
+    );
+    let fact = json!({
+        "statement": DEFINITION, "segment_id": declaration.id,
+        "declaration": {"name": "ReadV2", "category": "request message"},
+    });
+    let (dir, mut command, output) = run_fixture_with_options(
+        &format!("generate-synthetic-text-codec-{recover_framing}"),
+        SOURCE,
+        if recover_framing { 22 } else { 17 },
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[fact]}).to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Read the original prose for shared text message framing") {
+                if recover_framing {
+                    r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[99]}"#
+                } else {
+                    r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                }
+                .into()
+            } else if prompt.contains("Extract shared text framing from the numbered") {
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("Identify only the trailing comment rule") {
+                r#"{"status":"absent","evidence":[1]}"#.into()
+            } else if prompt.contains("Find the permitted whitespace or delimiters") {
+                if recover_framing {
+                    r#"{"rule":"separator","tokens":[],"evidence":[99]}"#
+                } else {
+                    r#"{"rule":"separator","tokens":[],"evidence":[2]}"#
+                }
+                .into()
+            } else if prompt.contains("Identify only the exact field separators") {
+                r##"{"tokens":[" ","\n","#"],"rule":null,"evidence":[1,2]}"##.into()
+            } else if prompt.contains("Read only the original rule for whitespace or delimiters") {
+                r#"{"tokens":[" ","\t"],"rule":null,"evidence":[2]}"#.into()
+            } else if prompt.contains("Read the ordinary text message body and comment productions")
+            {
+                r#"{"layout":"selector_then_delimited_fields","comment":"no_comment","evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("What is the lexical form of an integer field") {
+                "signed_decimal".into()
+            } else if prompt.contains("Only classify the receive policy") {
+                r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
+            } else if prompt.contains(
+                "determine whether the document explicitly defines one unconditional token",
+            ) {
+                json!({"encoding":"text","token":"ReadV2","evidence":evidence}).to_string()
+            } else if prompt.contains("Independently audit the proposed wire discriminator") {
+                r#"{"source_role":"current_definition","literal_role":"message_discriminator"}"#
+                    .into()
+            } else if prompt
+                .contains("Audit only the role of the passage linked to the selected evidence ID")
+            {
+                "current_definition".into()
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"empty","fields":[]}"#.into()
+            } else if prompt.contains("Resolve only the syntax of encoding and decoding one frame")
+            {
+                r#"{"selector":"ReadV2","evidence":[1,4]}"#.into()
+            } else if recover_framing && prompt.contains("Audit the shared framing") {
+                "{".into()
+            } else if [
+                "Audit the shared framing",
+                "Do the cited original passages establish all four",
+                "Audit every non-null proposed fact",
+                "Check the complete logical payload",
+                "Check that the exact declared selector",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    if recover_framing {
+        assert_eq!(
+            manifest["completion"]["attempts"]["document"]["issues"],
+            json!([
+                "proposal/1/invalid_evidence_reference",
+                "separators/1/invalid_evidence_reference",
+                "separators/2/overlapping_framing_roles",
+                "review/1/invalid_json"
+            ])
+        );
+    }
+    assert_eq!(manifest["counts"]["typed_wire_discriminators"], 1);
+    assert_eq!(
+        manifest["counts"]["generated_artifacts"], 1,
+        "{}",
+        manifest["completion"],
+    );
+    let collection = manifest["rust_collection"].as_str().unwrap();
+    let text_scope = &manifest["messages"]
+        .as_object()
+        .unwrap()
+        .values()
+        .next()
+        .unwrap()["scopes"]["text_frame_codec"]["artifact"];
+    let module = text_scope["module"].as_str().unwrap();
+    let file = text_scope["file"].as_str().unwrap();
+    let acceptance = format!(
+        r#"
+#[path = "generated/{collection}"]
+pub mod generated;
+use generated::{module}::Message;
+
+fn main() {{
+    let request = Message::parse(b"ReadV2\n").unwrap();
+    assert_eq!(request.canonical_wire().as_deref(), Some("ReadV2\n"));
+    let padded = Message::parse(b"ReadV2 \t\n").unwrap();
+    assert_eq!(padded.canonical_wire().as_deref(), Some("ReadV2\n"));
+    for rejected in [
+        b"readV2\n".as_slice(),
+        b"Unknown\n",
+        b"ReadV2",
+        b"ReadV2 1\n",
+        b"ReadV2 1 1\n",
+        b"ReadV2 \xff\n",
+    ] {{
+        assert!(Message::parse(rejected).is_err(), "{{rejected:?}}");
+    }}
+}}
+"#
+    );
+    fs::write(dir.join("acceptance.rs"), acceptance).unwrap();
+    let compiled = Command::new("rustc")
+        .current_dir(&dir)
+        .args(["--edition=2024", "-D", "warnings", "acceptance.rs"])
+        .output()
+        .unwrap();
+    assert!(compiled.status.success(), "{compiled:?}");
+    let tested = Command::new(dir.join("acceptance")).output().unwrap();
+    assert!(tested.status.success(), "{tested:?}");
+
+    let rust = fs::read(dir.join("generated").join(collection)).unwrap();
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .args(["--document-wide", "replayed"])
+        .output()
+        .unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(
+        fs::read(dir.join("replayed").join(collection)).unwrap(),
+        rust
+    );
+    assert_eq!(
+        fs::read(dir.join("generated").join(file)).unwrap(),
+        fs::read(dir.join("replayed").join(file)).unwrap()
+    );
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let mut stale_checkpoint = read_json(&checkpoint);
+    stale_checkpoint["message_completion_attempts"]["wire:document"]["outcome"]["binding"] =
+        json!("changed prerequisite");
+    let stale_bytes = serde_json::to_vec(&stale_checkpoint).unwrap();
+    fs::write(&checkpoint, &stale_bytes).unwrap();
+    let stale_replay = command.output().unwrap();
+    assert!(stale_replay.status.success(), "{stale_replay:?}");
+    let replayed_manifest = read_json(&dir.join("replayed/manifest.json"));
+    assert_eq!(replayed_manifest["counts"]["generated_artifacts"], 0);
+    assert_eq!(
+        replayed_manifest["counts"]["complete_directional_payload_contracts"],
+        1
+    );
+    assert!(dir.join("replayed").join(file).exists());
+    assert_eq!(fs::read(&checkpoint).unwrap(), stale_bytes);
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -1940,10 +2429,24 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
         String::from_utf8_lossy(&replay.stdout),
         String::from_utf8_lossy(&replay.stderr)
     );
-    assert_eq!(fs::read(checkpoint).unwrap(), checkpoint_bytes);
+    assert_eq!(fs::read(&checkpoint).unwrap(), checkpoint_bytes);
     assert_eq!(
         fs::read(dir.join("replay.json.semantic-ir.json")).unwrap(),
         ir_bytes
     );
+
+    let mut incompatible: Value = serde_json::from_slice(&checkpoint_bytes).unwrap();
+    incompatible["version"] = json!(33);
+    let incompatible_bytes = serde_json::to_vec(&incompatible).unwrap();
+    fs::write(&checkpoint, &incompatible_bytes).unwrap();
+    let refused = command.output().unwrap();
+    assert!(!refused.status.success());
+    let output = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&refused.stdout),
+        String::from_utf8_lossy(&refused.stderr)
+    );
+    assert!(output.contains("has schema 33; expected 34"), "{output}");
+    assert_eq!(fs::read(&checkpoint).unwrap(), incompatible_bytes);
     fs::remove_dir_all(dir).unwrap();
 }

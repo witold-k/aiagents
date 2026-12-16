@@ -100,3 +100,63 @@ fn ambiguous_cell_citations_are_not_resolved_by_edge_order() {
     };
     assert_eq!(TableGraph::new(&graph).cells["cell"], None);
 }
+
+#[test]
+fn malformed_header_selection_gets_one_focused_request_and_original_grid_audit() {
+    let source = concat!(
+        "Packet payload length includes its final marker.\n\n",
+        "<table>\n",
+        "<tr><th>Octet</th><th>7</th><th>6</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr>\n",
+        "<tr><td>0</td><td colspan=\"3\">priority</td><td colspan=\"5\">route tag</td></tr>\n",
+        "<tr><td>1</td><td colspan=\"8\">payload</td></tr>\n",
+        "</table>\n",
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    let table = &layout[0];
+    let mut builder = Builder::default();
+    builder.table("packet-diagram", table, source).unwrap();
+    let graph = builder.finish();
+    let graph_view = TableGraph::new(&graph);
+    let diagrams = vec![
+        graph_view
+            .diagram("packet-diagram", &table.source_span)
+            .unwrap(),
+    ];
+    let shared = Record {
+        evidence: BTreeSet::new(),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported {
+            fact: Fact::LengthDelimitedPayload {
+                encoding: "ASCII".into(),
+                terminator: 30,
+                length_includes_terminator: true,
+            },
+        },
+    };
+    let offer = Offer {
+        source,
+        graph: graph_view,
+        shared: &shared,
+        diagrams,
+    };
+    let mut issues = Vec::new();
+    let review = offer
+        .interpret_with(&mut issues, |prompt, context| {
+            assert!(context.contains("route tag"));
+            Ok::<_, ()>(match prompt {
+                SELECT => "{".into(),
+                SELECT_RECOVERY => r#"{"candidate":1,"payload_starts_at":1}"#.into(),
+                AUDIT => r#"{"entailed":true}"#.into(),
+                _ => panic!("unexpected header review"),
+            })
+        })
+        .unwrap();
+    let record = &review.records[RECORD];
+    assert!(matches!(
+        record.finding.supported_fact(),
+        Some(Fact::PacketHeader { byte_count: 1, .. })
+    ));
+    assert!(offer.supports_record(record));
+    assert_eq!(issues, ["packet_header/1/invalid_json"]);
+}

@@ -4,9 +4,8 @@
 //! Source-bound nonempty text payloads carried in length-delimited packets.
 
 use super::*;
-use crate::{
-    utils::stringutils::strip_code_fences,
-    workflows::message_semantics::{Binding, Fact, Finding, PayloadDirection, Presence, ValueType},
+use crate::workflows::message_semantics::{
+    Binding, Fact, Finding, PayloadDirection, Presence, ValueType,
 };
 
 pub(super) const PREFIX: &str = "wire:packet:";
@@ -15,6 +14,7 @@ pub(super) const TARGET: &str = "wire:packet:document";
 pub(super) const RECORD: &str = "message_semantic:document_length_delimited_payload";
 
 const EXTRACT: &str = r#"Read the source for one shared length-delimited NONEMPTY text payload inside a packet. Determine the explicitly named character encoding, the exact one-byte terminator, and whether that terminator counts toward the declared payload length in bytes. Return JSON with keys encoding (exact printed encoding name), terminator (decimal byte), length_includes_terminator (true or false), evidence (array of excerpt numbers as JSON integers). Return null if any aspect, including the byte value, is unclear. Do not decide rules for empty payloads."#;
+const RECOVER_EXTRACT: &str = r#"Resolve the length rule for an ordinary nonempty text field inside a binary packet. Identify the exact counted octets and the exact terminator from the original source. Return one JSON object with encoding (the source name), terminator (one decimal byte), length_includes_terminator (a boolean) and evidence (the excerpt numbers as integers). The three properties must describe the same packet field. A text frame ending by itself is insufficient. Return null if the byte count, encoding, or terminator remains unknown or conditional."#;
 const APPLY: &str = r#"Check whether the selected outgoing message's entire nonempty payload is encoded by the proposed shared length-delimited text encoding. Compare the scope of the original shared packet clauses with the selected message's detailed source slots. Return exactly {"entailed":true} only when the whole value in the selected outgoing slot is subject to that common encoding, including its nonempty terminator and length rule. Otherwise return {"entailed":false}. Do not assume case-insensitive validation, a response format, empty-payload rules or transport framing."#;
 const APPLY_RESPONSE: &str = r#"Check whether a nonempty successful response for this selected command uses the shared packet payload encoding. Compare the common data field's encoding, terminator and counted length with the original successful response data slot. Ignore request data, error responses, empty-payload conventions and transport. Return exactly {"entailed":true} when the entire nonempty successful response payload uses the shared format, otherwise {"entailed":false}."#;
 const APPLY_EMPTY: &str = r#"Check whether the selected message's explicitly empty outgoing data slot is the ordinary payload of the shared packet format. Read the actual command data row, distinguishing it from response data and examples. Verify that the shared packet header carries the length for this message. Leave the choice to include or omit a terminator to the separate empty-payload rules. Return exactly {"entailed":true} when applicability is established, otherwise {"entailed":false}."#;
@@ -65,6 +65,15 @@ fn evidence_id(span: &Range<usize>) -> String {
     format!("evidence:{}:{}", span.start, span.end)
 }
 
+fn paragraph_score(text: &str) -> Option<usize> {
+    let text = text.to_ascii_lowercase();
+    let score = ["length", "terminat", "byte", "encoding", "ascii", "payload"]
+        .iter()
+        .filter(|term| text.contains(**term))
+        .count();
+    (score >= 3 && text.contains("terminat")).then_some(score)
+}
+
 impl<'a> Offer<'a> {
     pub(super) fn new(ir: &'a SemanticIr, source: &'a str, target: &str) -> Option<Self> {
         if target == TARGET {
@@ -85,18 +94,25 @@ impl<'a> Offer<'a> {
                     if span.len() > 2_500 {
                         return None;
                     }
-                    let text = source.get(span.clone())?.to_ascii_lowercase();
-                    let score = ["length", "terminat", "byte", "encoding", "ascii", "payload"]
-                        .iter()
-                        .filter(|term| text.contains(**term))
-                        .count();
-                    (score >= 3 && text.contains("terminat")).then_some((
-                        std::cmp::Reverse(score),
-                        span.start,
-                        span,
-                    ))
+                    let score = paragraph_score(source.get(span.clone())?)?;
+                    Some((std::cmp::Reverse(score), span.start, span))
                 })
                 .collect();
+            if candidates.is_empty() {
+                candidates.extend(ir.graph.nodes.iter().filter_map(|node| {
+                    let span = match &node.data {
+                        NodeData::Table { span, .. }
+                        | NodeData::Block {
+                            block_kind: StructuralBlock::FencedCode,
+                            span,
+                        } => span,
+                        _ => return None,
+                    };
+                    (span.len() <= 2_500).then_some(())?;
+                    let score = paragraph_score(source.get(span.clone())?)?;
+                    Some((std::cmp::Reverse(score), span.start, span))
+                }));
+            }
             candidates.sort_unstable_by_key(|(score, start, _)| (*score, *start));
             let excerpts: BTreeMap<_, _> = candidates
                 .into_iter()
@@ -233,6 +249,20 @@ impl<'a> Offer<'a> {
         extraction_fingerprint(&self.context(), &[EXTRACT, APPLY, VERIFY])
     }
 
+    pub(super) fn attempt_fingerprint(&self) -> String {
+        extraction_fingerprint(&self.fingerprint(), &[RECOVER_EXTRACT])
+    }
+
+    pub(super) fn requirements(&self) -> BTreeSet<String> {
+        self.subject.as_ref().map_or_else(BTreeSet::new, |subject| {
+            BTreeSet::from([
+                subject.clone(),
+                format!("{subject}:payload_contract"),
+                RECORD.into(),
+            ])
+        })
+    }
+
     pub(super) fn supports_record(&self, record: &Record) -> bool {
         if record.evidence.is_empty()
             || record
@@ -324,8 +354,9 @@ impl<'a> Offer<'a> {
         &self,
         target: &str,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        self.interpret_with(target, |prompt, context| {
+        self.interpret_with(target, issues, |prompt, context| {
             match llm.run_semantic_text_step(
                 prompt,
                 context,
@@ -341,6 +372,7 @@ impl<'a> Offer<'a> {
     fn interpret_with<E>(
         &self,
         target: &str,
+        issues: &mut Vec<String>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let mut review = FormalizationReview {
@@ -355,18 +387,13 @@ impl<'a> Offer<'a> {
                 (PayloadDirection::Response, false) => APPLY_RESPONSE,
             };
             let response = ask(prompt, &self.context())?;
-            if !serde_json::from_str::<Verdict>(&strip_code_fences(&response))
-                .is_ok_and(|verdict| verdict.entailed)
-            {
+            if let Err(reason) = accepted(&response) {
+                issues.push(format!("packet_payload_applicability/1/{reason}"));
                 return Ok(review);
             }
             Record {
                 evidence: self.excerpts.keys().cloned().collect(),
-                requires: BTreeSet::from([
-                    subject.clone(),
-                    format!("{subject}:payload_contract"),
-                    RECORD.into(),
-                ]),
+                requires: self.requirements(),
                 finding: Finding::ModelSupported {
                     fact: Fact::LengthDelimitedPayloadUse {
                         message: subject.clone(),
@@ -375,55 +402,78 @@ impl<'a> Offer<'a> {
                 },
             }
         } else {
-            let response = ask(EXTRACT, &self.context())?;
-            let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&response))
-            else {
-                return Ok(review);
+            let context = self.context();
+            let record = match self.proposal(&ask(EXTRACT, &context)?) {
+                Ok(record) => record,
+                Err(reason) => {
+                    issues.push(format!("packet_payload/1/{reason}"));
+                    if reason == "incomplete_response" || reason == "unsupported_interpretation" {
+                        return Ok(review);
+                    }
+                    match self.proposal(&ask(RECOVER_EXTRACT, &context)?) {
+                        Ok(record) => record,
+                        Err(reason) => {
+                            issues.push(format!("packet_payload/2/{reason}"));
+                            return Ok(review);
+                        }
+                    }
+                }
             };
-            let ids: Vec<_> = self.excerpts.keys().collect();
-            let Some(evidence) = proposal
-                .evidence
-                .into_iter()
-                .map(|n| {
-                    n.checked_sub(1)
-                        .and_then(|i| ids.get(i))
-                        .map(|&id| id.clone())
-                })
-                .collect::<Option<BTreeSet<_>>>()
-            else {
-                return Ok(review);
-            };
-            let record = Record {
-                evidence,
-                requires: BTreeSet::new(),
-                finding: Finding::ModelSupported {
-                    fact: Fact::LengthDelimitedPayload {
-                        encoding: proposal.encoding,
-                        terminator: proposal.terminator,
-                        length_includes_terminator: proposal.length_includes_terminator,
-                    },
-                },
-            };
-            if !self.supports_record(&record) {
-                return Ok(review);
-            }
             let request = serde_json::json!({
                 "proposal": record.finding.supported_fact(),
                 "original_excerpts": record.evidence.iter().map(|id| &self.source[self.excerpts[id].clone()]).collect::<Vec<_>>(),
             }).to_string();
             let response = ask(VERIFY, &request)?;
-            if !serde_json::from_str::<Verdict>(&strip_code_fences(&response))
-                .is_ok_and(|verdict| verdict.entailed)
-            {
+            if let Err(reason) = accepted(&response) {
+                issues.push(format!("packet_payload_review/1/{reason}"));
                 return Ok(review);
             }
             record
         };
         if self.supports_record(&proposed) {
             review.records.insert(record_id(target), proposed);
+        } else {
+            issues.push("packet_payload/1/unsupported_interpretation".into());
         }
         Ok(review)
     }
+
+    fn proposal(&self, response: &str) -> Result<Record, &'static str> {
+        let proposal = parse_stage_response::<Proposal>(response)?;
+        let ids: Vec<_> = self.excerpts.keys().collect();
+        let evidence = proposal
+            .evidence
+            .into_iter()
+            .map(|n| {
+                n.checked_sub(1)
+                    .and_then(|i| ids.get(i))
+                    .map(|&id| id.clone())
+            })
+            .collect::<Option<BTreeSet<_>>>()
+            .filter(|evidence| !evidence.is_empty())
+            .ok_or("invalid_evidence_reference")?;
+        let record = Record {
+            evidence,
+            requires: BTreeSet::new(),
+            finding: Finding::ModelSupported {
+                fact: Fact::LengthDelimitedPayload {
+                    encoding: proposal.encoding,
+                    terminator: proposal.terminator,
+                    length_includes_terminator: proposal.length_includes_terminator,
+                },
+            },
+        };
+        self.supports_record(&record)
+            .then_some(record)
+            .ok_or("unsupported_interpretation")
+    }
+}
+
+fn accepted(response: &str) -> Result<(), &'static str> {
+    parse_stage_response::<Verdict>(response)?
+        .entailed
+        .then_some(())
+        .ok_or("semantic_review_rejection")
 }
 
 #[cfg(test)]

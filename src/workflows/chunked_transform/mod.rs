@@ -110,6 +110,8 @@ struct ExtractionCheckpoint {
     message_identifier_reviews: BTreeMap<String, semantic_ir::message_identifier::IdentifierReview>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     message_formalization_reviews: BTreeMap<String, semantic_ir::message_formalization::Review>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    message_completion_attempts: BTreeMap<String, semantic_ir::CompletionAttempt>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     original_message_declarations: Option<Vec<entity_registry::TableDeclaration>>,
 }
@@ -1868,6 +1870,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 relationship_reviews: Vec::new(),
                 message_identifier_reviews: BTreeMap::new(),
                 message_formalization_reviews: BTreeMap::new(),
+                message_completion_attempts: BTreeMap::new(),
                 original_message_declarations: None,
             },
             Err(err) => return WorkflowResult::Error(err),
@@ -4349,7 +4352,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 retrieval: &applicability_retrieval,
                 references: &references,
             }
-            .build_for(&input, project_messages)
+            .build_for(&input, project_messages, document_messages.is_some())
         };
         if aifix_identity_replay {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {

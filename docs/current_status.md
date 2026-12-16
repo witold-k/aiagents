@@ -1,4 +1,23 @@
-# Current project status — 2026-12-11
+# Current project status — 2026-12-16
+
+## AIAGENTS12 automatic semantic completion
+
+The feature branch recovers from malformed shared framing proposals using
+focused original-source interpretation. It records attempt outcomes
+independently of admitted facts and uses relevant semantic prerequisites
+for cache decisions. A deterministic provider fixture exercises fresh
+extraction, framing, selector and payload admission, Rust generation,
+independent codec acceptance and offline replay.
+
+The first AIAGENTS12 cycle anchored 29 of 31 OpenAMIP reference families.
+The continuation's single fresh run used Qwen3 4B at `a7418a4c` and anchored
+26 of 31 families. The recovered proposal omitted a source-defined comment
+introducer, and separator recovery mixed frame endings with body separators.
+Semantic review rejected the combined framing. The run produced zero
+discriminators and application artifacts. The post-run correction passed
+recorded-prefix and synthetic codec checks. Saved OpenAMIP and OpenBMIP
+inputs retained their independently verified application and transport scopes.
+[AIAGENTS12 evaluation](reviews/reliable_semantic_completion12.md)
 
 ## Workflow directory refactor — 2026-12-13
 

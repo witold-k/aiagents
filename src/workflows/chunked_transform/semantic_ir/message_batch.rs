@@ -28,11 +28,21 @@ const SCOPES: &[(&str, &str, bool)] = &[
 const TRANSPORT_SCOPES: &[&str] = &["escaped_stream_envelope", "escaped_stream_frame_codec"];
 const MANIFEST_KIND: &str = "aiagents_document_message_batch";
 
+#[cfg(test)]
+#[path = "../../../../tests/workflows/message_batch_test.rs"]
+mod tests;
+
 #[derive(Serialize)]
 struct Blocker {
     requirement: String,
     status: String,
     detail: Option<String>,
+}
+
+impl Blocker {
+    fn is_implementation_policy(&self) -> bool {
+        self.requirement == "request_status_policy"
+    }
 }
 
 #[derive(Serialize)]
@@ -47,14 +57,74 @@ struct Artifact {
 struct ScopeReport {
     scope: &'static str,
     direction: &'static str,
+    status: ScopeStatus,
     ready: bool,
     contract_ready: bool,
+    source_requirements_ready: bool,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    applicability_evidence: BTreeSet<String>,
     quality_level: Option<u8>,
     requirements: Value,
     implementation_policy: Value,
     generator_capability: Value,
+    primary_blocker: Option<String>,
     blockers: Vec<Blocker>,
     artifact: Option<Artifact>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ScopeStatus {
+    Ready,
+    Blocked,
+    ApplicabilityUnknown,
+    NotApplicable,
+}
+
+fn applicability_requirements(scope: &str) -> &'static [&'static str] {
+    match scope {
+        "wire" | "text_frame_codec" => &["wire_applicability"],
+        "application_request" | "application_request_codec" | "application_request_parse" => {
+            &["payload_encoding", "request_payload_structure"]
+        }
+        "application_success_response"
+        | "application_success_response_codec"
+        | "application_response" => &["payload_encoding", "response_payload_structure"],
+        "transaction" => &["request_response_applicability"],
+        "transport_envelope" => &["transport_applicability"],
+        "escaped_stream_envelope" | "escaped_stream_frame_codec" => &["escape_substitutions"],
+        _ => &[],
+    }
+}
+
+fn scope_status(scope: &str, requirements: &Value, ready: bool) -> ScopeStatus {
+    let applicable = applicability_requirements(scope);
+    if requirements["scope_applicability"] == "not_applicable"
+        || (!applicable.is_empty()
+            && applicable
+                .iter()
+                .all(|key| requirements[key] == "not_applicable"))
+    {
+        ScopeStatus::NotApplicable
+    } else if matches!(
+        requirements["scope_applicability"].as_str(),
+        Some("conflicting" | "assurance_required")
+    ) {
+        ScopeStatus::Blocked
+    } else if ready {
+        ScopeStatus::Ready
+    } else if applicable.is_empty()
+        || applicable.iter().any(|key| {
+            matches!(
+                requirements[key].as_str(),
+                Some("resolved" | "assurance_required" | "conflicting")
+            )
+        })
+    {
+        ScopeStatus::Blocked
+    } else {
+        ScopeStatus::ApplicabilityUnknown
+    }
 }
 
 #[derive(Default)]
@@ -62,6 +132,124 @@ struct SourceBlockers<'a> {
     selector_peers: &'a [&'a str],
     authority: Option<message_catalogue::DeclarationRole>,
     unbound_keys: BTreeSet<&'a str>,
+    format_exclusions: Option<&'a FormatExclusions<'a>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum ApplicationWireFormat {
+    Text,
+    Binary,
+}
+
+type FormatExclusions<'a> = BTreeMap<(Option<&'a str>, ApplicationWireFormat), BTreeSet<&'a str>>;
+
+fn explicit_format_exclusion(clause: &str) -> Option<ApplicationWireFormat> {
+    use ApplicationWireFormat::{Binary, Text};
+    let clause = clause.trim();
+    let clause = clause
+        .strip_suffix('.')
+        .unwrap_or(clause)
+        .to_ascii_lowercase();
+    let words: Vec<_> = clause.split_whitespace().collect();
+    let (format, noun, verb, exclusive) = match words.as_slice() {
+        ["no", format, "application", noun, "are" | "is", verb]
+        | [format, "application", noun, "are" | "is", "not", verb] => {
+            (*format, *noun, *verb, false)
+        }
+        ["only", format, "application", noun, "are" | "is", verb] => (*format, *noun, *verb, true),
+        _ => return None,
+    };
+    if !matches!(noun, "frames" | "packets" | "messages" | "framing")
+        || !matches!(verb, "supported" | "permitted" | "used")
+    {
+        return None;
+    }
+    match (format, exclusive) {
+        ("text", false) | ("binary", true) => Some(Text),
+        ("binary", false) | ("text", true) => Some(Binary),
+        _ => None,
+    }
+}
+
+fn format_exclusions(graph: &SemanticGraph) -> FormatExclusions<'_> {
+    let mut scoped_assertions = BTreeMap::new();
+    let mut nodes = BTreeMap::new();
+    for node in &graph.nodes {
+        nodes.insert(node.id.as_str(), &node.data);
+        if let NodeData::Assertion {
+            statement,
+            status: Verification::Supported,
+            assessed_verdict: Some(SemanticVerdict::FullySupported),
+            qualification_completeness: QualificationCompleteness::VerifiedAbsence,
+            content_role: Some(ContentRole::CurrentRule | ContentRole::Definition),
+            reviewed_scope: Some(scope),
+            ..
+        } = &node.data
+            && let Some(format) = explicit_format_exclusion(statement)
+        {
+            scoped_assertions.insert(node.id.as_str(), (*scope, format));
+        }
+    }
+    let mut evidence = BTreeMap::<_, BTreeSet<_>>::new();
+    let mut owners = BTreeMap::<_, BTreeSet<_>>::new();
+    for edge in &graph.edges {
+        let Some(&(scope, format)) = scoped_assertions.get(edge.from.as_str()) else {
+            continue;
+        };
+        let target = edge.to.as_str();
+        match edge.relation {
+            EdgeKind::Applicability { verified: true }
+                if (scope == SharedApplicability::Entity
+                    && matches!(nodes.get(target), Some(NodeData::Entity)))
+                    || scope == SharedApplicability::Document && target == DOCUMENT =>
+            {
+                owners
+                    .entry(edge.from.as_str())
+                    .or_default()
+                    .insert((target != DOCUMENT).then_some(target));
+            }
+            EdgeKind::Evidence {
+                role: EvidenceRole::Operative | EvidenceRole::Definition,
+                ..
+            } if matches!(
+                nodes.get(target),
+                Some(NodeData::Evidence { quote, .. })
+                    if explicit_format_exclusion(quote) == Some(format)
+            ) =>
+            {
+                evidence
+                    .entry(edge.from.as_str())
+                    .or_default()
+                    .insert(target);
+            }
+            _ => {}
+        }
+    }
+    let mut exclusions = FormatExclusions::new();
+    for (assertion, witnesses) in evidence {
+        let (_, format) = scoped_assertions[assertion];
+        for &owner in owners.get(assertion).into_iter().flatten() {
+            exclusions
+                .entry((owner, format))
+                .or_default()
+                .extend(&witnesses);
+        }
+    }
+    exclusions
+}
+
+fn application_wire_format(scope: &str) -> Option<ApplicationWireFormat> {
+    use ApplicationWireFormat::{Binary, Text};
+    match scope {
+        "wire" | "text_frame_codec" => Some(Text),
+        "application_request"
+        | "application_request_codec"
+        | "application_request_parse"
+        | "application_success_response"
+        | "application_success_response_codec"
+        | "application_response" => Some(Binary),
+        _ => None,
+    }
 }
 
 /// Generate every ready scope in an exported document using the selected assurance and request policy.
@@ -108,6 +296,7 @@ impl SemanticIr {
             total_artifacts: 0,
             ready_message_scopes: 0,
             blockers: BTreeMap::new(),
+            scope_statuses: BTreeMap::new(),
             shared_contract_consumers: BTreeMap::new(),
         };
         let mut report = batch.report(source, completion)?;
@@ -137,6 +326,7 @@ struct Batch<'a> {
     total_artifacts: usize,
     ready_message_scopes: usize,
     blockers: BTreeMap<String, usize>,
+    scope_statuses: BTreeMap<ScopeStatus, usize>,
     shared_contract_consumers: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -145,6 +335,7 @@ impl Batch<'_> {
         let ir = self.ir;
         let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+        let format_exclusions = format_exclusions(&ir.graph);
         let mut messages = BTreeMap::new();
         let mut discriminators: BTreeMap<_, Vec<_>> = BTreeMap::new();
         let mut namespaces = BTreeMap::new();
@@ -170,6 +361,8 @@ impl Batch<'_> {
         let mut operative = 0;
         let mut complete_payloads = 0;
         let mut generated_identities = 0;
+        let mut source_ready_scopes = 0;
+        let mut prepared_scopes = 0;
         let mut generation_ready_scopes = 0;
         let mut typed_selectors = 0;
         let mut identity_ambiguities = 0;
@@ -262,6 +455,7 @@ impl Batch<'_> {
                 selector_peers: &selector_peers,
                 authority: authority_gap,
                 unbound_keys: unbound_named_slots(ir, &catalogue, entry, &subject),
+                format_exclusions: Some(&format_exclusions),
             };
             for &(scope, direction, generates) in SCOPES {
                 let report = self.scope(entity, scope, direction, generates, &source_blockers)?;
@@ -271,7 +465,9 @@ impl Batch<'_> {
                 if report.artifact.is_some() {
                     *generated_by_scope.entry(scope).or_insert(0usize) += 1;
                 }
-                generation_ready_scopes += usize::from(generates && report.contract_ready);
+                source_ready_scopes += usize::from(generates && report.source_requirements_ready);
+                prepared_scopes += usize::from(generates && report.contract_ready);
+                generation_ready_scopes += usize::from(generates && report.ready);
                 scopes.insert(scope, report);
             }
             generated_identities +=
@@ -376,6 +572,8 @@ impl Batch<'_> {
                     finding, Finding::Structural { fact: Fact::Relationship { .. } }
                 )),
                 "ready_generated_message_scopes": self.ready_message_scopes,
+                "source_ready_message_scopes": source_ready_scopes,
+                "prepared_message_scopes": prepared_scopes,
                 "generation_ready_message_scopes": generation_ready_scopes,
                 "generated_message_identities": generated_identities,
                 "generated_message_artifacts_by_scope": generated_by_scope,
@@ -385,6 +583,7 @@ impl Batch<'_> {
                 "llm_code_generation_calls": 0,
             },
             "blockers_by_requirement_and_status": self.blockers,
+            "scope_status_counts": self.scope_statuses,
             "completion": completion,
             "messages": messages,
             "wire_families": families.iter().map(|((namespace, selector), members)| {
@@ -420,7 +619,15 @@ impl Batch<'_> {
                 .projected_task(scope, &roots, true, self.allow, policy)?,
         )
         .map_err(|e| e.to_string())?;
-        let requirements = assessment["requirements"][entity].clone();
+        let mut requirements = assessment["requirements"][entity].clone();
+        let applicability_evidence = self.assess_format_exclusion(
+            entity,
+            scope,
+            direction,
+            source_blockers.format_exclusions,
+            &mut requirements,
+        );
+        let applicability = scope_status(scope, &requirements, false);
         let mut blockers: Vec<_> = requirements
             .as_object()
             .into_iter()
@@ -472,7 +679,11 @@ impl Batch<'_> {
                 )),
             });
         }
-        let contract_ready = assessment["ready"].as_bool() == Some(true) && blockers.is_empty();
+        let assessed_ready = assessment["ready"].as_bool() == Some(true);
+        let source_requirements_ready = applicability != ScopeStatus::NotApplicable
+            && (assessed_ready || blockers.iter().any(Blocker::is_implementation_policy))
+            && blockers.iter().all(Blocker::is_implementation_policy);
+        let contract_ready = source_requirements_ready && assessed_ready && blockers.is_empty();
         let mut ready = contract_ready;
         let mut artifact = None;
         if emits && ready {
@@ -499,19 +710,33 @@ impl Batch<'_> {
                 }
             }
         }
-        if !ready && blockers.is_empty() {
+        let status = scope_status(scope, &requirements, ready);
+        if status == ScopeStatus::NotApplicable {
+            blockers.clear();
+        } else if !ready && blockers.is_empty() {
             blockers.push(Blocker {
                 requirement: "scope_readiness".into(),
                 status: "unresolved".into(),
                 detail: None,
             });
         }
-        for issue in &blockers {
-            *self
-                .blockers
-                .entry(format!("{}/{}", issue.requirement, issue.status))
-                .or_default() += 1;
+        if status == ScopeStatus::Blocked {
+            for issue in &blockers {
+                *self
+                    .blockers
+                    .entry(format!("{}/{}", issue.requirement, issue.status))
+                    .or_default() += 1;
+            }
         }
+        *self.scope_statuses.entry(status).or_default() += 1;
+        let primary_blocker = if status == ScopeStatus::ApplicabilityUnknown {
+            Some("scope_applicability".into())
+        } else {
+            blockers
+                .iter()
+                .min_by_key(|issue| blocker_priority(&issue.requirement))
+                .map(|issue| issue.requirement.clone())
+        };
         let quality_level = match (ready, artifact.is_some(), scope, direction) {
             (true, _, "payload" | "response_payload", _) => Some(1),
             (true, true, _, "request" | "response" | "outgoing") => Some(3),
@@ -520,15 +745,71 @@ impl Batch<'_> {
         Ok(ScopeReport {
             scope,
             direction,
+            status,
             ready,
             contract_ready,
+            source_requirements_ready,
+            applicability_evidence,
             quality_level,
             requirements,
             implementation_policy: assessment["implementation_policy"].clone(),
             generator_capability: assessment["generator_capability"][entity].clone(),
+            primary_blocker,
             blockers,
             artifact,
         })
+    }
+
+    fn assess_format_exclusion(
+        &self,
+        entity: &str,
+        scope: &str,
+        direction: &str,
+        exclusions: Option<&FormatExclusions<'_>>,
+        requirements: &mut Value,
+    ) -> BTreeSet<String> {
+        let Some((exclusions, format)) = exclusions.zip(application_wire_format(scope)) else {
+            return BTreeSet::new();
+        };
+        let document = exclusions.get(&(None, format));
+        let local = exclusions.get(&(Some(entity), format));
+        let evidence: BTreeSet<_> = document
+            .into_iter()
+            .chain(local)
+            .flatten()
+            .map(|witness| (*witness).to_owned())
+            .collect();
+        if evidence.is_empty() {
+            return evidence;
+        }
+        let conflicts = match format {
+            ApplicationWireFormat::Text => {
+                (document.is_some()
+                    && message_wire_rust::fact(self.ir, message_wire::SYNTAX_RECORD).is_some())
+                    || message_wire_rust::text_wire_bindings(self.ir, entity)
+                        .next()
+                        .is_some()
+            }
+            ApplicationWireFormat::Binary => {
+                let prefix = if direction == "response" {
+                    message_packet_payload::RESPONSE_PREFIX
+                } else {
+                    message_packet_payload::PREFIX
+                };
+                let packet = message_wire::record_id(&format!("{prefix}{entity}"));
+                (document.is_some()
+                    && message_wire_rust::fact(self.ir, message_packet_header::RECORD).is_some())
+                    || message_wire_rust::fact(self.ir, &packet).is_some()
+            }
+        };
+        requirements["scope_applicability"] = json!(if !self.allow {
+            "assurance_required"
+        } else if conflicts {
+            "conflicting"
+        } else {
+            "not_applicable"
+        });
+        evidence
     }
 
     fn lower(
@@ -599,6 +880,20 @@ impl Batch<'_> {
             fingerprint,
             contract_fingerprint: extraction_fingerprint(prepared, &[]),
         })
+    }
+}
+
+fn blocker_priority(requirement: &str) -> u8 {
+    match requirement {
+        "canonical_identity"
+        | "operative_declaration_authority"
+        | "wire_identity_or_variant_selection" => 0,
+        "scope_applicability" | "wire_applicability" | "framing" | "direction_and_command_code" => {
+            1
+        }
+        "payload_contract" | "typed_semantic_contract" | "parameter_ownership_and_binding" => 2,
+        "dependency_closure" => 4,
+        _ => 3,
     }
 }
 

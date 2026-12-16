@@ -82,3 +82,30 @@ fn nonconstant_roles_require_their_own_defining_clauses() {
         }
     }
 }
+
+#[test]
+fn competing_command_roles_do_not_erase_a_reviewed_length_role() {
+    let role = |meaning, evidence: &str| PacketRole {
+        meaning,
+        evidence: evidence.into(),
+        segments: Vec::new(),
+    };
+    let mut issues = Vec::new();
+    let remaining = without_conflicting_roles(
+        vec![
+            role(PacketRoleMeaning::CommandCode {}, "evidence:0:20"),
+            role(PacketRoleMeaning::PayloadLength {}, "evidence:40:50"),
+            role(PacketRoleMeaning::CommandCode {}, "evidence:60:72"),
+        ],
+        &mut issues,
+    );
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].meaning, PacketRoleMeaning::PayloadLength {});
+    assert_eq!(
+        issues,
+        [
+            "packet_role/command_code/contradictory_interpretation/evidence:0:20",
+            "packet_role/command_code/contradictory_interpretation/evidence:60:72",
+        ]
+    );
+}

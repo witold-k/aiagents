@@ -43,6 +43,12 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
         ..offer()
     };
     let mut columns = BTreeMap::new();
+    assert!(
+        table
+            .selector_grammar()
+            .unwrap()
+            .ends_with("column ::= \"1\"\n")
+    );
     let assessment = offer
         .interpret_catalogue(&table, &mut columns, |prompt, _| {
             Ok::<_, ()>(match prompt {
@@ -59,6 +65,25 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
         }
     ));
     assert!(offer.validates(&assessment));
+    let mut recovered = BTreeMap::new();
+    assert_eq!(
+        offer.interpret_catalogue(&table, &mut recovered, |prompt, _| {
+            Ok::<_, ()>(match prompt {
+                SELECTOR_COLUMN => r#"{"column":40,"encoding":"integer"}"#.into(),
+                RECOVER_SELECTOR_COLUMN => r#"{"column":1,"encoding":"integer"}"#.into(),
+                _ => panic!("unexpected selector request"),
+            })
+        }),
+        Ok(assessment.clone())
+    );
+    let mut unsupported = BTreeMap::new();
+    assert!(matches!(
+        offer.interpret_catalogue(&table, &mut unsupported, |prompt, _| {
+            assert_eq!(prompt, SELECTOR_COLUMN);
+            Ok::<_, ()>("null".into())
+        }),
+        Ok(IdentifierAssessment::Unresolved { .. })
+    ));
     assert_eq!(
         offer.interpret_catalogue(&table, &mut columns, |_, _| Err(
             "unnecessary model request"

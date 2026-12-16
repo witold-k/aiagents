@@ -31,6 +31,73 @@ fn model(prompt: &str, _: &str) -> Result<String, ()> {
 }
 
 #[test]
+fn malformed_payload_proposal_gets_one_focused_request() {
+    let mut issues = Vec::new();
+    let accepted =
+        recover_payload_proposal("{".into(), &mut issues, || Ok::<_, ()>(PROPOSAL.into())).unwrap();
+    assert_eq!(accepted, PROPOSAL);
+    assert_eq!(issues, ["payload_proposal/1/invalid_json"]);
+
+    let mut issues = Vec::new();
+    let result = recover_payload_proposal("".into(), &mut issues, || Ok::<_, ()>("{}".into()));
+    assert_eq!(result, Ok("{}".into()));
+    assert_eq!(
+        issues,
+        [
+            "payload_proposal/1/empty_model_response",
+            "payload_proposal/2/invalid_response_schema",
+        ]
+    );
+}
+
+#[test]
+fn authority_review_uses_original_rowspan_grid_coordinates() {
+    let source = concat!(
+        "# Controller catalogue\n\n",
+        "<table>\n",
+        "<tr><th>Family</th><th>Wire label</th><th>Payload</th></tr>\n",
+        "<tr><td rowspan=\"2\">ordinary</td><td>Acknowledge</td><td>None</td></tr>\n",
+        "<tr><td>Sample starts a read</td><td>A counter</td></tr>\n",
+        "<tr><td>special</td><td rowspan=\"2\">Stream</td><td>Channel</td></tr>\n",
+        "<tr><td>extended</td><td>Threshold</td></tr>\n",
+        "</table>\n",
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    for (name, row_marker, includes_continuation) in [
+        ("Sample", "<tr><td>Sample", false),
+        ("Stream", "<tr><td>special", true),
+    ] {
+        let (_, row) = analysis
+            .source_row_at(source.find(row_marker).unwrap())
+            .unwrap();
+        let span = row.span.start..row.span.end;
+        let proof = evidence_id(&span);
+        let offer = Offer {
+            source,
+            excerpts: BTreeMap::from([(proof.clone(), span)]),
+            declaration_proof: BTreeSet::from([proof.clone()]),
+            names: BTreeSet::from([name.into()]),
+            ..offer()
+        };
+        let rows = offer.authority_rows(&analysis, &layout);
+        let review = &rows[&proof];
+        assert_eq!(review.column, 1);
+        let context: serde_json::Value = serde_json::from_str(&review.row_context).unwrap();
+        assert!(context["selected_cell"].as_str().unwrap().starts_with(name));
+        if includes_continuation {
+            let continuation = context["source_rows_covered_by_selected_cell"][0]
+                .as_str()
+                .unwrap();
+            assert!(source.contains(continuation));
+            assert!(continuation.contains("Threshold"));
+        } else {
+            assert!(context["source_rows_covered_by_selected_cell"].is_null());
+        }
+    }
+}
+
+#[test]
 fn authority_refinement_restricts_review_to_the_bound_source_row() {
     let source = "# Motor commands\n\n| Id | Payload |\n| --- | --- |\n| S | one integer |\n| s | example |\n";
     let start = source.find("| S |").unwrap();
@@ -46,7 +113,8 @@ fn authority_refinement_restricts_review_to_the_bound_source_row() {
         names: BTreeSet::from(["S".into()]),
         ..offer()
     };
-    let rows = offer.authority_rows(&analysis);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    let rows = offer.authority_rows(&analysis, &layout);
     assert_eq!(rows.len(), 1);
     let rows = rows
         .into_iter()
@@ -80,7 +148,7 @@ fn authority_refinement_restricts_review_to_the_bound_source_row() {
             .contains_key(&format!("{}:authority_issue", subject(ENTITY)))
     );
     offer.names = BTreeSet::from(["s".into()]);
-    assert!(offer.authority_rows(&analysis).is_empty());
+    assert!(offer.authority_rows(&analysis, &layout).is_empty());
 }
 
 #[test]
@@ -1105,11 +1173,123 @@ fn keyed_variant_retrieval_requires_exact_explicit_enum_literals() {
         keyed_enumerations(text),
         vec![("method", BTreeSet::from(["Read", "read", "Get-Info"]))]
     );
+    assert_eq!(
+        keyed_enumerations(r#"method={'Read' | "read"}"#),
+        vec![("method", BTreeSet::from(["Read", "read"]))]
+    );
     for text in [
         "method=example",
         "method= one of {Foo,Foo}",
         "method= one of {Good, has spaces}",
     ] {
         assert!(keyed_enumerations(text).is_empty());
+    }
+}
+
+#[test]
+fn variant_only_fields_require_branch_and_exhaustiveness_reviews() {
+    use crate::workflows::message_semantics::{VariantResolution, variant_resolution};
+    let source = concat!(
+        "Survey is the current message.\n",
+        "Its selector is mode={'Read' | 'read'}.\n",
+        "mode=Read is the complete payload for the single-sample reply request.\n",
+        "mode=read is the complete payload for the cached-sample reply request.\n",
+    );
+    let mut offset = 0;
+    let excerpts: BTreeMap<_, _> = source
+        .split_inclusive('\n')
+        .map(|line| {
+            let span = offset..offset + line.len();
+            offset += line.len();
+            (evidence_id(&span), span)
+        })
+        .collect();
+    let declaration = evidence_id(&(0..source.lines().next().unwrap().len() + 1));
+    let selected = excerpts.keys().cloned().collect();
+    let base = Offer {
+        source,
+        excerpts,
+        declaration_proof: BTreeSet::from([declaration.clone()]),
+        occurrences: BTreeMap::from([(declaration, selected)]),
+        names: BTreeSet::from(["Survey".into()]),
+        ..offer()
+    };
+    let mut proposed = Proposal::parse(r#"{"payload":"partial","fields":[]}"#);
+    proposed.operative.insert(1);
+    let prior = Review {
+        fingerprint: base.fingerprint(),
+        records: base.finish(
+            proposed,
+            Decision {
+                operative: true,
+                ..Default::default()
+            },
+        ),
+    };
+    let offer = base.variant_offer(&prior).unwrap();
+    let subject = base.subject();
+    let alternatives_id = format!("{subject}:payload_alternatives");
+    for (reject_branch, reject_coverage) in [(true, false), (false, true), (false, false)] {
+        let mut issues = Vec::new();
+        let completed = offer
+            .interpret_with(&prior, &mut issues, |prompt, context| {
+                let entailed = match prompt {
+                    VARIANT_SELECTOR_REVIEW => true,
+                    VARIANT_PAYLOAD_REVIEW => {
+                        if context.contains(r#""selector_value":"Read""#) {
+                            assert!(context.contains("single-sample"));
+                            assert!(!context.contains("cached-sample"));
+                            true
+                        } else {
+                            assert!(context.contains(r#""selector_value":"read""#));
+                            assert!(context.contains("cached-sample"));
+                            !reject_branch
+                        }
+                    }
+                    VARIANT_COVERAGE_REVIEW => {
+                        assert!(!reject_branch);
+                        !reject_coverage
+                    }
+                    _ => panic!("unexpected variant review"),
+                };
+                Ok::<_, ()>(serde_json::json!({"entailed":entailed}).to_string())
+            })
+            .unwrap()
+            .unwrap();
+        assert!(base.bind(&completed).is_ok());
+        let Some(Fact::PayloadAlternatives {
+            variants, complete, ..
+        }) = completed.records[&alternatives_id].finding.supported_fact()
+        else {
+            panic!("expected alternatives");
+        };
+        assert_eq!(
+            variants
+                .iter()
+                .filter(|variant| variant.contract.is_some())
+                .count(),
+            if reject_branch { 1 } else { 2 }
+        );
+        assert_eq!(
+            variant_resolution(variants, *complete, &completed.records),
+            if reject_branch || reject_coverage {
+                VariantResolution::Incomplete
+            } else {
+                VariantResolution::Disjoint
+            }
+        );
+        for variant in variants {
+            if let Some(contract) = &variant.contract {
+                assert!(base.supports_variant_binding(contract, &completed.records[contract]));
+                assert!(
+                    prepare_records_with_policy(
+                        &completed.records,
+                        std::slice::from_ref(contract),
+                        true
+                    )
+                    .is_ok()
+                );
+            }
+        }
     }
 }

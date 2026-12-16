@@ -405,6 +405,7 @@ impl<'a> Offer<'a> {
     pub(super) fn interpret(
         &self,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
         let ask = |prompt: &str, data: &str| match llm.run_semantic_text_step(
             prompt,
@@ -421,6 +422,7 @@ impl<'a> Offer<'a> {
         };
         let mut admitted = Vec::new();
         for group in &self.groups {
+            let stage = format!("packet_role@{}", group.span.start);
             let data = self.context(group);
             let result = ask(INTERPRET, &data.to_string())?;
             let to_role = |meaning| PacketRole {
@@ -428,33 +430,78 @@ impl<'a> Offer<'a> {
                 evidence: group.evidence(),
                 meaning,
             };
-            let mut role = serde_json::from_str(&strip_code_fences(&result))
-                .ok()
-                .map(to_role)
-                .filter(|role| self.matches_role(group, role));
+            let mut role = match parse_stage_response::<PacketRoleMeaning>(&result).map(to_role) {
+                Ok(role) if self.matches_role(group, &role) => Some(role),
+                Ok(_) => {
+                    issues.push(format!("{stage}/1/unsupported_interpretation"));
+                    None
+                }
+                Err(reason) => {
+                    issues.push(format!("{stage}/1/{reason}"));
+                    None
+                }
+            };
             if role.is_none() {
                 let retry = ask(CLASSIFY_CODE_OR_LENGTH, &data.to_string())?;
-                role = match strip_code_fences(&retry).trim() {
+                let retry = strip_code_fences(&retry);
+                role = match retry.trim() {
                     "command_code" => Some(to_role(PacketRoleMeaning::CommandCode {})),
                     "payload_length" => Some(to_role(PacketRoleMeaning::PayloadLength {})),
                     _ => None,
                 };
+                if role.is_none() {
+                    let reason = match retry.trim() {
+                        "" => "empty_model_response",
+                        "unknown" => "insufficient_source_evidence",
+                        _ => "invalid_response_schema",
+                    };
+                    issues.push(format!("{stage}/2/{reason}"));
+                } else if role
+                    .as_ref()
+                    .is_some_and(|role| !self.matches_role(group, role))
+                {
+                    issues.push(format!("{stage}/2/unsupported_interpretation"));
+                    role = None;
+                }
             }
             if let Some(role) = role {
                 let request = serde_json::json!({"source":data, "role":role.meaning});
                 let reply = ask(AUDIT, &request.to_string())?;
-                if serde_json::from_str::<Audit>(&strip_code_fences(&reply))
-                    .is_ok_and(|audit| audit.entailed)
-                {
-                    admitted.push(role);
+                match parse_stage_response::<Audit>(&reply) {
+                    Ok(Audit { entailed: true }) => admitted.push(role),
+                    Ok(Audit { entailed: false }) => {
+                        issues.push(format!("{stage}/review/semantic_review_rejection"));
+                    }
+                    Err(reason) => issues.push(format!("{stage}/review/{reason}")),
                 }
             }
         }
-        if let Some(record) = self.record(admitted) {
+        if let Some(record) = self.record(without_conflicting_roles(admitted, issues)) {
             review.records.insert(RECORD.into(), record);
         }
         Ok(review)
     }
+}
+
+fn without_conflicting_roles(roles: Vec<PacketRole>, issues: &mut Vec<String>) -> Vec<PacketRole> {
+    let mut counts = BTreeMap::<_, usize>::new();
+    for role in &roles {
+        *counts.entry(role_name(&role.meaning)).or_default() += 1;
+    }
+    roles
+        .into_iter()
+        .filter(|role| {
+            let name = role_name(&role.meaning);
+            if counts[name] == 1 {
+                return true;
+            }
+            issues.push(format!(
+                "packet_role/{name}/contradictory_interpretation/{}",
+                role.evidence
+            ));
+            false
+        })
+        .collect()
 }
 
 pub(super) fn role_name(role: &PacketRoleMeaning) -> &'static str {

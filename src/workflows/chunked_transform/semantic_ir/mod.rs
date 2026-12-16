@@ -28,7 +28,7 @@ pub use message_batch::generate_message_batch;
 mod message_catalogue;
 #[path = "message_completion.rs"]
 mod message_completion;
-pub(super) use message_completion::DocumentMessageOptions;
+pub(super) use message_completion::{CompletionAttempt, DocumentMessageOptions};
 
 #[path = "message_identifier.rs"]
 pub(super) mod message_identifier;
@@ -1213,6 +1213,22 @@ fn exact_subspan(source: &str, within: &Range<usize>, quote: &str) -> Option<Ran
     offsets.next().is_none().then_some(at..at + quote.len())
 }
 
+fn parse_stage_response<T: serde::de::DeserializeOwned>(response: &str) -> Result<T, &'static str> {
+    let response = crate::utils::stringutils::strip_code_fences(response);
+    match response.trim() {
+        "" => return Err("empty_model_response"),
+        "null" => return Err("incomplete_response"),
+        _ => {}
+    }
+    serde_json::from_str(&response).map_err(|error| {
+        if error.is_data() {
+            "invalid_response_schema"
+        } else {
+            "invalid_json"
+        }
+    })
+}
+
 impl SemanticIr {
     /// Select publication records using the same assessment exported to consumers.
     pub(super) fn supports_assertion(&self, group: usize, fact: usize) -> bool {
@@ -1690,7 +1706,7 @@ impl SemanticIr {
                     message.wire_discriminator = Some(assessment.clone());
                 }
             }
-            if index.is_empty() || index != &projected {
+            if index != &projected {
                 return Err("Message index does not match the consolidated graph".into());
             }
         }
@@ -2093,6 +2109,7 @@ impl Export<'_, '_> {
         name: &str,
         review: Option<MessageReview>,
         project_messages: bool,
+        document_wide: bool,
     ) -> Result<SemanticIr, String> {
         let source = self.source.analysis.source;
         let mut builder = Builder::default();
@@ -2114,8 +2131,8 @@ impl Export<'_, '_> {
         let message_index = (project_messages
             && (message_semantics.is_empty() || canonical_review))
             .then(|| message_projection::project(&graph))
-            .filter(|index| !index.is_empty());
-        if canonical_review && message_index.is_none() {
+            .filter(|index| document_wide || !index.is_empty());
+        if canonical_review && message_index.as_ref().is_none_or(BTreeMap::is_empty) {
             return Err("Canonical message review requires projected message identities".into());
         }
         let mut ir = SemanticIr {
@@ -2142,6 +2159,7 @@ impl Export<'_, '_> {
         &self,
         input: &Path,
         project_messages: bool,
+        document_wide: bool,
     ) -> Result<(SemanticIr, u128), String> {
         let started = Instant::now();
         let name = input
@@ -2154,13 +2172,14 @@ impl Export<'_, '_> {
                 MessageReview::from_source(&json, self.source.analysis.source)
             })
             .transpose()?;
-        let mut ir = self.build_with_review(name, review, project_messages)?;
+        let mut ir = self.build_with_review(name, review, project_messages, document_wide)?;
         ir.apply_identifier_reviews(
             &self.checkpoint.message_identifier_reviews,
             self.source.analysis.source,
         )?;
-        ir.apply_formalization(
+        ir.replay_formalization(
             &self.checkpoint.message_formalization_reviews,
+            &self.checkpoint.message_completion_attempts,
             self.source.analysis.source,
         )?;
         ir.validate(self.source.analysis.source, self.registry)?;
@@ -2319,7 +2338,7 @@ impl SemanticIr {
         source: &str,
         limit: usize,
     ) -> Result<(), LlmCallResult> {
-        self.interpret_identifiers_matching(reviews, llm, source, limit, |_| true)
+        self.interpret_identifiers_matching(reviews, llm, source, limit, false, |_| true)
     }
 
     fn interpret_identifiers_matching(
@@ -2328,6 +2347,7 @@ impl SemanticIr {
         llm: &LlmCall<'_>,
         source: &str,
         limit: usize,
+        catalogue_only: bool,
         selected: impl Fn(&str) -> bool,
     ) -> Result<(), LlmCallResult> {
         let Some(index) = &mut self.message_index else {
@@ -2358,6 +2378,9 @@ impl SemanticIr {
             let Some(offer) = message.identifier_offer(&self.graph, source) else {
                 continue;
             };
+            if catalogue_only && !offer.has_catalogue() {
+                continue;
+            }
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
             let assessment = offer.interpret(llm, &mut selector_columns)?;
             message.wire_discriminator = Some(assessment.clone());
@@ -2963,6 +2986,15 @@ impl SemanticIr {
         reviews: &BTreeMap<String, FormalizationReview>,
         source: &str,
     ) -> Result<(), String> {
+        self.replay_formalization(reviews, &BTreeMap::new(), source)
+    }
+
+    fn replay_formalization(
+        &mut self,
+        reviews: &BTreeMap<String, FormalizationReview>,
+        attempts: &BTreeMap<String, CompletionAttempt>,
+        source: &str,
+    ) -> Result<(), String> {
         let mut evidence = BTreeMap::new();
         for (entity, review) in reviews
             .iter()
@@ -3006,10 +3038,22 @@ impl SemanticIr {
                         .contains_key(&message_wire::record_id(target))
             })
             .collect::<Vec<_>>();
+        let mut stale = BTreeSet::new();
         while !pending.is_empty() {
             let count = pending.len();
             let mut deferred = Vec::new();
             for (target, review) in pending {
+                if attempts
+                    .get(target)
+                    .is_some_and(|attempt| !attempt.admitted())
+                    || review
+                        .records
+                        .values()
+                        .any(|record| record.requires.iter().any(|id| stale.contains(id)))
+                {
+                    stale.extend(review.records.keys().cloned());
+                    continue;
+                }
                 if review
                     .records
                     .values()
@@ -3025,6 +3069,13 @@ impl SemanticIr {
                     message_wire::WireOffer::new(self, source, target).ok_or_else(|| {
                         format!("Missing source context for checkpointed wire review {target}")
                     })?;
+                if attempts
+                    .get(target)
+                    .is_some_and(|attempt| !attempt.admits(&offer, self))
+                {
+                    stale.extend(review.records.keys().cloned());
+                    continue;
+                }
                 let evidence = offer.bind(target, review)?;
                 self.message_semantics.extend(review.records.clone());
                 self.add_formalization_evidence(
@@ -3116,11 +3167,15 @@ impl SemanticIr {
     }
 
     fn has_formalized_subject(&self, subject: &str) -> bool {
-        let prefix = format!("{subject}:");
-        self.message_semantics
-            .range(prefix.clone()..)
-            .next()
-            .is_some_and(|(id, _)| id.starts_with(&prefix))
+        use crate::workflows::message_semantics::{Fact, Finding};
+        matches!(
+            self.message_semantics
+                .get(subject)
+                .map(|record| &record.finding),
+            Some(Finding::Structural {
+                fact: Fact::Subject { .. }
+            })
+        )
     }
 
     pub(super) fn interpret_message_semantics(

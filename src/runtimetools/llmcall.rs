@@ -33,6 +33,10 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+#[cfg(test)]
+#[path = "../../tests/runtimetools/llmcall_cache_test.rs"]
+mod cache_tests;
+
 #[expect(dead_code)]
 #[derive(Clone)]
 pub struct LlmCall<'a> {
@@ -47,6 +51,7 @@ pub struct LlmCall<'a> {
     dump: bool,
     max_tokens: u32,
     text_budget: Option<Rc<RefCell<TextBudget>>>,
+    text_cache_scope: Option<String>,
 }
 
 struct TextBudget {
@@ -66,6 +71,7 @@ struct TextRequestKey {
     tokens: u32,
     temperature_bits: u32,
     grammar: Option<String>,
+    scope: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, serde::Serialize)]
@@ -235,6 +241,7 @@ impl<'a> LlmCall<'a> {
             dump,
             max_tokens,
             text_budget: None,
+            text_cache_scope: None,
         }
     }
 
@@ -257,6 +264,12 @@ impl<'a> LlmCall<'a> {
         self.text_budget
             .as_ref()
             .map(|budget| budget.borrow().status())
+    }
+
+    pub(crate) fn scoped_text_cache(&self, scope: &str) -> Self {
+        let mut call = self.clone();
+        call.text_cache_scope = Some(scope.into());
+        call
     }
 
     pub(crate) fn text_model(&self) -> &str {
@@ -909,6 +922,7 @@ impl<'a> LlmCall<'a> {
             tokens: max_tokens,
             temperature_bits: temperature.to_bits(),
             grammar: grammar.map(str::to_owned),
+            scope: self.text_cache_scope.clone(),
         });
         if let Some((budget, key)) = self.text_budget.as_ref().zip(cache_key.as_ref()) {
             let mut budget = budget.borrow_mut();
@@ -923,6 +937,14 @@ impl<'a> LlmCall<'a> {
 
         if self.dump {
             println!("### SEND");
+            println!(
+                "[run_text_step settings] {}",
+                serde_json::json!({
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                    "grammar": grammar,
+                })
+            );
             println!(
                 "[run_text_step] {}",
                 serde_json::to_string_pretty(&json_messages)

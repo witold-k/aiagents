@@ -169,12 +169,17 @@ aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.j
 By default, document-wide generation uses `generated/` and admits source-validated model-supported facts. Use `--document-wide DIRECTORY` to change the destination, `--reviewed-only` to restrict assurance, or `--no-codegen` to complete the IR without publishing Rust.
 
 Document-wide generation discovers targets from the source-backed message
-index and exports typed facts in the Semantic IR. The output directory
-contains a manifest, a human-readable coverage report, and a Rust library
-root for the ready modules. The manifest explains each scope's blockers and
-records the selected assurance and operator policy.
-[Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) and
-[AIAGENTS11 evaluation](docs/reviews/semantic_completeness11.md)
+index and exports typed facts in the Semantic IR. Shared text framing can be
+completed from original document evidence before local message identity is
+resolved. Bounded recovery can request individual framing properties after
+an invalid joint reply, retry a malformed review with constrained JSON, and
+reconsider tokens assigned to incompatible framing roles. The output
+directory contains a manifest, a
+human-readable coverage report, and a Rust library root for the ready
+modules. The manifest reports framing and wire attempt outcomes, source
+applicability, scope blockers and the selected assurance and operator policy.
+[Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) ·
+[AIAGENTS12 evaluation](docs/reviews/reliable_semantic_completion12.md)
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

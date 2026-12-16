@@ -11,8 +11,22 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 
 - [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
+- [ ] Measure framing recovery on fresh model-backed runs across unrelated document formats.
+- [ ] Qualify the post-run AIAGENTS12 recovery with fresh extraction. The
+  continuation's pinned run anchored 26 of 31 reference families and could
+  not establish shared framing. Verify the selectors and generated codecs
+  per format and direction.
+- [ ] Persist source-validated partial framing and receive substeps across budget
+  interruptions. Track unresolved compatibility and local applicability without
+  losing competing evidence.
 
 - [x] Enable document-wide semantic completion and Rust generation in the normal extraction task; retain explicit diagnostic opt-outs.
+- [x] Add bounded recovery for incomplete or invalid framing proposals and separator responses. Record exhausted attempts and surface the framing prerequisite when shared text syntax is blocked.
+- [x] Preserve acquired framing evidence across an interrupted review retry.
+  Exercise invalid joint proposals through discriminator admission and
+  independent Rust codec acceptance with a synthetic provider.
+- [x] Verify automatic extraction through compiled Rust using a deterministic
+  provider fixture. Preserve exact compiled output across copied-checkpoint replay.
 
 ### Semantic document model and coverage backlog
 

@@ -4,15 +4,13 @@
 //! Fixed header geometry from original packet bit diagrams.
 
 use super::*;
-use crate::{
-    utils::stringutils::strip_code_fences,
-    workflows::message_semantics::{Fact, Finding, PacketHeaderField},
-};
+use crate::workflows::message_semantics::{Fact, Finding, PacketHeaderField};
 
 pub(super) const TARGET: &str = "wire:packet:header";
 pub(super) const RECORD: &str = "message_semantic:document_packet_header";
 
 const SELECT: &str = r#"Identify the original operative bit diagram that defines the fixed packet header for the shared length-delimited payload. Return JSON with keys candidate (the numbered diagram) and payload_starts_at (the zero-based byte number of the first payload byte in that diagram, after the fixed header). Use the actual byte row labels, not the ordinal of a displayed row. Exclude worked examples and transport wrappers. If the diagram or boundary is uncertain, return null. Do not output field names or infer omitted bit positions."#;
+const SELECT_RECOVERY: &str = r#"Use only an original diagram offered by candidate number. Find the first payload byte from its original byte labels. Return only {"candidate":1,"payload_starts_at":4} with the actual diagram number and byte label as integers, or null if either is unclear. The numbers shown here illustrate JSON structure and supply no source evidence."#;
 const AUDIT: &str = r#"Audit that this original operative diagram describes the fixed header for the shared payload and that the proposed zero-based byte is the FIRST byte of that payload. Exclude examples and transport wrapping fields. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -305,6 +303,10 @@ impl<'a> Offer<'a> {
         extraction_fingerprint(&self.context(), &[SELECT, AUDIT])
     }
 
+    pub(super) fn attempt_fingerprint(&self) -> String {
+        extraction_fingerprint(&self.fingerprint(), &[SELECT_RECOVERY])
+    }
+
     fn proposal(&self, selection: Selection) -> Option<Record> {
         let diagram = self.diagrams.get(selection.candidate.checked_sub(1)?)?;
         let count = usize::from(selection.payload_starts_at);
@@ -426,8 +428,9 @@ impl<'a> Offer<'a> {
     pub(super) fn interpret(
         &self,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        self.interpret_with(|prompt, context| {
+        self.interpret_with(issues, |prompt, context| {
             match llm.run_semantic_text_step(
                 prompt,
                 context,
@@ -442,6 +445,7 @@ impl<'a> Offer<'a> {
 
     fn interpret_with<E>(
         &self,
+        issues: &mut Vec<String>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let mut review = FormalizationReview {
@@ -449,22 +453,41 @@ impl<'a> Offer<'a> {
             records: BTreeMap::new(),
         };
         let context = self.context();
-        let response = ask(SELECT, &context)?;
-        let Ok(selection) = serde_json::from_str::<Selection>(&strip_code_fences(&response)) else {
-            return Ok(review);
+        let parse = |response: &str| -> Result<_, &'static str> {
+            let selection = parse_stage_response::<Selection>(response)?;
+            let record = self
+                .proposal(selection)
+                .ok_or("invalid_diagram_or_boundary")?;
+            Ok((selection, record))
         };
-        let Some(record) = self.proposal(selection) else {
-            return Ok(review);
+        let (selection, record) = match parse(&ask(SELECT, &context)?) {
+            Ok(result) => result,
+            Err(reason) => {
+                issues.push(format!("packet_header/1/{reason}"));
+                if reason == "incomplete_response" {
+                    return Ok(review);
+                }
+                match parse(&ask(SELECT_RECOVERY, &context)?) {
+                    Ok(result) => result,
+                    Err(reason) => {
+                        issues.push(format!("packet_header/2/{reason}"));
+                        return Ok(review);
+                    }
+                }
+            }
         };
         let request = format!(
             "{context}\nProposed diagram and boundary: {}",
             serde_json::json!(selection)
         );
-        let response = ask(AUDIT, &request)?;
-        if serde_json::from_str::<Audit>(&strip_code_fences(&response))
-            .is_ok_and(|verdict| verdict.entailed)
-        {
-            review.records.insert(RECORD.into(), record);
+        match parse_stage_response::<Audit>(&ask(AUDIT, &request)?) {
+            Ok(Audit { entailed: true }) => {
+                review.records.insert(RECORD.into(), record);
+            }
+            Ok(Audit { entailed: false }) => {
+                issues.push("packet_header_review/1/semantic_review_rejection".into());
+            }
+            Err(reason) => issues.push(format!("packet_header_review/1/{reason}")),
         }
         Ok(review)
     }

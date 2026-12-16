@@ -308,8 +308,9 @@ aifix -t extract_message_tables -a document.md
 
 The document-wide mode builds the same extraction graph and message index
 as extraction-only mode. On a fresh extraction it runs bounded original
-catalogue review. It formalizes shared syntax and packet contracts once,
-then examines the indexed entities for typed payload and application
+catalogue review. It considers shared framing, syntax and packet contracts
+even when no local identity is eligible for completion, then examines the
+indexed entities for typed payload and application
 bindings. Local identity, operative source authority, discriminator and
 generator support remain separate checks. Existing checkpoints contribute
 compatible saved formalization results. A documented source conflict, an
@@ -330,7 +331,7 @@ completeness open for independent source review.
 | Option after the source path | Default and purpose |
 | --- | --- |
 | `--message-calls N` | 256 new formalization requests. Reused responses consume no requests. |
-| `--message-passes N` | 3 passes. Completion stops when a pass makes no typed or discriminator progress. |
+| `--message-passes N` | 3 passes. Completion stops when a pass leaves the typed records and discriminator assessments unchanged. |
 | `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
 | `--catalogue-tables N` | 8 table decisions on a fresh extraction. |
 | `--catalogue-calls N` | 64 catalogue inference requests on a fresh extraction. |
@@ -344,9 +345,35 @@ completeness open for independent source review.
 This mode uses the configured local inference provider. Evidence review
 and interpretation calls are recorded separately, with prompt and completion
 token counts when the provider supplies usage. Request memoization
-uses exact request content, grammar and sampling parameters. Compatible
-checkpoint outcomes are replayed by stage and source evidence. When the
-deadline expires during a request, the workflow stops waiting and proceeds
+uses exact request content, grammar and sampling parameters. Dependent packet
+requests also use a memoization scope derived from their transitive semantic
+inputs. Current checkpoint outcomes retain the stage, input fingerprint,
+attempt counts, provider calls and diagnostic reasons. Changing a relevant
+input reopens the attempt. A model or output-cap change can reopen an
+exhausted attempt while preserving successful source-bound facts.
+
+Framing offers bounded prose, table and grammar evidence. It can recover
+individual frame endings, comment syntax and encoding when neither joint
+reply is admissible. Field separators can be resolved from finite literal
+BNF, EBNF and numeric ABNF rules. An affirmative review of the composed
+framing against its original citations remains required. A malformed review
+reply triggers one grammar-constrained retry over the same claim and evidence.
+A well-formed negative review ends the attempt. If the retry is interrupted,
+the compatible checkpoint retains the acquired properties and retry position.
+When the joint fallback proposes no comments, a focused question establishes
+whether the source prohibits comments or supplies an introducer. The separator
+question constrains citations to the original excerpt numbers. A recovered
+separator list that repeats a complete frame ending or the proposed comment
+introducer gets one focused attempt using the distinct token roles. The
+affirmative review still checks the composed contract against its citations.
+Catalogue selector recovery constrains its response to single-span grid
+coordinates from the source offer, with an explicit unknown choice.
+Shared text syntax
+can retain an independently reviewed receive rule after a combined review
+rejects a pair of receive rules. If framing is missing, text syntax reports
+the prerequisite directly. All requests share the existing inference budget.
+
+When the deadline expires during a request, the workflow stops waiting and proceeds
 with completed stages. The pinned HTTP client has no cancellation method.
 Use `--extract-only` for extraction-only behavior, including legacy selected formalization diagnostics. Bare identity replay remains graph-only; specify `--document-wide DIRECTORY` for offline batch replay.
 
@@ -366,7 +393,13 @@ immutable files from prior snapshots and reuses an existing file when its
 bytes match. The manifest identifies the active collection.
 
 The legacy `.codegen-readiness.json` inventories candidate prerequisites.
-Use the batch manifest for typed scope status.
+Use the batch manifest for typed scope status. It distinguishes ready,
+blocked, applicability unknown and explicitly inapplicable scopes.
+`source_ready_message_scopes` counts emitting profiles with their source
+requirements satisfied under the selected assurance policy.
+`prepared_message_scopes` adds applicable implementation-policy checks.
+`generation_ready_message_scopes` also requires successful lowering.
+Independent verification remains an external ledger.
 
 The batch validates a selector against all admitted bindings and against an
 explicit source declaration of its standard lexical domain when one is

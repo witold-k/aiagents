@@ -314,6 +314,86 @@ fn a_review_can_anchor_a_distinct_leading_label_in_a_combined_cell() {
 }
 
 #[test]
+fn combined_declaration_review_sees_adjacent_continuation_evidence() {
+    let source = concat!(
+        "# Instrument messages\n\n",
+        "<table>\n",
+        "<tr><td>Alarm carries sensor data</td><td>two fields</td></tr>\n",
+        "<tr><td></td><td>the second field is the sensor serial number</td></tr>\n",
+        "</table>\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let declarations = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        1,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(if prompt == TABLE_AUTHORITY {
+                Authority::Catalogue {
+                    identifier_column: 0,
+                }
+            } else {
+                assert_eq!(prompt, ROW_AUTHORITY);
+                assert_eq!(context["candidate_cell"], "Alarm carries sensor data");
+                assert!(
+                    context["neighboring_rows_for_context"]
+                        .to_string()
+                        .contains("the second field is the sensor serial number")
+                );
+                Authority::NamedDeclaration {
+                    name: "Alarm".into(),
+                }
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(declarations.len(), 1);
+    assert_eq!(
+        declarations[0].name.offset,
+        source.find("Alarm carries").unwrap()
+    );
+}
+
+#[test]
+fn copied_multiword_cell_requires_an_exact_name_choice() {
+    let source = "# Commands\n\n| Label and description | Count |\n| --- | --- |\n| Read Next Reads the next gauge | 1 |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let declarations = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        1,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(match prompt {
+                TABLE_AUTHORITY => Authority::Catalogue {
+                    identifier_column: 0,
+                },
+                ROW_AUTHORITY => Authority::NamedDeclaration {
+                    name: "Read Next Reads the next gauge".into(),
+                },
+                ROW_NAME_RECOVERY => {
+                    assert_eq!(context["name_options"][1]["name"], "Read Next");
+                    Authority::NameChoice { choice: 2 }
+                }
+                _ => panic!("unexpected catalogue request"),
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(declarations.len(), 1);
+    assert_eq!(declarations[0].name.name, "Read Next");
+    assert_eq!(
+        declarations[0].name.offset,
+        source.find("Read Next").unwrap()
+    );
+}
+
+#[test]
 fn batched_decisions_are_independent_exact_and_case_sensitive() {
     let source = "# Inventory\n\n| Label | Meaning |\n| --- | --- |\n| READ | query |\n| read | reply |\n| WRITE Update value | command |\n| FUTURE | reserved |\n| SAMPLE | example |\n| Refer | see another definition |\n";
     let analysis = DocumentAnalysis::parse(source);
@@ -366,6 +446,86 @@ fn batched_decisions_are_independent_exact_and_case_sensitive() {
             .collect::<Vec<_>>(),
         ["READ", "read", "WRITE"],
     );
+}
+
+#[test]
+fn malformed_catalogue_name_is_reconsidered_using_exact_cell_options() {
+    let source = concat!(
+        "# Instrument messages\n\n<table>\n",
+        "<tr><th>Label</th><th>Meaning</th></tr>\n",
+        "<tr><td rowspan=\"2\">SenseQ</td><td>Reads a gauge</td></tr>\n",
+        "<tr><td>Returns an integer</td></tr>\n",
+        "<tr><td>senseQ</td><td>Updates a gauge</td></tr>\n",
+        "<tr><td>FUTURE</td><td>Reserved</td></tr>\n</table>\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    for (choice, expected) in [(1, vec!["SenseQ", "senseQ"]), (99, vec!["senseQ"])] {
+        let mut recovery_calls = 0;
+        let declarations = discover_with(
+            &EntityRegistry::default(),
+            &tables,
+            &analysis,
+            1,
+            ROWS_PER_REVIEW,
+            |prompt, context| {
+                let context: serde_json::Value = serde_json::from_str(context).unwrap();
+                Ok::<_, ()>(match prompt {
+                    TABLE_AUTHORITY | TABLE_CONFIRMATION => Authority::Catalogue {
+                        identifier_column: 0,
+                    },
+                    ROW_GROUP_AUTHORITY => {
+                        let rows = context["candidates"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .filter_map(|row| {
+                                let name = match row["cells"][0]["text"].as_str()? {
+                                    "SenseQ" => "SenseQ Reads a gauge",
+                                    "senseQ" => "senseQ",
+                                    _ => return None,
+                                };
+                                Some(ReviewedRow {
+                                    row: row["row"].as_u64().unwrap() as usize,
+                                    name: name.into(),
+                                })
+                            })
+                            .collect();
+                        Authority::RowDeclarations { rows }
+                    }
+                    ROW_AUTHORITY if context["candidate_cell"] == "SenseQ" => {
+                        Authority::NamedDeclaration {
+                            name: "exact leading identifier".into(),
+                        }
+                    }
+                    ROW_AUTHORITY => Authority::Reserved,
+                    ROW_NAME_RECOVERY => {
+                        recovery_calls += 1;
+                        assert_eq!(
+                            context["name_options"],
+                            serde_json::json!([
+                                {"choice":1,"name":"SenseQ"}
+                            ])
+                        );
+                        Authority::NameChoice { choice }
+                    }
+                    _ => panic!("unexpected catalogue request"),
+                })
+            },
+        )
+        .unwrap();
+        assert_eq!(recovery_calls, 1);
+        assert_eq!(
+            declarations
+                .iter()
+                .map(|row| row.name.name.as_str())
+                .collect::<Vec<_>>(),
+            expected
+        );
+        for declaration in declarations {
+            assert!(source[declaration.row].contains(&format!(">{}</td>", declaration.name.name)));
+        }
+    }
 }
 
 #[test]

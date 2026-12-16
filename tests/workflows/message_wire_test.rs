@@ -30,6 +30,172 @@ Spaces delimit fields. Printable, nonempty comments begin with a semicolon.
 The receiver must ignore unexpected extra fields. It must reject a message with an absent required field.
 "#;
 
+#[test]
+fn shared_wire_recovers_grammar_without_treating_missing_receive_rules_as_absent() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let mut issues = Vec::new();
+    let review = offer.interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+        Ok::<_, ()>(match prompt {
+            GRAMMAR => "{",
+            RECOVER_GRAMMAR => r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#,
+            INTEGER => "signed_decimal",
+            COMPATIBILITY => r#"{"tail":"ignore","short":"reject","evidence":[2]}"#,
+            RECEIVE_TAIL | RECEIVE_SHORT => "null",
+            AUDIT_SHARED => {
+                assert!(context.contains(r#""tail":null"#));
+                assert!(context.contains(r#""short":null"#));
+                assert!(!context.contains("The receiver must ignore"));
+                r#"{"entailed":true}"#
+            }
+            _ => panic!("unexpected wire prompt"),
+        }.into())
+    }).unwrap();
+    let syntax = &review.records[SYNTAX_RECORD];
+    assert!(matches!(
+        syntax.finding.supported_fact(),
+        Some(Fact::TextWireSyntax {
+            layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+            comment: Some(CommentBody::NonemptyPrintableAscii),
+            tail: None,
+            short: None,
+            ..
+        })
+    ));
+    assert!(offer.supports_record(syntax));
+    assert_eq!(
+        issues,
+        [
+            "grammar/1/invalid_json",
+            "receive_compatibility/1/invalid_evidence_reference",
+            "trailing_fields/1/incomplete_response",
+            "missing_fields/1/incomplete_response"
+        ]
+    );
+}
+
+#[test]
+fn shared_wire_attempt_tracks_framing_changes_and_ignores_unrelated_records() {
+    let (mut ir, entity) = test_ir();
+    let fingerprint = |ir: &SemanticIr| {
+        WireOffer::new(ir, SOURCE, SYNTAX_TARGET)
+            .unwrap()
+            .attempt_fingerprint(ir)
+    };
+    let original = fingerprint(&ir);
+    let count = ir.message_semantics.len();
+    let subject = message_formalization::subject(&entity);
+    ir.message_semantics
+        .get_mut(&format!("{subject}:cardinality"))
+        .unwrap()
+        .finding = Finding::Unknown {
+        issue: "other entity work".into(),
+    };
+    assert_eq!(fingerprint(&ir), original);
+
+    let Finding::Reviewed {
+        fact: Fact::Framing { delimiters, .. },
+    } = &mut ir
+        .message_semantics
+        .get_mut(message_framing::RECORD)
+        .unwrap()
+        .finding
+    else {
+        panic!("expected shared framing");
+    };
+    delimiters.push("\r\n".into());
+    assert_eq!(ir.message_semantics.len(), count);
+    assert_ne!(fingerprint(&ir), original);
+}
+
+#[test]
+fn a_rejected_combined_wire_review_keeps_only_independently_reviewed_grammar() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let mut issues = Vec::new();
+    let mut audits = 0;
+    let review = offer.interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+        Ok::<_, ()>(match prompt {
+            GRAMMAR => r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#,
+            INTEGER => "signed_decimal",
+            COMPATIBILITY => r#"{"tail":"ignore","short":"reject","evidence":[3]}"#,
+            AUDIT_RECEIVE_PROPERTY => r#"{"entailed":false}"#,
+            AUDIT_SHARED => {
+                audits += 1;
+                if audits == 1 {
+                    assert!(context.contains("The receiver must ignore"));
+                    r#"{"entailed":false}"#
+                } else {
+                    assert!(!context.contains("The receiver must ignore"));
+                    assert!(context.contains(r#""tail":null"#));
+                    r#"{"entailed":true}"#
+                }
+            }
+            _ => panic!("unexpected wire prompt"),
+        }.into())
+    }).unwrap();
+    assert_eq!(audits, 2);
+    assert_eq!(
+        issues,
+        [
+            "semantic_review/1/semantic_review_rejection",
+            "trailing_fields_review/1/semantic_review_rejection",
+            "missing_fields_review/1/semantic_review_rejection",
+        ]
+    );
+    assert!(matches!(
+        review.records[SYNTAX_RECORD].finding.supported_fact(),
+        Some(Fact::TextWireSyntax {
+            layout: Some(_),
+            tail: None,
+            short: None,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn a_rejected_receive_bundle_can_preserve_one_independently_reviewed_rule() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let mut issues = Vec::new();
+    let review = offer
+        .interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                GRAMMAR => {
+                    r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#
+                        .into()
+                }
+                INTEGER => "signed_decimal".into(),
+                COMPATIBILITY => r#"{"tail":"ignore","short":"reject","evidence":[3]}"#.into(),
+                AUDIT_SHARED => r#"{"entailed":false}"#.into(),
+                AUDIT_RECEIVE_PROPERTY => serde_json::json!({
+                    "entailed": context.contains(r#""tail":"ignore""#)
+                        && context.contains(r#""short":null"#)
+                        && context.contains("The receiver must ignore"),
+                })
+                .to_string(),
+                _ => panic!("unexpected wire prompt"),
+            })
+        })
+        .unwrap();
+    assert!(matches!(
+        review.records[SYNTAX_RECORD].finding.supported_fact(),
+        Some(Fact::TextWireSyntax {
+            tail: Some(TrailingFields::Ignore),
+            short: None,
+            ..
+        })
+    ));
+    assert_eq!(
+        issues,
+        [
+            "semantic_review/1/semantic_review_rejection",
+            "missing_fields_review/1/semantic_review_rejection",
+        ]
+    );
+}
+
 fn test_ir() -> (SemanticIr, String) {
     let analysis = DocumentAnalysis::parse(SOURCE);
     let structure = SourceTree::from_analysis(&analysis);

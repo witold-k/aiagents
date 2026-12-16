@@ -20,6 +20,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
 const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
 const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
+const ROW_NAME_RECOVERY: &str = r#"Review only the numbered name options from the selected original cell of this exact row. Decide whether one option names the entire current application message. Exclude neighboring columns, descriptions, parameter rows, examples, references and reserved entries. Select the whole identifier even when it contains spaces. Return only {"role":"name_choice","choice":1} with the actual option number, or {"role":"other"} if the identifier or operative role is uncertain."#;
+const ROW_NAME_JSON: &str = r#"
+root ::= ws "{" ws "\"role\"" ws ":" ws ("\"other\"" | "\"name_choice\"" ws "," ws "\"choice\"" ws ":" ws [1-9] [0-9]*) ws "}" ws
+ws ::= [ \t\r\n]*
+"#;
 const CONTINUATION_ROW_AUTHORITY: &str = r#"Independently decide whether the selected cell in this exact row names a current application message. The column was retrieved using a matching heading layout or repeated caption elsewhere. That match alone does not establish this table's purpose. Use the actual table caption, row and neighboring rows. A current row may start with a short identifier followed by its description. An example, status or parameter field, revision entry, reserved row or continuation of a previous message's payload is not a declaration. Return exactly {"role":"declaration"} for a full-cell identifier, {"role":"named_declaration","name":"exact leading identifier"} for a separately spaced leading identifier, or {"role":"other"} if uncertain."#;
 const TABLE_CONFIRMATION: &str = r#"Verify the proposed current message catalogue classification against the source context. Its rows must enumerate entire application messages that can be independently sent or received, not data elements carried by another command or report. A catalogue may include reserved rows or parameter continuations as well as definitions. Reject worked examples, filled-in packet layouts, historical lists and tables of status, telemetry or error fields included within an application message. Confirm that the proposed column holds identifiers of entire messages. Return exactly {"role":"catalogue","identifier_column":0} using the actual proposed grid column, or {"role":"other"} if it is unsupported."#;
 const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
@@ -31,6 +36,7 @@ enum Authority {
     Catalogue { identifier_column: usize },
     Declaration,
     NamedDeclaration { name: String },
+    NameChoice { choice: usize },
     Reserved,
     Reference,
     Other,
@@ -49,19 +55,28 @@ fn review_authority(
     prompt: &str,
     context: &str,
 ) -> Result<Authority, LlmCallResult> {
-    match llm.run_semantic_text_step(
-        prompt,
-        context,
-        llm.max_tokens().min(if prompt == ROW_GROUP_AUTHORITY {
-            420
-        } else {
-            160
-        }),
-        matches!(
+    let tokens = llm.max_tokens().min(if prompt == ROW_GROUP_AUTHORITY {
+        420
+    } else {
+        160
+    });
+    let response = if prompt == ROW_NAME_RECOVERY {
+        llm.evidence_review(|| llm.run_text_grammar_step(prompt, context, tokens, ROW_NAME_JSON))
+    } else {
+        llm.run_semantic_text_step(
             prompt,
-            ROW_AUTHORITY | ROW_GROUP_AUTHORITY | TABLE_CONFIRMATION | CONTINUATION_ROW_AUTHORITY
-        ),
-    ) {
+            context,
+            tokens,
+            matches!(
+                prompt,
+                ROW_AUTHORITY
+                    | ROW_GROUP_AUTHORITY
+                    | TABLE_CONFIRMATION
+                    | CONTINUATION_ROW_AUTHORITY
+            ),
+        )
+    };
+    match response {
         Ok(answer) => Ok(
             serde_json::from_str::<Authority>(&strip_code_fences(&answer))
                 .unwrap_or(Authority::Other),
@@ -254,6 +269,7 @@ fn detail_candidates<'a, 'doc>(
 }
 
 struct TableReview<'a, 'doc> {
+    table: &'a LogicalTable<'doc>,
     local_heading: Option<&'doc str>,
     introduction: &'doc str,
     headers: Vec<serde_json::Value>,
@@ -276,12 +292,31 @@ impl TableReview<'_, '_> {
             .drain(..limit.min(self.pending.len()))
             .collect();
         if let [(row, cell)] = rows.as_slice() {
-            let context = serde_json::json!({
+            let mut context = serde_json::json!({
                 "local_heading": self.local_heading, "table_introduction": self.introduction,
                 "headers": self.headers, "identifier_grid_column": self.column,
                 "candidate_cell": cell.source.quote.trim().chars().take(400).collect::<String>(),
                 "leading_rows": self.sample, "row": evidence_row(row)
             });
+            if self.inherited_column
+                || cell.rowspan > 1
+                || cell.source.quote.split_whitespace().nth(1).is_some()
+            {
+                let nearby: Vec<_> = self
+                    .table
+                    .rows
+                    .iter()
+                    .flat_map(|group| &group.source_rows)
+                    .filter(|candidate| {
+                        let distance = candidate.grid_row.abs_diff(row.grid_row);
+                        distance != 0 && distance <= 2
+                    })
+                    .map(evidence_row)
+                    .collect();
+                if !nearby.is_empty() {
+                    context["neighboring_rows_for_context"] = serde_json::json!(nearby);
+                }
+            }
             let prompt = if self.inherited_column {
                 CONTINUATION_ROW_AUTHORITY
             } else {
@@ -289,7 +324,19 @@ impl TableReview<'_, '_> {
             };
             let candidate = match ask(prompt, &context.to_string())? {
                 Authority::Declaration => name(cell),
-                Authority::NamedDeclaration { name } => reviewed_name(cell, name),
+                Authority::NamedDeclaration { name } => {
+                    let whole_multiword_cell = name == cell.source.quote.trim()
+                        && name.split_whitespace().nth(1).is_some();
+                    let anchored = if whole_multiword_cell {
+                        None
+                    } else {
+                        reviewed_name(cell, name)
+                    };
+                    match anchored {
+                        Some(name) => Some(name),
+                        None => recover_row_name(cell, &mut context, ask)?,
+                    }
+                }
                 _ => None,
             };
             if let Some(name) = candidate {
@@ -357,6 +404,46 @@ fn reviewed_name(cell: &PhysicalCell<'_>, name: String) -> Option<EntityLocator>
         name,
         offset: cell.source.span.start + local,
     })
+}
+
+fn recover_row_name<E>(
+    cell: &PhysicalCell<'_>,
+    context: &mut serde_json::Value,
+    ask: &mut impl FnMut(&str, &str) -> Result<Authority, E>,
+) -> Result<Option<EntityLocator>, E> {
+    let text = cell.source.quote.trim();
+    let options: Vec<_> = text
+        .char_indices()
+        .take_while(|(end, _)| *end <= 128)
+        .filter(|(_, ch)| ch.is_whitespace())
+        .map(|(end, _)| text[..end].trim_end())
+        .chain(std::iter::once(text))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter_map(|name| reviewed_name(cell, name.to_owned()))
+        .collect();
+    if options.is_empty() {
+        return Ok(None);
+    }
+    context["name_options"] = serde_json::json!(
+        options
+            .iter()
+            .enumerate()
+            .map(|(index, option)| serde_json::json!({"choice":index + 1, "name": option.name}))
+            .collect::<Vec<_>>()
+    );
+    Ok(match ask(ROW_NAME_RECOVERY, &context.to_string())? {
+        Authority::NameChoice { choice } => choice
+            .checked_sub(1)
+            .and_then(|index| options.into_iter().nth(index)),
+        _ => None,
+    })
+}
+
+fn leading_cell_location(cell: &PhysicalCell<'_>) -> Option<DeclarationId> {
+    let text = cell.source.quote.trim_start();
+    (!text.is_empty())
+        .then(|| DeclarationId(cell.source.span.start + cell.source.quote.len() - text.len()))
 }
 
 fn table_declaration(row: &PhysicalRow<'_>, name: EntityLocator) -> TableDeclaration {
@@ -454,8 +541,8 @@ fn discover_with<E>(
                 .flat_map(|r| &r.cells)
                 .filter(|cell| !cell.header && cell.colspan == 1)
                 .filter_map(|cell| {
-                    name(cell)
-                        .filter(|n| seeds.contains(&DeclarationId(n.offset)))
+                    leading_cell_location(cell)
+                        .filter(|id| seeds.contains(id))
                         .map(|_| cell.grid_column)
                 })
                 .collect();
@@ -582,8 +669,7 @@ fn discover_with<E>(
             .filter(|row| {
                 row.cells.iter().any(|cell| {
                     cell.grid_column == seeded_column.unwrap_or(usize::MAX)
-                        && name(cell)
-                            .is_some_and(|locator| seeds.contains(&DeclarationId(locator.offset)))
+                        && leading_cell_location(cell).is_some_and(|id| seeds.contains(&id))
                 })
             })
             .take(3)
@@ -649,12 +735,7 @@ fn discover_with<E>(
                     .cells
                     .iter()
                     .find(|c| c.grid_column == column && c.colspan == 1 && !c.header)?;
-                let leading = cell.source.quote.trim_start();
-                if leading.is_empty() {
-                    return None;
-                }
-                let id =
-                    DeclarationId(cell.source.span.start + cell.source.quote.len() - leading.len());
+                let id = leading_cell_location(cell)?;
                 // An exact cell can be reclassified by independent catalogue
                 // review even when the only previous classification was non-message.
                 if seeds.contains(&id) || registry.conflicting_declarations.contains(&id) {
@@ -664,6 +745,7 @@ fn discover_with<E>(
             })
             .collect();
         let mut review = TableReview {
+            table,
             local_heading,
             introduction,
             headers,

@@ -4,12 +4,9 @@
 //! Bounded packet boundary, transport and transaction evidence.
 
 use super::*;
-use crate::{
-    utils::stringutils::strip_code_fences,
-    workflows::message_semantics::{
-        EmptyDelimiterPolicy, EmptyTerminator, EscapePlacement, Fact, Finding, Modality,
-        OctetSubstitution, PacketRule, PacketRuleKind, PayloadDirection, TimeoutComparison,
-    },
+use crate::workflows::message_semantics::{
+    EmptyDelimiterPolicy, EmptyTerminator, EscapePlacement, Fact, Finding, Modality,
+    OctetSubstitution, PacketRule, PacketRuleKind, PayloadDirection, TimeoutComparison,
 };
 use message_wire::{unsigned_number, words};
 
@@ -73,7 +70,7 @@ pub(super) fn empty_termination(ir: &SemanticIr) -> Result<Option<EmptyTerminato
 
 const AUDIT: &str = r#"Independently verify these packet rules using only the supplied original excerpts. Return a JSON array containing only the integer IDs whose entire rule and numeric values are established. Preserve separately asserted contradictory rules. Do not infer request behavior from response semantics, transport applicability from application framing, or required rules from worked examples."#;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Topic {
     Payload,
     Integrity,
@@ -1044,6 +1041,10 @@ impl<'a> Offer<'a> {
         extraction_fingerprint(&serde_json::json!(contexts).to_string(), &[AUDIT])
     }
 
+    pub(super) fn requirements(&self) -> BTreeSet<String> {
+        self.requires.clone()
+    }
+
     fn source_supports(&self, topic: Topic, spans: &[Range<usize>], rule: &PacketRule) -> bool {
         if !topic.accepts(&rule.rule) || rule.evidence.is_empty() {
             return false;
@@ -1257,6 +1258,7 @@ impl<'a> Offer<'a> {
         &self,
         target: &str,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
         let ask = |prompt: &str, data: &str| match llm.run_semantic_text_step(
             prompt,
@@ -1339,31 +1341,58 @@ impl<'a> Offer<'a> {
                 topic.prompt()
             );
             let response = ask(&prompt, &self.context(spans).to_string())?;
-            let proposals = match serde_json::from_str::<Reply>(&strip_code_fences(&response)) {
+            let proposals = match parse_stage_response::<Reply>(&response) {
                 Ok(Reply::Many(proposals)) => proposals,
                 Ok(Reply::One(proposal)) => vec![proposal],
                 Ok(Reply::Bare(rule)) if spans.len() == 1 => vec![Proposal {
                     rule,
                     evidence: vec![1],
                 }],
-                _ => continue,
+                Ok(Reply::Bare(_)) => {
+                    issues.push(format!("packet_rule/{topic:?}/invalid_evidence_reference"));
+                    continue;
+                }
+                Err(reason) => {
+                    issues.push(format!("packet_rule/{topic:?}/{reason}"));
+                    continue;
+                }
             };
+            if proposals.is_empty() {
+                issues.push(format!(
+                    "packet_rule/{topic:?}/insufficient_source_evidence"
+                ));
+                continue;
+            }
             let mut candidates = Vec::new();
             let mut batch = Vec::new();
-            for proposal in proposals.into_iter().take(10) {
+            for (index, proposal) in proposals.into_iter().take(10).enumerate() {
                 let Some(evidence) = proposal
                     .evidence
                     .into_iter()
                     .map(|i| i.checked_sub(1).and_then(|i| spans.get(i)).map(evidence_id))
                     .collect::<Option<BTreeSet<_>>>()
                 else {
+                    issues.push(format!(
+                        "packet_rule/{topic:?}/{}/invalid_evidence_reference",
+                        index + 1
+                    ));
                     continue;
                 };
                 let rule = PacketRule {
                     rule: proposal.rule,
                     evidence,
                 };
-                if self.source_supports(topic, spans, &rule) && !candidates.contains(&rule) {
+                if rule.evidence.is_empty() {
+                    issues.push(format!(
+                        "packet_rule/{topic:?}/{}/invalid_evidence_reference",
+                        index + 1
+                    ));
+                } else if !self.source_supports(topic, spans, &rule) {
+                    issues.push(format!(
+                        "packet_rule/{topic:?}/{}/unsupported_interpretation",
+                        index + 1
+                    ));
+                } else if !candidates.contains(&rule) {
                     batch.push(serde_json::json!({"i":candidates.len()+1, "rule":rule.rule,
                         "original":spans.iter().filter(|span| rule.evidence.contains(&evidence_id(span)))
                          .map(|span| &self.source[span.clone()]).collect::<Vec<_>>()}));
@@ -1372,16 +1401,23 @@ impl<'a> Offer<'a> {
             }
             if !candidates.is_empty() {
                 let response = ask(AUDIT, &serde_json::json!(batch).to_string())?;
-                if let Ok(indices) =
-                    serde_json::from_str::<BTreeSet<usize>>(&strip_code_fences(&response))
-                    && indices.iter().all(|i| (1..=candidates.len()).contains(i))
-                {
-                    admitted.extend(
-                        candidates
-                            .into_iter()
-                            .enumerate()
-                            .filter_map(|(i, rule)| indices.contains(&(i + 1)).then_some(rule)),
-                    );
+                match parse_stage_response::<BTreeSet<usize>>(&response) {
+                    Ok(indices) if indices.iter().all(|i| (1..=candidates.len()).contains(i)) => {
+                        for (index, rule) in candidates.into_iter().enumerate() {
+                            if indices.contains(&(index + 1)) {
+                                admitted.push(rule);
+                            } else {
+                                issues.push(format!(
+                                    "packet_rule_review/{topic:?}/{}/semantic_review_rejection",
+                                    index + 1
+                                ));
+                            }
+                        }
+                    }
+                    Ok(_) => issues.push(format!(
+                        "packet_rule_review/{topic:?}/invalid_evidence_reference"
+                    )),
+                    Err(reason) => issues.push(format!("packet_rule_review/{topic:?}/{reason}")),
                 }
             }
         }

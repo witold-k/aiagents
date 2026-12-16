@@ -162,10 +162,23 @@ flowchart LR
 
 ## Completion and formalization dependencies
 
+Completion owns stage ordering, attempt outcomes, checkpoint publication
+and selective invalidation. The framing offer retrieves original source
+positions and parses finite literal grammar alternatives. The wire offer
+fingerprints the typed prerequisites required for text and packet
+interpretation. Catalogue authority recovery uses the same logical row
+layout as extraction to locate HTML rowspan cells. The identifier offer
+constrains recovery to selector column coordinates present in that layout.
+When a catalogue row review names text that cannot bind to its original
+cell, discovery can ask for one numbered spelling from that cell. The
+grammar limits the model to a numbered choice or an unresolved decision.
+The framing offer retains validated property proposals across a malformed
+review and submits the same claims and citations for a bounded retry.
+
 ```mermaid
 flowchart LR
     message_completion["HYBRID: message_completion.rs"]:::hybrid
-    message_formalization["LLM: message_formalization.rs"]:::llm
+    message_formalization["HYBRID: message_formalization.rs"]:::hybrid
     indexed["LLM: message_formalization/indexed.rs"]:::llm
     message_identifier["LLM: message_identifier.rs"]:::llm
     message_catalogue["NON-LLM: message_catalogue.rs"]:::det
@@ -174,8 +187,8 @@ flowchart LR
     coverage_audit["NON-LLM: coverage_audit.rs"]:::det
     source_tree["NON-LLM: source_tree.rs"]:::det
     message_semantics["NON-LLM: message_semantics.rs"]:::det
-    message_framing["LLM: message_framing.rs"]:::llm
-    message_wire["LLM: message_wire.rs"]:::llm
+    message_framing["HYBRID: message_framing.rs"]:::hybrid
+    message_wire["HYBRID: message_wire.rs"]:::hybrid
     message_packet_payload["LLM: message_packet_payload.rs"]:::llm
     message_packet_header["LLM: message_packet_header.rs"]:::llm
     message_packet_roles["LLM: message_packet_roles.rs"]:::llm
