@@ -197,19 +197,23 @@ fn a_rejected_receive_bundle_can_preserve_one_independently_reviewed_rule() {
 }
 
 fn test_ir() -> (SemanticIr, String) {
-    let analysis = DocumentAnalysis::parse(SOURCE);
+    test_ir_for(SOURCE)
+}
+
+fn test_ir_for(source: &str) -> (SemanticIr, String) {
+    let analysis = DocumentAnalysis::parse(source);
     let structure = SourceTree::from_analysis(&analysis);
     let tables = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
     let mut builder = Builder::default();
-    builder.structure(&structure, &tables, SOURCE).unwrap();
-    let row_start = SOURCE.find("`MEASURE`").unwrap();
+    builder.structure(&structure, &tables, source).unwrap();
+    let row_start = source.find("`MEASURE`").unwrap();
     let declaration = DeclarationId(row_start + 1);
     let entity = format!("entity:{}", row_start + 1);
     let id = declaration_id(declaration);
-    let span = row_start..row_start + SOURCE[row_start..].lines().next().unwrap().len();
-    let row = builder.fragment(span, SOURCE).unwrap();
+    let span = row_start..row_start + source[row_start..].lines().next().unwrap().len();
+    let row = builder.fragment(span, source).unwrap();
     let name = builder
-        .fragment(row_start + 1..row_start + 8, SOURCE)
+        .fragment(row_start + 1..row_start + 8, source)
         .unwrap();
     builder.node(&entity, NodeData::Entity).unwrap();
     builder
@@ -238,17 +242,17 @@ fn test_ir() -> (SemanticIr, String) {
             declaration: Some(declaration),
         },
     );
-    let section_start = SOURCE.find("## Frame format").unwrap();
-    let grammar_start = SOURCE.find("## Frame grammar").unwrap();
-    let messages_start = SOURCE.find("## Messages").unwrap();
+    let section_start = source.find("## Frame format").unwrap();
+    let grammar_start = source.find("## Frame grammar").unwrap();
+    let messages_start = source.find("## Messages").unwrap();
     let intro = builder
-        .fragment(section_start..grammar_start, SOURCE)
+        .fragment(section_start..grammar_start, source)
         .unwrap();
     let grammar = builder
-        .fragment(grammar_start..messages_start, SOURCE)
+        .fragment(grammar_start..messages_start, source)
         .unwrap();
-    let rules_start = SOURCE.find("The receiver").unwrap();
-    let rules = builder.fragment(rules_start..SOURCE.len(), SOURCE).unwrap();
+    let rules_start = source.find("The receiver").unwrap();
+    let rules = builder.fragment(rules_start..source.len(), source).unwrap();
     let graph = builder.finish();
     let mut ir = SemanticIr {
         schema_version: WIRE_MESSAGE_SCHEMA_VERSION,
@@ -256,8 +260,8 @@ fn test_ir() -> (SemanticIr, String) {
         graph,
         document: Document {
             name: "gauge.md".into(),
-            source_fingerprint: extraction_fingerprint(SOURCE, &[]),
-            source_bytes: SOURCE.len(),
+            source_fingerprint: extraction_fingerprint(source, &[]),
+            source_bytes: source.len(),
         },
         message_semantics: BTreeMap::new(),
     };
@@ -468,4 +472,200 @@ fn decimal_grammar_binds_the_fraction_to_the_integer_and_digit_rules() {
         decimal_separator(&incompatible, IntegerSyntax::SignedDecimal),
         None
     );
+}
+
+#[test]
+fn codec_applicability_can_be_reviewed_before_payload_completion() {
+    let (mut ir, entity) = test_ir();
+    let subject = message_formalization::subject(&entity);
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let payload = ir
+        .message_semantics
+        .remove(&format!("{subject}:payload_contract"))
+        .unwrap();
+    let wire = WireOffer::new(&ir, SOURCE, &target).unwrap();
+    assert!(wire.has_dependencies());
+    let fingerprint = wire.attempt_fingerprint(&ir);
+    let WireOffer::Text(offer) = wire else {
+        panic!("expected text");
+    };
+    let citation = |spans: &BTreeSet<RangeKey>| {
+        offer
+            .excerpts
+            .iter()
+            .position(|span| spans.contains(&key(span)))
+            .unwrap()
+            + 1
+    };
+    let response = serde_json::json!({
+        "selector": "MEASURE",
+        "evidence": [citation(&offer.framing_excerpts), citation(&offer.declarations)],
+    })
+    .to_string();
+    let review = offer
+        .interpret_with(&target, &mut Vec::new(), |prompt, _| {
+            Ok::<_, ()>(match prompt {
+                CODEC_USE => response.clone(),
+                CODEC_AUDIT => r#"{"entailed":true}"#.into(),
+                _ => panic!("unexpected wire prompt"),
+            })
+        })
+        .unwrap();
+    let record = &review.records[&record_id(&target)];
+    assert!(record.requires.contains(&format!("{subject}:operative")));
+    assert!(
+        !record
+            .requires
+            .contains(&format!("{subject}:payload_contract"))
+    );
+    assert!(offer.supports_record(record));
+    ir.message_semantics.extend(review.records);
+    assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
+    ir.message_semantics
+        .insert(format!("{subject}:payload_contract"), payload);
+    assert_eq!(
+        WireOffer::new(&ir, SOURCE, &target)
+            .unwrap()
+            .attempt_fingerprint(&ir),
+        fingerprint
+    );
+    ir.message_semantics.remove(&format!("{subject}:operative"));
+    let wire = WireOffer::new(&ir, SOURCE, &target).unwrap();
+    assert!(!wire.has_dependencies());
+    assert_ne!(wire.attempt_fingerprint(&ir), fingerprint);
+}
+
+#[test]
+fn an_exact_typed_discriminator_can_skip_proposal_but_still_requires_applicability_review() {
+    let (mut ir, entity) = test_ir();
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let binding = |ir: &SemanticIr| {
+        WireOffer::new(ir, SOURCE, &target)
+            .unwrap()
+            .attempt_fingerprint(ir)
+    };
+    let initial = binding(&ir);
+    let name = SOURCE.find("`MEASURE`").unwrap() + 1;
+    let assessment = |at| {
+        serde_json::from_value(serde_json::json!({
+            "status": "model_supported",
+            "proposal": {"encoding":"text","token":"MEASURE","evidence":evidence_id(&(at..at + 7))},
+            "value": {"kind":"text","value":"MEASURE"}
+        }))
+        .unwrap()
+    };
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(&entity)
+        .unwrap()
+        .wire_discriminator = Some(assessment(name));
+    assert_ne!(binding(&ir), initial);
+    let offer = Offer::new(&ir, SOURCE, &target).unwrap();
+    assert_eq!(
+        offer.verified_codec_candidate().unwrap().selector,
+        "MEASURE"
+    );
+    for entailed in [false, true] {
+        let review = offer
+            .interpret_with(&target, &mut Vec::new(), |prompt, context| {
+                assert_eq!(prompt, CODEC_AUDIT);
+                assert!(context.contains("carries one integer in millimeters"));
+                assert!(context.contains("MEASURE"));
+                Ok::<_, ()>(serde_json::json!({"entailed":entailed}).to_string())
+            })
+            .unwrap();
+        assert_eq!(review.records.contains_key(&record_id(&target)), entailed);
+    }
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(&entity)
+        .unwrap()
+        .wire_discriminator = Some(assessment(name + 1));
+    assert_eq!(binding(&ir), initial);
+}
+
+#[test]
+fn admitting_framing_and_syntax_reactivates_wire_offers_for_existing_local_semantics() {
+    let (mut ir, entity) = test_ir();
+    let subject = message_formalization::subject(&entity);
+    let payload = ir.message_semantics[&format!("{subject}:payload_contract")].clone();
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let framing = ir
+        .message_semantics
+        .remove(message_framing::RECORD)
+        .unwrap();
+    let syntax = ir.message_semantics.remove(SYNTAX_RECORD).unwrap();
+    ir.message_semantics.remove(&format!("{subject}:text_wire"));
+
+    assert!(
+        WireOffer::new(&ir, SOURCE, SYNTAX_TARGET).is_none_or(|offer| !offer.has_dependencies())
+    );
+    assert!(WireOffer::new(&ir, SOURCE, &target).is_none_or(|offer| !offer.has_dependencies()));
+    assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
+
+    ir.message_semantics
+        .insert(message_framing::RECORD.into(), framing);
+    assert!(
+        WireOffer::new(&ir, SOURCE, SYNTAX_TARGET)
+            .unwrap()
+            .has_dependencies()
+    );
+    assert!(WireOffer::new(&ir, SOURCE, &target).is_none_or(|offer| !offer.has_dependencies()));
+    ir.message_semantics.insert(SYNTAX_RECORD.into(), syntax);
+    assert!(
+        WireOffer::new(&ir, SOURCE, &target)
+            .unwrap()
+            .has_dependencies()
+    );
+    assert_eq!(
+        ir.message_semantics[&format!("{subject}:payload_contract")],
+        payload
+    );
+    assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
+}
+
+#[test]
+fn shared_packet_payload_does_not_assign_a_text_message_to_the_packet_format() {
+    const PACKET: &str =
+        "The packet Payload Length field counts the ASCII payload and its terminating 0x00 byte.";
+    let source = format!("{SOURCE}\n## Binary packet interface\n\n{PACKET}\n");
+    let (mut ir, entity) = test_ir_for(&source);
+    let text_target = format!("{CODEC_PREFIX}{entity}");
+    let fingerprint = WireOffer::new(&ir, &source, &text_target)
+        .unwrap()
+        .attempt_fingerprint(&ir);
+    let start = source.find(PACKET).unwrap();
+    let packet = WireOffer::new(&ir, &source, message_packet_payload::TARGET).unwrap();
+    let fact = Fact::LengthDelimitedPayload {
+        encoding: "ASCII".into(),
+        terminator: 0,
+        length_includes_terminator: true,
+    };
+    let evidence = [start + PACKET.len(), source.len()]
+        .into_iter()
+        .map(|end| format!("evidence:{start}:{end}"))
+        .find(|id| {
+            packet.supports_record(&Record {
+                evidence: BTreeSet::from([id.clone()]),
+                requires: BTreeSet::new(),
+                finding: Finding::Reviewed { fact: fact.clone() },
+            })
+        })
+        .unwrap();
+    ir.message_semantics.insert(
+        message_packet_payload::RECORD.into(),
+        Record {
+            evidence: BTreeSet::from([evidence]),
+            requires: BTreeSet::new(),
+            finding: Finding::Reviewed { fact },
+        },
+    );
+    let text = WireOffer::new(&ir, &source, &text_target).unwrap();
+    assert!(text.has_dependencies());
+    assert_eq!(text.attempt_fingerprint(&ir), fingerprint);
+    let packet_target = format!("{}{entity}", message_packet_payload::PREFIX);
+    assert!(WireOffer::new(&ir, &source, &packet_target).is_none());
+    assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
 }

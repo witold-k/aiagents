@@ -173,13 +173,55 @@ index and exports typed facts in the Semantic IR. Shared text framing can be
 completed from original document evidence before local message identity is
 resolved. Bounded recovery can request individual framing properties after
 an invalid joint reply, retry a malformed review with constrained JSON, and
-reconsider tokens assigned to incompatible framing roles. The output
-directory contains a manifest, a
+reconsider tokens assigned to incompatible framing roles. Literal grammar
+analysis retains recognizable alternatives from a damaged production and
+reports unresolved separator coverage. For an isolated BNF or EBNF
+alternative, the parser can diagnose a possible missing opening or closing
+quote from Markdown alone. The diagnostic records the original alternative,
+the insertion and its source excerpt. The original source and parsed token
+set are preserved. A token-only response can trigger
+independent recovery when its citations identify one damaged production.
+Recovery requires an independently complete rule and preserves both passages
+for the shared framing review. Individual framing observations remain in the
+checkpoint when another required property is unresolved.
+
+When the original PDF is available, a separate conversion preflight can
+restore a dropped opening literal quote from an exact, uniquely anchored
+publisher production. It writes a new Markdown file and a provenance JSON
+with hashes, PDF page and extracted line, and original and recovered
+Markdown byte offsets. The extractor takes that Markdown as its source.
+
+```sh
+python3 -m pip install pypdf==6.5.0
+python3 scripts/recover_bnf_conversion.py document.md publisher.pdf recovered
+aifix -t extract_message_tables -a recovered/document.md
+```
+
+Authority review uses enclosing headings and unambiguous numbered parent
+chains as source context. A rejected selector occurrence is bound to its
+exact source anchor so a worked example cannot veto authority at a separate
+declaration of the same graph identity.
+
+Local shared text applicability
+can be reviewed once an operative declaration and shared syntax are
+established. Reviewed catalogue columns can supply discriminator evidence
+before shared framing is established. A complete directional payload remains
+required for generation.
+When the receive separator alphabet remains unresolved, a separate source
+review can establish an outgoing frame for a payload-free message. The
+`text_empty_frame_encoder` scope requires a complete empty payload contract
+and a locally applicable text discriminator. It exposes `encode()` and has
+no receive API. Full `text_frame_codec` readiness still requires the
+complete framing and compatible receive rules. Checkpoint schema 36
+requires a fresh workspace for earlier checkpoints.
+
+The output directory contains a manifest, a
 human-readable coverage report, and a Rust library root for the ready
 modules. The manifest reports framing and wire attempt outcomes, source
 applicability, scope blockers and the selected assurance and operator policy.
 [Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) ·
-[AIAGENTS12 evaluation](docs/reviews/reliable_semantic_completion12.md)
+[AIAGENTS12 evaluation](docs/reviews/reliable_semantic_completion12.md) ·
+[AIAGENTS13 evaluation](docs/reviews/automatic_message_semantic_completeness13.md)
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

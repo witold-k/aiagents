@@ -368,6 +368,78 @@ struct Builder {
     edges: BTreeSet<Edge>,
 }
 
+/// Recover an explicit numbered parent chain when markup flattened its levels.
+fn section_heading_path(
+    graph: &SemanticGraph,
+    source: &str,
+    anchor: &Range<usize>,
+) -> Vec<Range<usize>> {
+    let mut headings = graph
+        .nodes
+        .iter()
+        .filter_map(|node| {
+            let NodeData::Section { span, .. } = &node.data else {
+                return None;
+            };
+            if span.start > anchor.start {
+                return None;
+            }
+            let heading = source.get(span.clone())?.lines().next()?;
+            Some((span, heading, span.start..span.start + heading.len()))
+        })
+        .collect::<Vec<_>>();
+    headings.sort_unstable_by_key(|(span, _, _)| span.start);
+    let Some((leaf, title, _)) = headings
+        .iter()
+        .rev()
+        .find(|(span, _, _)| anchor.end <= span.end)
+    else {
+        return Vec::new();
+    };
+    let mut parent = section_number(title)
+        .and_then(|number| number.rsplit_once('.'))
+        .map(|(prefix, _)| prefix);
+    let mut numbered = BTreeSet::new();
+    for (span, heading, _) in headings
+        .iter()
+        .rev()
+        .filter(|(span, _, _)| span.start < leaf.start)
+    {
+        let Some(expected) = parent else {
+            break;
+        };
+        let Some(number) = section_number(heading) else {
+            continue;
+        };
+        if number == expected {
+            numbered.insert(span.start);
+            parent = expected.rsplit_once('.').map(|(prefix, _)| prefix);
+        } else if number.bytes().filter(|&b| b == b'.').count()
+            <= expected.bytes().filter(|&b| b == b'.').count()
+        {
+            // A preceding peer at the expected parent level ends this chain.
+            break;
+        }
+    }
+    let earliest = numbered.first().copied().unwrap_or_default();
+    headings
+        .into_iter()
+        .filter(|(span, _, _)| {
+            numbered.contains(&span.start) || (span.start >= earliest && anchor.end <= span.end)
+        })
+        .map(|(_, _, heading)| heading)
+        .collect()
+}
+
+fn section_number(heading: &str) -> Option<&str> {
+    let title = heading.trim_start().trim_start_matches('#').trim_start();
+    let number = title.split_ascii_whitespace().next()?.trim_end_matches('.');
+    number
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+        .then_some(number)
+}
+
 impl Builder {
     fn node(&mut self, id: &str, data: NodeData) -> Result<(), String> {
         if self.nodes.insert(id.into(), data).is_some() {
@@ -2488,11 +2560,17 @@ impl SemanticIr {
                 }
                 continue;
             }
-            if id == message_framing::RECORD {
+            if id == message_framing::RECORD || message_framing::is_property(id) {
                 if !message_framing::Offer::new(self, source)
-                    .is_some_and(|offer| offer.supports_record(record))
+                    .is_some_and(|offer| offer.supports_record(id, record))
                 {
                     return Err("Invalid original syntax evidence for document framing".into());
+                }
+                if !record.requires.is_empty()
+                    && message_framing::derived_contract(&self.message_semantics).as_ref()
+                        != Some(record)
+                {
+                    return Err("Invalid framing property dependencies".into());
                 }
                 continue;
             }
@@ -3069,10 +3147,13 @@ impl SemanticIr {
                     message_wire::WireOffer::new(self, source, target).ok_or_else(|| {
                         format!("Missing source context for checkpointed wire review {target}")
                     })?;
-                if attempts
-                    .get(target)
-                    .is_some_and(|attempt| !attempt.admits(&offer, self))
-                {
+                if attempts.get(target).is_some_and(|attempt| {
+                    !attempt.admits(
+                        &offer,
+                        self,
+                        review.records.get(&message_wire::record_id(target)),
+                    )
+                }) {
                     stale.extend(review.records.keys().cloned());
                     continue;
                 }

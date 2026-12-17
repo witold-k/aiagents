@@ -432,13 +432,31 @@ impl<'a> Catalogue<'a> {
             .collect()
     }
 
-    pub(super) fn indexed_slots(&self, message: &MessageProjection) -> BTreeMap<String, u64> {
-        message_formalization::open_index_patterns(
+    pub(super) fn indexed_slots(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<String, std::ops::RangeInclusive<u64>> {
+        message_formalization::observed_indexed_ranges(
             self.payload_cells(message).map(|cell| cell.quote),
         )
     }
 
     fn payload_cells(&self, message: &MessageProjection) -> impl Iterator<Item = &Cell<'a>> {
+        let declared_name_spans: BTreeSet<_> = message
+            .declarations
+            .iter()
+            .filter_map(|id| match self.nodes.get(id.as_str()) {
+                Some(NodeData::Declaration { alternatives, .. }) => Some(alternatives),
+                _ => None,
+            })
+            .flatten()
+            .filter_map(
+                |alternative| match self.nodes.get(alternative.name_evidence.as_str()) {
+                    Some(NodeData::Evidence { span, .. }) => Some((span.start, span.end)),
+                    _ => None,
+                },
+            )
+            .collect();
         let mut rows = BTreeSet::new();
         for (index, cell) in message
             .declarations
@@ -456,7 +474,9 @@ impl<'a> Catalogue<'a> {
                     .map(|(index, _)| index),
             );
         }
-        rows.into_iter().flat_map(|index| &self.rows[index].cells)
+        rows.into_iter()
+            .flat_map(|index| &self.rows[index].cells)
+            .filter(move |cell| !declared_name_spans.contains(&(cell.span.start, cell.span.end)))
     }
 
     /// Rank bounded payload refinements using type spellings for retrieval only.

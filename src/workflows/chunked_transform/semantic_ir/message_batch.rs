@@ -13,6 +13,7 @@ const SCOPES: &[(&str, &str, bool)] = &[
     ("payload", "outgoing", false),
     ("wire", "outgoing", true),
     ("text_frame_codec", "outgoing", true),
+    ("text_empty_frame_encoder", "outgoing", true),
     ("response_payload", "response", false),
     ("application_request", "request", true),
     ("application_request_codec", "request", true),
@@ -83,7 +84,7 @@ enum ScopeStatus {
 
 fn applicability_requirements(scope: &str) -> &'static [&'static str] {
     match scope {
-        "wire" | "text_frame_codec" => &["wire_applicability"],
+        "wire" | "text_frame_codec" | "text_empty_frame_encoder" => &["wire_applicability"],
         "application_request" | "application_request_codec" | "application_request_parse" => {
             &["payload_encoding", "request_payload_structure"]
         }
@@ -241,7 +242,7 @@ fn format_exclusions(graph: &SemanticGraph) -> FormatExclusions<'_> {
 fn application_wire_format(scope: &str) -> Option<ApplicationWireFormat> {
     use ApplicationWireFormat::{Binary, Text};
     match scope {
-        "wire" | "text_frame_codec" => Some(Text),
+        "wire" | "text_frame_codec" | "text_empty_frame_encoder" => Some(Text),
         "application_request"
         | "application_request_codec"
         | "application_request_parse"
@@ -359,6 +360,7 @@ impl Batch<'_> {
         let mut occurrences = 0;
         let mut locally_resolved = 0;
         let mut operative = 0;
+        let mut canonical_wire_identities = 0;
         let mut complete_payloads = 0;
         let mut generated_identities = 0;
         let mut source_ready_scopes = 0;
@@ -442,6 +444,11 @@ impl Batch<'_> {
                     .push(entity);
             }
             let local = entry.resolved_declarations().is_some();
+            let canonical_wire_identity = local
+                && (outgoing_operative || response_operative)
+                && namespace.is_some()
+                && selector_peers.is_empty();
+            canonical_wire_identities += usize::from(canonical_wire_identity);
             occurrences += entry.declarations.len();
             locally_resolved += usize::from(local);
             operative += usize::from(outgoing_operative || response_operative);
@@ -480,6 +487,7 @@ impl Batch<'_> {
             );
             messages.insert(entity, json!({
                 "locally_resolved": local,
+                "canonical_wire_identity": canonical_wire_identity,
                 "operative": { "outgoing": outgoing_operative, "response": response_operative },
                 "identity_quality_level": (outgoing_operative || response_operative).then_some(0),
                 "names": declared_names,
@@ -548,6 +556,7 @@ impl Batch<'_> {
                 "projected_entries": messages.len(),
                 "locally_resolved_entries": locally_resolved,
                 "operative_entries": operative,
+                "canonical_wire_identities": canonical_wire_identities,
                 "identity_ambiguities": identity_ambiguities,
                 "entries_with_repeated_spellings": repeated_spellings,
                 "entries_blocked_by_declaration_authority": authority_blocked,
@@ -820,6 +829,9 @@ impl Batch<'_> {
     ) -> Result<String, String> {
         match scope {
             "wire" => message_wire_rust::generate(self.ir, entity),
+            "text_empty_frame_encoder" => {
+                message_wire_rust::generate_text_outbound_empty(self.ir, entity)
+            }
             "text_frame_codec" => {
                 message_wire_rust::generate_text_frame(self.ir, entity, self.allow)
             }

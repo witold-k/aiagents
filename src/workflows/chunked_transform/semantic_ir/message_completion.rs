@@ -34,7 +34,7 @@ impl DocumentMessageOptions {
             allow_model_supported: true,
             generate: true,
             request_status: None,
-            max_calls: 256,
+            max_calls: 1024,
             max_passes: 3,
             max_seconds: 900,
             catalogue_tables: 8,
@@ -173,16 +173,23 @@ impl CompletionAttempt {
         }
     }
 
-    pub(super) fn admits(&self, offer: &message_wire::WireOffer<'_>, ir: &SemanticIr) -> bool {
+    pub(super) fn admits(
+        &self,
+        offer: &message_wire::WireOffer<'_>,
+        ir: &SemanticIr,
+        record: Option<&Record>,
+    ) -> bool {
         match &self.outcome {
             AttemptOutcome::Admitted {
                 binding: Some(binding),
             } => {
                 *binding == offer.admission_fingerprint(ir)
                     || *binding == offer.previous_admission_fingerprint()
+                    || offer.matches_legacy_codec_binding(record, binding, true)
             }
             AttemptOutcome::Admitted { binding: None } => {
                 self.fingerprint == offer.previous_attempt_fingerprint()
+                    || offer.matches_legacy_codec_binding(record, &self.fingerprint, false)
             }
             _ => false,
         }
@@ -341,34 +348,31 @@ impl Completion<'_, '_> {
             message_wire_rust::fact(self.ir, message_wire::SYNTAX_RECORD),
             Some(Fact::TextWireSyntax { .. })
         );
-        let text_framing = matches!(
-            message_wire_rust::fact(self.ir, message_framing::RECORD),
-            Some(Fact::Framing { .. })
+        // A reviewed selector column is original local evidence even when
+        // neither document-wide format has been established.
+        let selected: BTreeSet<_> = entities.iter().map(String::as_str).collect();
+        let before = self.calls();
+        let prior_count = self.checkpoint.message_identifier_reviews.len();
+        let result = self.ir.interpret_identifiers_matching(
+            &mut self.checkpoint.message_identifier_reviews,
+            self.llm,
+            self.source,
+            entities.len(),
+            !binary && !text,
+            |id| selected.contains(id),
         );
-        if binary || text_framing {
-            let selected: BTreeSet<_> = entities.iter().map(String::as_str).collect();
-            let before = self.calls();
-            let prior_count = self.checkpoint.message_identifier_reviews.len();
-            let result = self.ir.interpret_identifiers_matching(
-                &mut self.checkpoint.message_identifier_reviews,
-                self.llm,
-                self.source,
-                entities.len(),
-                !binary && !text,
-                |id| selected.contains(id),
-            );
-            *self.stage_calls.entry("discriminators".into()).or_default() += self.calls() - before;
-            if self.calls() != before
-                || self.checkpoint.message_identifier_reviews.len() != prior_count
-            {
-                self.persist()?;
-            }
-            result.map_err(WorkflowResult::LlmCallResult)?;
+        *self.stage_calls.entry("discriminators".into()).or_default() += self.calls() - before;
+        if self.calls() != before || self.checkpoint.message_identifier_reviews.len() != prior_count
+        {
+            self.persist()?;
         }
+        result.map_err(WorkflowResult::LlmCallResult)?;
+        // Local source reviews establish payload shape. Wire offers establish
+        // format applicability and check their own lowering prerequisites.
         for entity in &entities {
             self.stage(entity)?;
+            self.refine_complex(entity)?;
             if text {
-                self.refine_complex(entity)?;
                 self.text_bindings(entity)?;
             }
             let code = self
@@ -408,9 +412,8 @@ impl Completion<'_, '_> {
         for entity in entities {
             let subject = message_formalization::subject(&entity);
             let authority = self.refine(&entity, &subject, true)?;
-            let complex = text && authority && self.refine_complex(&entity)?;
-            let payload = text
-                && self.ir.payload_alternatives(&subject).is_none()
+            let complex = authority && self.refine_complex(&entity)?;
+            let payload = self.ir.payload_alternatives(&subject).is_none()
                 && self.refine(&entity, &subject, false)?;
             if text && (authority || complex || payload) {
                 self.text_bindings(&entity)?;
@@ -421,12 +424,14 @@ impl Completion<'_, '_> {
 
     fn text_bindings(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
         let subject = message_formalization::subject(entity);
-        if message_wire_rust::positional_integer(self.ir, &subject).is_some() {
+        if matches!(
+            message_wire_rust::fact(self.ir, message_framing::RECORD),
+            Some(Fact::Framing { .. })
+        ) && message_wire_rust::positional_integer(self.ir, &subject).is_some()
+        {
             self.stage(&format!("wire:{entity}"))?;
         }
-        if message_wire_rust::text_payload(self.ir, &subject).is_some() {
-            self.stage(&format!("{}{entity}", message_wire::CODEC_PREFIX))?;
-        }
+        self.stage(&format!("{}{entity}", message_wire::CODEC_PREFIX))?;
         Ok(())
     }
 
@@ -693,8 +698,12 @@ impl Completion<'_, '_> {
         let before = self.calls();
         let mut issues = Vec::new();
         let mut pending_framing = None;
+        let mut prior_outbound = None;
         let (fingerprint, binding, result) = if target == message_framing::TARGET {
-            if message_wire_rust::fact(self.ir, message_framing::RECORD).is_some() {
+            if matches!(
+                message_wire_rust::fact(self.ir, message_framing::RECORD),
+                Some(Fact::Framing { .. })
+            ) {
                 self.blocked.remove(target);
                 return Ok(());
             }
@@ -704,6 +713,34 @@ impl Completion<'_, '_> {
                 return Ok(());
             };
             let fingerprint = offer.attempt_fingerprint();
+            if matches!(
+                message_wire_rust::fact(self.ir, message_framing::RECORD),
+                Some(Fact::EmptyTextOutboundFraming { .. })
+            ) || self
+                .ir
+                .message_semantics
+                .keys()
+                .any(|id| message_framing::is_property(id))
+            {
+                if self
+                    .checkpoint
+                    .message_completion_attempts
+                    .get(target)
+                    .is_some_and(|attempt| {
+                        attempt.fingerprint == fingerprint
+                            && attempt.matches_inference_profile(&self.inference_profile)
+                            && attempt.admitted()
+                    })
+                {
+                    self.blocked.remove(target);
+                    return Ok(());
+                }
+                prior_outbound = self
+                    .checkpoint
+                    .message_formalization_reviews
+                    .get(target)
+                    .cloned();
+            }
             if let Some(reason) = self.exhausted_reason(target, &fingerprint) {
                 self.blocked.insert(target.into(), reason);
                 return Ok(());
@@ -814,6 +851,21 @@ impl Completion<'_, '_> {
                 return Err(WorkflowResult::LlmCallResult(error));
             }
         };
+        let admission = if review.records.is_empty() {
+            Ok(())
+        } else if let Some(prior) = &prior_outbound
+            && matches!(
+                review
+                    .records
+                    .get(message_framing::RECORD)
+                    .and_then(|record| record.finding.supported_fact()),
+                Some(Fact::Framing { .. })
+            )
+        {
+            self.admit_refinement(target, prior, &review)
+        } else {
+            self.admit(target, &review)
+        };
         let outcome = if review.records.is_empty() {
             let reason = if issues.is_empty() {
                 "no_admissible_result".into()
@@ -822,7 +874,7 @@ impl Completion<'_, '_> {
             };
             self.blocked.insert(target.into(), reason.clone());
             AttemptOutcome::Exhausted { reason }
-        } else if let Err(reason) = self.admit(target, &review) {
+        } else if let Err(reason) = admission {
             let reason = format!("review_admission_rejected:{reason}");
             self.blocked.insert(target.into(), reason.clone());
             review.records.clear();
@@ -832,6 +884,20 @@ impl Completion<'_, '_> {
             AttemptOutcome::Admitted { binding }
         };
         self.record_attempt(target, fingerprint, calls, issues, outcome);
+        if !matches!(
+            review
+                .records
+                .get(message_framing::RECORD)
+                .and_then(|record| record.finding.supported_fact()),
+            Some(Fact::Framing { .. })
+        ) && let Some(progress) = pending_framing
+        {
+            self.checkpoint
+                .message_completion_attempts
+                .get_mut(target)
+                .expect("recorded framing attempt")
+                .pending_framing = Some(progress);
+        }
         if !review.records.is_empty() {
             if let Some(prior) = self
                 .checkpoint
@@ -942,7 +1008,7 @@ impl Completion<'_, '_> {
         };
         if record.finding.is_reviewed()
             || message_wire::WireOffer::new(self.ir, self.source, target)
-                .is_some_and(|offer| attempt.admits(&offer, self.ir))
+                .is_some_and(|offer| attempt.admits(&offer, self.ir, Some(record)))
         {
             return Ok(true);
         }

@@ -1,8 +1,32 @@
-# Current project status — 2026-12-16
+# Current project status — 2026-12-17
+
+## AIAGENTS14 incremental merge qualification
+
+Default extraction completes document-wide message semantics and publishes
+eligible Rust scopes. Damaged separator productions retain their original
+evidence. The parser can diagnose a possible one-quote insertion in an
+isolated literal, and independent source evidence is required to admit
+separator coverage. Outgoing empty-frame encoders have an explicit scope
+and preserve the existing requirements for bidirectional codecs. The
+incremental qualification uses saved OpenAMIP and OpenBMIP evidence.
+Fresh OpenAMIP codec qualification remains open.
+[AIAGENTS14 qualification](reviews/automatic_message_semantic_completeness13.md#aiagents14-incremental-merge-qualification)
+
+## AIAGENTS13 automatic message semantic completeness
+
+Local text applicability depends on source-backed operative authority and
+shared syntax. Incomplete payloads still block Rust generation. Damaged
+literal productions can supply partial observations with original evidence
+and a separate diagnostic for incomplete separator coverage. The pinned Qwen
+run anchored 31 of 31 references, admitted five complete directional
+payloads, and withheld all application codecs after separator review.
+Subsequent catalogue discriminator acquisition and locally supported indexed
+review can proceed without framing. The evaluation records that fresh run separately from saved-input generation.
+[AIAGENTS13 evaluation](reviews/automatic_message_semantic_completeness13.md)
 
 ## AIAGENTS12 automatic semantic completion
 
-The feature branch recovers from malformed shared framing proposals using
+The merged AIAGENTS12 implementation recovers from malformed shared framing proposals using
 focused original-source interpretation. It records attempt outcomes
 independently of admitted facts and uses relevant semantic prerequisites
 for cache decisions. A deterministic provider fixture exercises fresh
@@ -17,6 +41,12 @@ Semantic review rejected the combined framing. The run produced zero
 discriminators and application artifacts. The post-run correction passed
 recorded-prefix and synthetic codec checks. Saved OpenAMIP and OpenBMIP
 inputs retained their independently verified application and transport scopes.
+
+The user separately reported a later fresh Devstral run that admitted document
+framing and shared text syntax and produced F and P codecs, 15 typed wire
+discriminators, five shared selector families and nine complete directional
+payloads. The exact executable revision and independent acceptance of those
+specific artifacts remain unestablished.
 [AIAGENTS12 evaluation](reviews/reliable_semantic_completion12.md)
 
 ## Workflow directory refactor — 2026-12-13

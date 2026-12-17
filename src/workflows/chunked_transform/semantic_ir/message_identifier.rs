@@ -43,8 +43,14 @@ pub(in super::super) enum IdentifierIssue {
     InvalidLiteralEvidence,
     InvalidVerification,
     InvalidHeaderEvidence,
-    SourceAuthority { role: SourceRole },
-    WireMeaning { role: LiteralRole },
+    SourceAuthority {
+        role: SourceRole,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        evidence: Option<String>,
+    },
+    WireMeaning {
+        role: LiteralRole,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -745,6 +751,13 @@ impl<'a> Offer<'a> {
                         .header_for(proposal)
                         .is_ok_and(|header| header == header_evidence.as_deref())
             }
+            IdentifierAssessment::Unresolved {
+                issue:
+                    IdentifierIssue::SourceAuthority {
+                        evidence: Some(evidence),
+                        ..
+                    },
+            } => self.evidence.contains_key(evidence.as_str()),
             IdentifierAssessment::Unresolved { .. } => true,
         }
     }
@@ -851,6 +864,7 @@ impl<'a> Offer<'a> {
                 IdentifierAssessment::Unresolved {
                     issue: IdentifierIssue::SourceAuthority {
                         role: reply.source_role,
+                        evidence: Some(proposal.evidence.clone()),
                     },
                 }
             }
@@ -982,6 +996,7 @@ impl<'a> Offer<'a> {
             Ok(reply) if reply.source_role != SourceRole::CurrentDefinition => {
                 IdentifierIssue::SourceAuthority {
                     role: reply.source_role,
+                    evidence: Some(proposal.evidence.clone()),
                 }
             }
             Ok(reply) if reply.literal_role != LiteralRole::MessageDiscriminator => {
@@ -1006,7 +1021,10 @@ impl<'a> Offer<'a> {
                     };
                     if role != SourceRole::CurrentDefinition {
                         return Ok(IdentifierAssessment::Unresolved {
-                            issue: IdentifierIssue::SourceAuthority { role },
+                            issue: IdentifierIssue::SourceAuthority {
+                                role,
+                                evidence: Some(proposal.evidence.clone()),
+                            },
                         });
                     }
                 }

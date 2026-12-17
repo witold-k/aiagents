@@ -1297,7 +1297,7 @@ fn text_codec_scope(
         let matched = layout.as_ref().is_some_and(|layout| {
             indexed_slots
                 .iter()
-                .all(|(prefix, &minimum)| layout.covers_indexed_slot(prefix, minimum))
+                .all(|(prefix, observed)| layout.covers_indexed_slot(prefix, observed))
         });
         scoped.requirements.insert(
             "indexed_payload_bindings",
@@ -1341,6 +1341,56 @@ fn text_codec_scope(
             scoped.requirements.insert("framing", Unresolved);
         }
     }
+    scoped
+}
+
+fn text_outbound_empty_scope(
+    ir: &SemanticIr,
+    entity: &str,
+    message: &MessageProjection,
+    allow: bool,
+) -> ScopedPacket {
+    use RequirementStatus::*;
+    let subject = message_formalization::subject(entity);
+    let key = message_wire::record_id(&format!("{}{entity}", message_wire::CODEC_PREFIX));
+    let mut scoped = ScopedPacket {
+        requirements: BTreeMap::new(),
+        roots: vec![key.clone(), format!("{subject}:payload_contract")],
+        capability: "empty_text_frame_encoder",
+        endpoint_capability: None,
+    };
+    let layout = message_wire_rust::text_payload(ir, &subject);
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let ownership = if !catalogue.indexed_slots(message).is_empty() {
+        Conflicting
+    } else {
+        text_layout_source_gap(ir, message, layout.as_ref())
+            .unwrap_or_else(|| ownership_status(ir, entity, allow))
+    };
+    let framing = match message_wire_rust::fact(ir, message_framing::RECORD) {
+        Some(Fact::EmptyTextOutboundFraming { .. }) => {
+            if message_wire_rust::outbound_empty_frame(ir, entity).is_some() {
+                packet_support(ir, &[message_framing::RECORD.into()], allow)
+            } else {
+                Unresolved
+            }
+        }
+        Some(Fact::Framing { .. }) => NotApplicable,
+        _ => Missing,
+    };
+    scoped.requirements.extend([
+        (
+            "canonical_identity",
+            requirement_status(message, "identity", allow, Missing),
+        ),
+        ("payload_contract", ownership),
+        ("wire_applicability", packet_support(ir, &[key], allow)),
+        ("scope_applicability", framing),
+        (
+            "dependency_closure",
+            packet_support(ir, &scoped.roots, allow),
+        ),
+    ]);
     scoped
 }
 
@@ -1681,7 +1731,8 @@ pub(super) fn task(
     status_policy: Option<&RequestStatusPolicy>,
 ) -> Result<String, String> {
     let text_codec = profile == "text_frame_codec";
-    let scoped_profile = PACKET_PROFILES.contains(&profile) || text_codec;
+    let text_outbound = profile == "text_empty_frame_encoder";
+    let scoped_profile = PACKET_PROFILES.contains(&profile) || text_codec || text_outbound;
     let full = matches!(profile, "wire" | "complete_message");
     let requirements = match profile {
         "identity" => IDENTITY,
@@ -1714,6 +1765,8 @@ pub(super) fn task(
         let statuses: BTreeMap<_, _> = if scoped_profile {
             let scoped = if text_codec {
                 text_codec_scope(ir, id, message, allow_model_supported)
+            } else if text_outbound {
+                text_outbound_empty_scope(ir, id, message, allow_model_supported)
             } else {
                 packet_scope(
                     ir,

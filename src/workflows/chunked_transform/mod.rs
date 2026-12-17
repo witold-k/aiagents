@@ -77,7 +77,7 @@ const CHUNK_CHARS: usize = 8_000;
 pub const CHUNK_OVERLAP_CHARS: usize = 1_000;
 const MIN_RECOVERY_CHARS: usize = 700;
 const MAX_RECOVERY_WINDOWS: usize = 32;
-const CHECKPOINT_VERSION: u32 = 34;
+const CHECKPOINT_VERSION: u32 = 36;
 const PUBLICATION_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1631,6 +1631,54 @@ impl<'a> ChunkedTransformWorkflow<'a> {
     }
 }
 
+fn replay_document_options(
+    identity_replay: bool,
+    options: &[String],
+) -> Result<Option<semantic_ir::DocumentMessageOptions>, String> {
+    if options.iter().any(|option| option == "--graph-only") {
+        if !identity_replay || options.len() != 1 {
+            return Err(
+                "--graph-only requires identity replay and no other workflow options".into(),
+            );
+        }
+        return Ok(None);
+    }
+    semantic_ir::DocumentMessageOptions::parse(options)
+}
+
+#[cfg(test)]
+mod replay_production_defaults_tests {
+    use super::replay_document_options;
+    use std::path::PathBuf;
+
+    #[test]
+    fn replay_and_normal_runs_default_to_generation() {
+        for replay in [false, true] {
+            let options = replay_document_options(replay, &[]).unwrap().unwrap();
+            assert!(options.generate);
+            assert!(options.allow_model_supported);
+            assert_eq!(options.destination, PathBuf::from("generated"));
+        }
+    }
+
+    #[test]
+    fn replay_supports_explicit_graph_only_and_destination() {
+        let graph_only = ["--graph-only".to_owned()];
+        assert!(
+            replay_document_options(true, &graph_only)
+                .unwrap()
+                .is_none()
+        );
+        assert!(replay_document_options(false, &graph_only).is_err());
+        let custom = ["--document-wide".to_owned(), "custom".to_owned()];
+        let options = replay_document_options(true, &custom).unwrap().unwrap();
+        assert_eq!(options.destination, PathBuf::from("custom"));
+        assert!(options.generate);
+        let conflicting = [graph_only.as_slice(), custom.as_slice()].concat();
+        assert!(replay_document_options(true, &conflicting).is_err());
+    }
+}
+
 impl Workflow for ChunkedTransformWorkflow<'_> {
     fn execute(&self) -> WorkflowResult {
         let read_flag = |name: &str, default: bool| -> Result<bool, String> {
@@ -1646,15 +1694,19 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Err(err) => return WorkflowResult::Error(err),
         };
         let task_options = self.task_args.get(1..).unwrap_or_default();
-        // Bare identity replay remains the historical graph-only diagnostic.
-        let document_messages = if aifix_identity_replay && task_options.is_empty() {
-            None
-        } else {
-            match semantic_ir::DocumentMessageOptions::parse(task_options) {
-                Ok(options) => options,
-                Err(error) => return WorkflowResult::Error(error),
-            }
+        let document_messages = match replay_document_options(aifix_identity_replay, task_options) {
+            Ok(options) => options,
+            Err(error) => return WorkflowResult::Error(error),
         };
+        let offline_replay = match read_flag("AIFIX_OFFLINE_REPLAY", false) {
+            Ok(enabled) => enabled,
+            Err(err) => return WorkflowResult::Error(err),
+        };
+        if offline_replay && !aifix_identity_replay {
+            return WorkflowResult::Error("AIFIX_OFFLINE_REPLAY requires identity replay".into());
+        }
+        let graph_only = aifix_identity_replay && document_messages.is_none();
+        let diagnostic_replay = graph_only || offline_replay;
         let read_limit = |name| match std::env::var(name) {
             Ok(raw) => raw
                 .parse::<usize>()
@@ -1691,27 +1743,23 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Choose document-wide completion or legacy selected formalization options".into(),
             );
         }
-        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", !aifix_identity_replay)
-        {
+        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", !diagnostic_replay) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_assertion_verify =
-            match read_flag("AIFIX_ASSERTION_VERIFY", !aifix_identity_replay) {
-                Ok(enabled) => enabled,
-                Err(err) => return WorkflowResult::Error(err),
-            };
-        let aifix_relation_extract =
-            match read_flag("AIFIX_RELATION_EXTRACT", !aifix_identity_replay) {
-                Ok(enabled) => enabled,
-                Err(err) => return WorkflowResult::Error(err),
-            };
-        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", !aifix_identity_replay)
-        {
+        let aifix_assertion_verify = match read_flag("AIFIX_ASSERTION_VERIFY", !diagnostic_replay) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
-        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", !aifix_identity_replay) {
+        let aifix_relation_extract = match read_flag("AIFIX_RELATION_EXTRACT", !diagnostic_replay) {
+            Ok(enabled) => enabled,
+            Err(err) => return WorkflowResult::Error(err),
+        };
+        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", !diagnostic_replay) {
+            Ok(enabled) => enabled,
+            Err(err) => return WorkflowResult::Error(err),
+        };
+        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", !diagnostic_replay) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -4354,7 +4402,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             }
             .build_for(&input, project_messages, document_messages.is_some())
         };
-        if aifix_identity_replay {
+        if diagnostic_replay {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 if document_messages.is_some() {
                     ir.materialize_batch_facts(&source)?;

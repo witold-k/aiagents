@@ -8,16 +8,35 @@ use crate::workflows::message_semantics::{Fact, Finding};
 
 pub(super) const TARGET: &str = "document";
 pub(super) const RECORD: &str = "message_semantic:document_framing";
+pub(super) const ENCODING_RECORD: &str = "message_semantic:document_frame_encoding";
+const TERMINATORS_RECORD: &str = "message_semantic:document_frame_terminators";
+const COMMENTS_RECORD: &str = "message_semantic:document_frame_comments";
+const SEPARATORS_RECORD: &str = "message_semantic:document_frame_separators";
+const PROPERTIES: [&str; 4] = [
+    ENCODING_RECORD,
+    TERMINATORS_RECORD,
+    COMMENTS_RECORD,
+    SEPARATORS_RECORD,
+];
+const PROPERTY_REVIEW: &str = r#"Independently verify the proposed framing property against the cited source and check the surrounding excerpts for contradictions. Require the exact complete value and shared applicability to ordinary text frames. A null comment prefix requires explicit absence. Distinguish frame endings, comments and between-field separators. Do not repair damaged grammar. Reply exactly {"entailed":true} or {"entailed":false}."#;
+
+pub(super) fn is_property(id: &str) -> bool {
+    PROPERTIES.contains(&id)
+}
+const ENCODING_REVIEW: &str = r#"Independently verify the proposed encoding for ordinary text frames against the cited original source. Check that the source explicitly names it as applicable to ordinary frames. Reject conflicting, narrower, or merely illustrative uses. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const MAX_EXCERPT: usize = 4200;
 const PROPOSE: &str = r#"Read the original prose for shared text message framing. Extract the text encoding as explicitly named in the document, every permitted frame termination sequence (not body whitespace), and the comment introducer. Include all termination alternatives from the source, including multicharacter sequences. Give the exact characters using JSON escapes. Return JSON keys encoding (the exact source encoding name), delimiters (an array), comment_prefix (one exact token, or null only for explicit absence), and evidence (the numbered excerpts). Return null if any of these aspects is unknown or not globally applicable."#;
 const SEPARATORS: &str = r#"Find the permitted whitespace or delimiters between the fields of the text message. If the grammar gives a rule that lists the literal field separators, return its exact name in rule and give an empty tokens array. Otherwise give rule:null and all literal field separator characters in tokens if prose establishes them. Do not select frame terminators. Return JSON with keys rule, tokens and evidence (numbered excerpts), or null if incomplete."#;
 const RECOVER_PROPOSAL: &str = r#"Extract shared text framing from the numbered original excerpts. Return only a JSON object with encoding, delimiters, comment_prefix and evidence. Use JSON escapes for each complete frame ending and cite excerpt numbers as integers. Include comment_prefix explicitly: use null only if the source explicitly rules out comments. Return null if any requested property cannot be established. Use unambiguous prose when a grammar production is damaged."#;
 const RECOVER_SEPARATORS: &str = r#"Identify only the exact field separators established by the original numbered excerpts. Return a JSON object with tokens (an array containing each literal separator), rule (null), and evidence (an array of excerpt numbers). Do not treat frame terminators as field separators. An imperfect production is evidence for an exact, visibly present literal only when both the literal and its role are unambiguous. Do not repair ambiguous grammar or infer tokens from examples. Return null if the excerpts do not establish the complete list."#;
+const RECONSTRUCT_SEPARATOR_RULE: &str = r#"A selected literal production contains a narrowly diagnosed missing quotation mark. Review the bounded reconstruction candidates against the original production and surrounding source. Select a candidate only if the exact reconstructed production is unambiguous, preserves every intact alternative, and is independently supported by applicable source context. Return JSON with rule (the exact selected rule), reconstructed (the candidate expression exactly as supplied), evidence (excerpt numbers), and entailed:true; return null otherwise."#;
+const INDEPENDENT_SEPARATOR_RULE: &str = r#"The selected separator evidence contains an incomplete literal production. Choose a different rule only if the original excerpts explicitly establish that it independently defines every permitted field separator for the same scope. Do not repair the original rule or drop any of its intact alternatives. Cite the independent source excerpt. Return either its exact rule name with an empty tokens array, or its complete literal tokens with rule set to null. Return null if there is no such rule."#;
 const RECOVER_SEPARATOR_ROLES: &str = r#"Read only the original rule for whitespace or delimiters BETWEEN ordinary fields. The supplied frame endings and comment introducer have different roles. Exclude those complete tokens from the separator list. An independently shown separator can be a prefix of a longer frame ending. Use exact literal strings and cite the numbered original excerpts. Return only {"tokens":[" "],"rule":null,"evidence":[1]} with the actual tokens and excerpt numbers, or null if the complete list is unresolved. Do not repair ambiguous grammar."#;
 const TERMINATORS: &str = r#"Identify only the complete text frame endings shared by ordinary messages. Return JSON with delimiters, an array of complete strings using JSON escapes, and evidence, an array of original excerpt numbers. Include each explicitly allowed alternative. Use clear operative prose if a production is damaged. Return null if the evidence is incomplete, contradictory or limited to a narrower scope."#;
 const COMMENTS: &str = r#"Identify only the trailing comment rule for ordinary text frames. Return JSON with status, evidence (an array of excerpt numbers), and prefix only if status is present. Use present for a shared, exact comment introducer, absent only for explicit prohibition, local_only for a narrower rule, conflicting for incompatible applicable rules and unknown for insufficient evidence. Use the exact literal token. Return only this JSON object."#;
 const ENCODING: &str = r#"Extract only the explicitly named text encoding of protocol messages. Copy its spelling from the excerpt, together with the excerpt number. Return exactly {"encoding":"the source spelling","evidence":[1]} or null if absent. Do not infer the encoding from example characters."#;
 const REVIEW: &str = r#"Audit the shared framing of ordinary logical text messages against the original prose and detailed grammar. A prose summary such as 'space separated' can be refined by the grammar's explicit whitespace rule. Distinguish permitted body separators from message terminators. Check the actual escaped control tokens and do not infer missing tokens. Exceptional message payload layouts are outside this shared framing claim. Return exactly {"entailed":true} if the four proposed aspects match or {"entailed":false} otherwise."#;
+const OUTBOUND_EMPTY_REVIEW: &str = r#"Independently review this limited outgoing frame. Does the original source explicitly permit transmitting an ordinary message consisting of its identifier alone followed directly by the proposed delimiter, when the message's own complete definition requires and permits no payload? Check the exact encoding, delimiter and absence of additional required frame fields against the original source. No claim is made about comments, separator alphabets or any accepted input. Reply {"entailed":true} only if the cited source supports every stated outgoing property. Otherwise reply {"entailed":false}."#;
 const RECOVER_REVIEW: &str = r#"Do the cited original passages establish all four proposed shared framing properties for ordinary text messages? Check encoding, complete frame endings, field separators and comment syntax independently. Account for explicit grammar and prose together. Answer false if any exact value or its shared applicability is unsupported or contradicted. Return only {"entailed":true} or {"entailed":false}."#;
 const REVIEW_JSON: &str = r#"root ::= "{" ws "\"entailed\"" ws ":" ws ("true" | "false") ws "}" ws
 ws ::= [ \t\r\n]*"#;
@@ -120,9 +139,12 @@ pub(super) struct FramingProgress {
     encoding: Option<Cited<String>>,
     separators: Option<Cited<Vec<String>>>,
     separator_recovery: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unresolved_separator_rule: Option<String>,
     separator_role_recovery: bool,
     confirmed_comment_absence: bool,
     review_recovery: bool,
+    full_framing_unresolved: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -391,6 +413,17 @@ impl<'a> Offer<'a> {
                 FRAMING_RECOVERY_JSON,
                 RECOVER_REVIEW,
                 REVIEW_JSON,
+                "finite-separator-references-v2",
+                "one-or-more-bnf-alphabet-v1",
+                INDEPENDENT_SEPARATOR_RULE,
+                RECONSTRUCT_SEPARATOR_RULE,
+                "bounded-quote-reconstruction-v1",
+                "retain-separators-without-encoding-v1",
+                "independent-production-candidates-v2",
+                "unconfirmed-quote-insertions-v1",
+                OUTBOUND_EMPTY_REVIEW,
+                ENCODING_REVIEW,
+                PROPERTY_REVIEW,
             ],
         )
     }
@@ -434,12 +467,60 @@ impl<'a> Offer<'a> {
         format!("evidence:{}:{}", span.start, span.end)
     }
 
-    pub(super) fn supports_record(&self, record: &Record) -> bool {
-        matches!(record.finding.supported_fact(),
-            Some(Fact::Framing { encoding, delimiters, field_separators, comment_prefix })
-            if !encoding.trim().is_empty() && valid_tokens(delimiters) && valid_tokens(field_separators)
-                 && comment_prefix.as_ref().is_none_or(|prefix| !prefix.is_empty() && prefix.len() <= 16))
-            && record.requires.is_empty()
+    pub(super) fn supports_record(&self, id: &str, record: &Record) -> bool {
+        let valid = match (id, record.finding.supported_fact()) {
+            (TERMINATORS_RECORD, Some(Fact::TextFrameTerminators { delimiters })) => {
+                valid_tokens(delimiters)
+            }
+            (SEPARATORS_RECORD, Some(Fact::TextFrameSeparators { tokens })) => valid_tokens(tokens),
+            (COMMENTS_RECORD, Some(Fact::TextFrameComments { prefix })) => prefix
+                .as_ref()
+                .is_none_or(|prefix| !prefix.is_empty() && prefix.len() <= 16),
+            (ENCODING_RECORD, Some(Fact::TextFrameEncoding { encoding })) => {
+                let evidence = self
+                    .excerpts
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, span)| record.evidence.contains(&Self::evidence_id(span)))
+                    .map(|(index, _)| index + 1)
+                    .collect();
+                self.encoding_supported(encoding, &evidence)
+            }
+            (
+                RECORD,
+                Some(Fact::Framing {
+                    encoding,
+                    delimiters,
+                    field_separators,
+                    comment_prefix,
+                }),
+            ) => {
+                !encoding.trim().is_empty()
+                    && valid_tokens(delimiters)
+                    && valid_tokens(field_separators)
+                    && comment_prefix
+                        .as_ref()
+                        .is_none_or(|prefix| !prefix.is_empty() && prefix.len() <= 16)
+            }
+            (
+                RECORD,
+                Some(Fact::EmptyTextOutboundFraming {
+                    encoding,
+                    delimiter,
+                }),
+            ) => outbound_empty_grammar(encoding, delimiter),
+            _ => false,
+        };
+        valid
+            && (record.requires.is_empty()
+                || (id == RECORD
+                    && matches!(record.finding.supported_fact(), Some(Fact::Framing { .. }))
+                    && record
+                        .requires
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<BTreeSet<_>>()
+                        == BTreeSet::from(PROPERTIES)))
             && !record.evidence.is_empty()
             && record.evidence.iter().all(|id| {
                 self.excerpts
@@ -457,27 +538,35 @@ impl<'a> Offer<'a> {
         if review.records.is_empty() {
             return Ok(Vec::new());
         }
-        let record = review
+        if review
             .records
-            .get(RECORD)
-            .filter(|record| {
-                review.records.len() == 1
-                    && !record.finding.is_reviewed()
-                    && self.supports_record(record)
-            })
-            .ok_or("Invalid recorded framing interpretation")?;
+            .iter()
+            .any(|(id, record)| record.finding.is_reviewed() || !self.supports_record(id, record))
+        {
+            return Err("Invalid recorded framing interpretation".into());
+        }
+        if let Some(record) = review.records.get(RECORD)
+            && !record.requires.is_empty()
+            && derived_contract(&review.records).as_ref() != Some(record)
+        {
+            return Err("Invalid recorded framing property dependencies".into());
+        }
         Ok(self
             .excerpts
             .iter()
             .filter_map(|span| {
                 let id = Self::evidence_id(span);
-                record.evidence.contains(&id).then(|| Node {
-                    id,
-                    data: NodeData::Evidence {
-                        span: span.clone(),
-                        quote: self.source[span.clone()].into(),
-                    },
-                })
+                review
+                    .records
+                    .values()
+                    .any(|record| record.evidence.contains(&id))
+                    .then(|| Node {
+                        id,
+                        data: NodeData::Evidence {
+                            span: span.clone(),
+                            quote: self.source[span.clone()].into(),
+                        },
+                    })
             })
             .collect())
     }
@@ -495,39 +584,263 @@ impl<'a> Offer<'a> {
         progress: &mut FramingProgress,
         issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
-        self.interpret_from(progress, issues, |prompt, data| {
+        let mut ask = |prompt: &str, data: &str| {
             let tokens = llm.max_tokens().min(512);
             let response = if let Some(grammar) = response_grammar(prompt, self.excerpts.len()) {
                 let run = || llm.run_text_grammar_step(prompt, data, tokens, &grammar);
-                if prompt == RECOVER_REVIEW {
+                if matches!(
+                    prompt,
+                    RECOVER_REVIEW | OUTBOUND_EMPTY_REVIEW | ENCODING_REVIEW | PROPERTY_REVIEW
+                ) {
                     llm.evidence_review(run)
                 } else {
                     run()
                 }
             } else {
-                llm.run_semantic_text_step(prompt, data, tokens, prompt == REVIEW)
+                llm.run_semantic_text_step(
+                    prompt,
+                    data,
+                    tokens,
+                    matches!(prompt, REVIEW | RECONSTRUCT_SEPARATOR_RULE),
+                )
             };
             match response {
                 Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
                 result => result,
             }
-        })
+        };
+        self.interpret_with_partial(progress, issues, &mut ask)
     }
 
-    fn literal_rules(&self) -> BTreeMap<String, Option<(usize, Vec<String>)>> {
-        let mut rules = BTreeMap::new();
-        for (index, span) in self.excerpts.iter().enumerate() {
-            for line in self.source[span.clone()].lines() {
-                let Some((name, definition)) = separator_production(line) else {
-                    continue;
-                };
-                rules
-                    .entry(name)
-                    .and_modify(|previous| *previous = None)
-                    .or_insert_with(|| definition.map(|tokens| (index + 1, tokens)));
+    fn interpret_with_partial<E>(
+        &self,
+        progress: &mut FramingProgress,
+        issues: &mut Vec<String>,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<FormalizationReview, E> {
+        let mut review =
+            if !progress.full_framing_unresolved || !progress.valid(self.excerpts.len()) {
+                let review = self.interpret_from(progress, issues, &mut *ask)?;
+                if !review.records.is_empty() {
+                    return Ok(review);
+                }
+                if progress.separators.is_none() {
+                    progress.full_framing_unresolved = true;
+                    self.review_empty_outbound(progress, issues, &mut *ask)?
+                } else {
+                    review
+                }
+            } else {
+                self.review_empty_outbound(progress, issues, &mut *ask)?
+            };
+        let proposal = progress.proposal.as_ref();
+        let endings = progress
+            .terminators
+            .as_ref()
+            .map(|part| (&part.value, &part.evidence))
+            .or_else(|| proposal.map(|part| (&part.value.delimiters, &part.evidence)));
+        let candidates = [
+            progress.encoding.as_ref().map(|part| {
+                (
+                    ENCODING_RECORD,
+                    Fact::TextFrameEncoding {
+                        encoding: part.value.clone(),
+                    },
+                    &part.evidence,
+                )
+            }),
+            endings.map(|(delimiters, evidence)| {
+                (
+                    TERMINATORS_RECORD,
+                    Fact::TextFrameTerminators {
+                        delimiters: delimiters.clone(),
+                    },
+                    evidence,
+                )
+            }),
+            proposal.map(|part| {
+                (
+                    COMMENTS_RECORD,
+                    Fact::TextFrameComments {
+                        prefix: part.value.comment_prefix.clone(),
+                    },
+                    &part.evidence,
+                )
+            }),
+            progress.separators.as_ref().map(|part| {
+                (
+                    SEPARATORS_RECORD,
+                    Fact::TextFrameSeparators {
+                        tokens: part.value.clone(),
+                    },
+                    &part.evidence,
+                )
+            }),
+        ];
+        for (id, fact, cited) in candidates.into_iter().flatten() {
+            let request = format!(
+                "Original source excerpts\n{}\nCited excerpt numbers\n{}\nProposed property\n{}",
+                self.context(),
+                serde_json::json!(cited),
+                serde_json::json!(&fact),
+            );
+            let prompt = if id == ENCODING_RECORD {
+                ENCODING_REVIEW
+            } else {
+                PROPERTY_REVIEW
+            };
+            if let Ok(Assessment { entailed: true }) = parse_stage_response(&ask(prompt, &request)?)
+            {
+                review.records.insert(
+                    id.into(),
+                    Record {
+                        evidence: cited
+                            .iter()
+                            .map(|index| Self::evidence_id(&self.excerpts[index - 1]))
+                            .collect(),
+                        requires: BTreeSet::new(),
+                        finding: Finding::ModelSupported { fact },
+                    },
+                );
             }
         }
-        rules
+        if !issues.iter().any(|issue| {
+            issue.starts_with("review/") && issue.ends_with("/semantic_review_rejection")
+        }) && let Some(contract) = derived_contract(&review.records)
+        {
+            let request = format!(
+                "Original source excerpts\n{}\nProposed framing\n{}",
+                self.context(),
+                serde_json::json!(contract.finding.supported_fact())
+            );
+            if let Ok(Assessment { entailed: true }) =
+                parse_stage_response(&ask(RECOVER_REVIEW, &request)?)
+            {
+                review.records.insert(RECORD.into(), contract);
+            }
+        }
+        Ok(review)
+    }
+
+    fn review_empty_outbound<E>(
+        &self,
+        progress: &FramingProgress,
+        issues: &mut Vec<String>,
+        mut ask: impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<FormalizationReview, E> {
+        let empty = || FormalizationReview {
+            fingerprint: self.fingerprint(),
+            records: BTreeMap::new(),
+        };
+        let (Some(proposal), Some(encoding)) = (&progress.proposal, &progress.encoding) else {
+            return Ok(empty());
+        };
+        let Some(delimiter) = proposal
+            .value
+            .delimiters
+            .iter()
+            .filter(|delimiter| outbound_empty_grammar(&encoding.value, delimiter))
+            .min_by_key(|delimiter| (delimiter.len(), *delimiter))
+        else {
+            return Ok(empty());
+        };
+        let fact = Fact::EmptyTextOutboundFraming {
+            encoding: encoding.value.clone(),
+            delimiter: delimiter.clone(),
+        };
+        let spans = proposal
+            .evidence
+            .union(&encoding.evidence)
+            .map(|&index| &self.excerpts[index - 1])
+            .collect::<Vec<_>>();
+        let source = spans
+            .iter()
+            .map(|span| &self.source[(*span).clone()])
+            .collect::<Vec<_>>()
+            .join("\n");
+        let context = format!(
+            "Cited source\n{source}\nProposed scope\n{}",
+            serde_json::json!(fact)
+        );
+        match parse_stage_response::<Assessment>(&ask(OUTBOUND_EMPTY_REVIEW, &context)?) {
+            Ok(Assessment { entailed: true }) => {
+                Ok(self.review_result(Ok(Assessment { entailed: true }), 1, fact, spans, issues))
+            }
+            Ok(_) => {
+                issues.push("outbound_empty/1/semantic_review_rejection".into());
+                Ok(empty())
+            }
+            Err(reason) => {
+                issues.push(format!("outbound_empty/1/{reason}"));
+                Ok(empty())
+            }
+        }
+    }
+
+    fn rule_definitions(&self) -> BTreeMap<String, Option<RuleDefinition>> {
+        let mut definitions = BTreeMap::new();
+        for (index, span) in self.excerpts.iter().enumerate() {
+            let mut lines = self.source[span.clone()].lines().peekable();
+            while let Some(line) = lines.next() {
+                if production_expression(line).is_none() {
+                    continue;
+                }
+                let mut lines_of_rule = line.to_owned();
+                while let Some(continuation) =
+                    lines.next_if(|line| line.trim_start().starts_with(['|', '/']))
+                {
+                    lines_of_rule.push('\n');
+                    lines_of_rule.push_str(continuation);
+                }
+                let Some((name, expression, dialect)) = production_expression(&lines_of_rule)
+                else {
+                    continue;
+                };
+                definitions
+                    .entry(name)
+                    .and_modify(|previous| *previous = None)
+                    .or_insert(Some(RuleDefinition {
+                        excerpt: index + 1,
+                        expression: expression.into(),
+                        expression_start: {
+                            let mut matches =
+                                self.source[span.clone()].match_indices(&lines_of_rule);
+                            let first = matches.next();
+                            first
+                                .filter(|_| matches.next().is_none())
+                                .map(|(offset, _)| {
+                                    span.start
+                                        + offset
+                                        + (expression.as_ptr() as usize
+                                            - lines_of_rule.as_ptr() as usize)
+                                })
+                        },
+                        dialect,
+                    }));
+            }
+        }
+        definitions
+    }
+
+    fn literal_rules(&self) -> BTreeMap<String, Option<(usize, LiteralProduction)>> {
+        let definitions = self.rule_definitions();
+        definitions
+            .iter()
+            .map(|(name, definition)| {
+                let rule = definition.as_ref().map(|definition| {
+                    let mut budget = 64;
+                    let resolved = resolve_production(
+                        name,
+                        definition,
+                        &definitions,
+                        &mut BTreeSet::new(),
+                        &mut budget,
+                    );
+                    (definition.excerpt, resolved)
+                });
+                (name.clone(), rule)
+            })
+            .collect()
     }
 
     #[cfg(test)]
@@ -584,22 +897,6 @@ impl<'a> Offer<'a> {
             .proposal
             .as_mut()
             .expect("assigned framing proposal");
-        if progress.failed_joint_proposals == 1
-            && proposal.value.comment_prefix.is_none()
-            && !progress.confirmed_comment_absence
-        {
-            match self.comment_rule(&ask(COMMENTS, &context)?) {
-                Ok(comment) => {
-                    progress.confirmed_comment_absence = comment.value.is_none();
-                    proposal.value.comment_prefix = comment.value;
-                    proposal.evidence.extend(comment.evidence);
-                }
-                Err(reason) => {
-                    issues.push(reason);
-                    return Ok(empty());
-                }
-            }
-        }
         if progress
             .encoding
             .as_ref()
@@ -628,8 +925,21 @@ impl<'a> Offer<'a> {
                     }
                 }
             };
-            if progress.encoding.is_none() {
-                return Ok(empty());
+        }
+        if progress.failed_joint_proposals == 1
+            && proposal.value.comment_prefix.is_none()
+            && !progress.confirmed_comment_absence
+        {
+            match self.comment_rule(&ask(COMMENTS, &context)?) {
+                Ok(comment) => {
+                    progress.confirmed_comment_absence = comment.value.is_none();
+                    proposal.value.comment_prefix = comment.value;
+                    proposal.evidence.extend(comment.evidence);
+                }
+                Err(reason) => {
+                    issues.push(reason);
+                    return Ok(empty());
+                }
             }
         }
         if progress.separators.is_none() {
@@ -640,8 +950,7 @@ impl<'a> Offer<'a> {
             });
             let separator_roles =
                 format!("{context}\nProposed frame boundaries and comment role\n{roles}");
-            let parse = |response: &str| {
-                let part = self.separators(response, &rules)?;
+            let check_roles = |part: Cited<Vec<String>>| {
                 if part.value.iter().any(|token| {
                     proposal.value.delimiters.contains(token)
                         || proposal.value.comment_prefix.as_ref() == Some(token)
@@ -650,20 +959,121 @@ impl<'a> Offer<'a> {
                 }
                 Ok(part)
             };
+            let parse = |response: &str| self.separators(response, &rules).and_then(check_roles);
             if !progress.separator_recovery {
                 let available: Vec<_> = rules
                     .iter()
-                    .filter_map(|(name, rule)| rule.as_ref().map(|(_, tokens)| (name, tokens)))
+                    .map(|(name, rule)| (name, rule.as_ref()))
                     .collect();
                 let separator_context = format!(
-                    "{context}\nLiteral grammar rules (already parsed)\n{}",
+                    "{context}\nLiteral grammar observations (complete describes a finite language; repetition.complete_alphabet describes only the alphabet of one-or-more repetitions). Unconfirmed quote insertions are diagnostics and must not be used as evidence.\n{}",
                     serde_json::json!(available)
                 );
-                match parse(&ask(SEPARATORS, &separator_context)?) {
+                let response = ask(SEPARATORS, &separator_context)?;
+                match parse(&response) {
                     Ok(separators) => progress.separators = Some(separators),
+                    Err(reason @ ("incomplete_literal_rule" | "ambiguous_literal_rule")) => {
+                        issues.push(format!("separators/1/{reason}"));
+                        progress.unresolved_separator_rule =
+                            self.unresolved_separator_rule(&response, &rules);
+                        if progress.unresolved_separator_rule.is_none() {
+                            issues.push("separators/independent/ambiguous_source_binding".into());
+                            return Ok(empty());
+                        }
+                        progress.separator_recovery = true;
+                    }
                     Err(reason) => {
                         progress.separator_recovery = true;
                         issues.push(format!("separators/1/{reason}"));
+                    }
+                }
+            }
+            if progress.separators.is_none()
+                && let Some(rule) = &progress.unresolved_separator_rule
+            {
+                // A competing definition has no single set of intact literals
+                // against which an independently complete rule can be checked.
+                let Some(Some((damaged_index, damaged))) = rules.get(rule) else {
+                    return Ok(empty());
+                };
+                if !damaged.unconfirmed_quote_insertions.is_empty() {
+                    let source_span = &self.excerpts[*damaged_index - 1];
+                    let provenance = serde_json::json!({
+                        "rule": rule,
+                        "excerpt": damaged_index,
+                        "source_span": source_span,
+                        "insertions": damaged.unconfirmed_quote_insertions,
+                    });
+                    let issue = format!("separators/unconfirmed_quote_insertions/{provenance}");
+                    if !issues.contains(&issue) {
+                        issues.push(issue);
+                    }
+                }
+                if let Some((offset, expression, reparsed)) = self.reconstruct_rule(rule, damaged) {
+                    let candidates = [serde_json::json!({
+                        "expression": expression,
+                        "source_byte_offset": offset,
+                        "insertion": damaged.unconfirmed_quote_insertions[0],
+                    })];
+                    let request = serde_json::json!({
+                        "rule": rule, "original_excerpt": damaged_index,
+                        "source": serde_json::from_str::<serde_json::Value>(&context).expect("numbered excerpts"),
+                        "candidates": candidates,
+                    });
+                    let response = ask(RECONSTRUCT_SEPARATOR_RULE, &request.to_string())?;
+                    if let Ok(separators) = self
+                        .verified_reconstruction(
+                            &response,
+                            rule,
+                            *damaged_index,
+                            &expression,
+                            reparsed,
+                        )
+                        .and_then(check_roles)
+                    {
+                        let provenance = serde_json::json!({
+                            "rule": rule, "candidate": candidates[0], "evidence": separators.evidence,
+                        });
+                        issues.push(format!(
+                            "separators/verified_quote_reconstruction/{provenance}"
+                        ));
+                        progress.separators = Some(separators);
+                    }
+                }
+                if progress.separators.is_none() {
+                    let candidates = rules
+                        .iter()
+                        .filter_map(|(name, definition)| {
+                            let (index, production) = definition.as_ref()?;
+                            (name != rule
+                                && production.has_complete_alphabet()
+                                && damaged
+                                    .tokens
+                                    .iter()
+                                    .all(|token| production.tokens.contains(token)))
+                            .then_some((name, (index, production)))
+                        })
+                        .collect::<BTreeMap<_, _>>();
+                    if candidates.is_empty() {
+                        return Ok(empty());
+                    }
+                    let context = format!(
+                        "{separator_roles}\nUnresolved separator rule: {rule}\nIndependent literal candidates: {}",
+                        serde_json::json!(candidates)
+                    );
+                    let response = ask(INDEPENDENT_SEPARATOR_RULE, &context)?;
+                    let independent = self
+                        .independent_separators(&response, &candidates)
+                        .and_then(check_roles);
+                    match independent {
+                        Ok(mut separators) => {
+                            separators.evidence.insert(*damaged_index);
+                            progress.separators = Some(separators);
+                        }
+                        Err(reason) => {
+                            issues.push(format!("separators/independent/{reason}"));
+                            return Ok(empty());
+                        }
                     }
                 }
             }
@@ -690,7 +1100,9 @@ impl<'a> Offer<'a> {
                 }
             }
         }
-        let encoding = progress.encoding.as_ref().expect("assigned text encoding");
+        let Some(encoding) = progress.encoding.as_ref() else {
+            return Ok(empty());
+        };
         let separators = progress
             .separators
             .as_ref()
@@ -880,10 +1292,141 @@ impl<'a> Offer<'a> {
         })
     }
 
+    fn independent_separators(
+        &self,
+        response: &str,
+        candidates: &BTreeMap<&String, (&usize, &LiteralProduction)>,
+    ) -> Result<Cited<Vec<String>>, &'static str> {
+        let selection = parse_stage_response::<Separators>(response)?;
+        let mut evidence = self
+            .resolve_citations(&selection.evidence)
+            .ok_or("invalid_evidence_reference")?;
+        let (index, production) = if let Some(rule) = selection.rule {
+            if !selection.tokens.is_empty() {
+                return Err("contradictory_interpretation");
+            }
+            let name = canonical_rule_name(&rule).map_err(|()| "invalid_rule_name")?;
+            candidates
+                .get(&name)
+                .copied()
+                .ok_or("no_supported_definition")?
+        } else {
+            let mut tokens = selection.tokens;
+            tokens.iter_mut().for_each(normalize_controls);
+            if !valid_tokens(&tokens) {
+                return Err("unsupported_interpretation");
+            }
+            let mut matches = candidates.values().copied().filter(|(index, production)| {
+                evidence.contains(index)
+                    && production.tokens.len() == tokens.len()
+                    && production.tokens.iter().all(|token| tokens.contains(token))
+            });
+            let selected = matches.next().ok_or("no_supported_definition")?;
+            if matches.next().is_some() {
+                return Err("ambiguous_source_binding");
+            }
+            selected
+        };
+        if !evidence.contains(index) {
+            return Err("invalid_evidence_reference");
+        }
+        evidence.extend(&production.dependencies);
+        Ok(Cited {
+            value: production.tokens.clone(),
+            evidence,
+        })
+    }
+
+    fn unresolved_separator_rule(
+        &self,
+        response: &str,
+        rules: &BTreeMap<String, Option<(usize, LiteralProduction)>>,
+    ) -> Option<String> {
+        let selection = parse_stage_response::<Separators>(response).ok()?;
+        if let Some(rule) = selection.rule {
+            return canonical_rule_name(&rule).ok();
+        }
+        let evidence = self.resolve_citations(&selection.evidence)?;
+        let mut tokens = selection.tokens;
+        tokens.iter_mut().for_each(normalize_controls);
+        let mut damaged = damaged_literal_rules(rules, &evidence, &tokens);
+        let name = damaged.next()?;
+        damaged.next().is_none().then(|| name.clone())
+    }
+
+    fn reconstruct_rule(
+        &self,
+        rule: &str,
+        damaged: &LiteralProduction,
+    ) -> Option<(usize, String, LiteralProduction)> {
+        let [edit] = damaged.unconfirmed_quote_insertions.as_slice() else {
+            return None;
+        };
+        let definitions = self.rule_definitions();
+        let original = definitions.get(rule)?.as_ref()?;
+        let offset = original.expression_start? + edit.expression_byte_offset;
+        let mut repaired = original.clone();
+        if !repaired
+            .expression
+            .is_char_boundary(edit.expression_byte_offset)
+        {
+            return None;
+        }
+        repaired
+            .expression
+            .insert(edit.expression_byte_offset, edit.quote);
+        let reparsed =
+            resolve_production(rule, &repaired, &definitions, &mut BTreeSet::new(), &mut 64);
+        (reparsed.has_complete_alphabet()
+            && reparsed.tokens.contains(&edit.token)
+            && damaged
+                .tokens
+                .iter()
+                .all(|token| reparsed.tokens.contains(token))
+            && damaged.dependencies.is_subset(&reparsed.dependencies))
+        .then_some((offset, repaired.expression, reparsed))
+    }
+
+    fn verified_reconstruction(
+        &self,
+        response: &str,
+        rule: &str,
+        source_index: usize,
+        expression: &str,
+        reparsed: LiteralProduction,
+    ) -> Result<Cited<Vec<String>>, &'static str> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Review {
+            rule: String,
+            reconstructed: String,
+            evidence: Vec<Citation>,
+            entailed: bool,
+        }
+        let review: Review = parse_stage_response(response)?;
+        if !review.entailed
+            || canonical_rule_name(&review.rule).ok().as_deref() != Some(rule)
+            || review.reconstructed != expression
+        {
+            return Err("reconstruction_not_verified");
+        }
+        let mut evidence = self
+            .resolve_citations(&review.evidence)
+            .ok_or("invalid_evidence_reference")?;
+        if !evidence.contains(&source_index) {
+            return Err("source_not_cited");
+        }
+        evidence.extend(reparsed.dependencies);
+        Ok(Cited {
+            value: reparsed.tokens,
+            evidence,
+        })
+    }
+
     fn separators(
         &self,
         response: &str,
-        rules: &BTreeMap<String, Option<(usize, Vec<String>)>>,
+        rules: &BTreeMap<String, Option<(usize, LiteralProduction)>>,
     ) -> Result<Cited<Vec<String>>, &'static str> {
         let mut separators = parse_stage_response::<Separators>(response)?;
         let mut evidence = self
@@ -891,17 +1434,32 @@ impl<'a> Offer<'a> {
             .ok_or("invalid_evidence_reference")?;
         if let Some(rule) = &separators.rule {
             let key = canonical_rule_name(rule).map_err(|()| "invalid_rule_name")?;
-            let (index, tokens) = rules
+            let (index, production) = rules
                 .get(&key)
-                .and_then(Option::as_ref)
-                .ok_or("unsupported_literal_rule")?;
+                .ok_or("unsupported_literal_rule")?
+                .as_ref()
+                .ok_or("ambiguous_literal_rule")?;
             if !separators.tokens.is_empty() {
                 return Err("contradictory_interpretation");
             }
-            separators.tokens.clone_from(tokens);
+            if !production.has_complete_alphabet() {
+                return Err(if production.tokens.is_empty() {
+                    "unsupported_literal_rule"
+                } else {
+                    "incomplete_literal_rule"
+                });
+            }
+            separators.tokens.clone_from(&production.tokens);
             evidence.insert(*index);
+            evidence.extend(&production.dependencies);
         } else {
             separators.tokens.iter_mut().for_each(normalize_controls);
+            if damaged_literal_rules(rules, &evidence, &separators.tokens)
+                .next()
+                .is_some()
+            {
+                return Err("incomplete_literal_rule");
+            }
         }
         if !valid_tokens(&separators.tokens) {
             return Err("unsupported_interpretation");
@@ -913,11 +1471,86 @@ impl<'a> Offer<'a> {
     }
 }
 
+pub(super) fn derived_contract(records: &BTreeMap<String, Record>) -> Option<Record> {
+    let [encoding, terminators, comments, separators] = PROPERTIES.map(|id| records.get(id));
+    let (encoding, terminators, comments, separators) =
+        (encoding?, terminators?, comments?, separators?);
+    let (
+        Fact::TextFrameEncoding { encoding: name },
+        Fact::TextFrameTerminators { delimiters },
+        Fact::TextFrameComments { prefix },
+        Fact::TextFrameSeparators { tokens },
+    ) = (
+        encoding.finding.supported_fact()?,
+        terminators.finding.supported_fact()?,
+        comments.finding.supported_fact()?,
+        separators.finding.supported_fact()?,
+    )
+    else {
+        return None;
+    };
+    if tokens
+        .iter()
+        .any(|token| delimiters.contains(token) || prefix.as_ref() == Some(token))
+        || prefix
+            .as_ref()
+            .is_some_and(|prefix| delimiters.contains(prefix))
+    {
+        return None;
+    }
+    Some(Record {
+        evidence: [encoding, terminators, comments, separators]
+            .into_iter()
+            .flat_map(|record| record.evidence.iter().cloned())
+            .collect(),
+        requires: PROPERTIES.into_iter().map(str::to_owned).collect(),
+        finding: Finding::ModelSupported {
+            fact: Fact::Framing {
+                encoding: name.clone(),
+                delimiters: delimiters.clone(),
+                field_separators: tokens.clone(),
+                comment_prefix: prefix.clone(),
+            },
+        },
+    })
+}
+
+pub(super) fn outbound_empty_grammar(encoding: &str, delimiter: &str) -> bool {
+    encoding.eq_ignore_ascii_case("ascii")
+        && !delimiter.is_empty()
+        && delimiter.bytes().all(|byte| byte.is_ascii_control())
+}
+
+fn damaged_literal_rules<'a>(
+    rules: &'a BTreeMap<String, Option<(usize, LiteralProduction)>>,
+    evidence: &'a BTreeSet<usize>,
+    tokens: &'a [String],
+) -> impl Iterator<Item = &'a String> {
+    rules.iter().filter_map(move |(name, definition)| {
+        let (index, production) = definition.as_ref()?;
+        (evidence.contains(index)
+            && !production.has_complete_alphabet()
+            && production
+                .local_tokens
+                .iter()
+                .chain(
+                    production
+                        .unconfirmed_quote_insertions
+                        .iter()
+                        .map(|candidate| &candidate.token),
+                )
+                .any(|token| tokens.contains(token)))
+        .then_some(name)
+    })
+}
+
 fn response_grammar(prompt: &str, excerpt_count: usize) -> Option<String> {
     let rule = match prompt {
-        RECOVER_REVIEW => return Some(REVIEW_JSON.into()),
+        RECOVER_REVIEW | OUTBOUND_EMPTY_REVIEW | ENCODING_REVIEW | PROPERTY_REVIEW => {
+            return Some(REVIEW_JSON.into());
+        }
         RECOVER_PROPOSAL => "joint",
-        SEPARATORS => "separator-selection",
+        SEPARATORS | INDEPENDENT_SEPARATOR_RULE => "separator-selection",
         RECOVER_SEPARATORS | RECOVER_SEPARATOR_ROLES => "separators",
         TERMINATORS => "terminators",
         COMMENTS => "comments",
@@ -991,13 +1624,78 @@ fn canonical_rule_name(rule: &str) -> Result<String, ()> {
     .ok_or(())
 }
 
-fn separator_production(line: &str) -> Option<(String, Option<Vec<String>>)> {
+#[derive(Debug, PartialEq, Eq, Serialize)]
+struct LiteralProduction {
+    tokens: Vec<String>,
+    complete: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repetition: Option<RepetitionAlphabet>,
+    #[serde(skip)]
+    dependencies: BTreeSet<usize>,
+    #[serde(skip)]
+    local_tokens: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unconfirmed_quote_insertions: Vec<QuoteInsertion>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+struct QuoteInsertion {
+    original_alternative: String,
+    expression_byte_offset: usize,
+    quote: char,
+    token: String,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+struct RepetitionAlphabet {
+    repeated_rule: String,
+    complete_alphabet: bool,
+}
+
+impl LiteralProduction {
+    fn has_complete_alphabet(&self) -> bool {
+        self.complete
+            || self
+                .repetition
+                .as_ref()
+                .is_some_and(|rule| rule.complete_alphabet)
+    }
+
+    fn new(tokens: Vec<String>, complete: bool) -> Self {
+        Self {
+            complete: complete && valid_tokens(&tokens),
+            repetition: None,
+            local_tokens: tokens.clone(),
+            unconfirmed_quote_insertions: Vec::new(),
+            tokens,
+            dependencies: BTreeSet::new(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GrammarDialect {
+    Bnf,
+    Ebnf,
+    Abnf,
+}
+
+#[derive(Clone)]
+struct RuleDefinition {
+    excerpt: usize,
+    expression: String,
+    expression_start: Option<usize>,
+    dialect: GrammarDialect,
+}
+
+fn production_expression(line: &str) -> Option<(String, &str, GrammarDialect)> {
     if let Some((name, expression)) = line.split_once("::=") {
         let name = name.trim();
         name.strip_prefix('<')?.strip_suffix('>')?;
         return Some((
             canonical_rule_name(name).ok()?,
-            literal_alternatives(expression),
+            expression,
+            GrammarDialect::Bnf,
         ));
     }
     let (name, expression) = line.split_once('=')?;
@@ -1005,20 +1703,134 @@ fn separator_production(line: &str) -> Option<(String, Option<Vec<String>>)> {
     if !name.starts_with(|c: char| c.is_ascii_alphabetic()) {
         return None;
     }
-    let canonical = canonical_rule_name(name).ok()?;
+    let name = canonical_rule_name(name).ok()?;
     let expression = expression.trim();
-    let tokens = if let Some(expression) = expression.strip_suffix(';') {
-        literal_alternatives(expression)
+    Some(if let Some(expression) = expression.strip_suffix(';') {
+        (name, expression, GrammarDialect::Ebnf)
     } else {
-        // The byte-value subset of ABNF. Ranges, references, folding and
-        // mixed literal forms require interpretation against original text.
-        expression
-            .split('/')
-            .map(abnf_bytes)
-            .collect::<Option<Vec<String>>>()
-            .filter(|tokens| valid_tokens(tokens))
+        (name, expression, GrammarDialect::Abnf)
+    })
+}
+
+#[cfg(test)]
+fn separator_production(line: &str) -> Option<(String, LiteralProduction)> {
+    let (name, expression, dialect) = production_expression(line)?;
+    Some((name, parse_production(expression, dialect, |_| None)))
+}
+
+fn resolve_production(
+    name: &str,
+    definition: &RuleDefinition,
+    definitions: &BTreeMap<String, Option<RuleDefinition>>,
+    active: &mut BTreeSet<String>,
+    budget: &mut usize,
+) -> LiteralProduction {
+    if *budget == 0 || active.len() >= 8 || !active.insert(name.into()) {
+        return LiteralProduction::new(Vec::new(), false);
+    }
+    *budget -= 1;
+    let mut resolve = |reference: &str| {
+        let target = definitions.get(reference)?.as_ref()?;
+        if target.excerpt != definition.excerpt || target.dialect != definition.dialect {
+            return None;
+        }
+        let mut result = resolve_production(reference, target, definitions, active, budget);
+        result.dependencies.insert(target.excerpt);
+        Some(result)
     };
-    Some((canonical, tokens))
+    let production = if definition.dialect == GrammarDialect::Bnf
+        && let Some(repeated_rule) = repetition_atom(name, &definition.expression)
+    {
+        let mut alphabet =
+            resolve(&repeated_rule).unwrap_or_else(|| LiteralProduction::new(Vec::new(), false));
+        alphabet.repetition = Some(RepetitionAlphabet {
+            repeated_rule,
+            complete_alphabet: alphabet.complete,
+        });
+        // The strings are the repeated rule's alphabet. The enclosing
+        // language includes arbitrarily long concatenations of those strings.
+        alphabet.complete = false;
+        alphabet.local_tokens.clear();
+        alphabet.unconfirmed_quote_insertions.clear();
+        alphabet
+    } else {
+        parse_production(&definition.expression, definition.dialect, resolve)
+    };
+    active.remove(name);
+    production
+}
+
+/// Recognize a single base alternative and a direct, one-token step.
+fn repetition_atom(name: &str, expression: &str) -> Option<String> {
+    let (left, right) = expression.split_once('|')?;
+    [(left, right), (right, left)]
+        .into_iter()
+        .find_map(|(base, step)| {
+            let (atom, rest) = bnf_reference(base)?;
+            if !rest.trim().is_empty() || atom == name {
+                return None;
+            }
+            let (first, rest) = bnf_reference(step)?;
+            let (second, rest) = bnf_reference(rest)?;
+            let direct_step =
+                (first == name && second == atom) || (first == atom && second == name);
+            (direct_step && rest.trim().is_empty()).then_some(atom)
+        })
+}
+
+fn bnf_reference(expression: &str) -> Option<(String, &str)> {
+    let expression = expression.trim_start();
+    expression.strip_prefix('<')?;
+    let end = expression.find('>')? + 1;
+    let (name, rest) = expression.split_at(end);
+    Some((canonical_rule_name(name).ok()?, rest))
+}
+
+/// Expand a bounded product of exact BNF literals and resolved references.
+fn bnf_sequence(
+    expression: &str,
+    resolve: &mut impl FnMut(&str) -> Option<LiteralProduction>,
+) -> Option<LiteralProduction> {
+    let mut remaining = expression.trim();
+    if remaining.is_empty() {
+        return None;
+    }
+    let mut values = vec![String::new()];
+    let mut dependencies = BTreeSet::new();
+    let mut complete = true;
+    for _ in 0..16 {
+        let terms = if let Some((name, rest)) = bnf_reference(remaining) {
+            remaining = rest.trim_start();
+            let part = resolve(&name)?;
+            complete &= part.complete;
+            dependencies.extend(part.dependencies);
+            part.tokens
+        } else {
+            let mut chars = remaining.chars();
+            let literal = quoted_literal(&mut chars)?;
+            remaining = chars.as_str().trim_start();
+            vec![literal]
+        };
+        if values.len() * terms.len() > 16 {
+            return None;
+        }
+        let mut next = Vec::new();
+        for left in &values {
+            for right in &terms {
+                if left.len() + right.len() > 16 {
+                    return None;
+                }
+                next.push(format!("{left}{right}"));
+            }
+        }
+        values = next;
+        if remaining.is_empty() {
+            let mut result = LiteralProduction::new(values, complete);
+            result.dependencies = dependencies;
+            return Some(result);
+        }
+    }
+    None
 }
 
 fn abnf_bytes(alternative: &str) -> Option<String> {
@@ -1043,43 +1855,172 @@ fn abnf_bytes(alternative: &str) -> Option<String> {
         .collect()
 }
 
-fn literal_alternatives(expression: &str) -> Option<Vec<String>> {
-    let mut chars = expression.trim().chars().peekable();
-    let mut tokens = Vec::new();
-    loop {
-        while chars.next_if(|c| c.is_whitespace()).is_some() {}
-        let quote = chars.next()?;
-        if !matches!(quote, '\'' | '"') {
-            return None;
-        }
-        let mut value = String::new();
-        loop {
-            let next = chars.next()?;
-            if next == quote {
-                break;
-            }
-            value.push(if next == '\\' {
-                match chars.next()? {
-                    'n' => '\n',
-                    'r' => '\r',
-                    't' => '\t',
-                    '0' => '\0',
-                    '\\' => '\\',
-                    '\'' => '\'',
-                    '"' => '"',
-                    _ => return None,
+fn parse_production(
+    expression: &str,
+    dialect: GrammarDialect,
+    mut resolve: impl FnMut(&str) -> Option<LiteralProduction>,
+) -> LiteralProduction {
+    let separator = match dialect {
+        GrammarDialect::Bnf | GrammarDialect::Ebnf => '|',
+        GrammarDialect::Abnf => '/',
+    };
+    let mut dependencies = BTreeSet::new();
+    let mut local_tokens = Vec::new();
+    let mut insertions = Vec::new();
+    let mut result =
+        split_literal_alternatives(expression, separator, |start, raw: &str, tokens| {
+            let alternative = raw.trim();
+            let literal = match dialect {
+                GrammarDialect::Bnf | GrammarDialect::Ebnf => {
+                    let mut chars = alternative.chars();
+                    quoted_literal(&mut chars).filter(|_| chars.as_str().is_empty())
                 }
-            } else {
-                next
-            });
+                GrammarDialect::Abnf => abnf_bytes(alternative),
+            };
+            if let Some(literal) = literal {
+                local_tokens.push(literal.clone());
+                tokens.push(literal);
+                return true;
+            }
+            let part = match dialect {
+                GrammarDialect::Bnf => bnf_sequence(alternative, &mut resolve),
+                GrammarDialect::Ebnf
+                    if alternative.starts_with(|c: char| c.is_ascii_alphabetic()) =>
+                {
+                    canonical_rule_name(alternative)
+                        .ok()
+                        .and_then(|name| resolve(&name))
+                }
+                GrammarDialect::Ebnf | GrammarDialect::Abnf => None,
+            };
+            if let Some(part) = part {
+                dependencies.extend(part.dependencies);
+                let fits = tokens.len() + part.tokens.len() <= 16;
+                if fits {
+                    tokens.extend(part.tokens);
+                }
+                return part.complete && fits;
+            }
+            if dialect != GrammarDialect::Abnf
+                && insertions.len() < 16
+                && let Some(candidate) =
+                    quote_insertion(alternative, start + raw.len() - raw.trim_start().len())
+            {
+                insertions.push(candidate);
+            }
+            false
+        });
+    result.dependencies = dependencies;
+    result.local_tokens = local_tokens;
+    result.unconfirmed_quote_insertions = insertions;
+    result
+}
+
+/// Alternative separators inside quoted literals or grammar groups do not
+/// mark standalone alternatives. A damaged alternative with an unclosed
+/// quote or group can hide delimiters, so only its preceding boundaries survive.
+fn split_literal_alternatives(
+    expression: &str,
+    separator: char,
+    mut parse: impl FnMut(usize, &str, &mut Vec<String>) -> bool,
+) -> LiteralProduction {
+    let mut quote = None;
+    let mut escaped = false;
+    let mut groups = Vec::new();
+    let mut tokens = Vec::new();
+    let mut complete = true;
+    let mut start = 0;
+    let mut end = expression.len();
+    let mut collect = |start, end| {
+        complete &= parse(start, &expression[start..end], &mut tokens);
+    };
+    for (offset, ch) in expression.char_indices() {
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == open {
+                quote = None;
+            } else if ch == '\\' && separator == '|' {
+                escaped = true;
+            }
+        } else if ch == '"' || (ch == '\'' && separator == '|') {
+            quote = Some(ch);
+        } else if groups.last() == Some(&ch) {
+            groups.pop();
+        } else if separator == '/' && ch == ';' && groups.is_empty() {
+            end = offset;
+            break;
+        } else if ch == separator && groups.is_empty() {
+            collect(start, offset);
+            start = offset + ch.len_utf8();
+        } else {
+            match ch {
+                '(' => groups.push(')'),
+                '[' => groups.push(']'),
+                '{' => groups.push('}'),
+                '<' => groups.push('>'),
+                _ => {}
+            }
         }
-        tokens.push(value);
-        while chars.next_if(|c| c.is_whitespace()).is_some() {}
-        match chars.next() {
-            Some('|') => {}
-            None => return valid_tokens(&tokens).then_some(tokens),
-            _ => return None,
+    }
+    collect(start, end);
+    LiteralProduction::new(tokens, complete && !expression[end..].contains('\n'))
+}
+
+/// A diagnostic for one bounded, isolated literal alternative. An insertion
+/// never contributes a token or completeness to the parsed production.
+fn quote_insertion(alternative: &str, start: usize) -> Option<QuoteInsertion> {
+    if alternative.len() > 34 || alternative.contains(['|', '\n', '\r']) {
+        return None;
+    }
+    let is_quote = |ch| matches!(ch, '\'' | '"');
+    let first = alternative.chars().next()?;
+    let last = alternative.chars().next_back()?;
+    let (offset, quote, proposed) = match (is_quote(first), is_quote(last)) {
+        (true, false) => (alternative.len(), first, format!("{alternative}{first}")),
+        (false, true) if !matches!(first, '<' | '(' | '[' | '{') => {
+            (0, last, format!("{last}{alternative}"))
         }
+        _ => return None,
+    };
+    let mut chars = proposed.chars();
+    let token = quoted_literal(&mut chars)?;
+    if !chars.as_str().is_empty() || token.is_empty() || token.len() > 16 {
+        return None;
+    }
+    Some(QuoteInsertion {
+        original_alternative: alternative.into(),
+        expression_byte_offset: start + offset,
+        quote,
+        token,
+    })
+}
+
+fn quoted_literal(chars: &mut impl Iterator<Item = char>) -> Option<String> {
+    let quote = chars.next()?;
+    if !matches!(quote, '\'' | '"') {
+        return None;
+    }
+    let mut value = String::new();
+    loop {
+        let next = chars.next()?;
+        if next == quote {
+            return Some(value);
+        }
+        value.push(if next == '\\' {
+            match chars.next()? {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                '0' => '\0',
+                '\\' => '\\',
+                '\'' => '\'',
+                '"' => '"',
+                _ => return None,
+            }
+        } else {
+            next
+        });
     }
 }
 

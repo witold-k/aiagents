@@ -155,6 +155,22 @@ pub(super) enum Fact {
         field_separators: Vec<String>,
         comment_prefix: Option<String>,
     },
+    TextFrameEncoding {
+        encoding: String,
+    },
+    TextFrameTerminators {
+        delimiters: Vec<String>,
+    },
+    TextFrameComments {
+        prefix: Option<String>,
+    },
+    TextFrameSeparators {
+        tokens: Vec<String>,
+    },
+    EmptyTextOutboundFraming {
+        encoding: String,
+        delimiter: String,
+    },
     TextWireSyntax {
         framing: String,
         integer: Option<IntegerSyntax>,
@@ -959,7 +975,10 @@ impl ReferenceKind {
                         Fact::Cardinality { .. } | Fact::OpenCardinality { .. }
                     )
                     | (Self::PayloadContract, Fact::PayloadContract { .. })
-                    | (Self::Framing, Fact::Framing { .. })
+                    | (
+                        Self::Framing,
+                        Fact::Framing { .. } | Fact::EmptyTextOutboundFraming { .. }
+                    )
                     | (Self::TextWireSyntax, Fact::TextWireSyntax { .. })
                     | (
                         Self::LengthDelimitedPayload,
@@ -1121,6 +1140,18 @@ impl Fact {
                     && !delimiters.is_empty()
                     && delimiters.iter().all(|d| !d.is_empty())
             }
+            Self::TextFrameEncoding { encoding } => !encoding.trim().is_empty(),
+            Self::TextFrameTerminators { delimiters }
+            | Self::TextFrameSeparators { tokens: delimiters } => {
+                !delimiters.is_empty() && delimiters.iter().all(|token| !token.is_empty())
+            }
+            Self::TextFrameComments { prefix } => {
+                prefix.as_ref().is_none_or(|prefix| !prefix.is_empty())
+            }
+            Self::EmptyTextOutboundFraming {
+                encoding,
+                delimiter,
+            } => !encoding.trim().is_empty() && !delimiter.is_empty(),
             Self::TextWireSyntax { framing, .. } => {
                 ids.insert((framing, ReferenceKind::Framing));
                 true

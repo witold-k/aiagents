@@ -164,9 +164,15 @@ flowchart LR
 
 Completion owns stage ordering, attempt outcomes, checkpoint publication
 and selective invalidation. The framing offer retrieves original source
-positions and parses finite literal grammar alternatives. The wire offer
-fingerprints the typed prerequisites required for text and packet
-interpretation. Catalogue authority recovery uses the same logical row
+positions and parses finite literal grammar alternatives, including
+observations from partially recoverable rules. The wire offer fingerprints
+the typed prerequisites required for text and packet interpretation. A local
+text use review consumes shared syntax and operative authority. Directional
+payload preparation and emitter validation remain separate generation
+requirements. The selector column review can run before framing and supply
+local identity evidence. Indexed and variant refinements can also use local
+source independently of text framing when no shared binary format is
+admitted. Catalogue authority recovery uses the same logical row
 layout as extraction to locate HTML rowspan cells. The identifier offer
 constrains recovery to selector column coordinates present in that layout.
 When a catalogue row review names text that cannot bind to its original

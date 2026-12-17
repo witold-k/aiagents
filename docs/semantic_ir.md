@@ -149,6 +149,23 @@ first consolidated IR implementation can be opened in read-only identity
 replay with their corresponding exact source and review fingerprints.
 Resume and fresh inference use the current review fingerprint. Earlier
 checkpoint schemas require a fresh run in a separate workspace.
+
+The checkpoint stores an explicit `empty_text_outbound_framing` finding when a
+source review confirms the outgoing encoding and a delimiter for
+payload-free messages while separator coverage is unresolved. The
+`text_empty_frame_encoder` profile also requires source-supported local
+selector applicability and complete ownership of an empty payload. The
+lowering is limited to alphanumeric ASCII selectors and emits a byte encoder.
+The full frame codec retains its original receive requirements. A newly
+admitted full framing definition supersedes the limited finding and
+invalidates only its wire dependents.
+Schema 36 binds a negative discriminator authority assessment to the
+original evidence occurrence. Local review can exclude that occurrence
+while reviewing another declaration already linked to the same entity.
+Numbered heading prefixes can restore review context when conversion
+flattened the hierarchy. Headings provide context for the role review.
+
+
 Relationship completeness and partial proof fields are additive. The
 graph shape is substantively shared by Semantic IR schemas 1 through 4. The
 compatibility manifest and per-target specification versions remain 3 and 2.
@@ -312,8 +329,17 @@ catalogue review. It considers shared framing, syntax and packet contracts
 even when no local identity is eligible for completion, then examines the
 indexed entities for typed payload and application
 bindings. Local identity, operative source authority, discriminator and
-generator support remain separate checks. Existing checkpoints contribute
-compatible saved formalization results. A documented source conflict, an
+generator support remain separate checks. The local shared text use stage
+requires the operative definition and shared syntax. It can record a binding
+while the directional payload is incomplete. Reviewed catalogue columns can
+supply typed selectors before the document framing contract is complete. An
+exact typed selector inside the selected original declaration can supply the
+applicability candidate. Its independent applicability audit still runs.
+Local indexed and variant review can continue without verified text framing
+when a shared binary format is unavailable. The resulting directional
+payload cannot authorize generation without its wire prerequisites. Legacy checkpointed bindings
+can retain their original payload dependencies on replay. Existing
+checkpoints contribute compatible saved formalization results. A documented source conflict, an
 ambiguous selector or an unsupported payload leaves the affected scope
 blocked.
 
@@ -355,8 +381,10 @@ exhausted attempt while preserving successful source-bound facts.
 Framing offers bounded prose, table and grammar evidence. It can recover
 individual frame endings, comment syntax and encoding when neither joint
 reply is admissible. Field separators can be resolved from finite literal
-BNF, EBNF and numeric ABNF rules. An affirmative review of the composed
-framing against its original citations remains required. A malformed review
+BNF, EBNF and numeric ABNF rules. An incomplete literal production retains
+the identifiable alternatives as observations linked to its exact original
+excerpt. A selected partial production cannot establish the complete field
+separator list. An affirmative review of the composed framing against its original citations remains required. A malformed review
 reply triggers one grammar-constrained retry over the same claim and evidence.
 A well-formed negative review ends the attempt. If the retry is interrupted,
 the compatible checkpoint retains the acquired properties and retry position.
@@ -375,10 +403,9 @@ the prerequisite directly. All requests share the existing inference budget.
 
 When the deadline expires during a request, the workflow stops waiting and proceeds
 with completed stages. The pinned HTTP client has no cancellation method.
-Use `--extract-only` for extraction-only behavior, including legacy selected formalization diagnostics. Bare identity replay remains graph-only; specify `--document-wide DIRECTORY` for offline batch replay.
+Use `--extract-only` for extraction-only behavior, including legacy selected formalization diagnostics. Identity replay defaults to the same document-wide completion and Rust generation as normal extraction, using the completed extraction checkpoint. Use `--graph-only` with `AIFIX_IDENTITY_REPLAY=1` for the historical graph-only diagnostic. `--extract-only` remains a compatible alias in replay. Use `--document-wide DIRECTORY` to override the default `generated/` destination. Production replay may make inference calls and update the checkpoint.
 
-Reproduce the batch without inference from a completed checkpoint or an
-existing IR.
+Resume production completion from a completed checkpoint, or reproduce a batch without inference from an existing IR using `aifix_message_context`:
 
 ```sh
 AIFIX_IDENTITY_REPLAY=1 aifix -t extract_message_tables -a document.md \

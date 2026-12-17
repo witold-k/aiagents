@@ -34,14 +34,14 @@ mod checkpoint_review_tests {
 
     #[test]
     fn checkpoint_requires_explicit_warning_status() {
-        let missing_status = r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"audit":null}"#;
+        let missing_status = r#"{"version":36,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"audit":null}"#;
         assert!(serde_json::from_str::<ExtractionCheckpoint>(missing_status).is_err());
     }
 
     #[test]
     fn explicitly_clean_checkpoint_stays_clean() {
         let checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"audit":null}"#,
+            r#"{"version":36,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false,"audit":null}"#,
         )
         .unwrap();
         assert!(!checkpoint.unresolved_findings);
@@ -50,7 +50,7 @@ mod checkpoint_review_tests {
     #[test]
     fn recovery_state_survives_checkpoint_roundtrip() {
         let mut checkpoint: ExtractionCheckpoint = serde_json::from_str(
-            r#"{"version":34,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,
+            r#"{"version":36,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,
         )
         .unwrap();
         checkpoint.recovery_chunk = Some(23);
@@ -77,12 +77,12 @@ mod checkpoint_review_tests {
             "aiagents-incompatible-checkpoint-{}.json",
             std::process::id()
         ));
-        let old = r#"{"version":33,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#;
+        let old = r#"{"version":35,"source_fingerprint":"test","next_chunk":0,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#;
         fs::write(&path, old).unwrap();
         let result = load_checkpoint(&path, &["test"], 1);
         let preserved = fs::read_to_string(&path).unwrap();
         fs::remove_file(&path).unwrap();
-        assert!(result.unwrap_err().contains("schema 33; expected 34"));
+        assert!(result.unwrap_err().contains("schema 35; expected 36"));
         assert_eq!(preserved, old);
     }
 

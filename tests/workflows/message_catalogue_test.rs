@@ -122,3 +122,22 @@ fn source_audit_flags_unanchored_tables_by_structure_without_asserting_authority
             .all(|region| region.anchored_body_rows == 0)
     );
 }
+
+#[test]
+fn a_selector_containing_equals_does_not_create_a_payload_slot() {
+    let source = "# Layout
+<table>
+<tr><th>Command identifier</th><th>Example=code</th></tr>
+<tr><td rowspan=\"2\">READ=STATUS</td><td>Report current value</td></tr>
+<tr><td>delay=&lt;decimal&gt;</td></tr>
+</table>";
+    let (graph, ids) = graph(source, &["READ=STATUS"]);
+    assert_eq!(ids.len(), 1);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let entry = projection.values().next().unwrap();
+    assert_eq!(catalogue.named_slots(entry), BTreeSet::from(["delay"]));
+    assert!(graph.nodes.iter().any(|node| {
+        matches!(&node.data, NodeData::Evidence { quote, .. } if quote == "READ=STATUS")
+    }));
+}

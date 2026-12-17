@@ -147,6 +147,7 @@ fn assert_table_role_failure(failure_status: &str, failure_body: &str, error_det
         .env("AIFIX_LLM_TABLE_ROLES", "1")
         .env_remove("AIFIX_ASSERTION_CACHE_MODEL")
         .env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY")
         .env("AIFIX_EXPORT_PARAMETER_INVENTORY", "0")
         .env("AIFIX_STRUCTURE_LLM_REPLAY", "0")
         .env("AIFIX_LLM_STRUCTURE", "0")
@@ -187,6 +188,7 @@ fn assert_table_role_failure(failure_status: &str, failure_body: &str, error_det
     // The server has stopped. Resume the same checkpoint with only the replay flag.
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .env("AIFIX_COVERAGE_AUDIT_JSON", "replay.json")
         .env_remove("AIFIX_LLM_TABLE_ROLES")
         .env_remove("AIFIX_LLM_STRUCTURE")

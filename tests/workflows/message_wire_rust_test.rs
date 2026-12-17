@@ -473,6 +473,9 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
             minimum: 1,
         },
     };
+    let payload = text_payload(&ir, &subject).unwrap();
+    assert!(payload.covers_indexed_slot("part", &(2..=99999)));
+    assert!(!payload.covers_indexed_slot("part", &(1..=99999)));
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
     check_generated(
         &rust,
@@ -498,6 +501,32 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
         }
     "#,
     );
+    let mut bounded = ir;
+    let Finding::Reviewed {
+        fact:
+            Fact::Parameter {
+                binding: Binding::IndexedKey { domain, .. },
+                ..
+            },
+    } = &mut bounded.message_semantics.get_mut(&id).unwrap().finding
+    else {
+        unreachable!()
+    };
+    domain.maximum = Some(5);
+    bounded
+        .message_semantics
+        .get_mut(&format!("{subject}:cardinality"))
+        .unwrap()
+        .finding = Finding::Reviewed {
+        fact: Fact::Cardinality {
+            message: subject.clone(),
+            minimum: 1,
+            maximum: 5,
+        },
+    };
+    let bounded_payload = text_payload(&bounded, &subject).unwrap();
+    assert!(bounded_payload.covers_indexed_slot("part", &(2..=5)));
+    assert!(!bounded_payload.covers_indexed_slot("part", &(2..=6)));
 }
 
 #[test]

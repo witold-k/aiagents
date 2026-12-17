@@ -12,15 +12,27 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
 - [ ] Measure framing recovery on fresh model-backed runs across unrelated document formats.
-- [ ] Qualify the post-run AIAGENTS12 recovery with fresh extraction. The
-  continuation's pinned run anchored 26 of 31 reference families and could
-  not establish shared framing. Verify the selectors and generated codecs
-  per format and direction.
+- [ ] Independently qualify the exact user-reported Devstral F and P artifacts
+  when their manifest, executable and original run material are available.
+- [x] Add an original-PDF preflight for uniquely mapped opening quote
+  loss in fenced literal productions and emit an auditable source map.
+- [x] Diagnose a missing opening or closing quote in an isolated BNF or
+  EBNF alternative and require independent evidence before admitting any
+  suggested separator.
+- [ ] Extend conversion recovery to additional verified damage types.
+  Track selector domains and namespace-specific exceptions in typed,
+  source-backed contracts.
+- [ ] Resolve ownership of named observations in continuations, examples and
+  cross-references. Recover open cardinality and conditional or variant-specific
+  payload semantics before lowering.
 - [ ] Persist source-validated partial framing and receive substeps across budget
   interruptions. Track unresolved compatibility and local applicability without
   losing competing evidence.
 
 - [x] Enable document-wide semantic completion and Rust generation in the normal extraction task; retain explicit diagnostic opt-outs.
+- [x] Preserve recognizable alternatives from damaged literal rules and
+  decouple local text applicability from payload lowering. Keep reviewed
+  catalogue discriminator review available when shared framing is unresolved.
 - [x] Add bounded recovery for incomplete or invalid framing proposals and separator responses. Record exhausted attempts and surface the framing prerequisite when shared text syntax is blocked.
 - [x] Preserve acquired framing evidence across an interrupted review retry.
   Exercise invalid joint proposals through discriminator admission and

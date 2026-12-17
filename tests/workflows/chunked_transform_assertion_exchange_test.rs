@@ -176,7 +176,7 @@ fn run_pipeline(scenario: Scenario) {
     let destination = if unresolved {
         assert!(!normal.exists());
         let state = read_json(&checkpoint);
-        assert_eq!(state["version"], 34);
+        assert_eq!(state["version"], 36);
         if ownerless {
             assert_eq!(state["candidates"].as_array().unwrap().len(), 5);
             assert_eq!(state["candidates"][3]["facts"][0]["statement"], OWNERLESS);
@@ -190,6 +190,7 @@ fn run_pipeline(scenario: Scenario) {
         let bytes = fs::read(&checkpoint).unwrap();
         let replay = command
             .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
             .env("AIFIX_COVERAGE_AUDIT_JSON", "replay.json")
             .output()
             .unwrap();
@@ -481,11 +482,12 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
         .unwrap();
     assert_eq!(evidence.len(), 2);
 
-    let replay = command.env("AIFIX_IDENTITY_REPLAY", "1").output().unwrap();
+    let replay = command.env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1").output().unwrap();
     assert!(replay.status.success(), "{replay:?}");
     assert_eq!(read_json(&dir.join("audit.json.semantic-ir.json")), report);
 
-    // Reproduce a schema-34 checkpoint created before explicit attempt outcomes.
+    // Exercise a compatible checkpoint lacking attempt telemetry.
     // The fingerprint is the real offer fingerprint from the preceding run.
     let path = dir.join("source_messages.v10.checkpoint.json");
     let mut legacy = read_json(&path);
@@ -509,7 +511,8 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
     let mut config = read_json(&config_path);
     config["providerlist"][0]["endpoint"] = json!(endpoint);
     fs::write(config_path, serde_json::to_vec(&config).unwrap()).unwrap();
-    command.env("AIFIX_IDENTITY_REPLAY", "0");
+    command.env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY");
     let retry = command.output().unwrap();
     server.join().unwrap();
     assert!(retry.status.success(), "{retry:?}");
@@ -633,15 +636,20 @@ fn budget_resumption_reuses_pending_framing_and_preserves_attempt_counts() {
 
 #[test]
 fn fresh_document_fixture_generates_a_case_sensitive_text_codec() {
-    exercise_automatic_text_codec(false);
+    exercise_automatic_text_codec(false, false);
 }
 
 #[test]
 fn failed_joint_framing_can_recover_through_discriminator_and_codec_generation() {
-    exercise_automatic_text_codec(true);
+    exercise_automatic_text_codec(true, false);
 }
 
-fn exercise_automatic_text_codec(recover_framing: bool) {
+#[test]
+fn damaged_receive_grammar_generates_only_the_verified_empty_frame_encoder() {
+    exercise_automatic_text_codec(false, true);
+}
+
+fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
     const DEFINITION: &str =
         "ReadV2 is the case-sensitive wire selector for an empty gauge-read request.";
     const SOURCE: &str = concat!(
@@ -656,7 +664,14 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
         "## Receive rules\nThe receiver must reject unexpected trailing fields and messages with missing required fields.\n\n",
         "## Gauge commands\nReadV2 is the case-sensitive wire selector for an empty gauge-read request.\n",
     );
-    let segments = aiagents::workflows::chunked_transform::evidence_segments(SOURCE);
+    let damaged;
+    let source = if outbound_only {
+        damaged = SOURCE.replace(r#"<separator>::=' '|'\t'"#, r#"<separator>::=' '|'\t'|\r'"#);
+        &damaged
+    } else {
+        SOURCE
+    };
+    let segments = aiagents::workflows::chunked_transform::evidence_segments(source);
     let declaration = segments
         .iter()
         .find(|segment| segment.text.trim() == DEFINITION)
@@ -671,9 +686,15 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
         "declaration": {"name": "ReadV2", "category": "request message"},
     });
     let (dir, mut command, output) = run_fixture_with_options(
-        &format!("generate-synthetic-text-codec-{recover_framing}"),
-        SOURCE,
-        if recover_framing { 22 } else { 17 },
+        &format!("generate-synthetic-text-codec-{recover_framing}-{outbound_only}"),
+        source,
+        if recover_framing {
+            21
+        } else if outbound_only {
+            20
+        } else {
+            16
+        },
         false,
         &[],
         &[],
@@ -699,10 +720,16 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
             } else if prompt.contains("Find the permitted whitespace or delimiters") {
                 if recover_framing {
                     r#"{"rule":"separator","tokens":[],"evidence":[99]}"#
+                } else if outbound_only {
+                    r#"{"tokens":[" "],"evidence":[2]}"#
                 } else {
                     r#"{"rule":"separator","tokens":[],"evidence":[2]}"#
                 }
                 .into()
+            } else if outbound_only
+                && prompt.contains("Review the bounded reconstruction candidates")
+            {
+                "null".into()
             } else if prompt.contains("Identify only the exact field separators") {
                 r##"{"tokens":[" ","\n","#"],"rule":null,"evidence":[1,2]}"##.into()
             } else if prompt.contains("Read only the original rule for whitespace or delimiters") {
@@ -730,12 +757,12 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
                 "1".into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
                 r#"{"payload":"empty","fields":[]}"#.into()
-            } else if prompt.contains("Resolve only the syntax of encoding and decoding one frame")
-            {
-                r#"{"selector":"ReadV2","evidence":[1,4]}"#.into()
             } else if recover_framing && prompt.contains("Audit the shared framing") {
                 "{".into()
             } else if [
+                "Independently review this limited outgoing frame",
+                "Independently verify the proposed encoding",
+                "Independently verify the proposed framing property",
                 "Audit the shared framing",
                 "Do the cited original passages establish all four",
                 "Audit every non-null proposed fact",
@@ -764,6 +791,7 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
             ])
         );
     }
+    assert_eq!(manifest["catalogue"]["canonical_wire_identities"], 1);
     assert_eq!(manifest["counts"]["typed_wire_discriminators"], 1);
     assert_eq!(
         manifest["counts"]["generated_artifacts"], 1,
@@ -771,16 +799,41 @@ fn exercise_automatic_text_codec(recover_framing: bool) {
         manifest["completion"],
     );
     let collection = manifest["rust_collection"].as_str().unwrap();
-    let text_scope = &manifest["messages"]
+    let scopes = &manifest["messages"]
         .as_object()
         .unwrap()
         .values()
         .next()
-        .unwrap()["scopes"]["text_frame_codec"]["artifact"];
+        .unwrap()["scopes"];
+    let profile = if outbound_only {
+        assert_eq!(
+            manifest["completion"]["attempts"]["document"]["pending_framing"]["encoding"]["value"],
+            "ASCII"
+        );
+        assert_eq!(scopes["text_frame_codec"]["ready"], false);
+        assert!(scopes["text_frame_codec"]["artifact"].is_null());
+        "text_empty_frame_encoder"
+    } else {
+        "text_frame_codec"
+    };
+    let text_scope = &scopes[profile]["artifact"];
     let module = text_scope["module"].as_str().unwrap();
     let file = text_scope["file"].as_str().unwrap();
-    let acceptance = format!(
-        r#"
+    let acceptance = if outbound_only {
+        let rust = fs::read_to_string(dir.join("generated").join(file)).unwrap();
+        assert!(!rust.contains("fn parse"));
+        format!(
+            r#"
+#[path = "generated/{collection}"]
+pub mod generated;
+fn main() {{
+    assert_eq!(generated::{module}::encode(), b"ReadV2\n");
+}}
+"#,
+        )
+    } else {
+        format!(
+            r#"
 #[path = "generated/{collection}"]
 pub mod generated;
 use generated::{module}::Message;
@@ -802,7 +855,8 @@ fn main() {{
     }}
 }}
 "#
-    );
+        )
+    };
     fs::write(dir.join("acceptance.rs"), acceptance).unwrap();
     let compiled = Command::new("rustc")
         .current_dir(&dir)
@@ -816,6 +870,7 @@ fn main() {{
     let rust = fs::read(dir.join("generated").join(collection)).unwrap();
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .args(["--document-wide", "replayed"])
         .output()
         .unwrap();
@@ -1111,6 +1166,7 @@ fn reviews_local_and_shared_rules_in_an_unrelated_document() {
     );
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .env("AIFIX_COVERAGE_AUDIT_JSON", "scope-replay.json")
         .output()
         .unwrap();
@@ -1121,7 +1177,8 @@ fn reviews_local_and_shared_rules_in_an_unrelated_document() {
     );
     assert_eq!(fs::read(&checkpoint).unwrap(), before);
     assert_eq!(read_json(&destination.join("facts.json")), facts);
-    let resumed = command.env("AIFIX_IDENTITY_REPLAY", "0").output().unwrap();
+    let resumed = command.env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY").output().unwrap();
     assert!(
         resumed.status.success(),
         "{}",
@@ -1529,6 +1586,7 @@ fn unrelated_entity_ledger_reviews_equivalence_aliases_and_wrong_applicability()
     let replay = command
         .env("AIFIX_ANALYSIS_ONLY", "0")
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .output()
         .unwrap();
     assert!(
@@ -1547,7 +1605,8 @@ fn unrelated_entity_ledger_reviews_equivalence_aliases_and_wrong_applicability()
         north_id
     );
 
-    let publish = command.env("AIFIX_IDENTITY_REPLAY", "0").output().unwrap();
+    let publish = command.env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY").output().unwrap();
     assert!(
         publish.status.success(),
         "{}",
@@ -1873,6 +1932,7 @@ fn document_wide_review_resolves_a_forward_alias_and_withholds_ambiguous_homonym
     let replay = command
         .env("AIFIX_ANALYSIS_ONLY", "0")
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .output()
         .unwrap();
     assert!(
@@ -2083,6 +2143,7 @@ fn relationship_review_is_checkpointed_and_replayed_with_original_evidence() {
     let replay = command
         .env("AIFIX_ANALYSIS_ONLY", "0")
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .output()
         .unwrap();
     assert!(
@@ -2418,6 +2479,7 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
     assert!(restricted.contains("explicit model-supported policy required"));
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
         .env_remove("AIFIX_ANALYSIS_ONLY")
         .env_remove("AIFIX_MESSAGE_IDENTIFIER_LIMIT")
         .env("AIFIX_COVERAGE_AUDIT_JSON", "replay.json")
@@ -2436,7 +2498,7 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
     );
 
     let mut incompatible: Value = serde_json::from_slice(&checkpoint_bytes).unwrap();
-    incompatible["version"] = json!(33);
+    incompatible["version"] = json!(35);
     let incompatible_bytes = serde_json::to_vec(&incompatible).unwrap();
     fs::write(&checkpoint, &incompatible_bytes).unwrap();
     let refused = command.output().unwrap();
@@ -2446,7 +2508,188 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
         String::from_utf8_lossy(&refused.stdout),
         String::from_utf8_lossy(&refused.stderr)
     );
-    assert!(output.contains("has schema 33; expected 34"), "{output}");
+    assert!(output.contains("has schema 35; expected 36"), "{output}");
     assert_eq!(fs::read(&checkpoint).unwrap(), incompatible_bytes);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn catalogue_selector_can_be_acquired_without_shared_framing() {
+    const SOURCE: &str = concat!(
+        "# Instrument control catalogue\n\n",
+        "| Message identifier | Purpose |\n",
+        "| --- | --- |\n",
+        "| GET-V2 | Request a reading from the sensor. |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "catalogue-selector-without-framing",
+        SOURCE,
+        6,
+        false,
+        &[],
+        &["--message-calls", "1"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                || prompt.contains("Verify the proposed current message catalogue")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Classify the candidate cell of this admitted catalogue") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identify which one column defines the unconditional on-wire")
+            {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(manifest["counts"]["typed_wire_discriminators"], 1);
+    assert_eq!(
+        manifest["counts"]["complete_directional_payload_contracts"],
+        0
+    );
+    assert_eq!(manifest["counts"]["generated_artifacts"], 0);
+    assert_eq!(
+        manifest["completion"]["unavailable_stages"]["wire:document"],
+        "prerequisite_missing:document_framing"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_open_indexed_payload_is_completed_without_shared_framing() {
+    const DEFINITION: &str = "Sample is a current reading report with a minimum of 1 parameters: the base integer reading appears first, followed by optional integer probe2= probe3= (...) values whose indexes start at 2 and have no upper limit.";
+    let source = format!("{DEFINITION}\n");
+    let segments = aiagents::workflows::chunked_transform::evidence_segments(&source);
+    let segment = segments
+        .iter()
+        .find(|segment| segment.text.trim() == DEFINITION)
+        .unwrap();
+    let fact = json!({
+        "statement": DEFINITION, "segment_id": segment.id,
+        "declaration": {"name": "Sample", "category": "message"}
+    });
+    let (dir, _, output) = run_fixture_with_options(
+        "indexed-payload-without-framing",
+        &source,
+        7,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[fact]}).to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt
+                .contains("The supplied indexed_patterns maps each exact literal prefix")
+            {
+                json!({
+                    "positions":[{"index":0,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}],
+                    "groups":[{"prefix":"probe","minimum_index":2,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}],
+                    "cardinality_evidence":[1]
+                }).to_string()
+            } else if prompt
+                .contains("Independently verify all of the proposed indexed payload contract")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        manifest["counts"]["complete_directional_payload_contracts"],
+        1
+    );
+    assert_eq!(manifest["counts"]["generated_artifacts"], 0);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let records = ir["message_semantics"].as_object().unwrap();
+    assert!(records.values().any(|record| {
+        let binding = &record["finding"]["fact"]["binding"];
+        binding["kind"] == "indexed_key"
+            && binding["prefix"] == "probe"
+            && binding["domain"] == json!({"minimum":2,"maximum":null})
+    }));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ordinary_payload_refinement_does_not_require_shared_framing() {
+    const DEFINITION: &str =
+        "Measure is a current report whose sole outgoing payload value is an integer reading.";
+    let source = format!("{DEFINITION}\n");
+    let segments = aiagents::workflows::chunked_transform::evidence_segments(&source);
+    let segment = segments
+        .iter()
+        .find(|segment| segment.text.trim() == DEFINITION)
+        .unwrap();
+    let fact = json!({
+        "statement": DEFINITION, "segment_id": segment.id,
+        "declaration": {"name": "Measure", "category": "message"}
+    });
+    let (dir, _, output) = run_fixture_with_options(
+        "ordinary-payload-without-framing",
+        &source,
+        10,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[fact]}).to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Reconcile the current outgoing payload") {
+                r#"{"payload":"complete","fields":[{"id":"reading","at":"whole","type":"integer","values":[],"optional":false,"evidence":[1]}]}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Audit every non-null proposed fact")
+                || prompt.contains("Check the complete logical payload")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        manifest["counts"]["complete_directional_payload_contracts"],
+        1
+    );
+    assert_eq!(manifest["counts"]["generated_artifacts"], 0);
+    assert_eq!(
+        manifest["completion"]["unavailable_stages"]["wire:document"],
+        "prerequisite_missing:document_framing"
+    );
     fs::remove_dir_all(dir).unwrap();
 }

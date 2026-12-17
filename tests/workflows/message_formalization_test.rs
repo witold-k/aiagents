@@ -21,7 +21,9 @@ fn offer() -> Offer<'static> {
         names: BTreeSet::from(["R".into()]),
         empty_rows: Vec::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        section_paths: BTreeMap::new(),
         prior_authority_conflict: false,
+        rejected_authority_anchors: BTreeSet::new(),
         source: SOURCE,
     }
 }
@@ -803,10 +805,14 @@ fn fabricated_evidence_and_mistyped_rules_are_withheld() {
 }
 
 fn ir_fixture(source: &str) -> SemanticIr {
+    ir_fixture_at(source, 0)
+}
+
+fn ir_fixture_at(source: &str, start: usize) -> SemanticIr {
     let mut builder = Builder::default();
     builder.node(DOCUMENT, NodeData::DocumentScope).unwrap();
-    let name_evidence = builder.fragment(0..1, source).unwrap();
-    let declaration_evidence = builder.fragment(0..source.len(), source).unwrap();
+    let name_evidence = builder.fragment(start..start + 1, source).unwrap();
+    let declaration_evidence = builder.fragment(start..source.len(), source).unwrap();
     builder.node("entity:0", NodeData::Entity).unwrap();
     builder
         .node(
@@ -1292,4 +1298,219 @@ fn variant_only_fields_require_branch_and_exhaustiveness_reviews() {
             }
         }
     }
+}
+
+#[test]
+fn current_message_authority_is_required_before_proposing_an_empty_payload() {
+    for (source, answer, operative) in [
+        (
+            "Probe is sent to check the connection and carries no parameters.",
+            "1",
+            true,
+        ),
+        (
+            "Probe is assigned for a later revision. Parameter count: 0.",
+            "2",
+            false,
+        ),
+        ("Probe, 0.", "uncertain", false),
+        (
+            "<tr><td>D</td><td>Reserved</td><td></td><td></td></tr>",
+            "2",
+            false,
+        ),
+    ] {
+        let span = 0..source.len();
+        let proof = evidence_id(&span);
+        let offer = Offer {
+            source,
+            excerpts: BTreeMap::from([(proof.clone(), span)]),
+            declaration_proof: BTreeSet::from([proof.clone()]),
+            occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof.clone()]))]),
+            ..offer()
+        };
+        let mut asked_for_payload = false;
+        let review = offer
+            .interpret_with_authority(true, None, |prompt, context| {
+                Ok::<_, ()>(match prompt {
+                    DOCUMENT_AUTHORITY => {
+                        assert!(context.contains(source));
+                        assert!(prompt.contains("empty parameter list establishes no authority"));
+                        answer.into()
+                    }
+                    PROPOSE => {
+                        asked_for_payload = true;
+                        r#"{"payload":"empty","fields":[]}"#.into()
+                    }
+                    COVERAGE_REVIEW => "1".into(),
+                    _ => "2".into(),
+                })
+            })
+            .unwrap();
+        let subject = offer.subject();
+        assert_eq!(asked_for_payload, operative);
+        assert!(review.records[&subject].evidence.contains(&proof));
+        assert_eq!(
+            review.records.contains_key(&format!("{subject}:operative")),
+            operative
+        );
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{subject}:payload_contract")),
+            operative
+        );
+    }
+}
+
+#[test]
+fn document_authority_receives_the_ancestor_of_a_nested_example() {
+    let source = format!(
+        "# Worked scenarios\n{}\n## Probe response\nR carries no parameters.",
+        "Context. ".repeat(120)
+    );
+    let declaration = source.find("R carries").unwrap();
+    let inner = source.find("## Probe").unwrap();
+    let mut ir = ir_fixture_at(&source, declaration);
+    for (offset, level, heading_line) in [(0, 1, 1), (inner, 2, 3)] {
+        ir.graph.nodes.push(Node {
+            id: format!("section:{offset}"),
+            data: NodeData::Section {
+                heading_line,
+                level,
+                span: offset..source.len(),
+            },
+        });
+    }
+    let offer = Offer::new(&ir, ENTITY, &source).unwrap();
+    let review = offer
+        .interpret_with_authority(true, None, |prompt, context| {
+            assert_eq!(prompt, DOCUMENT_AUTHORITY);
+            assert!(context.ends_with("# Worked scenarios\n## Probe response"));
+            Ok::<_, ()>("2".into())
+        })
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:operative", offer.subject()))
+    );
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:payload_contract", offer.subject()))
+    );
+}
+
+#[test]
+fn authoritative_heading_context_survives_flattened_numbered_section_levels() {
+    let source = format!(
+        "# Front matter\n## 2 Service protocol\n## 2.8 Worked scenarios\n{}\n## 2.8.1 Probe response\nR carries no parameters.",
+        "Context. ".repeat(120)
+    );
+    let declaration = source.find("R carries").unwrap();
+    let protocol = source.find("## 2 Service").unwrap();
+    let scenarios = source.find("## 2.8 Worked").unwrap();
+    let probe = source.find("## 2.8.1 Probe").unwrap();
+    let mut ir = ir_fixture_at(&source, declaration);
+    for (heading_line, level, start, end) in [
+        (1, 1, 0, source.len()),
+        (2, 2, protocol, scenarios),
+        (3, 2, scenarios, probe),
+        (5, 2, probe, source.len()),
+    ] {
+        ir.graph.nodes.push(Node {
+            id: format!("section:{start}"),
+            data: NodeData::Section {
+                heading_line,
+                level,
+                span: start..end,
+            },
+        });
+    }
+    let offer = Offer::new(&ir, ENTITY, &source).unwrap();
+    let review = offer
+        .interpret_with_authority(true, None, |prompt, context| {
+            assert_eq!(prompt, DOCUMENT_AUTHORITY);
+            assert!(context.ends_with(
+                "## 2 Service protocol\n## 2.8 Worked scenarios\n## 2.8.1 Probe response"
+            ));
+            Ok::<_, ()>("2".into())
+        })
+        .unwrap();
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:operative", offer.subject()))
+    );
+}
+
+#[test]
+fn rejected_example_does_not_veto_an_independent_declaration_of_the_same_entity() {
+    use super::super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
+    const SOURCE: &str = "R is a probe request with no payload.\nR is used in this worked example.";
+    let sample = SOURCE.find("\nR").unwrap() + 1;
+    let mut ir = ir_fixture(SOURCE);
+    let primary = evidence_id(&(0..sample - 1));
+    let example = evidence_id(&(sample..SOURCE.len()));
+    let example_name = evidence_id(&(sample..sample + 1));
+    let alternative =
+        |name_evidence: String, declaration_evidence: String| DeclarationAlternative {
+            category: "message".into(),
+            origin: DeclarationOrigin::ExtractedAssertion,
+            name: "R".into(),
+            name_evidence,
+            declaration_evidence,
+            aliases: vec![],
+        };
+    for node in &mut ir.graph.nodes {
+        if let NodeData::Declaration { alternatives, .. } = &mut node.data {
+            *alternatives = vec![
+                alternative(evidence_id(&(0..1)), primary.clone()),
+                alternative(example_name.clone(), example.clone()),
+            ];
+        }
+    }
+    for span in [0..sample - 1, sample..SOURCE.len(), sample..sample + 1] {
+        ir.graph.nodes.push(Node {
+            id: evidence_id(&span),
+            data: NodeData::Evidence {
+                quote: SOURCE[span.clone()].into(),
+                span,
+            },
+        });
+    }
+    ir.graph.nodes.sort_by(|left, right| left.id.cmp(&right.id));
+    ir.message_index = Some(message_projection::project(&ir.graph));
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(ENTITY)
+        .unwrap()
+        .wire_discriminator = Some(IdentifierAssessment::Unresolved {
+        issue: IdentifierIssue::SourceAuthority {
+            role: SourceRole::Example,
+            evidence: Some(example_name),
+        },
+    });
+    let offer = Offer::new(&ir, ENTITY, SOURCE).unwrap();
+    assert_eq!(offer.rejected_authority_anchors, BTreeSet::from([example]));
+    let review = offer
+        .interpret_with_authority(true, None, |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                DOCUMENT_AUTHORITY => {
+                    assert!(context.contains("R is a probe request with no payload."));
+                    assert!(!context.contains("worked example"));
+                    "1".into()
+                }
+                PROPOSE => r#"{"payload":"empty","fields":[]}"#.into(),
+                COVERAGE_REVIEW => "1".into(),
+                _ => "2".into(),
+            })
+        })
+        .unwrap();
+    assert_eq!(
+        review.records[&format!("{}:operative", offer.subject())].evidence,
+        BTreeSet::from([primary])
+    );
 }

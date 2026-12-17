@@ -85,10 +85,14 @@ impl<'a> Alternatives<'a> {
         })
     }
 
-    pub(super) fn covers_indexed_slot(&self, prefix: &str, minimum: u64) -> bool {
+    pub(super) fn covers_indexed_slot(
+        &self,
+        prefix: &str,
+        observed: &std::ops::RangeInclusive<u64>,
+    ) -> bool {
         self.branches
             .iter()
-            .any(|branch| branch.layout.covers_indexed_slot(prefix, minimum))
+            .any(|branch| branch.layout.covers_indexed_slot(prefix, observed))
     }
 
     pub(super) fn accepts_frame(&self, frame: &TextFrame<'_>, fraction: Option<u8>) -> bool {
@@ -307,11 +311,16 @@ impl<'a> Layout<'a> {
         })
     }
 
-    pub(super) fn covers_indexed_slot(&self, prefix: &str, minimum: u64) -> bool {
+    pub(super) fn covers_indexed_slot(
+        &self,
+        prefix: &str,
+        observed: &std::ops::RangeInclusive<u64>,
+    ) -> bool {
         self.fields.iter().any(|field| {
             matches!(field.binding,
             Binding::IndexedKey { prefix: key, domain, .. }
-                if key == prefix && domain.minimum <= minimum)
+                if key == prefix && domain.minimum <= *observed.start()
+                    && domain.maximum.is_none_or(|maximum| maximum >= *observed.end()))
         })
     }
 

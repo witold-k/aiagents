@@ -209,7 +209,8 @@ fn exact_source_text_does_not_override_verification_or_transport_failure() {
         assessment,
         IdentifierAssessment::Unresolved {
             issue: IdentifierIssue::SourceAuthority {
-                role: SourceRole::Example
+                role: SourceRole::Example,
+                evidence: Some(_)
             }
         }
     ));

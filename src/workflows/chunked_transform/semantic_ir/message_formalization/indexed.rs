@@ -56,15 +56,6 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         if prior
             .records
             .contains_key(&format!("{subject}:payload_alternatives"))
-            || prior.records.values().any(|record| {
-                matches!(
-                    record.finding.supported_fact(),
-                    Some(Fact::Parameter {
-                        binding: Binding::IndexedKey { .. },
-                        ..
-                    })
-                )
-            })
         {
             return None;
         }
@@ -81,6 +72,24 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 .map(|id| &base.source[base.excerpts[id].clone()]),
         );
         if patterns.is_empty() {
+            return None;
+        }
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+            && patterns.iter().all(|(prefix, &minimum)| {
+                prior.records.values().any(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::Parameter {
+                            binding: Binding::IndexedKey { prefix: known, separator, domain },
+                            ..
+                        }) if prefix == known && separator == "="
+                            && domain.minimum == minimum && domain.maximum.is_none()
+                    )
+                })
+            })
+        {
             return None;
         }
         let quotes = selected
@@ -112,7 +121,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 RECONCILE,
                 RECONCILE_POSITION,
                 &serde_json::json!(prior.records).to_string(),
-                "indexed payload review with explicit list and occurrence candidates",
+                "indexed payload review with partial family reuse",
             ],
         )
     }
@@ -442,8 +451,21 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             };
             let existing = candidate.records.iter().find_map(|(id, record)| {
                 let prior = record.finding.supported_fact()?;
-                matches!(prior, Fact::Parameter { binding: previous, .. } if previous == &binding)
-                    .then_some((id, prior, record))
+                let Fact::Parameter {
+                    binding: previous, ..
+                } = prior
+                else {
+                    return None;
+                };
+                let same_slot = previous == &binding
+                    || matches!(
+                        (previous, &binding),
+                        (
+                            Binding::IndexedKey { prefix: a, separator: left, .. },
+                            Binding::IndexedKey { prefix: b, separator: right, .. }
+                        ) if a == b && left == right
+                    );
+                same_slot.then_some((id, prior, record))
             });
             let id = match existing {
                 Some((_, previous, _)) if previous == &fact => return Some(()),
@@ -508,6 +530,9 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         // A verified pattern replaces the fixed examples for that same binding.
         // Reconciliation reviews every removed supported record before admission.
         candidate.records.retain(|_, record| {
+            if record.finding.is_reviewed() {
+                return true;
+            }
             let Some(Fact::Parameter {
                 binding: Binding::Key { name, .. },
                 ..
@@ -526,19 +551,28 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             })
         });
         let count = format!("{subject}:cardinality");
-        candidate.records.insert(
-            count.clone(),
-            Record {
-                evidence: bind(&proposal.cardinality_evidence)?,
-                requires,
-                finding: Finding::ModelSupported {
-                    fact: Fact::OpenCardinality {
-                        message: subject.clone(),
-                        minimum: proposal.positions.len(),
-                    },
+        let cardinality = Fact::OpenCardinality {
+            message: subject.clone(),
+            minimum: proposal.positions.len(),
+        };
+        if let Some(record) = candidate
+            .records
+            .get(&count)
+            .filter(|record| record.finding.is_reviewed())
+        {
+            if record.finding.supported_fact() != Some(&cardinality) {
+                return None;
+            }
+        } else {
+            candidate.records.insert(
+                count.clone(),
+                Record {
+                    evidence: bind(&proposal.cardinality_evidence)?,
+                    requires,
+                    finding: Finding::ModelSupported { fact: cardinality },
                 },
-            },
-        );
+            );
+        }
         let (cardinality, parameters, evidence) = payload_parts(&candidate.records)?;
         if cardinality != count
             || parameters.len() != proposal.groups.len() + proposal.positions.len()
@@ -552,14 +586,25 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         };
         let mut requires = fact.dependencies();
         requires.insert(operative);
-        candidate.records.insert(
-            format!("{subject}:payload_contract"),
-            Record {
-                evidence,
-                requires,
-                finding: Finding::ModelSupported { fact },
-            },
-        );
+        let contract = format!("{subject}:payload_contract");
+        if let Some(record) = candidate
+            .records
+            .get(&contract)
+            .filter(|record| record.finding.is_reviewed())
+        {
+            if record.finding.supported_fact() != Some(&fact) {
+                return None;
+            }
+        } else {
+            candidate.records.insert(
+                contract,
+                Record {
+                    evidence,
+                    requires,
+                    finding: Finding::ModelSupported { fact },
+                },
+            );
+        }
         candidate
             .records
             .remove(&format!("{subject}:payload_issue"));
@@ -632,6 +677,15 @@ fn minimum_count_hint<'a>(quotes: impl Iterator<Item = &'a str>) -> Option<usize
 pub(in super::super) fn open_patterns<'a>(
     quotes: impl Iterator<Item = &'a str>,
 ) -> BTreeMap<String, u64> {
+    observed_indexed_ranges(quotes)
+        .into_iter()
+        .map(|(prefix, indexes)| (prefix, *indexes.start()))
+        .collect()
+}
+
+pub(in super::super) fn observed_indexed_ranges<'a>(
+    quotes: impl Iterator<Item = &'a str>,
+) -> BTreeMap<String, std::ops::RangeInclusive<u64>> {
     let mut result = BTreeMap::new();
     for quote in quotes.filter(|quote| quote.contains("...") || quote.contains('…')) {
         let mut observed = BTreeMap::<&str, BTreeSet<u64>>::new();
@@ -653,15 +707,17 @@ pub(in super::super) fn open_patterns<'a>(
             }
         }
         for (prefix, indexes) in observed {
-            if let Some(&first) = indexes.first()
+            if let Some((&first, &last)) = indexes.first().zip(indexes.last())
                 && first
                     .checked_add(1)
                     .is_some_and(|second| indexes.contains(&second))
             {
                 result
                     .entry(prefix.to_owned())
-                    .and_modify(|previous| *previous = first.min(*previous))
-                    .or_insert(first);
+                    .and_modify(|previous: &mut std::ops::RangeInclusive<u64>| {
+                        *previous = first.min(*previous.start())..=last.max(*previous.end());
+                    })
+                    .or_insert(first..=last);
             }
         }
     }

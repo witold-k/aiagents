@@ -418,10 +418,14 @@ impl TextPayload<'_> {
         }
     }
 
-    pub(super) fn covers_indexed_slot(&self, prefix: &str, minimum: u64) -> bool {
+    pub(super) fn covers_indexed_slot(
+        &self,
+        prefix: &str,
+        observed: &std::ops::RangeInclusive<u64>,
+    ) -> bool {
         match self {
-            Self::Structured(layout) => layout.covers_indexed_slot(prefix, minimum),
-            Self::Alternatives(layout) => layout.covers_indexed_slot(prefix, minimum),
+            Self::Structured(layout) => layout.covers_indexed_slot(prefix, observed),
+            Self::Alternatives(layout) => layout.covers_indexed_slot(prefix, observed),
             _ => false,
         }
     }
@@ -631,6 +635,61 @@ pub(super) fn fraction_separator(ir: &SemanticIr, syntax: &str) -> Option<u8> {
         return None;
     };
     (declared == syntax).then_some(*fraction_separator)
+}
+
+pub(super) fn outbound_empty_frame(ir: &SemanticIr, entity: &str) -> Option<String> {
+    let subject = message_formalization::subject(entity);
+    let key = message_wire::record_id(&format!("{}{entity}", message_wire::CODEC_PREFIX));
+    let Fact::TextWireUse {
+        syntax, selector, ..
+    } = fact(ir, &key)?
+    else {
+        return None;
+    };
+    let Fact::TextWireSyntax {
+        framing,
+        layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+        ..
+    } = fact(ir, syntax)?
+    else {
+        return None;
+    };
+    let Fact::EmptyTextOutboundFraming {
+        encoding,
+        delimiter,
+    } = fact(ir, framing)?
+    else {
+        return None;
+    };
+    let TextPayload::Positional(fields) = text_payload(ir, &subject)? else {
+        return None;
+    };
+    if fields.minimum != 0
+        || !fields.kinds.is_empty()
+        || !message_framing::outbound_empty_grammar(encoding, delimiter)
+        || selector.is_empty()
+        || !selector.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        || !selector_agrees(ir, entity, selector)
+        || !standard_selector_allows(ir, selector)
+    {
+        return None;
+    }
+    Some(format!("{selector}{delimiter}"))
+}
+
+pub(super) fn generate_text_outbound_empty(
+    ir: &SemanticIr,
+    entity: &str,
+) -> Result<String, String> {
+    let wire = outbound_empty_frame(ir, entity).ok_or("Missing validated empty outgoing frame")?;
+    Ok(format!(
+        "//! Outgoing encoder for one empty text frame. Receive behavior is unresolved.\n\n\
+         pub const GENERATION_SCOPE: &str = \"text_empty_frame_encoder\";\n\
+         pub const SOURCE_FINGERPRINT: &str = {:?};\n\
+         pub const MESSAGE_ID: &str = {entity:?};\n\n\
+         pub const fn encode() -> &'static [u8] {{\n    {wire:?}.as_bytes()\n}}\n",
+        ir.document.source_fingerprint,
+    ))
 }
 
 pub(super) fn generate_text_frame(

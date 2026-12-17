@@ -13,7 +13,7 @@ use crate::{
         PayloadVariant, Predicate, Presence, ValueType, VariantSelector,
     },
 };
-pub(super) use indexed::open_patterns as open_index_patterns;
+pub(super) use indexed::observed_indexed_ranges;
 
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
 Return JSON only, in this shape (illustrative values):
@@ -67,8 +67,8 @@ const OPEN_DOMAIN_REVIEW: &str = r#"Check the proposed open logical field agains
 const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original source. Check whether the quoted condition supports the proposed effect with the specified modality and scope. Labels in the proposal are implementation names. Return exactly {"entailed":true} if supported or {"entailed":false} if unsupported or uncertain."#;
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
 const PAYLOAD_REFINEMENT: &str = r#"Reconcile the current outgoing payload against the exact declaration and its continuation cells. Enumerate every separately typed field in original position order. A word like optional qualifying the message itself says nothing about whether an individual value may be omitted. For a list of positions, distinguish a minimum count from the maximum documented positions. An explicitly omitted trailing field can be optional even if the table shows total field count. Include a default only when its own omission clause establishes the value. Preserve known bindings and units, leave unspecified units absent, and bind each type, position and presence to the actual numbered excerpts. Mark the payload partial if a choice, open-ended key pattern or source conflict prevents a closed layout. Follow the same JSON output contract."#;
-const DOCUMENT_AUTHORITY: &str = r#"Check this original occurrence itself. Does the selected identity designate a current entire application message, command or reply type? Return 2 for a table column label, a code that is merely a value of a field such as a status or error, a heading, reference, example, historical mention, reservation or insufficient evidence. An earlier source excerpt supplies context and cannot act as the definition. Return 1 only when the exact selected occurrence defines the independent message or explicitly lists it in a current message catalogue."#;
-const TABLE_ROW_AUTHORITY: &str = r#"The selected cell is a candidate identifier. Decide what the containing table declares from its section and first row, then check the selected row. Reply 1 if that row assigns this exact identifier to a current message, command or reply type. A normative message table row with a description or parameter list qualifies even without a worked frame. Reply 2 for parameter or status values, headers, examples, references, reserved slots, history or uncertainty."#;
+const DOCUMENT_AUTHORITY: &str = r#"Check this original occurrence itself. Reply 1 only when it affirmatively defines or lists a current application message, command or reply that a participant can send or receive. A printed identifier or an entry in an otherwise normative table does not establish that it is usable. Examine the description for assignment, availability and scope. Use the enclosing section path as context from outermost to innermost. The headings alone do not establish the candidate passage’s authority. A worked scenario can have descriptive subheadings, normative-sounding language and a table with all fields filled in. Those features do not give its message occurrences independent declaration authority. Reply 2 for an unused or administratively allocated slot, an extension placeholder, a retired or historical definition, a worked example, a reference, a table heading, a payload value or uncertainty. An empty parameter list establishes no authority by itself. A current message that is explicitly defined to carry no parameters still qualifies. Earlier source is context only."#;
+const TABLE_ROW_AUTHORITY: &str = r#"The selected cell is a candidate identifier. Use the full section path and table headings for context, then check what the exact row and its continuations establish. An example in an enclosing section cannot define an independent message merely by appearing in a local table. Reply 1 only if the row affirmatively assigns this identifier to a current message, command or reply that can be sent or received. A documented current message can have zero fields. A blank parameter cell or numeric zero on an allocated row does not establish a message. Reply 2 for slots held for future use, retired assignments, placeholders, status or parameter values, labels, examples, references, or uncertainty."#;
 
 const NUMBERED_TUPLE: &str = r#"The exact declaration contains a count and a list of explicitly numbered numeric fields. The supplied slots are original positional type observations in wire order. Decide whether this is the complete outgoing payload. A message being optional does not make its parameters optional. A value set to zero still occupies its slot. From the total count subtract only explicitly omittable trailing fields. A final field with a default when absent establishes that field alone as optional. Return {"minimum":N,"units":[null],"defaults":[null],"evidence":[1]} with a literal source unit and integer default or null entry for every supplied slot and exact original excerpt numbers. Return null if other positions, keyed fields, conditional shapes or unresolved value constraints matter."#;
 const NUMBERED_TUPLE_REVIEW: &str = r#"Compare this exact positional tuple to the declared numeric field order and the full source continuation. Confirm the documented total, minimum, each type, default and unit. Distinguish an optional message from an optional value and distinguish a zero value from an omitted position. A final explicitly absent value with a default can be omitted. Reject a missing field, conditional constraint, unsupported unit, type or rule. Reply 1 if supported and 2 otherwise."#;
@@ -887,7 +887,9 @@ pub(super) struct Offer<'a> {
     names: BTreeSet<String>,
     empty_rows: Vec<EmptyPayloadRow>,
     occurrences: BTreeMap<String, BTreeSet<String>>,
+    section_paths: BTreeMap<String, Vec<Range<usize>>>,
     prior_authority_conflict: bool,
+    rejected_authority_anchors: BTreeSet<String>,
     source: &'a str,
 }
 
@@ -1060,14 +1062,16 @@ impl<'a> Offer<'a> {
         let message = index.get(entity)?;
         let declarations = message.resolved_declarations()?;
         use super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
-        let prior_authority_conflict = matches!(
-            message.wire_discriminator,
+        let negative_authority = match &message.wire_discriminator {
             Some(IdentifierAssessment::Unresolved {
-                issue: IdentifierIssue::SourceAuthority {
-                    role: SourceRole::Example | SourceRole::Historical | SourceRole::Reserved
-                }
-            })
-        );
+                issue:
+                    IdentifierIssue::SourceAuthority {
+                        role: SourceRole::Example | SourceRole::Historical | SourceRole::Reserved,
+                        evidence,
+                    },
+            }) => Some(evidence.as_deref()),
+            _ => None,
+        };
         let other_declarations: BTreeSet<_> = index
             .iter()
             .filter(|(other, _)| other.as_str() != entity)
@@ -1102,6 +1106,28 @@ impl<'a> Offer<'a> {
                 );
             }
         }
+        let evidence_span = |id: &str| {
+            ir.graph.nodes.iter().find_map(|node| match &node.data {
+                NodeData::Evidence { span, .. } if node.id == id => Some(span),
+                _ => None,
+            })
+        };
+        let mut rejected_authority_anchors = BTreeSet::new();
+        if let Some(span) = negative_authority.flatten().and_then(evidence_span) {
+            for id in &declaration_proof {
+                if evidence_span(id).is_some_and(|anchor| span_contains(anchor, span)) {
+                    rejected_authority_anchors.insert(id.clone());
+                }
+            }
+        }
+        let prior_authority_conflict = negative_authority.is_some()
+            && (rejected_authority_anchors.len() != 1
+                || declaration_proof.len() == rejected_authority_anchors.len());
+        let rejected_span = rejected_authority_anchors
+            .first()
+            .filter(|_| rejected_authority_anchors.len() == 1)
+            .and_then(|id| evidence_span(id));
+
         let applicable: BTreeSet<_> = ir
             .graph
             .edges
@@ -1214,7 +1240,11 @@ impl<'a> Offer<'a> {
         // Keep small tables whole. For large tables use only the appropriate row
         // group, including rows covered by a spanning declaration cell.
         let mut occurrences = BTreeMap::new();
+        let mut section_paths = BTreeMap::new();
         for anchor in anchors {
+            if rejected_span.is_some_and(|span| span_contains(span, &anchor)) {
+                continue;
+            }
             let anchor_id = evidence_id(&anchor);
             let mut local = BTreeMap::from([(anchor_id.clone(), anchor.clone())]);
             let surrounding = ir
@@ -1267,12 +1297,8 @@ impl<'a> Offer<'a> {
                 .graph
                 .nodes
                 .iter()
-                .filter_map(|n| match &n.data {
-                    NodeData::Section { span, .. }
-                        if span.start <= anchor.start && anchor.end <= span.end =>
-                    {
-                        Some(span)
-                    }
+                .filter_map(|node| match &node.data {
+                    NodeData::Section { span, .. } if span_contains(span, &anchor) => Some(span),
                     _ => None,
                 })
                 .min_by_key(|span| span.len())
@@ -1296,6 +1322,10 @@ impl<'a> Offer<'a> {
                     }
                 }
             }
+            section_paths.insert(
+                anchor_id.clone(),
+                section_heading_path(&ir.graph, source, &anchor),
+            );
             let exact_empty_rows = empty_rows
                 .iter()
                 .filter(|row| {
@@ -1362,7 +1392,9 @@ impl<'a> Offer<'a> {
             names: names.into_iter().map(str::to_owned).collect(),
             empty_rows,
             occurrences,
+            section_paths,
             prior_authority_conflict,
+            rejected_authority_anchors,
             source,
         })
     }
@@ -1521,6 +1553,7 @@ impl<'a> Offer<'a> {
         let proofs = self
             .declaration_proof
             .iter()
+            .filter(|id| selected.is_none() || !self.rejected_authority_anchors.contains(*id))
             .filter_map(|id| self.source.get(self.excerpts[id].clone()))
             .collect::<Vec<_>>();
         serde_json::json!({"selected_declaration":proofs,"numbered_excerpts":excerpts}).to_string()
@@ -2091,7 +2124,32 @@ impl<'a> Offer<'a> {
     }
 
     pub(super) fn document_attempt_fingerprint(&self) -> String {
-        extraction_fingerprint(&self.fingerprint(), &[PROPOSAL_RECOVERY])
+        extraction_fingerprint(
+            &self.fingerprint(),
+            &[
+                DOCUMENT_AUTHORITY,
+                PROPOSAL_RECOVERY,
+                &self.section_context(),
+            ],
+        )
+    }
+
+    fn section_context(&self) -> String {
+        self.section_paths
+            .keys()
+            .map(|anchor| format!("{anchor}\n{}", self.section_path(anchor)))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn section_path(&self, anchor: &str) -> String {
+        self.section_paths
+            .get(anchor)
+            .into_iter()
+            .flatten()
+            .map(|span| &self.source[span.clone()])
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     pub(super) fn interpret_document(
@@ -2183,14 +2241,24 @@ impl<'a> Offer<'a> {
                         Vec::new(),
                     )
                 };
-                let sections = analysis
-                    .heading_path_at(span.start)
-                    .into_iter()
-                    .map(|index| {
-                        let heading = &analysis.headings[index].span;
-                        &self.source[heading.start..heading.end]
-                    })
-                    .collect::<Vec<_>>();
+                let sections = if let Some(path) = self
+                    .section_paths
+                    .get(anchor)
+                    .filter(|path| !path.is_empty())
+                {
+                    path.iter()
+                        .map(|heading| &self.source[heading.clone()])
+                        .collect()
+                } else {
+                    analysis
+                        .heading_path_at(span.start)
+                        .into_iter()
+                        .map(|index| {
+                            let heading = &analysis.headings[index].span;
+                            &self.source[heading.start..heading.end]
+                        })
+                        .collect::<Vec<_>>()
+                };
                 let first = table.rows.first()?;
                 let first_row = first.cells.iter().map(|cell| cell.text).collect::<Vec<_>>();
                 let cells = row.cells.iter().map(|cell| cell.text).collect::<Vec<_>>();
@@ -2679,14 +2747,19 @@ impl<'a> Offer<'a> {
                 .filter_map(|(_, span)| self.source.get((*span).clone()))
                 .collect::<Vec<_>>()
                 .join("\n");
-            let input = format!(
+            let mut input = format!(
                 "Selected identity anchor\n{}\nCandidate passage (including enclosing table or prose)\n{passage}\nEarlier source (context only)\n{preceding}",
                 self.declaration_proof
                     .iter()
+                    .filter(|id| !self.rejected_authority_anchors.contains(*id))
                     .map(|id| &self.source[self.excerpts[id].clone()])
                     .collect::<Vec<_>>()
                     .join("\n")
             );
+            if strict {
+                input.push_str("\nEnclosing section path (context only)\n");
+                input.push_str(&self.section_path(anchor));
+            }
             let authority_prompt = if self.selector_anchors.contains(anchor) {
                 SELECTOR_AUTHORITY
             } else if strict && own {
@@ -3600,7 +3673,11 @@ impl<'a> Offer<'a> {
         operative: &Record,
         spans: &BTreeMap<&str, &Range<usize>>,
     ) -> bool {
-        if self.prior_authority_conflict || operative.evidence.is_disjoint(&self.declaration_proof)
+        if self.prior_authority_conflict
+            || operative.evidence.is_disjoint(&self.declaration_proof)
+            || !operative
+                .evidence
+                .is_disjoint(&self.rejected_authority_anchors)
         {
             return false;
         }

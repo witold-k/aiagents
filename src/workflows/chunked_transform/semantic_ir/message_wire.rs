@@ -231,6 +231,12 @@ impl<'a> WireOffer<'a> {
                 &self.previous_attempt_fingerprint(),
                 &[AUDIT_RECEIVE_PROPERTY],
             ),
+            Self::Text(offer) if let Some(candidate) = offer.verified_codec_candidate() => {
+                extraction_fingerprint(
+                    &self.previous_attempt_fingerprint(),
+                    &[&serde_json::json!([candidate.selector, candidate.evidence]).to_string()],
+                )
+            }
             _ => self.previous_attempt_fingerprint(),
         };
         self.bind_packet_prerequisites(ir, &prior)
@@ -249,6 +255,36 @@ impl<'a> WireOffer<'a> {
 
     pub(super) fn admission_fingerprint(&self, ir: &SemanticIr) -> String {
         self.bind_packet_prerequisites(ir, &self.previous_admission_fingerprint())
+    }
+
+    pub(super) fn matches_legacy_codec_binding(
+        &self,
+        record: Option<&Record>,
+        binding: &str,
+        admission: bool,
+    ) -> bool {
+        let Self::Text(offer) = self else {
+            return false;
+        };
+        let Some(requirements) = offer.legacy_codec_requirements() else {
+            return false;
+        };
+        if !record.is_some_and(|record| record.requires == requirements) {
+            return false;
+        }
+        let prerequisites = serde_json::json!(prerequisite_records(offer.ir, requirements));
+        let fingerprint = offer.fingerprint();
+        let prompts = if admission {
+            vec![fingerprint.as_str()]
+        } else {
+            vec![
+                fingerprint.as_str(),
+                RECOVER_GRAMMAR,
+                RECEIVE_TAIL,
+                RECEIVE_SHORT,
+            ]
+        };
+        binding == extraction_fingerprint(&prerequisites.to_string(), &prompts)
     }
 
     pub(super) fn previous_admission_fingerprint(&self) -> String {
@@ -595,6 +631,55 @@ impl<'a> Offer<'a> {
         })
     }
 
+    fn verified_codec_candidate(&self) -> Option<CodecUseProposal> {
+        if !self.frame_only {
+            return None;
+        }
+        let entity = self.subject.as_deref()?.strip_prefix("message_semantic:")?;
+        let discriminator = self
+            .ir
+            .message_index
+            .as_ref()?
+            .get(entity)?
+            .wire_discriminator
+            .as_ref()?;
+        let message_identifier::IdentifierAssessment::ModelSupported {
+            proposal,
+            value: Literal::Text(selector),
+            ..
+        } = discriminator
+        else {
+            return None;
+        };
+        let name = self.names.get(selector)?;
+        let witness = self
+            .ir
+            .graph
+            .nodes
+            .iter()
+            .find_map(|node| match &node.data {
+                NodeData::Evidence { span, .. } if node.id == proposal.evidence => Some(span),
+                _ => None,
+            })?;
+        let evidence: Vec<_> = self
+            .excerpts
+            .iter()
+            .enumerate()
+            .filter(|(_, span)| {
+                self.declarations.contains(&key(span))
+                    && span.start <= name.start
+                    && span.end >= name.end
+                    && span.start <= witness.start
+                    && span.end >= witness.end
+            })
+            .map(|(index, _)| index + 1)
+            .collect();
+        (!evidence.is_empty()).then(|| CodecUseProposal {
+            selector: selector.clone(),
+            evidence,
+        })
+    }
+
     fn numbered(&self, include: impl Fn(&Range<usize>) -> bool) -> String {
         serde_json::json!({
             "declared_names": self.names.keys().collect::<Vec<_>>(),
@@ -648,8 +733,8 @@ impl<'a> Offer<'a> {
         match &self.subject {
             Some(subject) => BTreeSet::from([
                 subject.clone(),
-                if self.frame_only && self.ir.payload_alternatives(subject).is_some() {
-                    format!("{subject}:payload_alternatives")
+                if self.frame_only {
+                    format!("{subject}:operative")
                 } else {
                     format!("{subject}:payload_contract")
                 },
@@ -657,6 +742,20 @@ impl<'a> Offer<'a> {
             ]),
             None => BTreeSet::from([message_framing::RECORD.into()]),
         }
+    }
+
+    fn legacy_codec_requirements(&self) -> Option<BTreeSet<String>> {
+        let subject = self.subject.as_ref().filter(|_| self.frame_only)?;
+        let payload = if self.ir.payload_alternatives(subject).is_some() {
+            "payload_alternatives"
+        } else {
+            "payload_contract"
+        };
+        Some(BTreeSet::from([
+            subject.clone(),
+            format!("{subject}:{payload}"),
+            SYNTAX_RECORD.into(),
+        ]))
     }
 
     fn prerequisites(&self) -> BTreeMap<String, Option<&Record>> {
@@ -682,7 +781,8 @@ impl<'a> Offer<'a> {
         let witnesses = self.witness(record);
         if witnesses.len() != record.evidence.len()
             || witnesses.is_empty()
-            || record.requires != self.requirements()
+            || (record.requires != self.requirements()
+                && self.legacy_codec_requirements().as_ref() != Some(&record.requires))
             || (!reviewed && record.finding.is_reviewed())
         {
             return false;
@@ -848,12 +948,16 @@ impl<'a> Offer<'a> {
             let Some(subject) = &self.subject else {
                 return Ok(review);
             };
-            let response = ask(CODEC_USE, &request)?;
-            let proposal = match parse_stage_response::<CodecUseProposal>(&response) {
-                Ok(proposal) => proposal,
-                Err(reason) => {
-                    issues.push(format!("selector/1/{reason}"));
-                    return Ok(review);
+            let proposal = if let Some(candidate) = self.verified_codec_candidate() {
+                candidate
+            } else {
+                let response = ask(CODEC_USE, &request)?;
+                match parse_stage_response::<CodecUseProposal>(&response) {
+                    Ok(proposal) => proposal,
+                    Err(reason) => {
+                        issues.push(format!("selector/1/{reason}"));
+                        return Ok(review);
+                    }
                 }
             };
             Some((
