@@ -359,12 +359,12 @@ completeness open for independent source review.
 | `--message-calls N` | 256 new formalization requests. Reused responses consume no requests. |
 | `--message-passes N` | 3 passes. Completion stops when a pass leaves the typed records and discriminator assessments unchanged. |
 | `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
-| `--catalogue-tables N` | 8 table decisions on a fresh extraction. |
+| `--catalogue-tables N` | Overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. The default is 8 tables. Zero disables discovery. |
 | `--catalogue-calls N` | 64 catalogue inference requests on a fresh extraction. |
 | `--document-wide DIRECTORY` | Override the default output directory, `generated`. |
 | `--allow-model-supported` | Default: admit source-validated automatic facts for generation. |
 | `--reviewed-only` | Restrict generation to reviewed facts. |
-| `--no-codegen` | Complete and export the IR without publishing a Rust batch. |
+| `--no-codegen` | Complete and export the IR and per-message JSON without publishing a Rust batch. |
 | `--extract-only` | Run only the legacy extraction path; cannot be combined with completion options. |
 | `--request-status-policy VALUE REASON` | Explicit outgoing request status for this document's supported request encoder and restricted request codec scopes. |
 
@@ -404,6 +404,38 @@ the prerequisite directly. All requests share the existing inference budget.
 When the deadline expires during a request, the workflow stops waiting and proceeds
 with completed stages. The pinned HTTP client has no cancellation method.
 Use `--extract-only` for extraction-only behavior, including legacy selected formalization diagnostics. Identity replay defaults to the same document-wide completion and Rust generation as normal extraction, using the completed extraction checkpoint. Use `--graph-only` with `AIFIX_IDENTITY_REPLAY=1` for the historical graph-only diagnostic. `--extract-only` remains a compatible alias in replay. Use `--document-wide DIRECTORY` to override the default `generated/` destination. Production replay may make inference calls and update the checkpoint.
+
+With `AIFIX_OFFLINE_REPLAY=1`, replay suppresses inherited inference flags,
+validates saved evidence, and leaves the checkpoint untouched. Missing saved
+facts remain unresolved. An incompatible checkpoint or invalid saved review is
+reported as an error. `AIFIX_ANALYSIS_ONLY=1` retains diagnostics and suppresses
+both JSON and Rust artifact publication in document-wide runs.
+
+The schema-v1 collection manifest in `<stem>_messages-json-ir` maps each opaque
+IR identity to a `<message_name>_<hex_encoded_entity_id>.json` file.
+The label uses the first nonblank declaration spelling in lexical order, or
+`unknown` when none exists. It preserves ASCII case and replaces characters
+outside letters, digits, hyphens, and underscores with underscores. The full
+hex-encoded identity distinguishes duplicate names. Named snapshots use a
+separate layout namespace, and earlier ID-only snapshots remain usable. Message files
+contain the projection, local graph and typed semantic records with transitive
+record dependencies. Remaining references resolve through the colocated exact
+Semantic IR snapshot. A content-addressed snapshot keeps earlier manifests
+usable until the active manifest is replaced atomically. Conflicting bytes at
+an existing snapshot path are reported. Legacy assertion directories and
+unrelated files are preserved. Use `aifix_message_context --batch-json SOURCE IR
+DIRECTORY` to publish a saved validated IR independently of generation.
+
+Legacy source-window ordinals, normalized citation offsets and raw model review
+responses remain checkpoint or diagnostic metadata. The IR supplies original
+source byte spans, quoted evidence, assessed verdicts, roles and qualification
+status. The compatibility exporter remains available with `--extract-only`.
+
+Rust manifests report readiness separately from the active artifact and
+verification result. An encoder whose compilation or behavioral check fails
+has a `diagnostic_artifact` entry and is excluded from the generated collection.
+Unavailable verification and historical scopes without an automatic verifier
+retain their generation status.
 
 Resume production completion from a completed checkpoint, or reproduce a batch without inference from an existing IR using `aifix_message_context`:
 

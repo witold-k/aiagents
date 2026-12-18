@@ -130,6 +130,7 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
             status_policy: None,
             modules: String::new(),
             total_artifacts: 0,
+            failed_verification_scopes: 0,
             ready_message_scopes: 0,
             blockers: BTreeMap::new(),
             scope_statuses: BTreeMap::new(),
@@ -175,4 +176,29 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
     ] {
         assert!(explicit_format_exclusion(ambiguous).is_none());
     }
+}
+
+#[test]
+fn coverage_reports_actual_applicability_and_verification_outcomes() {
+    let scopes = json!({
+        "binary": {"status": "not_applicable", "ready": false},
+        "behavior": {"status": "applicability_unknown", "ready": false},
+        "payload": {"status": "blocked", "primary_blocker": "payload_contract"},
+        "encoder": {
+            "status": "ready", "independent_verification": "behavior_failed",
+            "diagnostic_artifact": {"file": "diagnostic_encoder.rs"}
+        },
+        "response": {
+            "status": "ready", "independent_verification": "compiler_unavailable",
+            "artifact": {"file": "response.rs"}
+        }
+    });
+    let mut rendered = String::new();
+    render_scopes(&mut rendered, &scopes);
+    assert!(rendered.contains("not applicable — binary"));
+    assert!(rendered.contains("applicability unknown — behavior"));
+    assert!(rendered.contains("`payload` blocked by payload_contract"));
+    assert!(rendered.contains("verification behavior_failed; diagnostic `diagnostic_encoder.rs`"));
+    assert!(rendered.contains("generated `response.rs`; verification compiler_unavailable"));
+    assert_eq!(rendered.matches("blocked").count(), 1);
 }

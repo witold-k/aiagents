@@ -20,7 +20,7 @@ pub(in super::super) struct DocumentMessageOptions {
     pub max_calls: usize,
     pub max_passes: usize,
     pub max_seconds: u64,
-    pub catalogue_tables: usize,
+    pub catalogue_tables: Option<usize>,
     pub catalogue_calls: usize,
 }
 
@@ -37,7 +37,7 @@ impl DocumentMessageOptions {
             max_calls: 1024,
             max_passes: 3,
             max_seconds: 900,
-            catalogue_tables: 8,
+            catalogue_tables: None,
             catalogue_calls: 64,
         };
         let mut args = options.iter().map(String::as_str);
@@ -80,7 +80,7 @@ impl DocumentMessageOptions {
                         .parse::<u64>()
                         .map_err(|error| format!("{flag}: {error}"))?
                 }
-                "--catalogue-tables" => result.catalogue_tables = number()?,
+                "--catalogue-tables" => result.catalogue_tables = Some(number()?),
                 "--catalogue-calls" => result.catalogue_calls = number()?,
                 "--request-status-policy" => {
                     let value = value

@@ -168,6 +168,19 @@ aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.j
 
 By default, document-wide generation uses `generated/` and admits source-validated model-supported facts. Use `--document-wide DIRECTORY` to change the destination, `--reviewed-only` to restrict assurance, or `--no-codegen` to complete the IR without publishing Rust.
 
+Document-wide runs and offline replay publish a versioned per-message collection
+under `<stem>_messages-json-ir`. Each projected identity has an individual JSON
+file, including incomplete and conflicting identities. The manifest points to an
+immutable snapshot with the validated Semantic IR and the per-message files.
+`--no-codegen` still publishes JSON. `AIFIX_ANALYSIS_ONLY=1` and `--graph-only`
+retain diagnostic output and the checkpoint without publishing message artifacts.
+The legacy assertion exporter remains available with `--extract-only`.
+
+`--catalogue-tables N` overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`, which
+overrides the document-wide default of eight. A limit of zero disables discovery.
+`AIFIX_OFFLINE_REPLAY=1` with `AIFIX_IDENTITY_REPLAY=1` overrides inherited
+inference flags and uses only saved extraction and semantic evidence.
+
 Document-wide generation discovers targets from the source-backed message
 index and exports typed facts in the Semantic IR. Shared text framing can be
 completed from original document evidence before local message identity is

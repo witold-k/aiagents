@@ -40,7 +40,7 @@ pub use semantic_ir::{
     generate_message_batch, generate_message_rust, generate_stream_envelope_rust,
     generate_stream_frame_rust, generate_text_frame_rust, inspect_message_ir, prepare_message_ir,
     projected_message_task, projected_message_task_with_policy,
-    projected_message_task_with_request_status,
+    projected_message_task_with_request_status, publish_message_ir_json,
 };
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;
@@ -1323,6 +1323,33 @@ struct JsonManifest<'a> {
     entities_file: &'a str,
 }
 
+fn json_specification<'a>(
+    path: &'a str,
+    entries: &'a [SourceFact],
+    windows: &[usize],
+) -> JsonSpecification<'a> {
+    let mut windows = windows.to_vec();
+    windows.sort_unstable();
+    windows.dedup();
+    let verification = if entries
+        .iter()
+        .any(|fact| fact.review != FactReview::Supported)
+    {
+        "unresolved"
+    } else if entries.is_empty() {
+        "no_facts"
+    } else {
+        "supported_quotes"
+    };
+    JsonSpecification {
+        schema_version: 2,
+        name: path.strip_suffix(".md").unwrap_or(path),
+        facts: entries,
+        source_windows: windows.into_iter().map(|i| i + 1).collect(),
+        verification,
+    }
+}
+
 /// Stage JSON output in a sibling directory and publish it atomically.
 fn write_spec_directory(
     output: &Path,
@@ -1333,7 +1360,7 @@ fn write_spec_directory(
     facts: &BTreeMap<String, Vec<SourceFact>>,
     entities: &serde_json::Value,
 ) -> Result<(), String> {
-    if output.exists() {
+    if output.symlink_metadata().is_ok() {
         return Err(format!(
             "Output directory already exists: {}",
             output.display()
@@ -1356,27 +1383,11 @@ fn write_spec_directory(
                 .ok_or_else(|| format!("Invalid specification extension: {path}"))?
                 .to_owned()
                 + ".json";
-            let entries = facts.get(path).map(Vec::as_slice).unwrap_or(&[]);
-            let mut windows = source_windows.get(path).cloned().unwrap_or_default();
-            windows.sort_unstable();
-            windows.dedup();
-            let verification = if entries
-                .iter()
-                .any(|fact| fact.review != FactReview::Supported)
-            {
-                "unresolved"
-            } else if entries.is_empty() {
-                "no_facts"
-            } else {
-                "supported_quotes"
-            };
-            let document = JsonSpecification {
-                schema_version: 2,
-                name: path.strip_suffix(".md").unwrap_or(path),
-                facts: entries,
-                source_windows: windows.into_iter().map(|i| i + 1).collect(),
-                verification,
-            };
+            let document = json_specification(
+                path,
+                facts.get(path).map_or(&[], Vec::as_slice),
+                source_windows.get(path).map_or(&[], Vec::as_slice),
+            );
             let bytes = serde_json::to_vec_pretty(&document)
                 .map_err(|e| format!("Cannot serialize {json_path}: {e}"))?;
             let destination = stage.join(&json_path);
@@ -1418,6 +1429,169 @@ fn write_spec_directory(
         let _ = fs::remove_dir_all(&stage);
     }
     result
+}
+
+/// Publish the legacy JSON projection from the same validated snapshot as the IR.
+fn publish_specifications(
+    output: &Path,
+    input: &Path,
+    checkpoint: &ExtractionCheckpoint,
+    registry: &entity_registry::EntityRegistry,
+    ir: &semantic_ir::SemanticIr,
+) -> Result<bool, String> {
+    use scope_resolution::AssertionTarget;
+    if checkpoint.assertion_groups.is_empty() {
+        return Err(
+            "No assertions with resolvable publication scope; see diagnostic reports and retained checkpoint".into(),
+        );
+    }
+    let mut published_facts = BTreeMap::new();
+    let mut published_entities = BTreeMap::new();
+    let unverified = checkpoint.unresolved_findings;
+    for (group_index, AssertionGroup { target, facts }) in
+        checkpoint.assertion_groups.iter().enumerate()
+    {
+        let facts: Vec<_> = facts
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| ir.supports_assertion(group_index, *index))
+            .map(|(_, fact)| {
+                let mut fact = fact.clone();
+                fact.review_responses.clear();
+                fact
+            })
+            .collect();
+        if !facts.is_empty() {
+            if let AssertionTarget::Entity(ids) = target {
+                for id in ids {
+                    published_entities.insert(*id, &registry.entities[id]);
+                }
+            }
+            published_facts.insert(assertion_target_path(target), facts);
+        }
+    }
+    if published_facts.is_empty() {
+        return Err("No assertions passed publication scope review; see diagnostic reports and retained checkpoint".into());
+    }
+    let published_declarations: BTreeMap<_, _> = published_entities
+        .values()
+        .flat_map(|entity| &entity.declarations)
+        .map(|id| (*id, &registry.declarations[id]))
+        .collect();
+    let published_entities = serde_json::json!({
+        "schema_version": 1,
+        "coordinate_space": "original_source_bytes",
+        "source_fingerprint": checkpoint.source_fingerprint,
+        "entities": published_entities,
+        "declarations": published_declarations,
+        "equivalence_reviews": checkpoint.equivalence_reviews.iter().filter(|review| {
+            review.supporting_quote.is_some() && published_declarations.contains_key(&review.evidence.from)
+                && published_declarations.contains_key(&review.evidence.to)
+        }).collect::<Vec<_>>(),
+    });
+    let mut files: BTreeMap<_, _> = published_facts
+        .iter()
+        .map(|(path, facts)| (path.clone(), render_source_facts(facts)))
+        .collect();
+    files.entry("general.md".into()).or_default();
+    files.entry("infrastructure.md".into()).or_default();
+    let publication_windows: BTreeMap<String, Vec<usize>> = published_facts
+        .iter()
+        .map(|(path, facts)| {
+            let windows = facts
+                .iter()
+                .flat_map(|fact| fact.evidence_occurrences.iter())
+                .map(|occurrence| occurrence.source_chunk)
+                .collect();
+            (path.clone(), windows)
+        })
+        .collect();
+    // Drafts retain their original review status and never occupy the reviewed destination.
+    let destination = if unverified {
+        output.with_file_name(format!(
+            "{}-unverified",
+            output.file_name().unwrap_or_default().to_string_lossy()
+        ))
+    } else {
+        output.to_owned()
+    };
+    if let Ok(metadata) = destination.symlink_metadata() {
+        let matches_json = |path: &str, expected: serde_json::Value| {
+            let path = destination.join(path);
+            path.symlink_metadata()
+                .is_ok_and(|metadata| metadata.is_file())
+                && fs::read(path)
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                    .as_ref()
+                    == Some(&expected)
+        };
+        let expected_paths = files
+            .keys()
+            .map(|path| path.trim_end_matches(".md").to_owned() + ".json")
+            .collect::<Vec<_>>();
+        let manifest = JsonManifest {
+            schema_version: PUBLICATION_SCHEMA_VERSION,
+            source: input.display().to_string(),
+            verification: if unverified { "unverified" } else { "reviewed" },
+            files: expected_paths.clone(),
+            facts_file: "facts.json",
+            quality_file: "quality.json",
+            entities_file: "entities.json",
+        };
+        let matching = metadata.is_dir()
+            && matches_json(
+                "manifest.json",
+                serde_json::to_value(manifest).map_err(|e| e.to_string())?,
+            )
+            && matches_json(
+                "facts.json",
+                serde_json::to_value(&published_facts).map_err(|e| e.to_string())?,
+            )
+            && matches_json("entities.json", published_entities)
+            && matches_json(
+                "quality.json",
+                serde_json::to_value(extraction_quality::diagnose(&published_facts))
+                    .map_err(|e| e.to_string())?,
+            )
+            && files.keys().zip(&expected_paths).all(|(path, json_path)| {
+                let spec = json_specification(
+                    path,
+                    published_facts.get(path).map_or(&[], Vec::as_slice),
+                    publication_windows.get(path).map_or(&[], Vec::as_slice),
+                );
+                serde_json::to_value(spec).is_ok_and(|value| matches_json(json_path, value))
+            });
+        if matching {
+            println!(
+                "## [CHUNKED] OUTPUT ALREADY PUBLISHED {}",
+                destination.display()
+            );
+            return Ok(false);
+        }
+        return Err(format!(
+            "Existing output differs from checkpoint or is incomplete: {}; preserved both output and checkpoint",
+            destination.display()
+        ));
+    }
+    write_spec_directory(
+        &destination,
+        &files,
+        input,
+        unverified,
+        &publication_windows,
+        &published_facts,
+        &published_entities,
+    )?;
+    if unverified {
+        println!(
+            "## [CHUNKED] WROTE UNVERIFIED DRAFT {}; unresolved verification findings remain; checkpoint retained",
+            destination.display()
+        );
+    } else {
+        println!("## [CHUNKED] WROTE {}", destination.display());
+    }
+    Ok(true)
 }
 
 // The runtime prompt contracts are fingerprinted together with the source.
@@ -1707,21 +1881,26 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         }
         let graph_only = aifix_identity_replay && document_messages.is_none();
         let diagnostic_replay = graph_only || offline_replay;
-        let read_limit = |name| match std::env::var(name) {
+        let read_optional_limit = |name| match std::env::var(name) {
             Ok(raw) => raw
                 .parse::<usize>()
+                .map(Some)
                 .map_err(|error| format!("{name}: {error}")),
-            Err(std::env::VarError::NotPresent) => Ok(0),
+            Err(std::env::VarError::NotPresent) => Ok(None),
             Err(error) => Err(format!("{name}: {error}")),
         };
-        let message_identifier_limit = match read_limit("AIFIX_MESSAGE_IDENTIFIER_LIMIT") {
-            Ok(limit) => limit,
+        let message_identifier_limit = match read_optional_limit("AIFIX_MESSAGE_IDENTIFIER_LIMIT") {
+            Ok(limit) => limit.unwrap_or_default(),
             Err(error) => return WorkflowResult::Error(error),
         };
-        let message_discovery_limit = match read_limit("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT") {
-            Ok(limit) => document_messages
-                .as_ref()
-                .map_or(limit, |opts| opts.catalogue_tables),
+        let message_discovery_limit = match document_messages
+            .as_ref()
+            .and_then(|opts| opts.catalogue_tables)
+            .map_or_else(
+                || read_optional_limit("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT"),
+                |limit| Ok(Some(limit)),
+            ) {
+            Ok(limit) => limit.unwrap_or(if document_messages.is_some() { 8 } else { 0 }),
             Err(error) => return WorkflowResult::Error(error),
         };
         let explicit_analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
@@ -1733,7 +1912,6 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Choose either AIFIX_ANALYSIS_ONLY or AIFIX_IDENTITY_REPLAY".into(),
             );
         }
-        let analysis_only = explicit_analysis_only || document_messages.is_some();
         if document_messages.is_some()
             && (message_identifier_limit > 0
                 || std::env::var("AIFIX_FORMALIZE_MESSAGES")
@@ -1743,23 +1921,35 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Choose document-wide completion or legacy selected formalization options".into(),
             );
         }
-        let aifix_semantic_verify = match read_flag("AIFIX_SEMANTIC_VERIFY", !diagnostic_replay) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
+        // Offline replay takes precedence over inference flags inherited from live scripts.
+        let inference_flag = |name, default| {
+            if offline_replay {
+                Ok(false)
+            } else {
+                read_flag(name, default)
+            }
         };
-        let aifix_assertion_verify = match read_flag("AIFIX_ASSERTION_VERIFY", !diagnostic_replay) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
-        let aifix_relation_extract = match read_flag("AIFIX_RELATION_EXTRACT", !diagnostic_replay) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
-        let aifix_llm_table_roles = match read_flag("AIFIX_LLM_TABLE_ROLES", !diagnostic_replay) {
-            Ok(enabled) => enabled,
-            Err(err) => return WorkflowResult::Error(err),
-        };
-        let aifix_llm_structure = match read_flag("AIFIX_LLM_STRUCTURE", !diagnostic_replay) {
+        let aifix_semantic_verify =
+            match inference_flag("AIFIX_SEMANTIC_VERIFY", !diagnostic_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_assertion_verify =
+            match inference_flag("AIFIX_ASSERTION_VERIFY", !diagnostic_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_relation_extract =
+            match inference_flag("AIFIX_RELATION_EXTRACT", !diagnostic_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_llm_table_roles =
+            match inference_flag("AIFIX_LLM_TABLE_ROLES", !diagnostic_replay) {
+                Ok(enabled) => enabled,
+                Err(err) => return WorkflowResult::Error(err),
+            };
+        let aifix_llm_structure = match inference_flag("AIFIX_LLM_STRUCTURE", !diagnostic_replay) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -1768,7 +1958,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 Ok(enabled) => enabled,
                 Err(err) => return WorkflowResult::Error(err),
             };
-        let aifix_structure_llm_replay = match read_flag("AIFIX_STRUCTURE_LLM_REPLAY", false) {
+        let aifix_structure_llm_replay = match inference_flag("AIFIX_STRUCTURE_LLM_REPLAY", false) {
             Ok(enabled) => enabled,
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -1778,6 +1968,10 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Ok(paths) => paths,
             Err(err) => return WorkflowResult::Error(err),
         };
+        let json_output = output.with_file_name(format!(
+            "{}-ir",
+            output.file_name().unwrap_or_default().to_string_lossy()
+        ));
         let source = match fs::read_to_string(&input) {
             Ok(source) => source,
             Err(err) => {
@@ -1898,6 +2092,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 );
                 checkpoint
             }
+            Ok(None) if aifix_identity_replay => {
+                return WorkflowResult::Error(
+                    "Identity replay requires a saved extraction checkpoint".into(),
+                );
+            }
             Ok(None) => ExtractionCheckpoint {
                 version: CHECKPOINT_VERSION,
                 source_fingerprint: fingerprint,
@@ -1933,7 +2132,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Identity replay requires a completed extraction and coverage checkpoint; no LLM calls were made".into(),
             );
         }
-        if !aifix_identity_replay && output.exists() {
+        if !aifix_identity_replay
+            && document_messages.is_none()
+            && !explicit_analysis_only
+            && output.exists()
+        {
             return WorkflowResult::Error(format!(
                 "Output directory already exists: {}",
                 output.display()
@@ -3990,7 +4193,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             Some((heading_line.map(|line| line + 1), span))
         };
         let prose_section = |at, quote: &str| original_prose(at, quote).map(|(heading, _)| heading);
-        if !checkpoint.assertions_resolved
+        if !aifix_identity_replay
+            && !checkpoint.assertions_resolved
             && checkpoint.equivalence_reviews.is_empty()
             && checkpoint.applicability_reviews.is_empty()
         {
@@ -4419,9 +4623,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         Some(serde_json::json!({"stop": "identity_replay", "inference_calls": 0})),
                     )?;
                 }
+                if !graph_only {
+                    ir.publish_message_json(&json_output)?;
+                }
                 Ok(())
             }) {
-                return WorkflowResult::Error(format!("Cannot export replay Semantic IR: {error}"));
+                return WorkflowResult::Error(format!("Cannot publish replay outputs: {error}"));
             }
             // Shadow-only structural replay. All positions are in the original
             // masked source; this never changes candidates or identity decisions.
@@ -5555,7 +5762,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
-                if options.generate {
+                if options.generate && !explicit_analysis_only {
                     ir.publish_message_batch(
                         &source,
                         &self.projdir.join(&options.destination),
@@ -5564,11 +5771,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         Some(completion),
                     )?;
                 }
+                if !explicit_analysis_only {
+                    ir.publish_message_json(&json_output)?;
+                }
                 Ok(())
             }) {
-                return WorkflowResult::Error(format!(
-                    "Cannot publish document message batch: {error}"
-                ));
+                return WorkflowResult::Error(format!("Cannot publish document outputs: {error}"));
             }
             return WorkflowResult::Ok;
         }
@@ -5605,7 +5813,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         if let Err(error) = ir.write(&audit_output, construction_ms) {
             return WorkflowResult::Error(format!("Cannot export Semantic IR: {error}"));
         }
-        if analysis_only {
+        if explicit_analysis_only {
             println!(
                 "## [CHUNKED] ANALYSIS ONLY: retained {candidate_facts} staged assertion occurrences and {} typed groups at {}",
                 checkpoint.assertion_groups.len(),
@@ -5614,177 +5822,22 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             return WorkflowResult::Ok;
         }
 
-        // The protocol adapter assigns filenames after semantic review.
-        let mut published_facts = BTreeMap::new();
-        let mut published_entities = BTreeMap::new();
-        if checkpoint.assertion_groups.is_empty() {
-            return WorkflowResult::Error(
-                "No assertions with resolvable publication scope; see diagnostic reports and retained checkpoint".into(),
-            );
-        }
-        for (group_index, AssertionGroup { target, facts }) in
-            checkpoint.assertion_groups.into_iter().enumerate()
-        {
-            let facts: Vec<_> = facts
-                .into_iter()
-                .enumerate()
-                .filter(|(index, _)| ir.supports_assertion(group_index, *index))
-                .map(|(_, mut fact)| {
-                    // Raw responses belong to the review diagnostics and checkpoint.
-                    fact.review_responses.clear();
-                    fact
-                })
-                .collect();
-            if !facts.is_empty() {
-                if let AssertionTarget::Entity(ids) = &target {
-                    for id in ids {
-                        published_entities.insert(*id, &registry.entities[id]);
-                    }
-                }
-                published_facts.insert(assertion_target_path(&target), facts);
-            }
-        }
-        let published_declarations: BTreeMap<_, _> = published_entities
-            .values()
-            .flat_map(|entity| &entity.declarations)
-            .map(|id| (*id, &registry.declarations[id]))
-            .collect();
-        let published_entities = serde_json::json!({
-            "schema_version": 1,
-            "coordinate_space": "original_source_bytes",
-            "source_fingerprint": checkpoint.source_fingerprint,
-            "entities": published_entities,
-            "declarations": published_declarations,
-            "equivalence_reviews": checkpoint.equivalence_reviews.iter().filter(|review| {
-                review.supporting_quote.is_some() && published_declarations.contains_key(&review.evidence.from)
-                    && published_declarations.contains_key(&review.evidence.to)
-            }).collect::<Vec<_>>(),
-        });
-        let mut files: BTreeMap<_, _> = published_facts
-            .iter()
-            .map(|(path, facts)| (path.clone(), render_source_facts(facts)))
-            .collect();
-        files.entry("general.md".into()).or_default();
-        files.entry("infrastructure.md".into()).or_default();
-        if published_facts.is_empty() {
-            return WorkflowResult::Error(
-                "No assertions passed publication scope review; see diagnostic reports and retained checkpoint".into(),
-            );
-        }
-        // Never publish an unverified draft at the normal destination.
-        // Keep the checkpoint so the unresolved findings can be revisited.
-        let destination = if checkpoint.unresolved_findings {
-            output.with_file_name(format!(
-                "{}-unverified",
-                output.file_name().unwrap_or_default().to_string_lossy()
-            ))
-        } else {
-            output.clone()
-        };
-        // A completed unverified run retains its checkpoint. Re-running it
-        // must be idempotent, but never silently accept stale or edited output.
-        if destination.exists() {
-            let expected_facts = match serde_json::to_value(&published_facts) {
-                Ok(value) => value,
-                Err(err) => return WorkflowResult::Error(err.to_string()),
-            };
-            let published_facts = fs::read(destination.join("facts.json"))
-                .ok()
-                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
-            let published_manifest = fs::read(destination.join("manifest.json"))
-                .ok()
-                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
-            let expected_paths = files
-                .keys()
-                .map(|path| path.trim_end_matches(".md").to_owned() + ".json")
-                .collect::<Vec<_>>();
-            let matching_manifest = published_manifest.as_ref().is_some_and(|manifest| {
-                manifest.get("schema_version").and_then(|v| v.as_u64())
-                    == Some(u64::from(PUBLICATION_SCHEMA_VERSION))
-                    && manifest.get("source").and_then(|v| v.as_str())
-                        == Some(input.to_string_lossy().as_ref())
-                    && manifest.get("verification").and_then(|v| v.as_str())
-                        == Some(if checkpoint.unresolved_findings {
-                            "unverified"
-                        } else {
-                            "reviewed"
-                        })
-                    && manifest.get("entities_file").and_then(|v| v.as_str())
-                        == Some("entities.json")
-                    && fs::read(destination.join("entities.json"))
-                        .ok()
-                        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-                        .as_ref()
-                        == Some(&published_entities)
-                    && manifest.get("facts_file").and_then(|v| v.as_str()) == Some("facts.json")
-                    && manifest
-                        .get("files")
-                        .and_then(|v| v.as_array())
-                        .is_some_and(|paths| {
-                            paths.iter().filter_map(|p| p.as_str()).collect::<Vec<_>>()
-                                == expected_paths
-                                    .iter()
-                                    .map(String::as_str)
-                                    .collect::<Vec<_>>()
-                        })
-                    && expected_paths
-                        .iter()
-                        .all(|path| destination.join(path).is_file())
-            });
-            if published_facts.as_ref() == Some(&expected_facts) && matching_manifest {
-                println!(
-                    "## [CHUNKED] OUTPUT ALREADY PUBLISHED {}",
-                    destination.display()
-                );
-                return WorkflowResult::Ok;
-            }
-            return WorkflowResult::Error(format!(
-                "Existing output differs from checkpoint or is incomplete: {}; preserved both output and checkpoint",
-                destination.display()
-            ));
-        }
-        let publication_windows = published_facts
-            .iter()
-            .map(|(path, facts)| {
-                let windows = facts
-                    .iter()
-                    .flat_map(|fact| fact.evidence_occurrences.iter())
-                    .map(|occurrence| occurrence.source_chunk)
-                    .collect();
-                (path.clone(), windows)
-            })
-            .collect();
-        match write_spec_directory(
-            &destination,
-            &files,
-            &input,
-            checkpoint.unresolved_findings,
-            &publication_windows,
-            &published_facts,
-            &published_entities,
-        ) {
-            Ok(()) => {
-                if checkpoint.unresolved_findings {
+        match publish_specifications(&output, &input, &checkpoint, &registry, &ir) {
+            Ok(true) if !checkpoint.unresolved_findings => {
+                if !checkpoint.message_identifier_reviews.is_empty()
+                    || !checkpoint.message_formalization_reviews.is_empty()
+                {
                     println!(
-                        "## [CHUNKED] WROTE UNVERIFIED DRAFT {}; unresolved verification findings remain; checkpoint retained",
-                        destination.display()
+                        "## [CHUNKED] CHECKPOINT RETAINED: replay requires the discriminator reviews"
                     );
-                } else {
-                    println!("## [CHUNKED] WROTE {}", destination.display());
-                    if !checkpoint.message_identifier_reviews.is_empty()
-                        || !checkpoint.message_formalization_reviews.is_empty()
-                    {
-                        println!(
-                            "## [CHUNKED] CHECKPOINT RETAINED: replay requires the discriminator reviews"
-                        );
-                    } else if let Err(err) = fs::remove_file(&checkpoint_file) {
-                        return WorkflowResult::Error(format!(
-                            "Output published, but cannot remove checkpoint: {err}"
-                        ));
-                    }
+                } else if let Err(err) = fs::remove_file(&checkpoint_file) {
+                    return WorkflowResult::Error(format!(
+                        "Output published, but cannot remove checkpoint: {err}"
+                    ));
                 }
                 WorkflowResult::Ok
             }
+            Ok(_) => WorkflowResult::Ok,
             Err(err) => WorkflowResult::Error(err),
         }
     }

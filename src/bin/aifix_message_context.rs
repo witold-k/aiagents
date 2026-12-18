@@ -8,7 +8,7 @@ use aiagents::workflows::{
         RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
         generate_message_batch, generate_message_rust, generate_stream_envelope_rust,
         generate_stream_frame_rust, generate_text_frame_rust, inspect_message_ir,
-        prepare_message_ir, projected_message_task_with_request_status,
+        prepare_message_ir, projected_message_task_with_request_status, publish_message_ir_json,
     },
     message_semantics::MessageReview,
 };
@@ -19,6 +19,7 @@ fn run() -> Result<(), String> {
         "Usage: aifix_message_context SOURCE REVIEW REQUIRED_ID...\n",
         "       aifix_message_context --ir SOURCE IR REQUIRED_ID...\n",
         "       aifix_message_context --inspect-ir SOURCE IR [--json]\n",
+        "       aifix_message_context --batch-json SOURCE IR DIRECTORY\n",
         "       aifix_message_context --batch-rust SOURCE IR DIRECTORY [--allow-model-supported] [--request-status-policy VALUE REASON]\n",
         "       aifix_message_context --assess-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
         "       aifix_message_context --prepare-ir PROFILE SOURCE IR MESSAGE_ID... [--allow-model-supported]\n",
@@ -37,7 +38,7 @@ fn run() -> Result<(), String> {
             let profile = args.next().ok_or(usage)?;
             (first.as_str(), Some(profile), args.next().ok_or(usage)?)
         }
-        "--ir" | "--inspect-ir" | "--batch-rust" => {
+        "--ir" | "--inspect-ir" | "--batch-rust" | "--batch-json" => {
             (first.as_str(), None, args.next().ok_or(usage)?)
         }
         "--generate-rust"
@@ -57,6 +58,12 @@ fn run() -> Result<(), String> {
     let source = fs::read_to_string(source_path).map_err(|error| error.to_string())?;
     let data = fs::read_to_string(args.next().ok_or(usage)?).map_err(|error| error.to_string())?;
     let mut roots = args.collect::<Vec<_>>();
+    if mode == "--batch-json" {
+        let [destination] = roots.as_slice() else {
+            return Err(usage.into());
+        };
+        return publish_message_ir_json(&data, &source, Path::new(destination));
+    }
     let request_status = match roots
         .iter()
         .position(|arg| arg == "--request-status-policy")

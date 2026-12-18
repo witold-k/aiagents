@@ -12,9 +12,9 @@ use crate::workflows::message_semantics::{Fact, message_category, prepare_record
 pub(super) struct MessageProjection {
     identity: Identity,
     pub(super) declarations: BTreeSet<String>,
-    assertions: BTreeSet<String>,
-    relationships: BTreeSet<String>,
-    candidates: BTreeSet<String>,
+    pub(super) assertions: BTreeSet<String>,
+    pub(super) relationships: BTreeSet<String>,
+    pub(super) candidates: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) wire_discriminator: Option<IdentifierAssessment>,
 }

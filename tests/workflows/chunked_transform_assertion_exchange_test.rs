@@ -190,7 +190,7 @@ fn run_pipeline(scenario: Scenario) {
         let bytes = fs::read(&checkpoint).unwrap();
         let replay = command
             .env("AIFIX_IDENTITY_REPLAY", "1")
-        .env("AIFIX_OFFLINE_REPLAY", "1")
+            .env("AIFIX_OFFLINE_REPLAY", "1")
             .env("AIFIX_COVERAGE_AUDIT_JSON", "replay.json")
             .output()
             .unwrap();
@@ -482,8 +482,11 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
         .unwrap();
     assert_eq!(evidence.len(), 2);
 
-    let replay = command.env("AIFIX_IDENTITY_REPLAY", "1")
-        .env("AIFIX_OFFLINE_REPLAY", "1").output().unwrap();
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .output()
+        .unwrap();
     assert!(replay.status.success(), "{replay:?}");
     assert_eq!(read_json(&dir.join("audit.json.semantic-ir.json")), report);
 
@@ -511,7 +514,8 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
     let mut config = read_json(&config_path);
     config["providerlist"][0]["endpoint"] = json!(endpoint);
     fs::write(config_path, serde_json::to_vec(&config).unwrap()).unwrap();
-    command.env("AIFIX_IDENTITY_REPLAY", "0")
+    command
+        .env("AIFIX_IDENTITY_REPLAY", "0")
         .env_remove("AIFIX_OFFLINE_REPLAY");
     let retry = command.output().unwrap();
     server.join().unwrap();
@@ -801,6 +805,54 @@ fn exercise_automatic_text_codec(
         },
     );
     assert!(output.status.success(), "{output:?}");
+    let publication = dir.join("source_messages-json-ir");
+    let json_manifest = read_json(&publication.join("manifest.json"));
+    let (identity, message_path) = json_manifest["messages"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .next()
+        .unwrap();
+    let message_path = message_path.as_str().unwrap();
+    let encoded_id: String = identity.bytes().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        Path::new(message_path).file_name().unwrap(),
+        format!("ReadV2_{encoded_id}.json").as_str()
+    );
+    let message = read_json(&publication.join(message_path));
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    assert_eq!(
+        read_json(&publication.join(json_manifest["semantic_ir"].as_str().unwrap())),
+        ir
+    );
+    assert_eq!(
+        Path::new(message_path)
+            .parent()
+            .unwrap()
+            .join(message["shared_ir"].as_str().unwrap()),
+        Path::new(json_manifest["semantic_ir"].as_str().unwrap()),
+    );
+    assert_eq!(message["schema_version"], 1);
+    assert_eq!(message["id"], identity.as_str());
+    assert_eq!(message["projection"], ir["message_index"][identity]);
+    let nodes = message["graph"]["nodes"].as_array().unwrap();
+    assert!(
+        nodes
+            .iter()
+            .any(|node| node["statement"] == DEFINITION && node["status"] == "supported")
+    );
+    assert!(nodes.iter().any(|node| node["quote"] == declaration.text));
+    let records = message["message_semantics"].as_object().unwrap();
+    for (id, record) in records {
+        assert_eq!(*record, ir["message_semantics"][id]);
+        for required in record["requires"].as_array().into_iter().flatten() {
+            assert!(
+                ir["message_semantics"]
+                    .get(required.as_str().unwrap())
+                    .is_some()
+            );
+        }
+    }
     let manifest = read_json(&dir.join("generated/manifest.json"));
     if recover_framing {
         assert_eq!(
@@ -924,6 +976,82 @@ fn main() {{
     assert!(tested.status.success(), "{tested:?}");
 
     let rust = fs::read(dir.join("generated").join(collection)).unwrap();
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let checkpoint_bytes = fs::read(&checkpoint).unwrap();
+    let saved_publication = dir.join("original-json");
+    fs::rename(&publication, &saved_publication).unwrap();
+    let legacy = dir.join("source_messages-json");
+    fs::create_dir(&legacy).unwrap();
+    fs::write(legacy.join("keep.txt"), "legacy").unwrap();
+    if partial_receive {
+        let offline = |args: &[&str]| {
+            let mut replay = Command::new(command.get_program());
+            replay
+                .current_dir(&dir)
+                .args(command.get_args())
+                .envs(
+                    command
+                        .get_envs()
+                        .filter_map(|(key, value)| Some((key, value?))),
+                )
+                .env("AIFIX_IDENTITY_REPLAY", "1")
+                .env("AIFIX_OFFLINE_REPLAY", "1")
+                .env("AIFIX_COVERAGE_AUDIT_JSON", "diagnostic.json")
+                .envs([
+                    ("AIFIX_LLM_STRUCTURE", "1"),
+                    ("AIFIX_LLM_TABLE_ROLES", "1"),
+                    ("AIFIX_SEMANTIC_VERIFY", "1"),
+                    ("AIFIX_ASSERTION_VERIFY", "1"),
+                    ("AIFIX_RELATION_EXTRACT", "1"),
+                    ("AIFIX_STRUCTURE_LLM_REPLAY", "1"),
+                ])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        let graph = offline(&["--graph-only"]);
+        assert!(graph.status.success(), "{graph:?}");
+        assert!(dir.join("diagnostic.json.semantic-ir.json").is_file());
+        assert!(!publication.exists());
+        // Recreate the prior ID-only layout for the exact same IR.
+        let old_snapshot = Path::new(message_path)
+            .parent()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .replacen("snapshot_named_v1_", "snapshot_", 1);
+        let old_message = format!("{old_snapshot}/{encoded_id}.json");
+        let old_ir = format!("{old_snapshot}/semantic-ir.json");
+        fs::create_dir_all(publication.join(&old_snapshot)).unwrap();
+        fs::copy(
+            saved_publication.join(message_path),
+            publication.join(&old_message),
+        )
+        .unwrap();
+        fs::copy(
+            saved_publication.join(json_manifest["semantic_ir"].as_str().unwrap()),
+            publication.join(&old_ir),
+        )
+        .unwrap();
+        let mut old_manifest = json_manifest.clone();
+        old_manifest["messages"][identity] = json!(old_message);
+        old_manifest["semantic_ir"] = json!(old_ir);
+        fs::write(
+            publication.join("manifest.json"),
+            serde_json::to_vec(&old_manifest).unwrap(),
+        )
+        .unwrap();
+        let no_codegen = offline(&["--no-codegen", "--document-wide", "no-codegen"]);
+        assert_eq!(
+            fs::read(publication.join(&old_message)).unwrap(),
+            fs::read(saved_publication.join(message_path)).unwrap(),
+        );
+        assert_eq!(read_json(&publication.join(&old_ir)), ir);
+
+        assert!(no_codegen.status.success(), "{no_codegen:?}");
+        assert!(publication.join(message_path).is_file());
+        assert!(!dir.join("no-codegen").exists());
+    }
     let replay = command
         .env("AIFIX_IDENTITY_REPLAY", "1")
         .env("AIFIX_OFFLINE_REPLAY", "1")
@@ -945,7 +1073,67 @@ fn main() {{
         manifest["counts"]["independently_verified_scopes"]
     );
     assert_eq!(replay_manifest["messages"], manifest["messages"]);
-    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    assert_eq!(fs::read(&checkpoint).unwrap(), checkpoint_bytes);
+    for path in [
+        "manifest.json",
+        message_path,
+        json_manifest["semantic_ir"].as_str().unwrap(),
+    ] {
+        assert_eq!(
+            fs::read(publication.join(path)).unwrap(),
+            fs::read(saved_publication.join(path)).unwrap(),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(legacy.join("keep.txt")).unwrap(),
+        "legacy"
+    );
+    #[cfg(unix)]
+    if partial_receive {
+        use std::os::unix::fs::PermissionsExt;
+        // Force a compiler error through the real workflow, without changing protocol data.
+        let tools = dir.join("failing-toolchain");
+        fs::create_dir(&tools).unwrap();
+        let rustc = tools.join("rustc");
+        fs::write(&rustc, "#!/bin/sh\nexit 1\n").unwrap();
+        fs::set_permissions(&rustc, fs::Permissions::from_mode(0o700)).unwrap();
+        let failed = Command::new(command.get_program())
+            .current_dir(&dir)
+            .args([
+                "-c",
+                "config/config.json",
+                "-f",
+                ".",
+                "-t",
+                "extract_message_tables",
+                "-a",
+                "source.md",
+                "--document-wide",
+                "failed-verification",
+            ])
+            .env("AIFIX_IDENTITY_REPLAY", "1")
+            .env("AIFIX_OFFLINE_REPLAY", "1")
+            .env("PATH", &tools)
+            .output()
+            .unwrap();
+        assert!(failed.status.success(), "{failed:?}");
+        let directory = dir.join("failed-verification");
+        let failure = read_json(&directory.join("manifest.json"));
+        let scope = &failure["messages"][identity]["scopes"]["text_frame_encoder"];
+        assert_eq!(scope["ready"], true);
+        assert!(scope["artifact"].is_null());
+        assert_eq!(scope["independent_verification"], "compilation_failed");
+        let diagnostic = scope["diagnostic_artifact"]["file"].as_str().unwrap();
+        assert!(directory.join(diagnostic).is_file());
+        assert_eq!(failure["counts"]["generated_artifacts"], 0);
+        assert_eq!(failure["counts"]["failed_verification_scopes"], 1);
+        assert!(
+            !fs::read_to_string(directory.join(failure["rust_collection"].as_str().unwrap()))
+                .unwrap()
+                .contains(diagnostic)
+        );
+    }
     let mut stale_checkpoint = read_json(&checkpoint);
     stale_checkpoint["message_completion_attempts"]["wire:document"]["outcome"]["binding"] =
         json!("changed prerequisite");
@@ -960,6 +1148,19 @@ fn main() {{
         1
     );
     assert!(dir.join("replayed").join(file).exists());
+    assert_eq!(fs::read(&checkpoint).unwrap(), stale_bytes);
+    let stale_manifest = read_json(&publication.join("manifest.json"));
+    let message_path = stale_manifest["messages"][identity].as_str().unwrap();
+    fs::write(publication.join(message_path), b"{}").unwrap();
+    let conflict = command.output().unwrap();
+    assert!(!conflict.status.success(), "{conflict:?}");
+    assert!(
+        String::from_utf8_lossy(&conflict.stdout)
+            .contains("conflicts with existing artifact bytes")
+            || String::from_utf8_lossy(&conflict.stderr)
+                .contains("conflicts with existing artifact bytes")
+    );
+    assert_eq!(fs::read(publication.join(message_path)).unwrap(), b"{}");
     assert_eq!(fs::read(&checkpoint).unwrap(), stale_bytes);
     fs::remove_dir_all(dir).unwrap();
 }
@@ -977,12 +1178,13 @@ fn repeated_blank_audit_keeps_the_assertion_unresolved() {
 fn exercise_blank_review(review_succeeds: bool) {
     const PARAPHRASE: &str = "Read requests contain a counter.";
     let name = format!("blank-{review_succeeds}");
-    let (dir, _, output) = run_fixture(&name, SOURCE, 6, move |call, request| match call {
+    let (dir, command, output) = run_fixture(&name, SOURCE, 6, move |call, request| match call {
         0 => " \n\t ".to_owned(),
         1 => {
             assert!(request.contains("Previous response did not follow the contract"));
-            json!({"facts": [read_v2_declaration("S2"), read_v2_fact(PARAPHRASE, "S3", "S2")]})
-                .to_string()
+            let mut declaration = read_v2_declaration("S2");
+            declaration["declaration"]["category"] = json!("request message");
+            json!({"facts": [declaration, read_v2_fact(PARAPHRASE, "S3", "S2")]}).to_string()
         }
         2 => {
             assert!(request.contains("Find relevant atomic assertions missing"));
@@ -1041,6 +1243,95 @@ fn exercise_blank_review(review_succeeds: bool) {
         assert!(fact.get("review_evidence_quote").is_none());
     }
     assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), SOURCE);
+    if !review_succeeds {
+        let legacy_bytes = fs::read(destination.join("manifest.json")).unwrap();
+        let checkpoint_bytes = fs::read(&checkpoint).unwrap();
+        let replay = Command::new(command.get_program())
+            .current_dir(&dir)
+            .args(command.get_args().filter(|arg| *arg != "--extract-only"))
+            .envs(
+                command
+                    .get_envs()
+                    .filter_map(|(key, value)| Some((key, value?))),
+            )
+            .env("AIFIX_IDENTITY_REPLAY", "1")
+            .env("AIFIX_OFFLINE_REPLAY", "1")
+            .output()
+            .unwrap();
+        assert!(replay.status.success(), "{replay:?}");
+        let collection = dir.join("source_messages-json-ir");
+        let indexed = read_json(&collection.join("manifest.json"));
+        let message = indexed["messages"]
+            .as_object()
+            .unwrap()
+            .values()
+            .next()
+            .unwrap();
+        let draft = read_json(&collection.join(message.as_str().unwrap()));
+        let nodes = draft["graph"]["nodes"].as_array().unwrap();
+        assert!(
+            nodes
+                .iter()
+                .any(|node| node["statement"] == PARAPHRASE && node["status"] == "unresolved")
+        );
+        assert!(
+            nodes
+                .iter()
+                .any(|node| node["quote"] == fact["evidence_quote"])
+        );
+        let mut contradicted = read_json(&dir.join("audit.json.semantic-ir.json"));
+        let nodes = contradicted["graph"]["nodes"].as_array_mut().unwrap();
+        let assertion = nodes
+            .iter_mut()
+            .find(|node| node["kind"] == "assertion" && node["statement"] == PARAPHRASE)
+            .unwrap();
+        assertion["status"] = json!("contradicted");
+        assertion["assessed_verdict"] = json!("contradicted");
+        fs::write(
+            dir.join("conflict.json"),
+            serde_json::to_vec(&contradicted).unwrap(),
+        )
+        .unwrap();
+        let export = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+            .current_dir(&dir)
+            .args([
+                "--batch-json",
+                "source.md",
+                "conflict.json",
+                "conflict-export",
+            ])
+            .output()
+            .unwrap();
+        assert!(export.status.success(), "{export:?}");
+        let directory = dir.join("conflict-export");
+        let index = read_json(&directory.join("manifest.json"));
+        let message = index["messages"]
+            .as_object()
+            .unwrap()
+            .values()
+            .next()
+            .unwrap();
+        let published = read_json(&directory.join(message.as_str().unwrap()));
+        assert!(
+            published["graph"]["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| {
+                    node["statement"] == PARAPHRASE && node["status"] == "contradicted"
+                })
+        );
+        assert_eq!(
+            fs::read(destination.join("manifest.json")).unwrap(),
+            legacy_bytes
+        );
+        assert_eq!(fs::read(&checkpoint).unwrap(), checkpoint_bytes);
+        assert!(!dir.join("source_messages-json").exists());
+        assert_eq!(
+            read_json(&dir.join("generated/manifest.json"))["counts"]["generated_artifacts"],
+            0
+        );
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -1239,8 +1530,11 @@ fn reviews_local_and_shared_rules_in_an_unrelated_document() {
     );
     assert_eq!(fs::read(&checkpoint).unwrap(), before);
     assert_eq!(read_json(&destination.join("facts.json")), facts);
-    let resumed = command.env("AIFIX_IDENTITY_REPLAY", "0")
-        .env_remove("AIFIX_OFFLINE_REPLAY").output().unwrap();
+    let resumed = command
+        .env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY")
+        .output()
+        .unwrap();
     assert!(
         resumed.status.success(),
         "{}",
@@ -1667,8 +1961,11 @@ fn unrelated_entity_ledger_reviews_equivalence_aliases_and_wrong_applicability()
         north_id
     );
 
-    let publish = command.env("AIFIX_IDENTITY_REPLAY", "0")
-        .env_remove("AIFIX_OFFLINE_REPLAY").output().unwrap();
+    let publish = command
+        .env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY")
+        .output()
+        .unwrap();
     assert!(
         publish.status.success(),
         "{}",
@@ -2577,19 +2874,33 @@ fn projects_a_model_supported_discriminator_and_replays_without_a_server() {
 
 #[test]
 fn catalogue_selector_can_be_acquired_without_shared_framing() {
+    exercise_catalogue_precedence(true);
+}
+
+#[test]
+fn document_catalogue_limit_zero_from_environment_disables_discovery() {
+    exercise_catalogue_precedence(false);
+}
+
+fn exercise_catalogue_precedence(cli_limit: bool) {
     const SOURCE: &str = concat!(
         "# Instrument control catalogue\n\n",
         "| Message identifier | Purpose |\n",
         "| --- | --- |\n",
         "| GET-V2 | Request a reading from the sensor. |\n",
+        "| get-v2 | Request calibration metadata. |\n",
     );
     let (dir, _, output) = run_fixture_with_options(
-        "catalogue-selector-without-framing",
+        &format!("catalogue-selector-without-framing-{cli_limit}"),
         SOURCE,
-        6,
+        if cli_limit { 6 } else { 2 },
         false,
-        &[],
-        &["--message-calls", "1"],
+        &[("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT", "0")],
+        if cli_limit {
+            &["--message-calls", "1", "--catalogue-tables", "1"]
+        } else {
+            &["--message-calls", "1"]
+        },
         |_, prompt| {
             if prompt.contains("Extract the relevant atomic assertions")
                 || prompt.contains("Find relevant atomic assertions missing")
@@ -2599,8 +2910,8 @@ fn catalogue_selector_can_be_acquired_without_shared_framing() {
                 || prompt.contains("Verify the proposed current message catalogue")
             {
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
-            } else if prompt.contains("Classify the candidate cell of this admitted catalogue") {
-                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("Independently classify each candidate in this admitted") {
+                r#"{"role":"row_declarations","rows":[{"row":2,"name":"GET-V2"},{"row":3,"name":"get-v2"}]}"#.into()
             } else if prompt.contains("identify which one column defines the unconditional on-wire")
             {
                 r#"{"column":0,"encoding":"text"}"#.into()
@@ -2611,7 +2922,16 @@ fn catalogue_selector_can_be_acquired_without_shared_framing() {
     );
     assert!(output.status.success(), "{output:?}");
     let manifest = read_json(&dir.join("generated/manifest.json"));
-    assert_eq!(manifest["counts"]["typed_wire_discriminators"], 1);
+    assert_eq!(
+        manifest["counts"]["typed_wire_discriminators"],
+        2 * usize::from(cli_limit)
+    );
+    let json_root = dir.join("source_messages-json-ir");
+    let index = read_json(&json_root.join("manifest.json"));
+    assert_eq!(
+        index["messages"].as_object().unwrap().len(),
+        2 * usize::from(cli_limit)
+    );
     assert_eq!(
         manifest["counts"]["complete_directional_payload_contracts"],
         0
@@ -2621,6 +2941,31 @@ fn catalogue_selector_can_be_acquired_without_shared_framing() {
         manifest["completion"]["unavailable_stages"]["wire:document"],
         "prerequisite_missing:document_framing"
     );
+    if cli_limit {
+        let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+        let ids = index["messages"].as_object().unwrap();
+        let mut names = Vec::new();
+        for (id, path) in ids {
+            let spec = read_json(&json_root.join(path.as_str().unwrap()));
+            assert_eq!(spec["projection"], ir["message_index"][id]);
+            let declaration = spec["graph"]["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|node| node["kind"] == "declaration")
+                .unwrap();
+            let name = declaration["alternatives"][0]["name"].as_str().unwrap();
+            let encoded_id: String = id.bytes().map(|byte| format!("{byte:02x}")).collect();
+            assert_eq!(
+                Path::new(path.as_str().unwrap()).file_name().unwrap(),
+                format!("{name}_{encoded_id}.json").as_str()
+            );
+            names.push(name.to_owned());
+        }
+        names.sort();
+        assert_eq!(names, ["GET-V2", "get-v2"]);
+        assert_ne!(ids.values().next(), ids.values().next_back());
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -2692,6 +3037,15 @@ fn an_open_indexed_payload_is_completed_without_shared_framing() {
 
 #[test]
 fn ordinary_payload_refinement_does_not_require_shared_framing() {
+    exercise_incomplete_message_publication(false);
+}
+
+#[test]
+fn explicit_document_analysis_does_not_publish_messages_or_rust() {
+    exercise_incomplete_message_publication(true);
+}
+
+fn exercise_incomplete_message_publication(analysis_only: bool) {
     const DEFINITION: &str =
         "Measure is a current report whose sole outgoing payload value is an integer reading.";
     let source = format!("{DEFINITION}\n");
@@ -2705,10 +3059,10 @@ fn ordinary_payload_refinement_does_not_require_shared_framing() {
         "declaration": {"name": "Measure", "category": "message"}
     });
     let (dir, _, output) = run_fixture_with_options(
-        "ordinary-payload-without-framing",
+        &format!("ordinary-payload-without-framing-{analysis_only}"),
         &source,
         10,
-        false,
+        analysis_only,
         &[],
         &[],
         move |_, prompt| {
@@ -2743,6 +3097,25 @@ fn ordinary_payload_refinement_does_not_require_shared_framing() {
         },
     );
     assert!(output.status.success(), "{output:?}");
+    let publication = dir.join("source_messages-json-ir");
+    assert!(dir.join("audit.json.semantic-ir.json").is_file());
+    assert!(dir.join("source_messages.v10.checkpoint.json").is_file());
+    if analysis_only {
+        assert!(!publication.exists());
+        assert!(!dir.join("source_messages-json-unverified").exists());
+        assert!(!dir.join("generated").exists());
+        fs::remove_dir_all(dir).unwrap();
+        return;
+    }
+    let index = read_json(&publication.join("manifest.json"));
+    let spec = read_json(&publication.join(index["messages"]["entity:0"].as_str().unwrap()));
+    assert!(
+        spec["graph"]["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|node| node["statement"] == DEFINITION && node["status"] == "supported")
+    );
     let manifest = read_json(&dir.join("generated/manifest.json"));
     assert_eq!(
         manifest["counts"]["complete_directional_payload_contracts"],

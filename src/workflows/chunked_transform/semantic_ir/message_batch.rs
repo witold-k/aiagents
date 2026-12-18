@@ -74,6 +74,8 @@ struct ScopeReport {
     blockers: Vec<Blocker>,
     artifact: Option<Artifact>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    diagnostic_artifact: Option<Artifact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     independent_verification: Option<EncoderVerification>,
 }
 
@@ -303,6 +305,7 @@ impl SemanticIr {
             status_policy,
             modules: String::new(),
             total_artifacts: 0,
+            failed_verification_scopes: 0,
             ready_message_scopes: 0,
             blockers: BTreeMap::new(),
             scope_statuses: BTreeMap::new(),
@@ -333,6 +336,7 @@ struct Batch<'a> {
     status_policy: Option<&'a RequestStatusPolicy>,
     modules: String,
     total_artifacts: usize,
+    failed_verification_scopes: usize,
     ready_message_scopes: usize,
     blockers: BTreeMap<String, usize>,
     scope_statuses: BTreeMap<ScopeStatus, usize>,
@@ -601,6 +605,7 @@ impl Batch<'_> {
                 "generated_successful_wire_pairs": successful_wire_pairs,
                 "generated_artifacts": self.total_artifacts,
                 "independently_verified_scopes": independently_verified_scopes,
+                "failed_verification_scopes": self.failed_verification_scopes,
                 "llm_code_generation_calls": 0,
             },
             "blockers_by_requirement_and_status": self.blockers,
@@ -707,6 +712,7 @@ impl Batch<'_> {
         let contract_ready = source_requirements_ready && assessed_ready && blockers.is_empty();
         let mut ready = contract_ready;
         let mut artifact = None;
+        let mut diagnostic_artifact = None;
         let mut independent_verification = None;
         if emits && ready {
             let generated = self
@@ -720,10 +726,23 @@ impl Batch<'_> {
                 });
             match generated {
                 Ok((prepared, rust)) => {
-                    artifact = Some(self.artifact(scope, entity, &prepared, &rust)?);
                     if matches!(scope, "text_frame_encoder" | "text_empty_frame_encoder") {
                         independent_verification =
                             Some(verify_encoder(self.ir, entity, scope, &rust));
+                    }
+                    let failed = matches!(
+                        independent_verification,
+                        Some(
+                            EncoderVerification::CompilationFailed
+                                | EncoderVerification::BehaviorFailed
+                        )
+                    );
+                    let emitted = self.artifact(scope, entity, &prepared, &rust, failed)?;
+                    if failed {
+                        diagnostic_artifact = Some(emitted);
+                        self.failed_verification_scopes += 1;
+                    } else {
+                        artifact = Some(emitted);
                     }
                 }
                 Err((requirement, detail)) => {
@@ -783,6 +802,7 @@ impl Batch<'_> {
             primary_blocker,
             blockers,
             artifact,
+            diagnostic_artifact,
             independent_verification,
         })
     }
@@ -879,6 +899,7 @@ impl Batch<'_> {
         entity: &str,
         prepared: &str,
         rust: &str,
+        diagnostic: bool,
     ) -> Result<Artifact, String> {
         let id = entity.replace(':', "_");
         let module = if TRANSPORT_SCOPES.contains(&scope) {
@@ -903,10 +924,13 @@ impl Batch<'_> {
         };
         let rust = format!("{rust}\n");
         let fingerprint = extraction_fingerprint(&rust, &[]);
-        let file = format!("{module}_{fingerprint}.rs");
+        let prefix = if diagnostic { "diagnostic_" } else { "" };
+        let file = format!("{prefix}{module}_{fingerprint}.rs");
         write_if_changed(&self.destination.join(&file), &rust, false)?;
-        writeln!(self.modules, "#[path = {file:?}]\npub mod {module};").unwrap();
-        self.total_artifacts += 1;
+        if !diagnostic {
+            writeln!(self.modules, "#[path = {file:?}]\npub mod {module};").unwrap();
+            self.total_artifacts += 1;
+        }
         Ok(Artifact {
             module,
             file,
@@ -1034,7 +1058,7 @@ fn validate_manifest_destination(path: &Path) -> Result<(), String> {
     }
 }
 
-fn write_if_changed(path: &Path, content: &str, replace: bool) -> Result<(), String> {
+pub(super) fn write_if_changed(path: &Path, content: &str, replace: bool) -> Result<(), String> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => {
             let existing = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1120,21 +1144,41 @@ fn render_report(report: &Value) -> String {
     };
     for (id, message) in messages {
         writeln!(output, "\n## `{id}` {}\n", message["names"]).unwrap();
-        for (scope, data) in message["scopes"].as_object().into_iter().flatten() {
-            if let Some(file) = data["artifact"]["file"].as_str() {
-                writeln!(output, "- `{scope}` generated `{file}`").unwrap();
-            } else if data["ready"] == true {
-                writeln!(output, "- `{scope}` ready").unwrap();
-            } else {
-                let issues: Vec<_> = data["blockers"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|issue| issue["requirement"].as_str())
-                    .collect();
-                writeln!(output, "- `{scope}` blocked by {}", issues.join(", ")).unwrap();
-            }
+        render_scopes(&mut output, &message["scopes"]);
+    }
+    writeln!(output, "\n## Shared transport\n").unwrap();
+    render_scopes(&mut output, &report["shared_transport_scopes"]);
+    output
+}
+
+fn render_scopes(output: &mut String, scopes: &Value) {
+    let mut inactive = BTreeMap::<_, Vec<_>>::new();
+    for (scope, data) in scopes.as_object().into_iter().flatten() {
+        let verification = data["independent_verification"]
+            .as_str()
+            .unwrap_or("not_checked");
+        let status = data["status"].as_str().unwrap_or("applicability_unknown");
+        if let Some(file) = data["diagnostic_artifact"]["file"].as_str() {
+            writeln!(
+                output,
+                "- `{scope}` {status}; verification {verification}; diagnostic `{file}`"
+            )
+            .unwrap();
+        } else if let Some(file) = data["artifact"]["file"].as_str() {
+            writeln!(
+                output,
+                "- `{scope}` {status}; generated `{file}`; verification {verification}"
+            )
+            .unwrap();
+        } else if status == "blocked" {
+            let blocker = data["primary_blocker"].as_str().unwrap_or("unresolved");
+            writeln!(output, "- `{scope}` blocked by {blocker}").unwrap();
+        } else {
+            inactive.entry(status).or_default().push(scope.as_str());
         }
     }
-    output
+    for (status, scopes) in inactive {
+        let label = status.replace('_', " ");
+        writeln!(output, "- {label} — {}", scopes.join(", ")).unwrap();
+    }
 }

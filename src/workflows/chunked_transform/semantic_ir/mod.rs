@@ -23,7 +23,9 @@ mod message_projection;
 use message_projection::MessageProjection;
 #[path = "message_batch.rs"]
 mod message_batch;
+mod message_json;
 pub use message_batch::generate_message_batch;
+pub use message_json::publish_message_ir_json;
 #[path = "message_catalogue.rs"]
 mod message_catalogue;
 #[path = "message_completion.rs"]
