@@ -356,7 +356,7 @@ completeness open for independent source review.
 
 | Option after the source path | Default and purpose |
 | --- | --- |
-| `--message-calls N` | 256 new formalization requests. Reused responses consume no requests. |
+| `--message-calls N` | 1024 new formalization requests. Reused responses consume no requests. |
 | `--message-passes N` | 3 passes. Completion stops when a pass leaves the typed records and discriminator assessments unchanged. |
 | `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
 | `--catalogue-tables N` | Overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. The default is 8 tables. Zero disables discovery. |
@@ -411,20 +411,57 @@ facts remain unresolved. An incompatible checkpoint or invalid saved review is
 reported as an error. `AIFIX_ANALYSIS_ONLY=1` retains diagnostics and suppresses
 both JSON and Rust artifact publication in document-wide runs.
 
-The schema-v1 collection manifest in `<stem>_messages-json-ir` maps each opaque
-IR identity to a `<message_name>_<hex_encoded_entity_id>.json` file.
-The label uses the first nonblank declaration spelling in lexical order, or
-`unknown` when none exists. It preserves ASCII case and replaces characters
-outside letters, digits, hyphens, and underscores with underscores. The full
-hex-encoded identity distinguishes duplicate names. Named snapshots use a
-separate layout namespace, and earlier ID-only snapshots remain usable. Message files
-contain the projection, local graph and typed semantic records with transitive
-record dependencies. Remaining references resolve through the colocated exact
-Semantic IR snapshot. A content-addressed snapshot keeps earlier manifests
-usable until the active manifest is replaced atomically. Conflicting bytes at
-an existing snapshot path are reported. Legacy assertion directories and
-unrelated files are preserved. Use `aifix_message_context --batch-json SOURCE IR
-DIRECTORY` to publish a saved validated IR independently of generation.
+### JSON master and independent generation
+
+The default path publishes the validated JSON master, reloads it through the
+same importer used by the independent generator, and then lowers and verifies
+Rust. The active schema-v2 manifest in `<stem>_messages-json-ir` contains the
+document identity, immutable snapshot paths, and the generation policy
+(model-supported facts allowed or reviewed-only, and any request-status value
+and reason). Each snapshot holds:
+
+- `semantic-ir.json`, the complete typed IR and graph.
+- `source.json`, a JSON string containing the exact original UTF-8 bytes after
+  JSON decoding. Copying the collection suffices for code generation.
+- One `<message_name>_<hex_encoded_entity_id>.json` per projected identity.
+  The naming label uses the first nonblank declaration spelling in lexical
+  order, or `unknown`, with ASCII case preserved and unsafe characters replaced
+  with underscores. The full encoded identity distinguishes duplicate names.
+
+The message files contain projections of the same IR, with local graph
+material and transitive typed dependencies. Remaining references resolve through
+the colocated IR. Import verifies the original source fingerprint and evidence
+spans, snapshot fingerprint, generation policy, and canonical manifest and
+message bytes. Missing, edited, or inconsistent components are errors. These
+checks detect inconsistencies and accidental edits. Establish the collection's
+provenance separately when exchanging it.
+
+The active manifest is replaced atomically once all immutable files exist.
+Production uses the immutable snapshot manifest for its own run so a concurrent
+publication can safely update the active manifest. Identical IR and policy
+reproduce the same snapshot. Older v1 snapshots stay
+available for consumers of that format. To generate from v1 data, republish the
+saved IR with its original source. After that step the master is self-contained.
+Syntax and provenance remain language-independent. The current generator emits Rust.
+
+```sh
+aifix_message_context --generate-from-json document_messages-json-ir/manifest.json --output regenerated
+aifix_message_context --generate-from-json document_messages-json-ir/manifest.json --message MyMessage --output selected
+aifix_message_context --batch-json document.md saved.semantic-ir.json document_messages-json-ir
+```
+
+`--message` accepts a stable identity or an exact, case-sensitive declaration
+name. Duplicate names require an identity. The selected scope uses all of its
+validated IR dependencies and the full catalogue for scope and selector checks.
+Applicable shared transport generation remains available. The saved-IR
+`--batch-json` command accepts `--reviewed-only` and
+`--request-status-policy VALUE REASON`; both are persisted for later generation.
+
+`--no-codegen` publishes the master even with zero generation-ready messages.
+A Rust publication failure leaves the completed master available for an
+independent retry. Analysis-only retains its diagnostic Semantic IR and
+checkpoint. Graph-only replays the diagnostic graph and IR. Both suppress JSON
+master and Rust publication.
 
 Legacy source-window ordinals, normalized citation offsets and raw model review
 responses remain checkpoint or diagnostic metadata. The IR supplies original

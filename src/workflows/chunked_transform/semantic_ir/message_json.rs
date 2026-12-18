@@ -5,18 +5,94 @@
 
 use super::*;
 use serde_json::json;
+use std::path::PathBuf;
 
 const KIND: &str = "aiagents_message_ir_collection";
 
-/// Publish a saved, source-validated snapshot with the same exporter as production.
+const VERSION: u64 = 2;
+const SNAPSHOT_PREFIX: &str = "snapshot_master_v2_";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GenerationPolicy {
+    allow_model_supported: bool,
+    request_status: Option<RequestStatusPolicy>,
+}
+
+impl GenerationPolicy {
+    fn validate(&self) -> Result<(), String> {
+        if self
+            .request_status
+            .as_ref()
+            .is_some_and(|policy| policy.reason.trim().is_empty())
+        {
+            return Err("Supply a reason for the outgoing request status policy".into());
+        }
+        Ok(())
+    }
+}
+
+/// Publish a saved, source-validated snapshot with the production default policy.
 pub fn publish_message_ir_json(json: &str, source: &str, destination: &Path) -> Result<(), String> {
-    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    publish_message_ir_json_with_policy(json, source, destination, true, None)
+}
+
+/// Publish a saved snapshot with an explicit generator policy.
+pub fn publish_message_ir_json_with_policy(
+    json: &str,
+    source: &str,
+    destination: &Path,
+    allow_model_supported: bool,
+    request_status: Option<&RequestStatusPolicy>,
+) -> Result<(), String> {
+    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
-    ir.publish_message_json(destination)
+    ir.materialize_batch_facts(source)?;
+    ir.publish_message_json(source, destination, allow_model_supported, request_status)?;
+    Ok(())
+}
+
+pub fn generate_from_json(
+    manifest: &Path,
+    destination: &Path,
+    message: Option<&str>,
+) -> Result<(), String> {
+    generate_collection(manifest, destination, message, None)
+}
+
+pub(in super::super) fn generate_collection(
+    manifest: &Path,
+    destination: &Path,
+    message: Option<&str>,
+    completion: Option<serde_json::Value>,
+) -> Result<(), String> {
+    let (ir, source, policy) = load_collection(manifest)?;
+    let selection = message
+        .map(|query| select_message(&ir, query))
+        .transpose()?;
+    ir.publish_message_batch(
+        &source,
+        destination,
+        policy.allow_model_supported,
+        policy.request_status.as_ref(),
+        completion,
+        selection,
+    )
 }
 
 impl SemanticIr {
-    pub(in super::super) fn publish_message_json(&self, destination: &Path) -> Result<(), String> {
+    pub(in super::super) fn publish_message_json(
+        &self,
+        source: &str,
+        destination: &Path,
+        allow_model_supported: bool,
+        request_status: Option<&RequestStatusPolicy>,
+    ) -> Result<PathBuf, String> {
+        let policy = GenerationPolicy {
+            allow_model_supported,
+            request_status: request_status.cloned(),
+        };
+        policy.validate()?;
         create_directory(destination)?;
         let manifest = destination.join("manifest.json");
         match manifest.symlink_metadata() {
@@ -26,7 +102,7 @@ impl SemanticIr {
                 )
                 .map_err(|error| error.to_string())?;
                 if previous["kind"] != KIND
-                    || previous["schema_version"] != 1
+                    || !matches!(previous["schema_version"].as_u64(), Some(1 | VERSION))
                     || previous["document"]["name"] != self.document.name
                 {
                     return Err(format!(
@@ -45,110 +121,253 @@ impl SemanticIr {
         }
 
         let ir = serialized(self)?;
-        // The layout is part of the snapshot identity. Keep ID-only snapshots immutable.
-        let snapshot = format!("snapshot_named_v1_{}", extraction_fingerprint(&ir, &[]));
+        let snapshot = snapshot_name(&ir, &policy)?;
         let directory = destination.join(&snapshot);
         create_directory(&directory)?;
         message_batch::write_if_changed(&directory.join("semantic-ir.json"), &ir, false)?;
+        message_batch::write_if_changed(
+            &directory.join("source.json"),
+            &serialized(&source)?,
+            false,
+        )?;
         let mut files = BTreeMap::new();
         for (identity, entry) in self.message_index.iter().flatten() {
-            let mut selected: BTreeSet<&str> = entry
-                .declarations
-                .iter()
-                .chain(&entry.assertions)
-                .chain(&entry.candidates)
-                .chain(&entry.relationships)
-                .map(String::as_str)
-                .collect();
-            selected.insert(identity);
-            // Boundaries prevent an identity ending in :12 from matching :123.
-            let marker = format!(":{identity}");
-            let subject = message_formalization::subject(identity);
-            let mut pending: Vec<_> = self
-                .message_semantics
-                .iter()
-                .filter(|(id, record)| {
-                    use crate::workflows::message_semantics::{Fact, Finding};
-                    matches!(&record.finding,
-                    Finding::Reviewed { fact: Fact::Relationship { from, to, .. } }
-                    | Finding::ModelSupported { fact: Fact::Relationship { from, to, .. } }
-                    | Finding::Structural { fact: Fact::Relationship { from, to, .. } }
-                    if from == &subject || to == &subject)
-                        || id.match_indices(&marker).any(|(start, _)| {
-                            let remainder = &id[start + marker.len()..];
-                            remainder.is_empty() || remainder.starts_with(':')
-                        })
-                })
-                .map(|(id, _)| id.as_str())
-                .collect();
-            let mut records = BTreeMap::new();
-            while let Some(id) = pending.pop() {
-                if let Some(record) = self.message_semantics.get(id)
-                    && records.insert(id, record).is_none()
-                {
-                    pending.extend(record.requires.iter().map(String::as_str));
-                    selected.extend(record.evidence.iter().map(String::as_str));
-                }
-            }
-
-            // Include the local graph and its immediate endpoints. Remaining references
-            // (including shared syntax, alias evidence, and related projections) resolve in the snapshot.
-            let edges: Vec<_> = self
-                .graph
-                .edges
-                .iter()
-                .filter(|edge| selected.contains(edge.from.as_str()))
-                .collect();
-            selected.extend(edges.iter().map(|edge| edge.to.as_str()));
-            let nodes: Vec<_> = self
-                .graph
-                .nodes
-                .iter()
-                .filter(|node| selected.contains(node.id.as_str()))
-                .collect();
-            // Competing declaration names remain in the projection. Use the first
-            // spelling in lexical order solely as a deterministic filename label.
-            let name = nodes
-                .iter()
-                .filter(|node| entry.declarations.contains(&node.id))
-                .filter_map(|node| match &node.data {
-                    NodeData::Declaration { alternatives, .. } => Some(alternatives),
-                    _ => None,
-                })
-                .flatten()
-                .map(|alternative| alternative.name.trim())
-                .filter(|name| !name.is_empty())
-                .min();
-            let filename = message_filename(name, identity);
-            let message = json!({
-                "schema_version": 1,
-                "id": identity,
-                "document": self.document,
-                "projection": entry,
-                "message_semantics": records,
-                "graph": { "nodes": nodes, "edges": edges },
-                "shared_ir": "semantic-ir.json",
-            });
+            let (filename, message) = self.message_document(identity, entry);
             message_batch::write_if_changed(
                 &directory.join(&filename),
                 &serialized(&message)?,
                 false,
             )?;
-            files.insert(identity, format!("{snapshot}/{filename}"));
+            files.insert(identity.as_str(), format!("{snapshot}/{filename}"));
         }
-        // Commit the collection only after all referenced immutable files are present.
-        message_batch::write_if_changed(
-            &manifest,
-            &serialized(&json!({
-                "schema_version": 1,
-                "kind": KIND,
-                "document": self.document,
-                "semantic_ir": format!("{snapshot}/semantic-ir.json"),
-                "messages": files,
-            }))?,
-            true,
-        )
+        // A live run must consume its own snapshot even if another run updates
+        // the active pointer before generation starts.
+        let snapshot_manifest = destination.join(format!("{snapshot}.manifest.json"));
+        let contents = self.collection_manifest(&snapshot, &policy, files)?;
+        message_batch::write_if_changed(&snapshot_manifest, &contents, false)?;
+        // Commit the active collection only after all referenced files are present.
+        message_batch::write_if_changed(&manifest, &contents, true)?;
+        Ok(snapshot_manifest)
     }
+
+    fn collection_manifest(
+        &self,
+        snapshot: &str,
+        policy: &GenerationPolicy,
+        files: BTreeMap<&str, String>,
+    ) -> Result<String, String> {
+        serialized(&json!({
+            "schema_version": VERSION,
+            "kind": KIND,
+            "document": self.document,
+            "semantic_ir": format!("{snapshot}/semantic-ir.json"),
+            "source": format!("{snapshot}/source.json"),
+            "generation_policy": policy,
+            "messages": files,
+        }))
+    }
+
+    fn message_document(
+        &self,
+        identity: &str,
+        entry: &MessageProjection,
+    ) -> (String, serde_json::Value) {
+        let mut selected: BTreeSet<&str> = entry
+            .declarations
+            .iter()
+            .chain(&entry.assertions)
+            .chain(&entry.candidates)
+            .chain(&entry.relationships)
+            .map(String::as_str)
+            .collect();
+        selected.insert(identity);
+        // Boundaries prevent an identity ending in :12 from matching :123.
+        let marker = format!(":{identity}");
+        let subject = message_formalization::subject(identity);
+        let mut pending: Vec<_> = self
+            .message_semantics
+            .iter()
+            .filter(|(id, record)| {
+                use crate::workflows::message_semantics::{Fact, Finding};
+                matches!(&record.finding,
+                    Finding::Reviewed { fact: Fact::Relationship { from, to, .. } }
+                    | Finding::ModelSupported { fact: Fact::Relationship { from, to, .. } }
+                    | Finding::Structural { fact: Fact::Relationship { from, to, .. } }
+                    if from == &subject || to == &subject)
+                    || id.match_indices(&marker).any(|(start, _)| {
+                        let remainder = &id[start + marker.len()..];
+                        remainder.is_empty() || remainder.starts_with(':')
+                    })
+            })
+            .map(|(id, _)| id.as_str())
+            .collect();
+        let mut records = BTreeMap::new();
+        while let Some(id) = pending.pop() {
+            if let Some(record) = self.message_semantics.get(id)
+                && records.insert(id, record).is_none()
+            {
+                pending.extend(record.requires.iter().map(String::as_str));
+                selected.extend(record.evidence.iter().map(String::as_str));
+            }
+        }
+
+        // Include the local graph and its immediate endpoints. Remaining references
+        // (including shared syntax, alias evidence, and related projections) resolve in the snapshot.
+        let edges: Vec<_> = self
+            .graph
+            .edges
+            .iter()
+            .filter(|edge| selected.contains(edge.from.as_str()))
+            .collect();
+        selected.extend(edges.iter().map(|edge| edge.to.as_str()));
+        let nodes: Vec<_> = self
+            .graph
+            .nodes
+            .iter()
+            .filter(|node| selected.contains(node.id.as_str()))
+            .collect();
+        // Competing declaration names remain in the projection. Use the first
+        // spelling in lexical order solely as a deterministic filename label.
+        let name = nodes
+            .iter()
+            .filter(|node| entry.declarations.contains(&node.id))
+            .filter_map(|node| match &node.data {
+                NodeData::Declaration { alternatives, .. } => Some(alternatives),
+                _ => None,
+            })
+            .flatten()
+            .map(|alternative| alternative.name.trim())
+            .filter(|name| !name.is_empty())
+            .min();
+        let filename = message_filename(name, identity);
+        let message = json!({
+            "schema_version": 1,
+            "id": identity,
+            "document": self.document,
+            "projection": entry,
+            "message_semantics": records,
+            "graph": { "nodes": nodes, "edges": edges },
+            "shared_ir": "semantic-ir.json",
+        });
+        (filename, message)
+    }
+}
+
+fn snapshot_name(ir: &str, policy: &GenerationPolicy) -> Result<String, String> {
+    Ok(format!(
+        "{SNAPSHOT_PREFIX}{}",
+        extraction_fingerprint(ir, &[&serialized(policy)?])
+    ))
+}
+
+// Only computed component names are opened. Exact canonical bytes bind the
+// manifest and message projections to the validated source and IR.
+fn load_collection(manifest: &Path) -> Result<(SemanticIr, String, GenerationPolicy), String> {
+    let raw = read_component(manifest)?;
+    let index: serde_json::Value = serde_json::from_str(&raw).map_err(|error| error.to_string())?;
+    if index["kind"] != KIND || index["schema_version"] != VERSION {
+        return Err("Expected a version 2 JSON master manifest; republish older collections from their IR and original source".into());
+    }
+    let snapshot = index["semantic_ir"]
+        .as_str()
+        .and_then(|path| path.strip_suffix("/semantic-ir.json"))
+        .filter(|name| {
+            name.strip_prefix(SNAPSHOT_PREFIX).is_some_and(|hash| {
+                hash.len() == 16
+                    && hash
+                        .bytes()
+                        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+            })
+        })
+        .ok_or("Invalid JSON master snapshot path")?;
+    let directory = manifest
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join(snapshot);
+    if !directory
+        .symlink_metadata()
+        .is_ok_and(|metadata| metadata.is_dir())
+    {
+        return Err(format!(
+            "Invalid JSON master snapshot directory: {}",
+            directory.display()
+        ));
+    }
+    let policy: GenerationPolicy = serde_json::from_value(index["generation_policy"].clone())
+        .map_err(|error| format!("Invalid generation policy: {error}"))?;
+    policy.validate()?;
+    let ir_data = read_component(&directory.join("semantic-ir.json"))?;
+    let source_data = read_component(&directory.join("source.json"))?;
+    let source: String = serde_json::from_str(&source_data).map_err(|error| error.to_string())?;
+    if source_data != serialized(&source)? {
+        return Err("JSON master source component differs from its canonical bytes".into());
+    }
+    let ir: SemanticIr = serde_json::from_str(&ir_data).map_err(|error| error.to_string())?;
+    ir.validate_graph(&source, None)?;
+    if ir_data != serialized(&ir)? || snapshot != snapshot_name(&ir_data, &policy)? {
+        return Err("JSON master snapshot fingerprint or IR bytes differ".into());
+    }
+    let mut files = BTreeMap::new();
+    for (identity, entry) in ir.message_index.iter().flatten() {
+        let (filename, message) = ir.message_document(identity, entry);
+        let path = directory.join(&filename);
+        if read_component(&path)? != serialized(&message)? {
+            return Err(format!(
+                "Message JSON differs from the authoritative IR: {}",
+                path.display()
+            ));
+        }
+        files.insert(identity.as_str(), format!("{snapshot}/{filename}"));
+    }
+    if raw != ir.collection_manifest(snapshot, &policy, files)? {
+        return Err("JSON master manifest differs from the validated snapshot".into());
+    }
+    Ok((ir, source, policy))
+}
+
+fn read_component(path: &Path) -> Result<String, String> {
+    let metadata = path
+        .symlink_metadata()
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if !metadata.is_file() {
+        return Err(format!("{} must be a regular file", path.display()));
+    }
+    fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn select_message<'a>(ir: &'a SemanticIr, query: &str) -> Result<&'a str, String> {
+    let messages = ir.message_index.as_ref().ok_or("IR has no message index")?;
+    if let Some((id, _)) = messages.get_key_value(query) {
+        return Ok(id);
+    }
+    let declarations: BTreeSet<_> = ir
+        .graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Declaration { alternatives, .. }
+                if alternatives.iter().any(|alt| alt.name == query) =>
+            {
+                Some(node.id.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    let mut matches = messages.iter().filter(|(_, projection)| {
+        projection
+            .declarations
+            .iter()
+            .any(|id| declarations.contains(id.as_str()))
+    });
+    let (identity, _) = matches
+        .next()
+        .ok_or_else(|| format!("Unknown message: {query}"))?;
+    if matches.next().is_some() {
+        return Err(format!(
+            "Ambiguous message name: {query}; select a stable identity"
+        ));
+    }
+    Ok(identity)
 }
 
 fn message_filename(name: Option<&str>, identity: &str) -> String {

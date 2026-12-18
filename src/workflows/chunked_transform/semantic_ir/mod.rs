@@ -25,7 +25,10 @@ use message_projection::MessageProjection;
 mod message_batch;
 mod message_json;
 pub use message_batch::generate_message_batch;
-pub use message_json::publish_message_ir_json;
+pub(super) use message_json::generate_collection;
+pub use message_json::{
+    generate_from_json, publish_message_ir_json, publish_message_ir_json_with_policy,
+};
 #[path = "message_catalogue.rs"]
 mod message_catalogue;
 #[path = "message_completion.rs"]
@@ -1839,7 +1842,8 @@ pub fn projected_message_task_with_policy(
 
 /// A caller-selected outgoing value for an unresolved request status field.
 /// The policy is part of the task and artifact, never a source-derived fact.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RequestStatusPolicy {
     pub value: u64,
     pub reason: String,

@@ -37,10 +37,11 @@ mod semantic_evidence;
 mod semantic_ir;
 pub use semantic_ir::{
     RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
-    generate_message_batch, generate_message_rust, generate_stream_envelope_rust,
-    generate_stream_frame_rust, generate_text_frame_rust, inspect_message_ir, prepare_message_ir,
-    projected_message_task, projected_message_task_with_policy,
-    projected_message_task_with_request_status, publish_message_ir_json,
+    generate_from_json, generate_message_batch, generate_message_rust,
+    generate_stream_envelope_rust, generate_stream_frame_rust, generate_text_frame_rust,
+    inspect_message_ir, prepare_message_ir, projected_message_task,
+    projected_message_task_with_policy, projected_message_task_with_request_status,
+    publish_message_ir_json, publish_message_ir_json_with_policy,
 };
 #[path = "source_grounding_inventory.rs"]
 mod source_grounding_inventory;
@@ -4606,25 +4607,37 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             }
             .build_for(&input, project_messages, document_messages.is_some())
         };
+        let publish_document = |ir: &semantic_ir::SemanticIr,
+                                options: &semantic_ir::DocumentMessageOptions,
+                                completion| {
+            let manifest = ir.publish_message_json(
+                &source,
+                &json_output,
+                options.allow_model_supported,
+                options.request_status.as_ref(),
+            )?;
+            if options.generate {
+                semantic_ir::generate_collection(
+                    &manifest,
+                    &self.projdir.join(&options.destination),
+                    None,
+                    Some(completion),
+                )?;
+            }
+            Ok::<(), String>(())
+        };
         if diagnostic_replay {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 if document_messages.is_some() {
                     ir.materialize_batch_facts(&source)?;
                 }
                 ir.write(&audit_output, construction_ms)?;
-                if let Some(options) = &document_messages
-                    && options.generate
-                {
-                    ir.publish_message_batch(
-                        &source,
-                        &self.projdir.join(&options.destination),
-                        options.allow_model_supported,
-                        options.request_status.as_ref(),
-                        Some(serde_json::json!({"stop": "identity_replay", "inference_calls": 0})),
+                if let Some(options) = &document_messages {
+                    publish_document(
+                        &ir,
+                        options,
+                        serde_json::json!({"stop": "identity_replay", "inference_calls": 0}),
                     )?;
-                }
-                if !graph_only {
-                    ir.publish_message_json(&json_output)?;
                 }
                 Ok(())
             }) {
@@ -5762,17 +5775,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
-                if options.generate && !explicit_analysis_only {
-                    ir.publish_message_batch(
-                        &source,
-                        &self.projdir.join(&options.destination),
-                        options.allow_model_supported,
-                        options.request_status.as_ref(),
-                        Some(completion),
-                    )?;
-                }
                 if !explicit_analysis_only {
-                    ir.publish_message_json(&json_output)?;
+                    publish_document(&ir, options, completion)?;
                 }
                 Ok(())
             }) {

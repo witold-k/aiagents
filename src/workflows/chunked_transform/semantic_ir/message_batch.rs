@@ -280,6 +280,7 @@ pub fn generate_message_batch(
         allow_model_supported,
         request_status_policy,
         None,
+        None,
     )
 }
 
@@ -291,6 +292,7 @@ impl SemanticIr {
         allow: bool,
         status_policy: Option<&RequestStatusPolicy>,
         completion: Option<Value>,
+        selected: Option<&str>,
     ) -> Result<(), String> {
         if status_policy.is_some_and(|policy| policy.reason.trim().is_empty()) {
             return Err("Supply a reason for the outgoing request status policy".into());
@@ -311,7 +313,7 @@ impl SemanticIr {
             scope_statuses: BTreeMap::new(),
             shared_contract_consumers: BTreeMap::new(),
         };
-        let mut report = batch.report(source, completion)?;
+        let mut report = batch.report(source, completion, selected)?;
         let coverage = render_report(&report);
         let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
         write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
@@ -344,7 +346,12 @@ struct Batch<'a> {
 }
 
 impl Batch<'_> {
-    fn report(&mut self, source: &str, completion: Option<Value>) -> Result<Value, String> {
+    fn report(
+        &mut self,
+        source: &str,
+        completion: Option<Value>,
+        selected: Option<&str>,
+    ) -> Result<Value, String> {
         let ir = self.ir;
         let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
@@ -388,6 +395,9 @@ impl Batch<'_> {
         let mut generated_by_scope = BTreeMap::new();
         let mut successful_wire_pairs = 0;
         for (entity, entry) in ir.message_index.iter().flatten() {
+            if selected.is_some_and(|identity| identity != entity) {
+                continue;
+            }
             let declared_names = declaration_names(entry, &nodes);
             let peers: BTreeSet<_> = declared_names
                 .iter()

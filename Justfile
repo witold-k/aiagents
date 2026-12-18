@@ -43,6 +43,8 @@ install:
 	cargo build --release
 	cargo clippy --release
 	cp {{target_dir}}/release/aifix ~/bin
+	cp {{target_dir}}/release/aifix_message_* ~/bin
+
 
 runtest *args:
     cargo build --bin aifix --bin aifix_runtest

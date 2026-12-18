@@ -814,6 +814,11 @@ fn exercise_automatic_text_codec(
         .next()
         .unwrap();
     let message_path = message_path.as_str().unwrap();
+    let snapshot = Path::new(message_path).parent().unwrap().to_str().unwrap();
+    assert_eq!(
+        fs::read(publication.join(format!("{snapshot}.manifest.json"))).unwrap(),
+        fs::read(publication.join("manifest.json")).unwrap(),
+    );
     let encoded_id: String = identity.bytes().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(
         Path::new(message_path).file_name().unwrap(),
@@ -975,6 +980,142 @@ fn main() {{
     let tested = Command::new(dir.join("acceptance")).output().unwrap();
     assert!(tested.status.success(), "{tested:?}");
 
+    if partial_receive {
+        let independent = dir.join("independent");
+        fs::create_dir(&independent).unwrap();
+        let manifest_file = independent.join("manifest.json");
+        fs::copy(publication.join("manifest.json"), &manifest_file).unwrap();
+        for path in [
+            message_path,
+            json_manifest["semantic_ir"].as_str().unwrap(),
+            json_manifest["source"].as_str().unwrap(),
+        ] {
+            let destination = independent.join(path);
+            fs::create_dir_all(destination.parent().unwrap()).unwrap();
+            fs::copy(publication.join(path), destination).unwrap();
+        }
+        let generate = |output: &str, message: Option<&str>| {
+            let mut cli = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"));
+            cli.current_dir(&independent).args([
+                "--generate-from-json",
+                "manifest.json",
+                "--output",
+                output,
+            ]);
+            if let Some(identity) = message {
+                cli.args(["--message", identity]);
+            }
+            cli.output().unwrap()
+        };
+        for (output, message) in [
+            ("all", None),
+            ("exact-name", Some("ReadV2")),
+            ("stable-id", Some(identity.as_str())),
+        ] {
+            for _ in 0..2 {
+                let result = generate(output, message);
+                assert!(result.status.success(), "{result:?}");
+                let generated = independent.join(output);
+                for artifact in [collection, file] {
+                    assert_eq!(
+                        fs::read(generated.join(artifact)).unwrap(),
+                        fs::read(dir.join("generated").join(artifact)).unwrap()
+                    );
+                }
+                let report = read_json(&generated.join("manifest.json"));
+                assert_eq!(report["messages"], manifest["messages"]);
+                assert_eq!(report["counts"]["independently_verified_scopes"], 1);
+            }
+        }
+        let miss = generate("wrong-case", Some("readv2"));
+        assert!(!miss.status.success(), "{miss:?}");
+        assert!(!independent.join("wrong-case").exists());
+
+        // A separate original file is needed only for the historical direct-IR comparison.
+        let embedded = read_json(&independent.join(json_manifest["source"].as_str().unwrap()));
+        assert_eq!(embedded, source);
+        fs::write(
+            independent.join("direct-source.txt"),
+            embedded.as_str().unwrap(),
+        )
+        .unwrap();
+        let direct = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+            .current_dir(&independent)
+            .args([
+                "--batch-rust",
+                "direct-source.txt",
+                json_manifest["semantic_ir"].as_str().unwrap(),
+                "direct",
+                "--allow-model-supported",
+            ])
+            .output()
+            .unwrap();
+        assert!(direct.status.success(), "{direct:?}");
+        for artifact in [collection, file] {
+            assert_eq!(
+                fs::read(independent.join("direct").join(artifact)).unwrap(),
+                fs::read(independent.join("all").join(artifact)).unwrap()
+            );
+        }
+
+        for (path, replacement) in [
+            (message_path, None),
+            (message_path, Some(b"{}".as_slice())),
+            (
+                json_manifest["source"].as_str().unwrap(),
+                Some(b"\"changed\"\n".as_slice()),
+            ),
+            (
+                json_manifest["semantic_ir"].as_str().unwrap(),
+                Some(b"{}".as_slice()),
+            ),
+            (
+                "manifest.json",
+                Some(
+                    br#"{"kind":"aiagents_message_ir_collection","schema_version":99}"#.as_slice(),
+                ),
+            ),
+        ] {
+            let path = independent.join(path);
+            let original = fs::read(&path).unwrap();
+            if let Some(bytes) = replacement {
+                fs::write(&path, bytes).unwrap();
+            } else {
+                fs::remove_file(&path).unwrap();
+            }
+            let rejected = generate("invalid", None);
+            assert!(!rejected.status.success(), "{rejected:?}");
+            assert!(!independent.join("invalid").exists());
+            fs::write(&path, original).unwrap();
+        }
+
+        for field in ["messages", "generation_policy"] {
+            let mut edited = json_manifest.clone();
+            if field == "messages" {
+                edited[field][identity] = json!("../different.json");
+            } else {
+                edited[field]["allow_model_supported"] = json!(false);
+            }
+            fs::write(&manifest_file, serde_json::to_vec_pretty(&edited).unwrap()).unwrap();
+            let rejected = generate("invalid-manifest", None);
+            assert!(!rejected.status.success(), "{rejected:?}");
+            assert!(!independent.join("invalid-manifest").exists());
+            fs::copy(publication.join("manifest.json"), &manifest_file).unwrap();
+        }
+
+        let mut conflicting = read_json(&independent.join(message_path));
+        conflicting["id"] = json!("entity:0");
+        fs::write(
+            independent.join(message_path),
+            serde_json::to_vec_pretty(&conflicting).unwrap(),
+        )
+        .unwrap();
+        let rejected = generate("conflicting", None);
+        assert!(
+            String::from_utf8_lossy(&rejected.stderr).contains("differs from the authoritative IR")
+        );
+        assert!(!independent.join("conflicting").exists());
+    }
     let rust = fs::read(dir.join("generated").join(collection)).unwrap();
     let checkpoint = dir.join("source_messages.v10.checkpoint.json");
     let checkpoint_bytes = fs::read(&checkpoint).unwrap();
@@ -1019,7 +1160,7 @@ fn main() {{
             .unwrap()
             .to_str()
             .unwrap()
-            .replacen("snapshot_named_v1_", "snapshot_", 1);
+            .replacen("snapshot_master_v2_", "snapshot_", 1);
         let old_message = format!("{old_snapshot}/{encoded_id}.json");
         let old_ir = format!("{old_snapshot}/semantic-ir.json");
         fs::create_dir_all(publication.join(&old_snapshot)).unwrap();
@@ -1034,6 +1175,12 @@ fn main() {{
         )
         .unwrap();
         let mut old_manifest = json_manifest.clone();
+        old_manifest["schema_version"] = json!(1);
+        old_manifest.as_object_mut().unwrap().remove("source");
+        old_manifest
+            .as_object_mut()
+            .unwrap()
+            .remove("generation_policy");
         old_manifest["messages"][identity] = json!(old_message);
         old_manifest["semantic_ir"] = json!(old_ir);
         fs::write(
@@ -1041,6 +1188,14 @@ fn main() {{
             serde_json::to_vec(&old_manifest).unwrap(),
         )
         .unwrap();
+        // A Rust destination failure must still activate the new JSON master.
+        fs::write(dir.join("blocked-rust"), b"keep").unwrap();
+        let blocked = offline(&["--document-wide", "blocked-rust"]);
+        assert!(!blocked.status.success(), "{blocked:?}");
+        assert_eq!(read_json(&publication.join("manifest.json")), json_manifest);
+        assert!(publication.join(message_path).is_file());
+        assert_eq!(fs::read(dir.join("blocked-rust")).unwrap(), b"keep");
+        assert_eq!(fs::read(&checkpoint).unwrap(), checkpoint_bytes);
         let no_codegen = offline(&["--no-codegen", "--document-wide", "no-codegen"]);
         assert_eq!(
             fs::read(publication.join(&old_message)).unwrap(),
@@ -1149,6 +1304,20 @@ fn main() {{
     );
     assert!(dir.join("replayed").join(file).exists());
     assert_eq!(fs::read(&checkpoint).unwrap(), stale_bytes);
+    if partial_receive {
+        let pinned = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+            .args(["--generate-from-json"])
+            .arg(publication.join(format!("{snapshot}.manifest.json")))
+            .arg("--output")
+            .arg(dir.join("pinned-rust"))
+            .output()
+            .unwrap();
+        assert!(pinned.status.success(), "{pinned:?}");
+        assert_eq!(
+            fs::read(dir.join("pinned-rust").join(file)).unwrap(),
+            fs::read(dir.join("generated").join(file)).unwrap()
+        );
+    }
     let stale_manifest = read_json(&publication.join("manifest.json"));
     let message_path = stale_manifest["messages"][identity].as_str().unwrap();
     fs::write(publication.join(message_path), b"{}").unwrap();
@@ -2960,6 +3129,19 @@ fn exercise_catalogue_precedence(cli_limit: bool) {
                 Path::new(path.as_str().unwrap()).file_name().unwrap(),
                 format!("{name}_{encoded_id}.json").as_str()
             );
+            let output = dir.join(format!("selection-{encoded_id}"));
+            let selected = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+                .args(["--generate-from-json"])
+                .arg(json_root.join("manifest.json"))
+                .args(["--message", name, "--output"])
+                .arg(&output)
+                .output()
+                .unwrap();
+            assert!(selected.status.success(), "{selected:?}");
+            let selection = read_json(&output.join("manifest.json"));
+            let selected_ids = selection["messages"].as_object().unwrap();
+            assert_eq!(selected_ids.len(), 1);
+            assert!(selected_ids.contains_key(id));
             names.push(name.to_owned());
         }
         names.sort();
@@ -3037,15 +3219,20 @@ fn an_open_indexed_payload_is_completed_without_shared_framing() {
 
 #[test]
 fn ordinary_payload_refinement_does_not_require_shared_framing() {
-    exercise_incomplete_message_publication(false);
+    exercise_incomplete_message_publication(false, false);
 }
 
 #[test]
 fn explicit_document_analysis_does_not_publish_messages_or_rust() {
-    exercise_incomplete_message_publication(true);
+    exercise_incomplete_message_publication(true, false);
 }
 
-fn exercise_incomplete_message_publication(analysis_only: bool) {
+#[test]
+fn no_codegen_still_publishes_the_json_master() {
+    exercise_incomplete_message_publication(false, true);
+}
+
+fn exercise_incomplete_message_publication(analysis_only: bool, no_codegen: bool) {
     const DEFINITION: &str =
         "Measure is a current report whose sole outgoing payload value is an integer reading.";
     let source = format!("{DEFINITION}\n");
@@ -3059,12 +3246,12 @@ fn exercise_incomplete_message_publication(analysis_only: bool) {
         "declaration": {"name": "Measure", "category": "message"}
     });
     let (dir, _, output) = run_fixture_with_options(
-        &format!("ordinary-payload-without-framing-{analysis_only}"),
+        &format!("ordinary-payload-without-framing-{analysis_only}-{no_codegen}"),
         &source,
         10,
         analysis_only,
         &[],
-        &[],
+        if no_codegen { &["--no-codegen"] } else { &[] },
         move |_, prompt| {
             if prompt.contains("Extract the relevant atomic assertions") {
                 json!({"facts":[fact]}).to_string()
@@ -3116,6 +3303,15 @@ fn exercise_incomplete_message_publication(analysis_only: bool) {
             .iter()
             .any(|node| node["statement"] == DEFINITION && node["status"] == "supported")
     );
+    if no_codegen {
+        assert!(!dir.join("generated").exists());
+        assert_eq!(
+            read_json(&publication.join(index["source"].as_str().unwrap())),
+            source
+        );
+        fs::remove_dir_all(dir).unwrap();
+        return;
+    }
     let manifest = read_json(&dir.join("generated/manifest.json"));
     assert_eq!(
         manifest["counts"]["complete_directional_payload_contracts"],

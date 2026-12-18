@@ -40,7 +40,8 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Verify automatic extraction through compiled Rust using a deterministic
   provider fixture. Preserve exact compiled output across copied-checkpoint replay.
 - [x] Generate source-backed text encoders from partial receive contracts.
-- [x] Publish per-message JSON from the validated Semantic IR during document completion and offline replay.
+- [x] Publish the validated JSON master before generation during document completion and offline replay.
+- [x] Generate Rust from the self-contained JSON master without the external document, an extraction checkpoint or an LLM.
 - [ ] Qualify the current four outgoing OpenAMIP encoders against their compatible production checkpoint when available.
 - [x] Verify outgoing text encoders automatically with compiled contract-derived cases.
 - [ ] Derive verification cases for conditional named-field presence.

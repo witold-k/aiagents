@@ -45,6 +45,8 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 ## Architecture and evidence
 
 - Separate source structure, semantic hypotheses, entity/reference resolution, and verification.
+- The standard production chain is source document → semantic extraction and completion → validated Semantic IR → published JSON master specification → deterministic code generation → executable verification. Publish the JSON master before generation, including when generation is disabled or fails.
+- The published JSON collection must be self-contained for code generation. Its manifest, IR, message and source-evidence components must suffice without the external original document, an extraction checkpoint or an LLM connection. Preserve and validate exact original source bytes within the collection so generation continues to enforce all evidence and assurance gates.
 - Prefer deterministic Rust for parsing, source mapping, validation, indexing and reproducible transformations. Use LLMs for semantic interpretation where deterministic evidence is insufficient.
 - Preserve original source spans, quotes, provenance and occurrence multiplicity. Never silently discard source-backed facts merely because identity or ownership is unresolved.
 - Keep applicability, ownership and output paths separate. A heading identifies structural context. Section applicability requires review of the cited assertion. Preserve historical, illustrative and unresolved evidence during projection.
