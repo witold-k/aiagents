@@ -69,6 +69,9 @@ const GRAMMAR: &str = r#"Read the ordinary text message body and comment product
 Return JSON only."#;
 const RECOVER_GRAMMAR: &str = r#"Read only the original rules for the layout of an ordinary text frame. Use both unambiguous grammar and operative prose. Return JSON with layout, comment, and evidence (an array of excerpt numbers). Use selector_then_delimited_fields only if the selector comes first, separators can repeat, and trailing separators are optional. Use nonempty_printable_ascii for a trailing comment that requires at least one printable ASCII character, printable_ascii if it can be empty, no_comment for explicit prohibition. Use null for any property the excerpts do not establish. Do not repair malformed productions."#;
 
+const REPAIRED_GRAMMAR: &str = r#"Read the ordinary text message body and comment productions using the original excerpts and only the explicitly verified edits. Leave unresolved properties null, and cite the original numbered passages. Return JSON with layout (selector_then_delimited_fields only if the selector comes first, separators can repeat, and trailing separators are optional), comment (nonempty_printable_ascii, printable_ascii, or no_comment only when explicitly established), and evidence (excerpt numbers). Do not repair any other production or infer receive policies."#;
+const AUDIT_REPAIRED_GRAMMAR: &str = r#"Independently verify every non-null layout or comment property against the cited original source and the supplied verified edits. Check for contradictory or incomplete alternatives. Do not repair any other production and do not infer receive behavior. Return exactly {"entailed":true} or {"entailed":false}."#;
+
 const COMPATIBILITY: &str = r#"Read the original prose for what a recipient must do with extra trailing fields or with absent required fields. Only classify the receive policy. Return exactly JSON keys "tail" ("ignore", "reject" or null), "short" ("continue_without_value" if it must remain operable and the passage establishes no universal replacement value, "reject" if explicitly required, or null), and "evidence" (excerpt numbers as JSON integers). Do not convert a normative requirement for the sender into a receiver rule."#;
 const RECEIVE_TAIL: &str = r#"Identify only the rule for an ordinary recipient that encounters unexpected fields appended at the end of a frame. Return {"tail":"ignore","evidence":[1]} or the value "reject" with actual cited excerpt numbers. Return null if no unconditional recipient action is established. Sender restrictions and treatment of unknown message types are separate rules."#;
 const RECEIVE_SHORT: &str = r#"Identify only the rule for an ordinary recipient receiving a message with too few fields. Return {"short":"continue_without_value","evidence":[1]} if continued operation is required without one universal replacement value. Individual field defaults do not establish such a universal value. Use "reject" only for explicit rejection. Use actual excerpt numbers. Return null if the recipient rule is missing, conditional or contradictory."#;
@@ -78,6 +81,7 @@ const MESSAGE: &str = r#"Which exact text token distinguishes the selected decla
 const ACTION: &str = r#"Read the selected normative message declaration for its message-specific effect. If a repeat interval requests a report, select its exact case-sensitive identifier from the referenced declarations. Set positive_interval to "maximum" when the report must happen at least this often (shorter intervals are permitted), or "exact" when the interval is explicitly exact. Set zero_disables to true when zero explicitly suppresses repeats. Return one JSON object with exactly kind ("periodic_report"), report, positive_interval and zero_disables. Return {"kind":"codec_only"} only if there is no normative effect beyond carrying data. Return null if a required effect or condition is unclear or unsupported. Reply with JSON only."#;
 
 const AUDIT_SHARED: &str = r#"Audit every non-null proposed fact using the quoted original passages. Use the detailed grammar for lexical shape, message layout and comment length. Use only explicit recipient prose for unexpected or missing fields. A short-message rule can instruct continued operation even if the exact missing value is unspecified. Return exactly {"entailed":true} or {"entailed":false}."#;
+const RECOVER_SYNTAX_AUDIT: &str = r#"Independently audit the proposed wire syntax using the supplied review criteria and original excerpts. Verify every non-null property. For receive behavior require explicit current recipient rules about ordinary messages with extra or missing fields. Do not infer defaults from the grammar or sender rules. Return exactly {"entailed":true} or {"entailed":false}."#;
 const AUDIT_RECEIVE_PROPERTY: &str = r#"Independently verify the proposed grammar and the single non-null receive rule against the original passages. Use only explicit current recipient requirements for the proposed field-count condition. Sender restrictions and treatment of unknown message types are separate. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 const AUDIT_MESSAGE: &str = r#"Audit the full proposed result against the cited source. The selector must be in the first field for this ordinary message. Verify the direction and the local behavior, including the report selector, maximum or exact positive interval, and zero rule when present. Reject an unmodeled message-specific payload framing rule, condition, or effect if apparent in the quoted source. Return exactly {"entailed":true} or {"entailed":false}."#;
@@ -229,7 +233,15 @@ impl<'a> WireOffer<'a> {
             Self::PacketHeader(offer) => offer.attempt_fingerprint(),
             Self::Text(offer) if offer.subject.is_none() => extraction_fingerprint(
                 &self.previous_attempt_fingerprint(),
-                &[AUDIT_RECEIVE_PROPERTY],
+                &[
+                    AUDIT_RECEIVE_PROPERTY,
+                    RECOVER_SYNTAX_AUDIT,
+                    message_framing::REVIEW_JSON,
+                    message_framing::RECONSTRUCT_SEPARATOR_RULE,
+                    message_framing::PROPOSE_BNF_IDENTIFIER,
+                    REPAIRED_GRAMMAR,
+                    AUDIT_REPAIRED_GRAMMAR,
+                ],
             ),
             Self::Text(offer) if let Some(candidate) = offer.verified_codec_candidate() => {
                 extraction_fingerprint(
@@ -918,15 +930,27 @@ impl<'a> Offer<'a> {
         issues: &mut Vec<String>,
     ) -> Result<FormalizationReview, LlmCallResult> {
         self.interpret_with(target, issues, |prompt, context| {
-            match llm.run_semantic_text_step(
-                prompt,
-                context,
-                llm.max_tokens().min(512),
-                matches!(
+            let tokens = llm.max_tokens().min(512);
+            let result = if matches!(prompt, RECOVER_SYNTAX_AUDIT | AUDIT_REPAIRED_GRAMMAR) {
+                llm.evidence_review(|| {
+                    llm.run_text_grammar_step(prompt, context, tokens, message_framing::REVIEW_JSON)
+                })
+            } else {
+                llm.run_semantic_text_step(
                     prompt,
-                    AUDIT_SHARED | AUDIT_RECEIVE_PROPERTY | AUDIT_MESSAGE | CODEC_AUDIT
-                ),
-            ) {
+                    context,
+                    tokens,
+                    matches!(
+                        prompt,
+                        AUDIT_SHARED
+                            | AUDIT_RECEIVE_PROPERTY
+                            | AUDIT_MESSAGE
+                            | CODEC_AUDIT
+                            | message_framing::RECONSTRUCT_SEPARATOR_RULE
+                    ),
+                )
+            };
+            match result {
                 Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
                 result => result,
             }
@@ -1030,6 +1054,11 @@ impl<'a> Offer<'a> {
                         Ok(grammar) => grammar,
                         Err(reason) => {
                             issues.push(format!("grammar/2/{reason}"));
+                            if let Some(recovered) =
+                                self.recover_repaired_grammar(issues, &mut ask)?
+                            {
+                                review.records.insert(record_id(target), recovered);
+                            }
                             return Ok(review);
                         }
                     }
@@ -1086,8 +1115,7 @@ impl<'a> Offer<'a> {
             issues.push("proposal/1/unsupported_interpretation".into());
             return Ok(review);
         }
-        if let Err(reason) = self.audit(&record, audit, &mut ask)? {
-            issues.push(format!("semantic_review/1/{reason}"));
+        if !self.audit_stage(&record, audit, "semantic_review", issues, &mut ask)? {
             if let Some(partial) = self.audit_receive_properties(&record, issues, &mut ask)? {
                 review.records.insert(record_id(target), partial);
                 return Ok(review);
@@ -1104,16 +1132,99 @@ impl<'a> Offer<'a> {
                         .iter()
                         .any(|&(start, end)| *id == evidence_id(&(start..end)))
                 });
-                if let Err(reason) = self.audit(&record, audit, &mut ask)? {
-                    issues.push(format!("grammar_only_review/1/{reason}"));
+                if self.supports(&record, false)
+                    && self.audit_stage(&record, audit, "grammar_only_review", issues, &mut ask)?
+                {
+                    review.records.insert(record_id(target), record);
                     return Ok(review);
                 }
-            } else {
-                return Ok(review);
             }
+            if self.subject.is_none()
+                && let Some(recovered) = self.recover_repaired_grammar(issues, &mut ask)?
+            {
+                review.records.insert(record_id(target), recovered);
+            }
+            return Ok(review);
         }
         review.records.insert(record_id(target), record);
         Ok(review)
+    }
+
+    fn recover_repaired_grammar<E>(
+        &self,
+        issues: &mut Vec<String>,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Option<Record>, E> {
+        let spans = self
+            .excerpts
+            .iter()
+            .filter(|span| self.framing_excerpts.contains(&key(span)))
+            .cloned()
+            .collect();
+        let edits = message_framing::Offer::verify_wire_repairs(self.source, spans, ask)?;
+        if edits.is_empty() {
+            return Ok(None);
+        }
+        let context = self.numbered(|span| self.framing_excerpts.contains(&key(span)));
+        let request = format!(
+            "Original numbered source\n{context}\nVerified edits\n{}",
+            serde_json::json!(edits)
+        );
+        let Ok(grammar) =
+            parse_stage_response::<GrammarProposal>(&ask(REPAIRED_GRAMMAR, &request)?)
+        else {
+            return Ok(None);
+        };
+        if (grammar.layout.is_none() && grammar.comment.is_none())
+            || !self.valid_partition(&grammar.evidence, true)
+        {
+            return Ok(None);
+        }
+        let Some(mut evidence) = self.cited(&grammar.evidence) else {
+            return Ok(None);
+        };
+        for edit in &edits {
+            let spans: Vec<Range<usize>> = serde_json::from_value(edit["source_spans"].clone())
+                .expect("verified repair source spans");
+            evidence.extend(spans.iter().map(evidence_id));
+        }
+        let record = Record {
+            evidence,
+            requires: self.requirements(),
+            finding: Finding::ModelSupported {
+                fact: Fact::TextWireSyntax {
+                    framing: message_framing::RECORD.into(),
+                    integer: None,
+                    layout: grammar.layout,
+                    comment: grammar.comment,
+                    tail: None,
+                    short: None,
+                },
+            },
+        };
+        let mut audit = |prompt: &str, data: &str| {
+            ask(
+                prompt,
+                &format!("{data}\nVerified edits\n{}", serde_json::json!(edits)),
+            )
+        };
+        if self.supports(&record, false)
+            && self.audit_stage(
+                &record,
+                AUDIT_REPAIRED_GRAMMAR,
+                "repaired_grammar_review",
+                issues,
+                &mut audit,
+            )?
+        {
+            issues.push(format!(
+                "verified_wire_grammar_repairs/{}",
+                serde_json::json!(edits)
+            ));
+            Ok(Some(record))
+        } else {
+            Ok(None)
+        }
     }
 
     fn audit_receive_properties<E>(
@@ -1131,7 +1242,10 @@ impl<'a> Offer<'a> {
             return Ok(None);
         };
         let mut supported = Vec::new();
-        for (review_tail, stage) in [(true, "trailing_fields"), (false, "missing_fields")] {
+        for (review_tail, stage) in [
+            (true, "trailing_fields_review"),
+            (false, "missing_fields_review"),
+        ] {
             let mut candidate = record.clone();
             if let Finding::ModelSupported {
                 fact: Fact::TextWireSyntax { tail, short, .. },
@@ -1143,9 +1257,8 @@ impl<'a> Offer<'a> {
                     *tail = None;
                 }
             }
-            match self.audit(&candidate, AUDIT_RECEIVE_PROPERTY, ask)? {
-                Ok(()) => supported.push(candidate),
-                Err(reason) => issues.push(format!("{stage}_review/1/{reason}")),
+            if self.audit_stage(&candidate, AUDIT_RECEIVE_PROPERTY, stage, issues, ask)? {
+                supported.push(candidate);
             }
         }
         if supported.len() > 1 {
@@ -1153,6 +1266,39 @@ impl<'a> Offer<'a> {
             return Ok(None);
         }
         Ok(supported.pop())
+    }
+
+    fn audit_stage<E>(
+        &self,
+        record: &Record,
+        prompt: &str,
+        stage: &str,
+        issues: &mut Vec<String>,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<bool, E> {
+        let Err(reason) = self.audit(record, prompt, ask)? else {
+            return Ok(true);
+        };
+        issues.push(format!("{stage}/1/{reason}"));
+        if !matches!(prompt, AUDIT_SHARED | AUDIT_RECEIVE_PROPERTY)
+            || !matches!(
+                reason,
+                "invalid_json" | "invalid_response_schema" | "empty_model_response"
+            )
+        {
+            return Ok(false);
+        }
+        let mut retry = |_: &str, request: &str| {
+            let context = format!("Review criteria\n{prompt}\n{request}");
+            ask(RECOVER_SYNTAX_AUDIT, &context)
+        };
+        match self.audit(record, prompt, &mut retry)? {
+            Ok(()) => Ok(true),
+            Err(reason) => {
+                issues.push(format!("{stage}/2/{reason}"));
+                Ok(false)
+            }
+        }
     }
 
     fn audit<E>(

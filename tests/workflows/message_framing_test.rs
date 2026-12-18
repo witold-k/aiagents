@@ -1109,3 +1109,126 @@ fn complete_contract_requires_compatible_independently_reviewed_properties() {
     assert_eq!(replay.records, complete.records);
     assert!(!offer.bind(&replay).unwrap().is_empty());
 }
+
+#[test]
+fn wire_repairs_multiple_bnf_defects_with_exact_edits_and_resolved_dependencies() {
+    let source = "<root::='a'|b'|<leaf\n<leaf>::='c'\n";
+    let repairs = Offer::verify_wire_repairs(source, std::iter::once(0..source.len()).collect(), &mut |prompt, context| {
+        assert_eq!(prompt, RECONSTRUCT_SEPARATOR_RULE);
+        let request: serde_json::Value = serde_json::from_str(context).unwrap();
+        assert_eq!(request["rule"], "<root>");
+        assert_eq!(request["candidates"][0]["expression"], "'a'|'b'|<leaf>");
+        Ok::<_, ()>(r#"{"rule":"<root>","reconstructed":"'a'|'b'|<leaf>","evidence":[1],"entailed":true}"#.into())
+    }).unwrap();
+    let edits = repairs[0]["candidate"]["edits"].as_array().unwrap();
+    assert_eq!(edits.len(), 3);
+    let mut repaired = source.to_owned();
+    for edit in edits.iter().rev() {
+        let start = edit["offset"].as_u64().unwrap() as usize;
+        let original = edit["original"].as_str().unwrap();
+        assert_eq!(&source[start..start + original.len()], original);
+        repaired.replace_range(
+            start..start + original.len(),
+            edit["replacement"].as_str().unwrap(),
+        );
+    }
+    assert_eq!(repaired, "<root>::='a'|'b'|<leaf>\n<leaf>::='c'\n");
+}
+
+#[test]
+fn wire_repairs_reject_competing_headers_and_unresolved_dependencies() {
+    for source in [
+        "<root::='a'\n(root>::='b'\n",
+        "<root::='a'|<missing\n",
+        "<root::='a'|<leaf\n<leaf>::=<missing>\n",
+    ] {
+        let repairs = Offer::verify_wire_repairs(
+            source,
+            std::iter::once(0..source.len()).collect(),
+            &mut |_, _| -> Result<String, ()> {
+                panic!("ambiguous or unsupported repair reached independent review")
+            },
+        )
+        .unwrap();
+        assert!(repairs.is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn wire_repairs_identifiers_and_operators_from_the_reference_graph() {
+    for (source, rule, expression) in [
+        ("<root>::=<digit>\n-digit>:='0'|1'\n", "<digit>", "'0'|'1'"),
+        ("<root> <digot>\n<digit>::='0'\n", "<root>", " <digit>"),
+        (
+            "<root>::=<digit>\n Catalog>::'0'|'1'\n",
+            "<digit>",
+            "'0'|'1'",
+        ),
+    ] {
+        let mut proposed = false;
+        let repairs = Offer::verify_wire_repairs(
+            source,
+            std::iter::once(0..source.len()).collect(),
+            &mut |prompt, context| {
+                let request: serde_json::Value = serde_json::from_str(context).unwrap();
+                assert_eq!(request["rule"], rule);
+                assert_eq!(request["candidates"][0]["expression"], expression);
+                if prompt == PROPOSE_BNF_IDENTIFIER {
+                    proposed = true;
+                    return Ok::<_, ()>(serde_json::json!(rule).to_string());
+                }
+                assert_eq!(prompt, RECONSTRUCT_SEPARATOR_RULE);
+                Ok(serde_json::json!({
+                    "rule": rule, "reconstructed": expression, "evidence":[1], "entailed":true,
+                })
+                .to_string())
+            },
+        )
+        .unwrap();
+        assert_eq!(repairs.len(), 1, "{source}");
+        assert_eq!(proposed, source.contains("Catalog"));
+        let edits = repairs[0]["candidate"]["edits"].as_array().unwrap();
+        let mut patched = source.to_string();
+        for edit in edits.iter().rev() {
+            let at = edit["offset"].as_u64().unwrap() as usize;
+            let original = edit["original"].as_str().unwrap();
+            assert_eq!(&source[at..at + original.len()], original);
+            patched.replace_range(
+                at..at + original.len(),
+                edit["replacement"].as_str().unwrap(),
+            );
+        }
+        assert!(patched.contains(&format!("{rule}::={expression}")));
+    }
+}
+
+#[test]
+fn wire_repairs_reject_ambiguous_identifier_neighbors_and_unverified_operators() {
+    let source = "<root> <digot>\n<digit>::='0'\n<digat>::='1'\n";
+    assert!(
+        Offer::verify_wire_repairs(
+            source,
+            std::iter::once(0..source.len()).collect(),
+            &mut |_, _| -> Result<String, ()> { panic!("ambiguous spelling reached review") },
+        )
+        .unwrap()
+        .is_empty()
+    );
+
+    let source = "<root>:'x'\n";
+    assert!(
+        Offer::verify_wire_repairs(
+            source,
+            std::iter::once(0..source.len()).collect(),
+            &mut |prompt, _| {
+                assert_eq!(prompt, RECONSTRUCT_SEPARATOR_RULE);
+                Ok::<_, ()>(
+                    r#"{"rule":"<root>","reconstructed":"'x'","evidence":[1],"entailed":false}"#
+                        .into(),
+                )
+            },
+        )
+        .unwrap()
+        .is_empty()
+    );
+}

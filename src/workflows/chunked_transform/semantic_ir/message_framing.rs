@@ -29,7 +29,8 @@ const PROPOSE: &str = r#"Read the original prose for shared text message framing
 const SEPARATORS: &str = r#"Find the permitted whitespace or delimiters between the fields of the text message. If the grammar gives a rule that lists the literal field separators, return its exact name in rule and give an empty tokens array. Otherwise give rule:null and all literal field separator characters in tokens if prose establishes them. Do not select frame terminators. Return JSON with keys rule, tokens and evidence (numbered excerpts), or null if incomplete."#;
 const RECOVER_PROPOSAL: &str = r#"Extract shared text framing from the numbered original excerpts. Return only a JSON object with encoding, delimiters, comment_prefix and evidence. Use JSON escapes for each complete frame ending and cite excerpt numbers as integers. Include comment_prefix explicitly: use null only if the source explicitly rules out comments. Return null if any requested property cannot be established. Use unambiguous prose when a grammar production is damaged."#;
 const RECOVER_SEPARATORS: &str = r#"Identify only the exact field separators established by the original numbered excerpts. Return a JSON object with tokens (an array containing each literal separator), rule (null), and evidence (an array of excerpt numbers). Do not treat frame terminators as field separators. An imperfect production is evidence for an exact, visibly present literal only when both the literal and its role are unambiguous. Do not repair ambiguous grammar or infer tokens from examples. Return null if the excerpts do not establish the complete list."#;
-const RECONSTRUCT_SEPARATOR_RULE: &str = r#"A selected literal production contains a narrowly diagnosed missing quotation mark. Review the bounded reconstruction candidates against the original production and surrounding source. Select a candidate only if the exact reconstructed production is unambiguous, preserves every intact alternative, and is independently supported by applicable source context. Return JSON with rule (the exact selected rule), reconstructed (the candidate expression exactly as supplied), evidence (excerpt numbers), and entailed:true; return null otherwise."#;
+pub(super) const PROPOSE_BNF_IDENTIFIER: &str = r#"The original grammar contains a malformed definition header and an unresolved reference. Given the graph-backed candidate, propose the replacement only when surrounding source distinguishes the intended definition from an unrelated rule. Return the exact candidate rule name as a JSON string or null. Do not invent identifiers."#;
+pub(super) const RECONSTRUCT_SEPARATOR_RULE: &str = r#"A selected grammar production contains narrowly diagnosed identifier or delimiter damage. Review the bounded reconstruction candidates against the original production and surrounding source. Select a candidate only if the exact reconstructed production is unambiguous, preserves every intact alternative, and is independently supported by applicable source context. Verify the repaired rule name and references as well as the expression. Return JSON with rule (the exact selected rule), reconstructed (the candidate expression exactly as supplied), evidence (excerpt numbers), and entailed:true; return null otherwise."#;
 const INDEPENDENT_SEPARATOR_RULE: &str = r#"The selected separator evidence contains an incomplete literal production. Choose a different rule only if the original excerpts explicitly establish that it independently defines every permitted field separator for the same scope. Do not repair the original rule or drop any of its intact alternatives. Cite the independent source excerpt. Return either its exact rule name with an empty tokens array, or its complete literal tokens with rule set to null. Return null if there is no such rule."#;
 const RECOVER_SEPARATOR_ROLES: &str = r#"Read only the original rule for whitespace or delimiters BETWEEN ordinary fields. The supplied frame endings and comment introducer have different roles. Exclude those complete tokens from the separator list. An independently shown separator can be a prefix of a longer frame ending. Use exact literal strings and cite the numbered original excerpts. Return only {"tokens":[" "],"rule":null,"evidence":[1]} with the actual tokens and excerpt numbers, or null if the complete list is unresolved. Do not repair ambiguous grammar."#;
 const TERMINATORS: &str = r#"Identify only the complete text frame endings shared by ordinary messages. Return JSON with delimiters, an array of complete strings using JSON escapes, and evidence, an array of original excerpt numbers. Include each explicitly allowed alternative. Use clear operative prose if a production is damaged. Return null if the evidence is incomplete, contradictory or limited to a narrower scope."#;
@@ -38,7 +39,7 @@ const ENCODING: &str = r#"Extract only the explicitly named text encoding of pro
 const REVIEW: &str = r#"Audit the shared framing of ordinary logical text messages against the original prose and detailed grammar. A prose summary such as 'space separated' can be refined by the grammar's explicit whitespace rule. Distinguish permitted body separators from message terminators. Check the actual escaped control tokens and do not infer missing tokens. Exceptional message payload layouts are outside this shared framing claim. Return exactly {"entailed":true} if the four proposed aspects match or {"entailed":false} otherwise."#;
 const OUTBOUND_EMPTY_REVIEW: &str = r#"Independently review this limited outgoing frame. Does the original source explicitly permit transmitting an ordinary message consisting of its identifier alone followed directly by the proposed delimiter, when the message's own complete definition requires and permits no payload? Check the exact encoding, delimiter and absence of additional required frame fields against the original source. No claim is made about comments, separator alphabets or any accepted input. Reply {"entailed":true} only if the cited source supports every stated outgoing property. Otherwise reply {"entailed":false}."#;
 const RECOVER_REVIEW: &str = r#"Do the cited original passages establish all four proposed shared framing properties for ordinary text messages? Check encoding, complete frame endings, field separators and comment syntax independently. Account for explicit grammar and prose together. Answer false if any exact value or its shared applicability is unsupported or contradicted. Return only {"entailed":true} or {"entailed":false}."#;
-const REVIEW_JSON: &str = r#"root ::= "{" ws "\"entailed\"" ws ":" ws ("true" | "false") ws "}" ws
+pub(super) const REVIEW_JSON: &str = r#"root ::= "{" ws "\"entailed\"" ws ":" ws ("true" | "false") ws "}" ws
 ws ::= [ \t\r\n]*"#;
 
 const FRAMING_RECOVERY_JSON: &str = r#"
@@ -1354,6 +1355,342 @@ impl<'a> Offer<'a> {
         damaged.next().is_none().then(|| name.clone())
     }
 
+    pub(super) fn verify_wire_repairs<E>(
+        source: &'a str,
+        excerpts: Vec<Range<usize>>,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Vec<serde_json::Value>, E> {
+        let offer = Self {
+            source,
+            excerpts,
+            previous_excerpts: Vec::new(),
+            legacy_excerpts: Vec::new(),
+        };
+        let mut verified = Vec::new();
+        for (rule, definition) in offer
+            .literal_rules()
+            .into_iter()
+            .filter(|(_, definition)| {
+                definition.as_ref().is_some_and(|(_, production)| {
+                    !production.unconfirmed_quote_insertions.is_empty()
+                })
+            })
+            .take(4)
+        {
+            let Some((index, damaged)) = definition else {
+                continue;
+            };
+            let Some((offset, expression, reparsed)) = offer.reconstruct_rule(&rule, &damaged)
+            else {
+                continue;
+            };
+            let candidate = serde_json::json!({
+                "expression": expression, "source_byte_offset": offset,
+                "insertion": damaged.unconfirmed_quote_insertions[0],
+            });
+            let request = serde_json::json!({
+                "rule": rule, "original_excerpt": index,
+                "source": serde_json::from_str::<serde_json::Value>(&offer.context()).expect("numbered excerpts"),
+                "candidates": [candidate.clone()],
+            });
+            let response = ask(RECONSTRUCT_SEPARATOR_RULE, &request.to_string())?;
+            if let Ok(accepted) =
+                offer.verified_reconstruction(&response, &rule, index, &expression, reparsed)
+            {
+                verified.push(serde_json::json!({
+                    "rule": rule, "candidate": candidate,
+                    "source_spans": accepted.evidence.iter().map(|number| &offer.excerpts[number - 1]).collect::<Vec<_>>(),
+                }));
+            }
+        }
+        for (index, rule, expression, candidate, dependencies) in offer
+            .bounded_bnf_repairs()
+            .into_iter()
+            .take(4usize.saturating_sub(verified.len()))
+        {
+            if verified.iter().any(|entry| entry["rule"] == rule) {
+                continue;
+            }
+            let request = serde_json::json!({
+                "rule": rule, "original_excerpt": index,
+                "source": serde_json::from_str::<serde_json::Value>(&offer.context()).expect("numbered excerpts"),
+                "candidates": [candidate.clone()],
+            });
+            if candidate["requires_identifier_proposal"] == true
+                && parse_stage_response::<String>(&ask(
+                    PROPOSE_BNF_IDENTIFIER,
+                    &request.to_string(),
+                )?)
+                .ok()
+                .as_deref()
+                    != Some(rule.as_str())
+            {
+                continue;
+            }
+            let response = ask(RECONSTRUCT_SEPARATOR_RULE, &request.to_string())?;
+            if let Ok(accepted) = offer.verified_reconstruction(
+                &response,
+                &rule,
+                index,
+                &expression,
+                LiteralProduction {
+                    dependencies,
+                    ..LiteralProduction::new(Vec::new(), false)
+                },
+            ) {
+                verified.push(serde_json::json!({
+                    "rule": rule, "candidate": candidate,
+                    "source_spans": accepted.evidence.iter().map(|number| &offer.excerpts[number - 1]).collect::<Vec<_>>(),
+                }));
+            }
+        }
+        Ok(verified)
+    }
+
+    fn bounded_bnf_repairs(&self) -> Vec<BnfRepair> {
+        let definitions = self.rule_definitions();
+        let defined: BTreeSet<_> = definitions
+            .iter()
+            .filter(|(_, definition)| {
+                definition
+                    .as_ref()
+                    .is_some_and(|rule| rule.dialect == GrammarDialect::Bnf)
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+        let referenced: BTreeSet<_> = definitions
+            .values()
+            .flatten()
+            .filter(|rule| rule.dialect == GrammarDialect::Bnf)
+            .filter_map(|rule| bnf_references(&rule.expression))
+            .flatten()
+            .collect();
+        let dangling = referenced
+            .iter()
+            .filter(|name| !definitions.contains_key(*name))
+            .cloned()
+            .collect();
+        let mut candidates = Vec::new();
+        for (index, span) in self.excerpts.iter().enumerate() {
+            let mut offset = span.start;
+            let mut lines = self.source[span.clone()].split_inclusive('\n').peekable();
+            while let Some(line) = lines.next() {
+                let start = offset;
+                offset += line.len();
+                // Do not repair a partial view of a multiline production.
+                if lines
+                    .peek()
+                    .is_some_and(|next| next.trim_start().starts_with('|'))
+                {
+                    continue;
+                }
+                let line = line.trim_end();
+                let Some((header, operator, expression)) = bnf_production_parts(line) else {
+                    continue;
+                };
+                if header.trim().len() > 64 || expression.len() > 512 {
+                    continue;
+                }
+                let header_text = header.trim();
+                let Some(name) = bnf_delimited_name(header_text) else {
+                    continue;
+                };
+                let spelled = format!("<{name}>");
+                let mut requires_identifier_proposal = false;
+                let rule = if let Some(matched) = unique_bnf_neighbor(&spelled, &dangling)
+                    .filter(|_| header_text != spelled || !referenced.contains(&spelled))
+                {
+                    matched.to_owned()
+                } else {
+                    // Do not prefer one plausible dangling name over another.
+                    if dangling.iter().any(|name| bnf_one_edit(&spelled, name)) {
+                        continue;
+                    }
+                    if !header_text.starts_with(['<', '('])
+                        && header_text.ends_with('>')
+                        && !referenced.contains(&spelled)
+                        && dangling.len() == 1
+                        && let Some(candidate) = dangling.first()
+                    {
+                        requires_identifier_proposal = true;
+                        candidate.clone()
+                    } else {
+                        spelled
+                    }
+                };
+                let mut edits = Vec::new();
+                if header_text != rule {
+                    if definitions.contains_key(&rule) {
+                        continue;
+                    }
+                    edits.push(BnfEdit {
+                        offset: start + header.len() - header.trim_start().len(),
+                        original: header_text.into(),
+                        replacement: rule.clone(),
+                    });
+                } else if (operator == "::="
+                    && !definitions.get(&rule).is_some_and(Option::is_some))
+                    || (operator != "::=" && definitions.contains_key(&rule))
+                {
+                    continue;
+                }
+                if operator != "::=" {
+                    edits.push(BnfEdit {
+                        offset: start + header.len(),
+                        original: operator.into(),
+                        replacement: "::=".into(),
+                    });
+                }
+                let expression_start = start + header.len() + operator.len();
+                let header_edits = edits.len();
+                let mut repaired = String::new();
+                if bnf_references(expression).is_some() {
+                    repaired.push_str(expression);
+                } else {
+                    let mut alternative_start = expression_start;
+                    for (n, alternative) in expression.split('|').enumerate() {
+                        // A pipe inside a possible quoted literal is not a safe edit boundary.
+                        let remainder = &expression[alternative_start - expression_start..];
+                        let mut chars = remainder.trim_start().chars();
+                        if quoted_literal(&mut chars).is_some_and(|literal| literal.contains('|')) {
+                            break;
+                        }
+                        if n > 0 {
+                            repaired.push('|');
+                        }
+                        let token = alternative.trim();
+                        if bnf_references(alternative).is_some() {
+                            repaired.push_str(alternative);
+                        } else {
+                            let replacement = if let Some(edit) = quote_insertion(token, 0) {
+                                let mut value = token.to_owned();
+                                value.insert(edit.expression_byte_offset, edit.quote);
+                                Some(value)
+                            } else if token.starts_with(['<', '(']) || token.ends_with(['>', ')']) {
+                                bnf_delimited_name(token).map(|name| {
+                                    let spelled = format!("<{name}>");
+                                    if definitions.contains_key(&spelled) || spelled == rule {
+                                        spelled
+                                    } else {
+                                        unique_bnf_neighbor(&spelled, &defined)
+                                            .unwrap_or(&spelled)
+                                            .to_owned()
+                                    }
+                                })
+                            } else {
+                                None
+                            };
+                            let Some(replacement) = replacement else {
+                                break;
+                            };
+                            let prefix = alternative.len() - alternative.trim_start().len();
+                            edits.push(BnfEdit {
+                                offset: alternative_start + prefix,
+                                original: token.into(),
+                                replacement: replacement.clone(),
+                            });
+                            repaired.push_str(&alternative[..prefix]);
+                            repaired.push_str(&replacement);
+                            repaired.push_str(&alternative[prefix + token.len()..]);
+                        }
+                        alternative_start += alternative.len() + 1;
+                    }
+                    if alternative_start != expression_start + expression.len() + 1 {
+                        continue;
+                    }
+                }
+                if let Some(references) = bnf_reference_spans(&repaired) {
+                    let mut reference_edits = Vec::new();
+                    for span in references {
+                        let name = &repaired[span.clone()];
+                        if name == rule || definitions.contains_key(name) {
+                            continue;
+                        }
+                        let Some(replacement) = unique_bnf_neighbor(name, &defined) else {
+                            continue;
+                        };
+                        // Map the reference back through any earlier literal or bracket edits.
+                        let mut delta = 0isize;
+                        for edit in edits.iter().skip(header_edits) {
+                            let mapped =
+                                (edit.offset - expression_start).saturating_add_signed(delta);
+                            if mapped >= span.end {
+                                break;
+                            }
+                            if mapped + edit.replacement.len() > span.start {
+                                delta = isize::MIN;
+                                break;
+                            }
+                            delta += edit.replacement.len() as isize - edit.original.len() as isize;
+                        }
+                        if delta != isize::MIN {
+                            reference_edits.push((
+                                span.clone(),
+                                BnfEdit {
+                                    offset: expression_start
+                                        + span.start.saturating_add_signed(-delta),
+                                    original: name.to_owned(),
+                                    replacement: replacement.to_owned(),
+                                },
+                            ));
+                        }
+                    }
+                    for (span, edit) in reference_edits.into_iter().rev() {
+                        repaired.replace_range(span, &edit.replacement);
+                        edits.push(edit);
+                    }
+                    edits.sort_by_key(|edit| edit.offset);
+                }
+                if edits.is_empty() || edits.len() > 4 {
+                    continue;
+                }
+                let Some(mut pending) = bnf_references(&repaired) else {
+                    continue;
+                };
+                let mut visited = BTreeSet::from([rule.clone()]);
+                let mut dependencies = BTreeSet::new();
+                let mut valid = true;
+                while let Some(reference) = pending.pop() {
+                    if !visited.insert(reference.clone()) {
+                        continue;
+                    }
+                    if visited.len() > 32 {
+                        valid = false;
+                        break;
+                    }
+                    let Some(Some(dependency)) = definitions.get(&reference) else {
+                        valid = false;
+                        break;
+                    };
+                    let Some(references) = (dependency.dialect == GrammarDialect::Bnf)
+                        .then(|| bnf_references(&dependency.expression))
+                        .flatten()
+                    else {
+                        valid = false;
+                        break;
+                    };
+                    dependencies.insert(dependency.excerpt);
+                    pending.extend(references);
+                }
+                if !valid {
+                    continue;
+                }
+                let candidate = serde_json::json!({
+                    "expression": repaired, "original_production_span": start..start + line.len(),
+                    "reconstructed_header": rule, "edits": edits,
+                    "requires_identifier_proposal": requires_identifier_proposal,
+                });
+                candidates.push((index + 1, rule, repaired, candidate, dependencies));
+            }
+        }
+        let mut counts = BTreeMap::new();
+        for (_, rule, _, _, _) in &candidates {
+            *counts.entry(rule.clone()).or_insert(0) += 1;
+        }
+        candidates.retain(|(_, rule, _, _, _)| counts[rule] == 1);
+        candidates
+    }
+
     fn reconstruct_rule(
         &self,
         rule: &str,
@@ -1686,6 +2023,129 @@ struct RuleDefinition {
     expression: String,
     expression_start: Option<usize>,
     dialect: GrammarDialect,
+}
+
+type BnfRepair = (usize, String, String, serde_json::Value, BTreeSet<usize>);
+
+#[derive(Serialize)]
+struct BnfEdit {
+    offset: usize,
+    original: String,
+    replacement: String,
+}
+
+fn bnf_delimited_name(text: &str) -> Option<&str> {
+    let name = text.strip_prefix(['<', '(']).unwrap_or(text);
+    let name = name.strip_suffix(['>', ')']).unwrap_or(name);
+    (!name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
+    .then_some(name)
+}
+
+fn bnf_production_parts(line: &str) -> Option<(&str, &str, &str)> {
+    let source = line.trim_start();
+    let name = source.strip_prefix(['<', '(']).unwrap_or(source);
+    let len = name
+        .bytes()
+        .take_while(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+        .count();
+    if len == 0 {
+        return None;
+    }
+    let rest = &name[len..];
+    let closing = rest.starts_with(['>', ')']);
+    let rest = if closing { &rest[1..] } else { rest };
+    let before_operator = rest;
+    let rest = rest.trim_start();
+    let op_len = rest
+        .bytes()
+        .take_while(|byte| matches!(byte, b':' | b'='))
+        .count();
+    let (operator, expression) = rest.split_at(op_len);
+    let marked = source.starts_with(['<', '(']) || closing;
+    if operator != "::="
+        && (!marked
+            || op_len > 3
+            || (!closing && op_len == 0)
+            || !expression.trim_start().starts_with(['<', '\'', '"']))
+    {
+        return None;
+    }
+    if operator.is_empty() {
+        Some((
+            &line[..line.len() - before_operator.len()],
+            operator,
+            before_operator,
+        ))
+    } else {
+        Some((&line[..line.len() - rest.len()], operator, expression))
+    }
+}
+
+fn bnf_one_edit(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    let (short, long) = if left.len() <= right.len() {
+        (left, right)
+    } else {
+        (right, left)
+    };
+    let prefix = short.iter().zip(long).take_while(|(a, b)| a == b).count();
+    match long.len() - short.len() {
+        0 => prefix < short.len() && short[prefix + 1..] == long[prefix + 1..],
+        1 => short[prefix..] == long[prefix + 1..],
+        _ => false,
+    }
+}
+
+fn unique_bnf_neighbor<'a>(name: &str, names: &'a BTreeSet<String>) -> Option<&'a str> {
+    let mut candidates = names
+        .iter()
+        .filter(|candidate| bnf_one_edit(name, candidate));
+    let first = candidates.next()?;
+    candidates.next().is_none().then_some(first)
+}
+
+// Parse a bounded BNF subset without expanding recursive productions.
+fn bnf_references(expression: &str) -> Option<Vec<String>> {
+    bnf_reference_spans(expression)?
+        .into_iter()
+        .map(|span| canonical_rule_name(&expression[span]).ok())
+        .collect()
+}
+
+fn bnf_reference_spans(original: &str) -> Option<Vec<Range<usize>>> {
+    let mut expression = original;
+    let mut references = Vec::new();
+    let mut have_atom = false;
+    loop {
+        expression = expression.trim_start();
+        match expression.as_bytes().first()? {
+            b'<' => {
+                let end = expression.find('>')?;
+                canonical_rule_name(&expression[..=end]).ok()?;
+                let start = original.len() - expression.len();
+                references.push(start..start + end + 1);
+                expression = &expression[end + 1..];
+                have_atom = true;
+            }
+            b'\'' | b'"' => {
+                let mut chars = expression.chars();
+                quoted_literal(&mut chars)?;
+                expression = chars.as_str();
+                have_atom = true;
+            }
+            b'|' if have_atom => {
+                expression = &expression[1..];
+                have_atom = false;
+            }
+            _ => return None,
+        }
+        if expression.trim().is_empty() {
+            return have_atom.then_some(references);
+        }
+    }
 }
 
 fn production_expression(line: &str) -> Option<(String, &str, GrammarDialect)> {

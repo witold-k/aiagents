@@ -669,3 +669,119 @@ fn shared_packet_payload_does_not_assign_a_text_message_to_the_packet_format() {
     assert!(WireOffer::new(&ir, &source, &packet_target).is_none());
     assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
 }
+
+#[test]
+fn malformed_wire_audits_retry_but_rejected_receive_rules_stay_unverified() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let mut issues = Vec::new();
+    let mut constrained = 0;
+    let review = offer.interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+        Ok::<_, ()>(match prompt {
+            GRAMMAR => r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#,
+            INTEGER => "signed_decimal",
+            COMPATIBILITY => r#"{"tail":"ignore","short":"reject","evidence":[3]}"#,
+            AUDIT_SHARED => "{",
+            AUDIT_RECEIVE_PROPERTY => r#"{"entailed":false}"#,
+            RECOVER_SYNTAX_AUDIT => {
+                constrained += 1;
+                if constrained == 1 {
+                    assert!(context.contains("The receiver must ignore"));
+                    "{"
+                } else {
+                    assert!(!context.contains("The receiver must ignore"));
+                    assert!(context.contains(r#""tail":null"#));
+                    assert!(context.contains(r#""short":null"#));
+                    r#"{"entailed":true}"#
+                }
+            }
+            _ => panic!("unexpected wire prompt: {prompt}"),
+        }.into())
+    }).unwrap();
+    assert_eq!(constrained, 2);
+    assert_eq!(
+        issues,
+        [
+            "semantic_review/1/invalid_json",
+            "semantic_review/2/invalid_json",
+            "trailing_fields_review/1/semantic_review_rejection",
+            "missing_fields_review/1/semantic_review_rejection",
+            "grammar_only_review/1/invalid_json",
+        ]
+    );
+    let record = &review.records[SYNTAX_RECORD];
+    assert!(offer.supports_record(record));
+    assert!(matches!(
+        record.finding.supported_fact(),
+        Some(Fact::TextWireSyntax {
+            tail: None,
+            short: None,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn rejected_wire_syntax_can_recover_only_properties_supported_by_verified_repairs() {
+    let source = SOURCE.replace(
+        "<value>::=<integer>",
+        "<value>::=<integer>\n<comment_char>::='x'|y'",
+    );
+    let (ir, _) = test_ir_for(&source);
+    let offer = Offer::new(&ir, &source, SYNTAX_TARGET).unwrap();
+    for (verify_edit, verify_property) in [(false, false), (true, false), (true, true)] {
+        let mut issues = Vec::new();
+        let review = offer.interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                GRAMMAR => r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#.into(),
+                INTEGER => "signed_decimal".into(),
+                COMPATIBILITY => r#"{"tail":null,"short":null,"evidence":[3]}"#.into(),
+                RECEIVE_TAIL | RECEIVE_SHORT => "null".into(),
+                AUDIT_SHARED => r#"{"entailed":false}"#.into(),
+                message_framing::RECONSTRUCT_SEPARATOR_RULE => {
+                    let request: serde_json::Value = serde_json::from_str(context).unwrap();
+                    assert_eq!(request["rule"], "<comment_char>");
+                    assert_eq!(request["candidates"][0]["expression"], "'x'|'y'");
+                    serde_json::json!({"rule":"<comment_char>","reconstructed":"'x'|'y'","evidence":[2],"entailed":verify_edit}).to_string()
+                }
+                REPAIRED_GRAMMAR => {
+                    assert!(verify_edit);
+                    assert!(context.contains("<comment_char>::="));
+                    r#"{"layout":null,"comment":"nonempty_printable_ascii","evidence":[2]}"#.into()
+                }
+                AUDIT_REPAIRED_GRAMMAR => {
+                    assert!(context.contains("source_byte_offset"));
+                    assert!(context.contains(r#""tail":null"#));
+                    serde_json::json!({"entailed":verify_property}).to_string()
+                }
+                _ => panic!("unexpected wire prompt: {prompt}"),
+            })
+        }).unwrap();
+        if verify_property {
+            let record = &review.records[SYNTAX_RECORD];
+            assert!(offer.supports_record(record));
+            assert!(matches!(
+                record.finding.supported_fact(),
+                Some(Fact::TextWireSyntax {
+                    comment: Some(CommentBody::NonemptyPrintableAscii),
+                    layout: None,
+                    integer: None,
+                    tail: None,
+                    short: None,
+                    ..
+                })
+            ));
+            let provenance = issues
+                .iter()
+                .find_map(|issue| issue.strip_prefix("verified_wire_grammar_repairs/"))
+                .unwrap();
+            let edits: serde_json::Value = serde_json::from_str(provenance).unwrap();
+            let position = edits[0]["candidate"]["source_byte_offset"]
+                .as_u64()
+                .unwrap() as usize;
+            assert_eq!(&source[position..position + 2], "y'");
+        } else {
+            assert!(review.records.is_empty());
+        }
+    }
+}
