@@ -636,20 +636,29 @@ fn budget_resumption_reuses_pending_framing_and_preserves_attempt_counts() {
 
 #[test]
 fn fresh_document_fixture_generates_a_case_sensitive_text_codec() {
-    exercise_automatic_text_codec(false, false);
+    exercise_automatic_text_codec(false, false, false);
 }
 
 #[test]
 fn failed_joint_framing_can_recover_through_discriminator_and_codec_generation() {
-    exercise_automatic_text_codec(true, false);
+    exercise_automatic_text_codec(true, false, false);
 }
 
 #[test]
 fn damaged_receive_grammar_generates_only_the_verified_empty_frame_encoder() {
-    exercise_automatic_text_codec(false, true);
+    exercise_automatic_text_codec(false, true, false);
 }
 
-fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
+#[test]
+fn fresh_partial_receive_contract_generates_and_replays_a_text_encoder() {
+    exercise_automatic_text_codec(false, false, true);
+}
+
+fn exercise_automatic_text_codec(
+    recover_framing: bool,
+    outbound_only: bool,
+    partial_receive: bool,
+) {
     const DEFINITION: &str =
         "ReadV2 is the case-sensitive wire selector for an empty gauge-read request.";
     const SOURCE: &str = concat!(
@@ -664,10 +673,13 @@ fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
         "## Receive rules\nThe receiver must reject unexpected trailing fields and messages with missing required fields.\n\n",
         "## Gauge commands\nReadV2 is the case-sensitive wire selector for an empty gauge-read request.\n",
     );
-    let damaged;
+    let modified;
     let source = if outbound_only {
-        damaged = SOURCE.replace(r#"<separator>::=' '|'\t'"#, r#"<separator>::=' '|'\t'|\r'"#);
-        &damaged
+        modified = SOURCE.replace(r#"<separator>::=' '|'\t'"#, r#"<separator>::=' '|'\t'|\r'"#);
+        &modified
+    } else if partial_receive {
+        modified = SOURCE.replace(" and messages with missing required fields", "");
+        &modified
     } else {
         SOURCE
     };
@@ -686,12 +698,16 @@ fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
         "declaration": {"name": "ReadV2", "category": "request message"},
     });
     let (dir, mut command, output) = run_fixture_with_options(
-        &format!("generate-synthetic-text-codec-{recover_framing}-{outbound_only}"),
+        &format!(
+            "generate-synthetic-text-codec-{recover_framing}-{outbound_only}-{partial_receive}"
+        ),
         source,
         if recover_framing {
             21
         } else if outbound_only {
             20
+        } else if partial_receive {
+            17
         } else {
             16
         },
@@ -741,7 +757,13 @@ fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
             } else if prompt.contains("What is the lexical form of an integer field") {
                 "signed_decimal".into()
             } else if prompt.contains("Only classify the receive policy") {
-                r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
+                if partial_receive {
+                    r#"{"tail":"reject","short":null,"evidence":[3]}"#.into()
+                } else {
+                    r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
+                }
+            } else if partial_receive && prompt.contains("with too few fields") {
+                "null".into()
             } else if prompt.contains(
                 "determine whether the document explicitly defines one unconditional token",
             ) {
@@ -813,7 +835,17 @@ fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
         assert_eq!(scopes["text_frame_codec"]["ready"], false);
         assert!(scopes["text_frame_codec"]["artifact"].is_null());
         "text_empty_frame_encoder"
+    } else if partial_receive {
+        assert_eq!(
+            scopes["text_frame_codec"]["requirements"]["framing"],
+            "unresolved"
+        );
+        assert_eq!(scopes["text_frame_codec"]["ready"], false);
+        assert!(scopes["text_frame_codec"]["artifact"].is_null());
+        assert_eq!(scopes["text_frame_encoder"]["ready"], true);
+        "text_frame_encoder"
     } else {
+        assert!(scopes["text_frame_encoder"]["artifact"].is_null());
         "text_frame_codec"
     };
     let text_scope = &scopes[profile]["artifact"];
@@ -828,6 +860,22 @@ fn exercise_automatic_text_codec(recover_framing: bool, outbound_only: bool) {
 pub mod generated;
 fn main() {{
     assert_eq!(generated::{module}::encode(), b"ReadV2\n");
+}}
+"#,
+        )
+    } else if partial_receive {
+        let rust = fs::read_to_string(dir.join("generated").join(file)).unwrap();
+        assert!(!rust.contains("fn parse(input:"));
+        format!(
+            r#"
+#[path = "generated/{collection}"]
+pub mod generated;
+use generated::{module}::{{Message, GENERATION_SCOPE}};
+
+fn main() {{
+    assert_eq!(GENERATION_SCOPE, "text_frame_encoder");
+    let request = Message::new(vec![]).unwrap();
+    assert_eq!(request.canonical_wire().as_deref(), Some("ReadV2\n"));
 }}
 "#,
         )

@@ -1258,6 +1258,7 @@ fn text_codec_scope(
     entity: &str,
     message: &MessageProjection,
     allow: bool,
+    receive: bool,
 ) -> ScopedPacket {
     use RequirementStatus::*;
     let subject = message_formalization::subject(entity);
@@ -1265,6 +1266,9 @@ fn text_codec_scope(
     let layout = message_wire_rust::text_payload(ir, &subject);
     let needs_decimal = layout.as_ref().is_some_and(|layout| layout.has_decimal());
     let mut roots = vec![key.clone()];
+    if !receive {
+        roots.push(format!("{subject}:payload_contract"));
+    }
     if needs_decimal {
         roots.push(message_wire::DECIMAL_RECORD.into());
     }
@@ -1318,12 +1322,29 @@ fn text_codec_scope(
                 .requirements
                 .insert("wire_applicability", Conflicting);
         }
-        if let Some(frame) = message_wire_rust::frame(ir, syntax, selector) {
+        let codec_frame = message_wire_rust::frame(ir, syntax, selector);
+        if !receive && codec_frame.is_some() {
+            scoped
+                .requirements
+                .insert("scope_applicability", NotApplicable);
+        }
+        let frame = if receive {
+            codec_frame
+        } else {
+            message_wire_rust::outbound_frame(ir, syntax, selector)
+        };
+        if let Some(frame) = frame {
             scoped.requirements.insert("framing", supports(syntax));
             let separator = message_wire_rust::fraction_separator(ir, syntax);
             let syntax_status = match layout {
                 Some(_) if needs_decimal && separator.is_none() => Missing,
-                Some(layout) if frame.supports_payload(separator, &layout) => {
+                Some(layout)
+                    if if receive {
+                        frame.supports_payload(separator, &layout)
+                    } else {
+                        frame.supports_outbound_payload(separator, &layout)
+                    } =>
+                {
                     scoped.capability = layout.capability();
                     if needs_decimal {
                         supports(message_wire::DECIMAL_RECORD)
@@ -1731,8 +1752,10 @@ pub(super) fn task(
     status_policy: Option<&RequestStatusPolicy>,
 ) -> Result<String, String> {
     let text_codec = profile == "text_frame_codec";
+    let text_encoder = profile == "text_frame_encoder";
     let text_outbound = profile == "text_empty_frame_encoder";
-    let scoped_profile = PACKET_PROFILES.contains(&profile) || text_codec || text_outbound;
+    let scoped_profile =
+        PACKET_PROFILES.contains(&profile) || text_codec || text_encoder || text_outbound;
     let full = matches!(profile, "wire" | "complete_message");
     let requirements = match profile {
         "identity" => IDENTITY,
@@ -1763,8 +1786,8 @@ pub(super) fn task(
             .ok_or_else(|| format!("Unknown projected message identity {id}"))?;
         let ownership = ownership_status(ir, id, allow_model_supported);
         let statuses: BTreeMap<_, _> = if scoped_profile {
-            let scoped = if text_codec {
-                text_codec_scope(ir, id, message, allow_model_supported)
+            let scoped = if text_codec || text_encoder {
+                text_codec_scope(ir, id, message, allow_model_supported, text_codec)
             } else if text_outbound {
                 text_outbound_empty_scope(ir, id, message, allow_model_supported)
             } else {

@@ -211,9 +211,13 @@ When the receive separator alphabet remains unresolved, a separate source
 review can establish an outgoing frame for a payload-free message. The
 `text_empty_frame_encoder` scope requires a complete empty payload contract
 and a locally applicable text discriminator. It exposes `encode()` and has
-no receive API. Full `text_frame_codec` readiness still requires the
-complete framing and compatible receive rules. Checkpoint schema 36
-requires a fresh workspace for earlier checkpoints.
+no receive API. With verified frame layout, separators, and payload
+syntax, `text_frame_encoder` can emit canonical outgoing frames while
+receive rules remain unresolved. It uses the same source and assurance
+checks for the discriminator, framing, and complete payload contract.
+The bidirectional `text_frame_codec` also requires verified comment-body,
+missing-field, and trailing-field rules. Checkpoint schema 36 requires a
+fresh workspace for earlier checkpoints.
 
 The output directory contains a manifest, a
 human-readable coverage report, and a Rust library root for the ready

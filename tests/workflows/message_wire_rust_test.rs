@@ -126,6 +126,102 @@ fn emits_empty_and_integer_frames_without_decimal_prerequisites() {
 }
 
 #[test]
+fn partial_receive_rules_emit_only_an_encoder_for_positional_and_named_payloads() {
+    for (name, values) in [
+        ("decimal", vec![ValueType::LogicalDecimal {}]),
+        ("integer", vec![ValueType::LogicalInteger {}]),
+        ("keyed", vec![ValueType::LogicalDecimal {}]),
+        ("structured", vec![ValueType::LogicalInteger {}]),
+    ] {
+        let (mut ir, entity) = fixture(&values, 1);
+        if matches!(name, "keyed" | "structured") {
+            with_named_field(&mut ir, &entity, "rate", "rate=<value>");
+        }
+        let Finding::Reviewed {
+            fact:
+                Fact::TextWireSyntax {
+                    short,
+                    tail,
+                    comment,
+                    ..
+                },
+        } = &mut ir
+            .message_semantics
+            .get_mut(message_wire::SYNTAX_RECORD)
+            .unwrap()
+            .finding
+        else {
+            panic!("expected reviewed wire syntax");
+        };
+        *short = None;
+        *tail = None;
+        *comment = None;
+
+        assert!(generate_text_frame(&ir, &entity, true).is_err());
+        let rust = generate_text_encoder(&ir, &entity, true).unwrap();
+        assert!(!rust.contains("fn parse(input:"));
+        assert!(!rust.contains("ALLOW_SHORT"));
+        assert!(!rust.contains("IGNORE_TAIL"));
+        let assertions = match name {
+            "decimal" => {
+                r#"
+                assert!(Message::new(vec![]).is_err());
+                let message = Message::new(vec![Decimal::parse("-002.50").unwrap()]).unwrap();
+                assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE -2.5\n"));
+            "#
+            }
+            "integer" => {
+                r#"
+                assert!(Message::new(vec![]).is_err());
+                let value = Value::Integer(Integer::parse("02").unwrap());
+                assert!(Message::new(vec![value.clone(), value.clone()]).is_err());
+                assert_eq!(Message::new(vec![value]).unwrap().canonical_wire().as_deref(), Some("MEASURE 2\n"));
+            "#
+            }
+            "keyed" => {
+                r#"
+                assert!(Message::new(None).is_err());
+                let message = Message::new(Some(Decimal::parse("02.5").unwrap())).unwrap();
+                assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE rate=2.5\n"));
+            "#
+            }
+            _ => {
+                r#"
+                assert!(Message::from_fields([]).is_err());
+                assert!(Message::from_fields(["rate=02", "extra=1"]).is_err());
+                let message = Message::from_fields(["rate=02"]).unwrap();
+                assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE rate=2\n"));
+            "#
+            }
+        };
+        check_generated(&rust, &format!("outgoing-{name}"), assertions);
+    }
+}
+
+#[test]
+fn encoder_requires_outbound_layout_and_numeric_evidence() {
+    let (mut ir, entity) = fixture(&[ValueType::LogicalDecimal {}], 1);
+    let syntax = &mut ir
+        .message_semantics
+        .get_mut(message_wire::SYNTAX_RECORD)
+        .unwrap()
+        .finding;
+    let Finding::Reviewed {
+        fact: Fact::TextWireSyntax { short, layout, .. },
+    } = syntax
+    else {
+        panic!("expected reviewed wire syntax");
+    };
+    *short = None;
+    *layout = None;
+    assert!(generate_text_encoder(&ir, &entity, true).is_err());
+
+    let (mut ir, entity) = fixture(&[ValueType::LogicalDecimal {}], 1);
+    ir.message_semantics.remove(message_wire::DECIMAL_RECORD);
+    assert!(generate_text_encoder(&ir, &entity, true).is_err());
+}
+
+#[test]
 fn mixed_numeric_frames_keep_field_kinds_order_and_optional_defaults() {
     let (ir, entity) = fixture(
         &[

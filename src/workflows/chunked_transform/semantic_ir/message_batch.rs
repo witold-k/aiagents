@@ -13,6 +13,7 @@ const SCOPES: &[(&str, &str, bool)] = &[
     ("payload", "outgoing", false),
     ("wire", "outgoing", true),
     ("text_frame_codec", "outgoing", true),
+    ("text_frame_encoder", "outgoing", true),
     ("text_empty_frame_encoder", "outgoing", true),
     ("response_payload", "response", false),
     ("application_request", "request", true),
@@ -84,7 +85,9 @@ enum ScopeStatus {
 
 fn applicability_requirements(scope: &str) -> &'static [&'static str] {
     match scope {
-        "wire" | "text_frame_codec" | "text_empty_frame_encoder" => &["wire_applicability"],
+        "wire" | "text_frame_codec" | "text_frame_encoder" | "text_empty_frame_encoder" => {
+            &["wire_applicability"]
+        }
         "application_request" | "application_request_codec" | "application_request_parse" => {
             &["payload_encoding", "request_payload_structure"]
         }
@@ -242,7 +245,9 @@ fn format_exclusions(graph: &SemanticGraph) -> FormatExclusions<'_> {
 fn application_wire_format(scope: &str) -> Option<ApplicationWireFormat> {
     use ApplicationWireFormat::{Binary, Text};
     match scope {
-        "wire" | "text_frame_codec" | "text_empty_frame_encoder" => Some(Text),
+        "wire" | "text_frame_codec" | "text_frame_encoder" | "text_empty_frame_encoder" => {
+            Some(Text)
+        }
         "application_request"
         | "application_request_codec"
         | "application_request_parse"
@@ -831,6 +836,9 @@ impl Batch<'_> {
             "wire" => message_wire_rust::generate(self.ir, entity),
             "text_empty_frame_encoder" => {
                 message_wire_rust::generate_text_outbound_empty(self.ir, entity)
+            }
+            "text_frame_encoder" => {
+                message_wire_rust::generate_text_encoder(self.ir, entity, self.allow)
             }
             "text_frame_codec" => {
                 message_wire_rust::generate_text_frame(self.ir, entity, self.allow)

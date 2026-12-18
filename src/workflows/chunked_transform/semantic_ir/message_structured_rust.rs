@@ -96,8 +96,8 @@ impl<'a> Alternatives<'a> {
     }
 
     pub(super) fn accepts_frame(&self, frame: &TextFrame<'_>, fraction: Option<u8>) -> bool {
-        frame.tail == TrailingFields::Reject
-            && frame.short == ShortMessage::Reject
+        frame.tail == Some(TrailingFields::Reject)
+            && frame.short == Some(ShortMessage::Reject)
             && self
                 .branches
                 .iter()
@@ -426,7 +426,12 @@ impl<'a> Layout<'a> {
         Ok(())
     }
 
-    pub(super) fn write(&self, output: &mut String, fraction: Option<u8>) -> Result<(), String> {
+    pub(super) fn write(
+        &self,
+        output: &mut String,
+        fraction: Option<u8>,
+        receive: bool,
+    ) -> Result<(), String> {
         self.write_slots(output, "SLOTS")?;
         write_shared(output, fraction)?;
         output.push_str(
@@ -449,16 +454,17 @@ impl Message {
 
     pub fn payload(&self) -> &Payload { &self.0 }
 
-    pub fn parse(input: &[u8]) -> Result<Self, ParseError> {
 "#,
         );
-        output.push_str(frame_tokens()?);
-        writeln!(output, "        let fields = tokens.filter(|token| !token.is_empty());\n        Payload::read(fields, SLOTS, {}, ALLOW_SHORT, IGNORE_TAIL).map(Self)", self.positional)
-            .map_err(|error| error.to_string())?;
+        if receive {
+            output.push_str(super::PARSE_FRAME);
+            output.push_str(frame_tokens()?);
+            writeln!(output, "        let fields = tokens.filter(|token| !token.is_empty());\n        Payload::read(fields, SLOTS, {}, ALLOW_SHORT, IGNORE_TAIL).map(Self)", self.positional)
+                .map_err(|error| error.to_string())?;
+            output.push_str("    }\n\n");
+        }
         output.push_str(
-            r#"    }
-
-    pub fn canonical_wire(&self) -> Option<String> {
+            r#"    pub fn canonical_wire(&self) -> Option<String> {
         self.0.canonical_wire(SLOTS)
     }
 }

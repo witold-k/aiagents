@@ -39,6 +39,8 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
   independent Rust codec acceptance with a synthetic provider.
 - [x] Verify automatic extraction through compiled Rust using a deterministic
   provider fixture. Preserve exact compiled output across copied-checkpoint replay.
+- [x] Generate source-backed text encoders from partial receive contracts.
+  Verify the outgoing Rust and offline replay with synthetic inputs.
 
 ### Semantic document model and coverage backlog
 
