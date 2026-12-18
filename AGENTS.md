@@ -27,9 +27,11 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 
 ## Production workflow defaults
 
-- Enable implemented production workflow stages by default. Integrate new production capabilities into the regular invocation; use explicit opt-out flags for diagnostics, benchmarking or user requirements.
-- Keep experimental capabilities opt-in. Never weaken evidence, validation or readiness gates, or invent missing implementation policies, to enable default execution.
-- Preserve explicit offline replay and extraction-only diagnostic modes and document their differences from normal execution.
+- All implemented production features and workflow stages must be enabled by default through the regular invocation. New production capabilities must be integrated into that path immediately; never require an enable flag, environment variable, special profile, or wrapper script to activate them.
+- Feature switches are opt-out only: they may disable a normally active production feature or select an explicit diagnostic/debug mode (such as offline replay, graph-only inspection, or benchmarking). Do not introduce positive opt-in switches for production features. Retain legacy switches only as documented compatibility controls with production-equivalent defaults.
+- Configuration may select operating policies, providers, destinations, and limits without gating the existence of a production capability. Experimental diagnostic modes may be explicitly selected; do not classify a production feature as experimental merely to keep it opt-in.
+- Audit defaults at the real production entry point (including wrappers and environment overrides). Add regression tests using the ordinary invocation without feature-enabling switches, and test intentional opt-outs and diagnostic modes separately.
+- Never weaken evidence, validation or readiness gates, or invent missing implementation policies, to enable default execution. Preserve explicit offline replay and extraction-only diagnostic modes and document their differences from normal execution.
 
 ## Domain independence
 
