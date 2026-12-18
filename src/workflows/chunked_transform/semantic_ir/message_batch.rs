@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection};
+use message_wire_rust::{EncoderVerification, verify_encoder};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -72,6 +73,8 @@ struct ScopeReport {
     primary_blocker: Option<String>,
     blockers: Vec<Blocker>,
     artifact: Option<Artifact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    independent_verification: Option<EncoderVerification>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -368,6 +371,7 @@ impl Batch<'_> {
         let mut canonical_wire_identities = 0;
         let mut complete_payloads = 0;
         let mut generated_identities = 0;
+        let mut independently_verified_scopes = 0;
         let mut source_ready_scopes = 0;
         let mut prepared_scopes = 0;
         let mut generation_ready_scopes = 0;
@@ -480,6 +484,9 @@ impl Batch<'_> {
                 source_ready_scopes += usize::from(generates && report.source_requirements_ready);
                 prepared_scopes += usize::from(generates && report.contract_ready);
                 generation_ready_scopes += usize::from(generates && report.ready);
+                independently_verified_scopes += usize::from(
+                    report.independent_verification == Some(EncoderVerification::Verified),
+                );
                 scopes.insert(scope, report);
             }
             generated_identities +=
@@ -593,7 +600,7 @@ impl Batch<'_> {
                 "generated_message_artifacts_by_scope": generated_by_scope,
                 "generated_successful_wire_pairs": successful_wire_pairs,
                 "generated_artifacts": self.total_artifacts,
-                "independently_verified_scopes": 0,
+                "independently_verified_scopes": independently_verified_scopes,
                 "llm_code_generation_calls": 0,
             },
             "blockers_by_requirement_and_status": self.blockers,
@@ -700,6 +707,7 @@ impl Batch<'_> {
         let contract_ready = source_requirements_ready && assessed_ready && blockers.is_empty();
         let mut ready = contract_ready;
         let mut artifact = None;
+        let mut independent_verification = None;
         if emits && ready {
             let generated = self
                 .ir
@@ -712,7 +720,11 @@ impl Batch<'_> {
                 });
             match generated {
                 Ok((prepared, rust)) => {
-                    artifact = Some(self.artifact(scope, entity, &prepared, &rust)?)
+                    artifact = Some(self.artifact(scope, entity, &prepared, &rust)?);
+                    if matches!(scope, "text_frame_encoder" | "text_empty_frame_encoder") {
+                        independent_verification =
+                            Some(verify_encoder(self.ir, entity, scope, &rust));
+                    }
                 }
                 Err((requirement, detail)) => {
                     ready = false;
@@ -771,6 +783,7 @@ impl Batch<'_> {
             primary_blocker,
             blockers,
             artifact,
+            independent_verification,
         })
     }
 
@@ -1080,7 +1093,11 @@ fn render_report(report: &Value) -> String {
         catalogue["projected_entries"], catalogue["locally_resolved_entries"],
         catalogue["operative_entries"], report["counts"]["generated_message_identities"],
     ).unwrap();
-    output.push_str("Reference catalogue completeness and independent verification require external evaluation.\n");
+    writeln!(
+        output,
+        "{} independently verified outgoing encoder scopes. Reference catalogue completeness requires external evaluation.",
+        report["counts"]["independently_verified_scopes"],
+    ).unwrap();
     let source = &catalogue["source_coverage"];
     if let Some(regions) = source["suspicious_regions"].as_array() {
         writeln!(output, "\n## Catalogue source coverage\n\n{} tables examined, {} with exact message anchors, {} regions with unanchored rows and structural signals. The signals identify locations for inspection.\n",

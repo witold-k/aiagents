@@ -16,6 +16,10 @@ use crate::workflows::message_semantics::{
 };
 pub(super) use structured::binding_matches_name as named_binding_covers;
 
+#[path = "message_encoder_verification.rs"]
+mod verification;
+pub(super) use verification::{EncoderVerification, verify_encoder};
+
 pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
 }

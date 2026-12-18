@@ -10,7 +10,7 @@ use crate::workflows::message_semantics::{
 use std::fmt::Write as _;
 
 pub(in super::super) struct Layout<'a> {
-    fields: Vec<FieldSpec<'a>>,
+    pub(super) fields: Vec<FieldSpec<'a>>,
     positional: usize,
 }
 
@@ -164,15 +164,15 @@ impl<'a> Alternatives<'a> {
     }
 }
 
-struct FieldSpec<'a> {
+pub(super) struct FieldSpec<'a> {
     id: &'a str,
-    binding: &'a Binding,
-    domain: Domain<'a>,
-    presence: &'a Presence,
+    pub(super) binding: &'a Binding,
+    pub(super) domain: Domain<'a>,
+    pub(super) presence: &'a Presence,
     default: Option<String>,
 }
 
-enum Domain<'a> {
+pub(super) enum Domain<'a> {
     Integer,
     Decimal,
     Text,

@@ -162,6 +162,12 @@ fn partial_receive_rules_emit_only_an_encoder_for_positional_and_named_payloads(
         assert!(!rust.contains("fn parse(input:"));
         assert!(!rust.contains("ALLOW_SHORT"));
         assert!(!rust.contains("IGNORE_TAIL"));
+        assert!(
+            verify_encoder(&ir, &entity, "text_frame_encoder", &rust)
+                == EncoderVerification::Verified,
+            "{name}"
+        );
+
         let assertions = match name {
             "decimal" => {
                 r#"
@@ -313,6 +319,11 @@ fn emits_a_source_bound_optional_named_decimal() {
     assert!(rust.contains("const DEFAULT: Option<&str> = Some(\"0\");"));
     assert!(rust.contains("token.split_once('=')"));
     assert!(rust.contains("if supplied.is_some()"));
+    let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
+    assert_eq!(
+        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
+        EncoderVerification::Verified
+    );
 }
 
 #[test]
@@ -572,6 +583,11 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
     let payload = text_payload(&ir, &subject).unwrap();
     assert!(payload.covers_indexed_slot("part", &(2..=99999)));
     assert!(!payload.covers_indexed_slot("part", &(1..=99999)));
+    let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
+    assert_eq!(
+        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
+        EncoderVerification::Verified
+    );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
     check_generated(
         &rust,
@@ -778,6 +794,11 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
         }
         append_test_evidence(&mut ir, id, &format!("{name}=<value>"));
     }
+    let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
+    assert_eq!(
+        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
+        EncoderVerification::CasesUnavailable
+    );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
     check_generated(
         &rust,
@@ -791,4 +812,48 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
         assert_eq!(Message::parse(b"MEASURE strength=2\n"), Err(ParseError::MissingValue));
     "#,
     );
+}
+
+#[test]
+fn independent_encoder_checks_reject_compiling_wire_regressions() {
+    let (mut ir, entity) = fixture(
+        &[ValueType::LogicalInteger {}, ValueType::LogicalDecimal {}],
+        1,
+    );
+    let Finding::Reviewed {
+        fact:
+            Fact::Framing {
+                delimiters,
+                field_separators,
+                ..
+            },
+    } = &mut ir
+        .message_semantics
+        .get_mut(message_framing::RECORD)
+        .unwrap()
+        .finding
+    else {
+        panic!("expected framing contract");
+    };
+    *delimiters = vec!["\r\n".into()];
+    *field_separators = vec!["\t".into()];
+    let rust = generate_text_encoder(&ir, &entity, true).unwrap();
+    let verify = |rust: &str| verify_encoder(&ir, &entity, "text_frame_encoder", rust);
+    assert!(verify(&rust) == EncoderVerification::Verified);
+
+    for (original, changed) in [
+        ("MEASURE", "measure"),
+        (r#"SEPARATOR: &str = "\t""#, r#"SEPARATOR: &str = " ""#),
+        (r#"ENDING: &str = "\r\n""#, r#"ENDING: &str = "\n""#),
+        ("const MIN_FIELDS: usize = 1", "const MIN_FIELDS: usize = 0"),
+        ("const MAX_FIELDS: usize = 2", "const MAX_FIELDS: usize = 1"),
+        ("trim_end_matches('0')", "trim_end_matches('9')"),
+    ] {
+        assert!(rust.contains(original), "{original}");
+        assert!(
+            verify(&rust.replace(original, changed)) == EncoderVerification::BehaviorFailed,
+            "{original}"
+        );
+    }
+    assert!(verify("invalid Rust") == EncoderVerification::CompilationFailed);
 }

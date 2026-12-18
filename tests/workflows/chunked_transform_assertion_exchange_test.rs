@@ -848,6 +848,14 @@ fn exercise_automatic_text_codec(
         assert!(scopes["text_frame_encoder"]["artifact"].is_null());
         "text_frame_codec"
     };
+    let verifies_encoder = outbound_only || partial_receive;
+    assert_eq!(
+        manifest["counts"]["independently_verified_scopes"],
+        usize::from(verifies_encoder)
+    );
+    if verifies_encoder {
+        assert_eq!(scopes[profile]["independent_verification"], "verified");
+    }
     let text_scope = &scopes[profile]["artifact"];
     let module = text_scope["module"].as_str().unwrap();
     let file = text_scope["file"].as_str().unwrap();
@@ -931,6 +939,12 @@ fn main() {{
         fs::read(dir.join("generated").join(file)).unwrap(),
         fs::read(dir.join("replayed").join(file)).unwrap()
     );
+    let replay_manifest = read_json(&dir.join("replayed/manifest.json"));
+    assert_eq!(
+        replay_manifest["counts"]["independently_verified_scopes"],
+        manifest["counts"]["independently_verified_scopes"]
+    );
+    assert_eq!(replay_manifest["messages"], manifest["messages"]);
     let checkpoint = dir.join("source_messages.v10.checkpoint.json");
     let mut stale_checkpoint = read_json(&checkpoint);
     stale_checkpoint["message_completion_attempts"]["wire:document"]["outcome"]["binding"] =

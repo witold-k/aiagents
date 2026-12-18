@@ -215,6 +215,10 @@ no receive API. With verified frame layout, separators, and payload
 syntax, `text_frame_encoder` can emit canonical outgoing frames while
 receive rules remain unresolved. It uses the same source and assurance
 checks for the discriminator, framing, and complete payload contract.
+Publication uses local `rustc` to compile and run outgoing encoder checks
+derived from those contracts. A scope counts as independently verified
+after its wire and field-presence assertions pass. The manifest records
+unavailable cases and failed checks alongside generation readiness.
 The bidirectional `text_frame_codec` also requires verified comment-body,
 missing-field, and trailing-field rules. Checkpoint schema 36 requires a
 fresh workspace for earlier checkpoints.
