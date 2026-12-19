@@ -510,12 +510,19 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
 <tr><td>Apply</td><td>These values should match the number of input and output channels configured in ‘Setup’. When the sender issues a ‘Apply’, the receiver immediately responds with a ‘apply’.</td></tr>
 <tr><td>apply</td><td>Apply result.</td></tr>
 <tr><td>Print</td><td>In this example, the values should match the number of channels configured in ‘Setup’.</td></tr>
+<tr><td>Track</td><td>Configure rate.</td><td>reportInterval=&lt;integer&gt;</td></tr>
+<tr><td>track</td><td>The reporting interval of this message from Receiver is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td>Copy</td><td>Example: This is a sample. The reporting interval of this message is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td>Other</td><td>The reporting interval of this message is configured with the ‘reportinterval’ parameter of the ‘Track’ command.</td></tr>
 </table>
 # Examples
 <table><tr><td>run</td><td>Illustrative duplicate.</td></tr></table>";
     let (graph, _) = graph(
         source,
-        &["Run", "run", "RUN", "Setup", "Apply", "apply", "Print"],
+        &[
+            "Run", "run", "RUN", "Setup", "Apply", "apply", "Print", "Track", "track", "Copy",
+            "Other",
+        ],
     );
     let index = message_projection::project(&graph);
     let mut ir = SemanticIr {
@@ -556,7 +563,7 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
         );
     }
     let findings = message_wire::source_relationships(&ir);
-    assert_eq!(findings.len(), 3);
+    assert_eq!(findings.len(), 4);
     let request =
         message_formalization::subject(&format!("entity:{}", source.find("Run</td>").unwrap()));
     let response =
@@ -591,6 +598,21 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
             relation: Relation::RespondsImmediatelyTo,
         },
     });
+    let found = findings
+        .values()
+        .find(|record| {
+            record.finding
+                == Finding::Structural {
+                    fact: Fact::Relationship {
+                        from: subject("Track</td>"),
+                        to: subject("track</td>"),
+                        relation: Relation::ControlsPeriodOf,
+                    },
+                }
+        })
+        .unwrap();
+    assert_eq!(found.evidence.len(), 4);
+    assert_eq!(found.requires.len(), 4);
 }
 
 #[test]

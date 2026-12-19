@@ -2719,6 +2719,10 @@ impl SemanticIr {
                     Relation::ControlsPeriodOf => {
                         message_wire::periodic_relationship(self, &format!("{from}:text_wire"))
                             .is_some_and(|(key, derived)| &key == id && &derived == record)
+                            || source_relationships
+                                .get_or_insert_with(|| message_wire::source_relationships(self))
+                                .get(id)
+                                == Some(record)
                     }
                     Relation::RespondsImmediatelyTo | Relation::UsesConfigurationOf => {
                         source_relationships

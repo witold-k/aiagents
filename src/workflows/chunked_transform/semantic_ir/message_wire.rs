@@ -148,14 +148,30 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
     for (entity, (definition, subject, name)) in &eligible {
         let entry = &index[*entity];
         for (span, quote) in catalogue.payload_quotes(entry) {
-            for clause in quote.split(". ").map(str::trim) {
-                let (peer, kind, outgoing) = match immediate_response_clause(clause) {
+            let clauses = quote.split(". ").map(str::trim).take_while(|clause| {
+                let lower = clause.to_ascii_lowercase();
+                ![
+                    "example:",
+                    "for example,",
+                    "worked example:",
+                    "illustration:",
+                ]
+                .iter()
+                .any(|marker| lower.starts_with(marker))
+            });
+            for clause in clauses {
+                let (peer, kind, outgoing, field) = match immediate_response_clause(clause) {
                     Some((request, response)) if request == *name => {
-                        (response, Relation::RespondsImmediatelyTo, false)
+                        (response, Relation::RespondsImmediatelyTo, false, None)
                     }
                     _ => match configuration_match_clause(clause) {
-                        Some(target) => (target, Relation::UsesConfigurationOf, true),
-                        None => continue,
+                        Some(target) => (target, Relation::UsesConfigurationOf, true, None),
+                        None => match reporting_period_controller(clause) {
+                            Some((controller, field)) => {
+                                (controller, Relation::ControlsPeriodOf, false, Some(field))
+                            }
+                            None => continue,
+                        },
                     },
                 };
                 let Some(peer_entity) = identities
@@ -166,10 +182,31 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                     continue;
                 };
                 let (peer_definition, peer_subject, _) = &eligible[peer_entity];
-                let (from, to, target, suffix) = if outgoing {
-                    (subject, peer_subject, peer_entity, "uses_configuration_of")
+                let (from, to, target) = if outgoing {
+                    (subject, peer_subject, peer_entity)
                 } else {
-                    (peer_subject, subject, entity, "responds_immediately_to")
+                    (peer_subject, subject, entity)
+                };
+                let mut field_evidence = Vec::new();
+                let suffix = match kind {
+                    Relation::UsesConfigurationOf => "uses_configuration_of",
+                    Relation::RespondsImmediatelyTo => "responds_immediately_to",
+                    Relation::ControlsPeriodOf => {
+                        let Some(field) = field else { continue };
+                        let mut slots = catalogue.named_witnesses(&index[*peer_entity]);
+                        let Some(witnesses) = slots.remove(field) else {
+                            continue;
+                        };
+                        if let Some((_, relationship)) =
+                            periodic_relationship(ir, &format!("{from}:text_wire"))
+                            && matches!(relationship.finding, Finding::Structural { fact: Fact::Relationship { to: existing, .. } } if &existing == to)
+                        {
+                            continue;
+                        }
+                        field_evidence.extend(witnesses.into_iter().map(evidence_id));
+                        "controls_period_of"
+                    }
+                    _ => continue,
                 };
                 let key = format!("{from}:relationship:{suffix}:{target}");
                 let evidence = ir.message_semantics[definition]
@@ -177,6 +214,7 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                     .union(&ir.message_semantics[peer_definition].evidence)
                     .cloned()
                     .chain(std::iter::once(evidence_id(span)))
+                    .chain(field_evidence)
                     .collect::<BTreeSet<_>>();
                 let relation = derived.entry(key).or_insert_with(|| Record {
                     evidence: BTreeSet::new(),
@@ -218,6 +256,21 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
         )
     });
     derived
+}
+
+fn reporting_period_controller(clause: &str) -> Option<(&str, &str)> {
+    let rule = clause
+        .trim_end_matches('.')
+        .strip_prefix("The reporting interval of this message")?;
+    let (sender, binding) = rule.split_once(" is configured with the ")?;
+    if !sender.is_empty() && !sender.strip_prefix(" from ").is_some_and(actor_label) {
+        return None;
+    }
+    let (field, controller) = binding.split_once(" parameter of the ")?;
+    let controller = controller
+        .strip_suffix(" command")
+        .or_else(|| controller.strip_suffix(" message"))?;
+    Some((quoted_selector(controller)?, quoted_selector(field)?))
 }
 
 fn configuration_match_clause(clause: &str) -> Option<&str> {
