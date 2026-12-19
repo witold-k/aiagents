@@ -597,6 +597,24 @@ impl<'a> Catalogue<'a> {
         witnesses
     }
 
+    pub(super) fn supports_named_binding(
+        &self,
+        message: &MessageProjection,
+        key: &str,
+        evidence: &BTreeSet<String>,
+    ) -> bool {
+        self.named_witnesses(message)
+            .get(key)
+            .is_some_and(|witnesses| {
+                witnesses.iter().all(|witness| {
+                    evidence.iter().any(|id| {
+                        matches!(self.nodes.get(id.as_str()), Some(NodeData::Evidence { span, .. })
+                    if span.start <= witness.start && witness.end <= span.end)
+                    })
+                })
+            })
+    }
+
     /// Gather context for an exact key from its unambiguous logical slot.
     /// Keep these retrieval excerpts separate from the key's binding witnesses.
     pub(super) fn named_contexts(

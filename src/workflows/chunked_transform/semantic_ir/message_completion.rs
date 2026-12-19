@@ -11,6 +11,8 @@ use simplelexer::tablelexer::DocumentAnalysis;
 use std::path::PathBuf;
 use std::time::Duration;
 
+const MAX_ADDITIONAL_FOCUSED_PASSES: usize = 8;
+
 #[derive(Debug)]
 pub(in super::super) struct DocumentMessageOptions {
     pub destination: PathBuf,
@@ -19,6 +21,7 @@ pub(in super::super) struct DocumentMessageOptions {
     pub request_status: Option<RequestStatusPolicy>,
     pub max_calls: usize,
     pub max_passes: usize,
+    continue_focused: bool,
     pub max_seconds: u64,
     pub catalogue_tables: Option<usize>,
     pub catalogue_calls: usize,
@@ -36,6 +39,7 @@ impl DocumentMessageOptions {
             request_status: None,
             max_calls: 1024,
             max_passes: 3,
+            continue_focused: true,
             max_seconds: 900,
             catalogue_tables: None,
             catalogue_calls: 64,
@@ -74,7 +78,10 @@ impl DocumentMessageOptions {
                     result.destination = PathBuf::from(value);
                 }
                 "--message-calls" => result.max_calls = number()?,
-                "--message-passes" => result.max_passes = number()?,
+                "--message-passes" => {
+                    result.max_passes = number()?;
+                    result.continue_focused = false;
+                }
                 "--message-seconds" => {
                     result.max_seconds = value
                         .parse::<u64>()
@@ -368,16 +375,36 @@ impl SemanticIr {
         let mut passes = 0;
         let mut semantic_passes = 0;
         let mut strategy_only_passes = 0;
+        let mut focused_passes = 0;
         let mut interruption = catalogue.interruption;
         let mut stop = if interruption.is_some() {
             "catalogue_interrupted"
         } else {
             "pass_limit"
         };
-        while interruption.is_none() && passes < settings.max_passes {
+        while interruption.is_none() {
+            let focused = if passes < settings.max_passes {
+                None
+            } else if settings.continue_focused && focused_passes < MAX_ADDITIONAL_FOCUSED_PASSES {
+                let pending = completion.pending_focused_entities();
+                if pending.is_empty() {
+                    if focused_passes > 0 {
+                        stop = "focused_strategies_at_fixed_point";
+                    }
+                    break;
+                }
+                focused_passes += 1;
+                Some(pending)
+            } else {
+                break;
+            };
             let before_pass = completion.progress();
             passes += 1;
-            match completion.pass() {
+            let result = match focused {
+                Some(pending) => completion.run_focused_pass(pending),
+                None => completion.pass(),
+            };
+            match result {
                 Ok(()) => {}
                 Err(WorkflowResult::LlmCallResult(LlmCallResult::TextBudgetExhausted(reason))) => {
                     completion.save_pending_responses();
@@ -407,7 +434,10 @@ impl SemanticIr {
                 break;
             }
         }
-        if matches!(stop, "no_progress" | "pass_limit") {
+        if matches!(
+            stop,
+            "no_progress" | "pass_limit" | "focused_strategies_at_fixed_point"
+        ) {
             completion.checkpoint.pending_message_completion = None;
         }
         completion
@@ -435,6 +465,7 @@ impl SemanticIr {
         }
         let termination = match stop {
             "no_progress" => "scheduled_strategies_at_fixed_point",
+            "focused_strategies_at_fixed_point" => "focused_strategies_at_fixed_point",
             "pass_limit" => "pass_budget_exhausted",
             "catalogue_interrupted" | "inference_interrupted" => "provider_interrupted",
             _ => "inference_budget_exhausted",
@@ -470,6 +501,7 @@ impl SemanticIr {
                 "messages_by_primary_blocker": blockers,
                 "semantic_change_passes": semantic_passes,
                 "strategy_only_passes": strategy_only_passes,
+                "focused_continuation_passes": focused_passes,
                 "exhausted_attempts_by_reason": exhausted_reasons,
             },
             "typed_records_before": before,
@@ -541,6 +573,84 @@ impl<'document> Completion<'document, '_> {
                 })
                 .collect(),
         }
+    }
+
+    fn pending_focused_entities(&self) -> Vec<String> {
+        let attempts = &self.checkpoint.message_completion_attempts;
+        let mut pending = self
+            .ir
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(entity, _)| {
+                let prefix = format!("named_parameter_refinement:{entity}:");
+                let qualification = format!("named_parameter_qualification:{entity}:");
+                if !attempts.iter().any(|(target, attempt)| {
+                    attempt.admitted()
+                        && (target.starts_with(&prefix) || target.starts_with(&qualification))
+                }) || self
+                    .ir
+                    .payload_alternatives(&message_formalization::subject(entity))
+                    .is_some()
+                {
+                    return None;
+                }
+                let (offer, prior) = self.current_formalization(entity)?;
+                let untried = offer
+                    .named_fields_needing_review(&prior)
+                    .into_iter()
+                    .any(|key| {
+                        let named =
+                            offer
+                                .named_field_context(&prior, key)
+                                .is_some_and(|(_, context)| {
+                                    !self.refinement_finished(
+                                        &format!("{prefix}{key}"),
+                                        &FormalizationOffer::named_field_fingerprint(&context),
+                                    )
+                                });
+                        named
+                            || offer
+                                .named_qualification(&prior, key)
+                                .is_some_and(|(context, _)| {
+                                    let fingerprint = extraction_fingerprint(
+                                        &context,
+                                        &[message_formalization::NAMED_QUALIFICATION_AUDIT],
+                                    );
+                                    !self.refinement_finished(
+                                        &format!("{qualification}{key}"),
+                                        &fingerprint,
+                                    )
+                                })
+                    });
+                let turns = self
+                    .checkpoint
+                    .local_completion_turns
+                    .get(entity)
+                    .copied()
+                    .unwrap_or_default();
+                untried.then(|| (turns, entity.clone()))
+            })
+            .collect::<Vec<_>>();
+        pending.sort_unstable();
+        pending.into_iter().map(|(_, entity)| entity).collect()
+    }
+
+    fn run_focused_pass(
+        &mut self,
+        entities: Vec<String>,
+    ) -> Result<(), super::super::WorkflowResult> {
+        for entity in entities {
+            let before = self.calls();
+            let subject = message_formalization::subject(&entity);
+            let result = self
+                .refine_named_qualification(&entity)
+                .and_then(|()| self.refine_named_field(&entity))
+                .and_then(|()| self.compose_recovered_fields(&entity, &subject));
+            self.save_local_turn(entity, before)?;
+            result?;
+        }
+        Ok(())
     }
 
     fn pass(&mut self) -> Result<(), super::super::WorkflowResult> {
@@ -619,16 +729,25 @@ impl<'document> Completion<'document, '_> {
         for (_, _, _, entity, local_text, local_binary) in work {
             let before = self.calls();
             let result = self.complete_local(&entity, local_text, local_binary, &eligible);
-            if self.calls() > before {
-                let turns = self
-                    .checkpoint
-                    .local_completion_turns
-                    .entry(entity)
-                    .or_default();
-                *turns = turns.saturating_add(1);
-                self.persist()?;
-            }
+            self.save_local_turn(entity, before)?;
             result?;
+        }
+        Ok(())
+    }
+
+    fn save_local_turn(
+        &mut self,
+        entity: String,
+        before: usize,
+    ) -> Result<(), super::super::WorkflowResult> {
+        if self.calls() > before {
+            let turns = self
+                .checkpoint
+                .local_completion_turns
+                .entry(entity)
+                .or_default();
+            *turns = turns.saturating_add(1);
+            self.persist()?;
         }
         Ok(())
     }

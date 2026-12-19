@@ -4029,6 +4029,79 @@ fn a_focused_condition_is_reconsidered_after_its_trigger_is_independently_admitt
 }
 
 #[test]
+fn focused_recovery_continues_when_the_broad_pass_budget_is_spent() {
+    check_focused_passes(false);
+}
+
+#[test]
+fn an_explicit_message_pass_limit_caps_focused_recovery() {
+    check_focused_passes(true);
+}
+
+fn check_focused_passes(explicit_limit: bool) {
+    const SOURCE: &str = "Measure has five optional integer fields: alpha=<integer>, beta=<integer>, delta=<integer>, epsilon=<integer> and gamma=<integer>.";
+    let options = if explicit_limit {
+        &["--message-passes", "3"][..]
+    } else {
+        &[][..]
+    };
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("focused-pass-budget-{explicit_limit}"),
+        SOURCE,
+        if explicit_limit { 14 } else { 19 },
+        false,
+        &[],
+        options,
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                let key = ["alpha", "beta", "delta", "epsilon", "gamma"]
+                    .into_iter()
+                    .find(|key| prompt.contains(&format!("Exact requested key: {key:?}")))
+                    .unwrap();
+                json!({"id": key, "at":{"name":key,"separator":"="},
+                    "type":"integer","optional":true,"evidence":[1]})
+                .to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+                || prompt.contains("Independently verify the proposed single named field")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = read_json(&dir.join("generated/manifest.json"));
+    let termination = &report["completion"]["termination"];
+    assert_eq!(
+        termination["focused_continuation_passes"],
+        if explicit_limit { 0 } else { 2 }
+    );
+    assert_eq!(
+        report["counts"]["typed_parameter_records"],
+        if explicit_limit { 3 } else { 5 }
+    );
+    assert_eq!(
+        report["counts"]["complete_directional_payload_contracts"],
+        usize::from(!explicit_limit)
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_positional_omission_default_is_recovered_by_the_original_label() {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
@@ -5332,6 +5405,15 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
 
 #[test]
 fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
+    check_catalogue_text_codec(false);
+}
+
+#[test]
+fn a_recovered_packed_key_is_generated_and_verified_from_its_exact_cell_witnesses() {
+    check_catalogue_text_codec(true);
+}
+
+fn check_catalogue_text_codec(mixed: bool) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n",
@@ -5345,14 +5427,28 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
         "| M | Measure report with no parameters |\n\n",
         "## Valid wire frame examples\n\n```text\nM\n```\n",
     );
+    let source = if mixed {
+        SOURCE
+            .replace(
+                "<fields>::=''|<spacing><integer><fields>",
+                "<fields>::=''|<spacing><parameter><fields>\n<parameter>::=<integer>|<assignment>\n<assignment>::='gateTime='<integer>",
+            )
+            .replace(
+                "| Type | Definition |\n| --- | --- |\n| M | Measure report with no parameters |",
+                "| Type | Definition | Fields |\n| --- | --- | --- |\n| M | Measure report with required integer status flags and active channel index. Optional delay (gateTime). | int status_flagsint active_channel_indexgateTime=<int seconds> |",
+            )
+            .replace("\nM\n```", "\nM -1 4 gateTime=5\n```")
+    } else {
+        SOURCE.to_owned()
+    };
     let (dir, _, output) = run_fixture_with_options(
-        "exact-catalogue-role-to-verified-codec",
-        SOURCE,
-        16,
+        &format!("exact-catalogue-role-to-verified-codec-{mixed}"),
+        &source,
+        if mixed { 24 } else { 16 },
         false,
         &[],
         &[],
-        |_, prompt| {
+        move |_, prompt| {
             if prompt.contains("Extract the relevant atomic assertions")
                 || prompt.contains("Find relevant atomic assertions missing")
             {
@@ -5365,7 +5461,54 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
             {
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
-                r#"{"payload":"empty","fields":[]}"#.into()
+                if mixed {
+                    let context = prompt
+                        .lines()
+                        .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                        .unwrap();
+                    let number = context["numbered_excerpts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|excerpt| {
+                            excerpt["text"]
+                                .as_str()
+                                .is_some_and(|text| text.starts_with("| M |"))
+                        })
+                        .map(|excerpt| excerpt["n"].clone())
+                        .unwrap();
+                    json!({"payload":"complete","fields":[
+                        {"id":"status_flags","at":0,"type":"integer","optional":false,"evidence":[number]},
+                        {"id":"active_channel_index","at":1,"type":"integer","optional":false,"evidence":[number]},
+                    ]}).to_string()
+                } else {
+                    r#"{"payload":"empty","fields":[]}"#.into()
+                }
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                assert!(mixed);
+                assert!(prompt.contains(r#"Exact requested key: "gateTime""#));
+                let context = prompt
+                    .lines()
+                    .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                    .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                    .unwrap();
+                let evidence = context["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|excerpt| {
+                        excerpt["text"].as_str().is_some_and(|text| {
+                            text.starts_with("Measure report")
+                                || text.starts_with("int status_flagsint")
+                        })
+                    })
+                    .map(|excerpt| excerpt["n"].clone())
+                    .collect::<Vec<_>>();
+                assert_eq!(evidence.len(), 2);
+                json!({"id":"delay","at":{"name":"gateTime","separator":"="},
+                    "type":"integer","unit":"seconds","optional":true,"evidence":evidence})
+                .to_string()
             } else if prompt.contains("Read the original prose for shared text message framing") {
                 r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
                     .into()
@@ -5380,6 +5523,8 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
                 r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
             } else if prompt.contains("Check this original occurrence itself")
                 || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
             {
                 "1".into()
             } else if [
@@ -5388,6 +5533,8 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
                 "Audit every non-null proposed fact",
                 "Independently verify the proposed framing property",
                 "Independently verify the proposed encoding",
+                "Independently verify the proposed single named field",
+                "Independently verify that the supplied already reviewed fields exhaust",
             ]
             .iter()
             .any(|cue| prompt.contains(cue))
@@ -5428,6 +5575,13 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
     let example = &codec["source_example_spans"][0];
     let span =
         example["start"].as_u64().unwrap() as usize..example["end"].as_u64().unwrap() as usize;
-    assert_eq!(&SOURCE[span], "M");
+    assert_eq!(&source[span], if mixed { "M -1 4 gateTime=5" } else { "M" });
+    if mixed {
+        assert_eq!(manifest["counts"]["typed_parameter_records"], 3);
+        assert_eq!(
+            manifest["completion"]["source_grounded_repairs"]["composed_payloads"],
+            1
+        );
+    }
     fs::remove_dir_all(dir).unwrap();
 }

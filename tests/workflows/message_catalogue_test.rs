@@ -417,10 +417,17 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     assert!(selected.contains(&format!("evidence:{start}:{}", start + "READ".len())));
     let catalogue = Catalogue::from_graph(&ir.graph);
     let wait = format!("entity:{}", source.find("WAIT").unwrap());
-    assert_eq!(
-        catalogue.named_slots(&ir.message_index.as_ref().unwrap()[&wait]),
-        BTreeSet::from(["gateTime"])
-    );
+    let wait = &ir.message_index.as_ref().unwrap()[&wait];
+    assert_eq!(catalogue.named_slots(wait), BTreeSet::from(["gateTime"]));
+    let witnesses = catalogue.named_witnesses(wait);
+    let mut proof = witnesses["gateTime"]
+        .iter()
+        .map(|witness| format!("evidence:{}:{}", witness.start, witness.end))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(proof.len(), 2);
+    assert!(catalogue.supports_named_binding(wait, "gateTime", &proof));
+    proof.pop_last();
+    assert!(!catalogue.supports_named_binding(wait, "gateTime", &proof));
 }
 
 #[test]
