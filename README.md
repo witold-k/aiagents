@@ -169,6 +169,8 @@ aifix_message_context --inspect-ir document.md coverage-audit.json.semantic-ir.j
 
 By default, document-wide generation uses `generated/` and admits source-validated model-supported facts. Use `--document-wide DIRECTORY` to change the destination, `--reviewed-only` to restrict assurance, or `--no-codegen` to complete the IR without publishing Rust.
 
+Completion follows newly supported local prerequisites within its call and time budgets. An explicit `--message-passes` caps the number of passes. See the [completion budgets and online continuation procedure](docs/reviews/semantic_consistency_and_convergence.md#next-local-run).
+
 Document-wide runs publish the JSON master under `<stem>_messages-json-ir`
 before Rust generation. Its manifest identifies an immutable snapshot with the
 validated Semantic IR, one JSON file per projected identity, the original

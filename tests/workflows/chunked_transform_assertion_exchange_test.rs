@@ -3254,6 +3254,93 @@ fn an_open_indexed_payload_is_completed_without_shared_framing() {
 }
 
 #[test]
+fn an_owned_numeric_family_can_complete_without_an_indexed_proposal_call() {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
+        "<tr><td rowspan=\"2\">Sample</td><td>Report input and output readings.</td><td>2(minimum)</td>",
+        "<td>float input frequency, MHzfloat output frequency, MHz(Optional)</td></tr>",
+        "<tr><td colspan=\"2\">Each additional input is identified by an index, starting at index 2 (input2, input3, and so on.) ",
+        "There is no maximum number of input channels. Each additional output is identified by an index, starting at index 2 (output2, output3, and so on.) ",
+        "There is no maximum number of output channels. These extra readings are optional.</td>",
+        "<td>input2=&lt;float input frequency&gt;input3=&lt;float input frequency&gt;(...)output2=output3=(...)</td></tr>",
+        "</table>\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "indexed-numeric-continued-table",
+        SOURCE,
+        10,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+            {
+                "1".into()
+            } else if prompt
+                .contains("Independently verify all of the proposed indexed payload contract")
+            {
+                assert!(prompt.contains("no maximum number of input channels"));
+                assert!(prompt.contains("no maximum number of output channels"));
+                assert!(prompt.contains(r#""minimum_index":2,"prefix":"input""#));
+                assert!(prompt.contains(r#""minimum_index":2,"prefix":"output""#));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("Sample").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("indexed_payload_review:{entity}")]["provider_calls"],
+        1
+    );
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    assert_eq!(batch["counts"]["indexed_parameter_families"], 2);
+    assert_eq!(batch["counts"]["unresolved_source_indexed_families"], 0);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    for prefix in ["input", "output"] {
+        let fact = &ir["message_semantics"]
+            [format!("message_semantic:{entity}:indexed_layout:key:{prefix}")]["finding"]["fact"];
+        assert_eq!(fact["binding"]["prefix"], prefix);
+        assert_eq!(
+            fact["binding"]["domain"],
+            json!({"minimum":2,"maximum":null})
+        );
+        assert_eq!(fact["unit"], "MHz");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn ordinary_payload_refinement_does_not_require_shared_framing() {
     exercise_incomplete_message_publication(false, false);
 }
@@ -3555,7 +3642,7 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
     let (dir, _, output) = run_fixture_with_options(
         &format!("decompose-named-parameter-{affirmed}"),
         SOURCE,
-        if affirmed { 13 } else { 8 },
+        if affirmed { 9 } else { 8 },
         false,
         &[],
         &[],
@@ -3577,6 +3664,11 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
                 FIELD.into()
             } else if prompt.contains("Independently verify the proposed single named field") {
                 json!({"entailed":affirmed}).to_string()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("message_semantic:entity:0:sample_time"));
+                r#"{"entailed":true}"#.into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
                 if prompt.contains("message_semantic:entity:0:sample_time") {
                     format!(r#"{{"payload":"complete","fields":[{FIELD}]}}"#)
@@ -3614,6 +3706,758 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
     );
     assert_eq!(attempt["provider_calls"], 2);
     assert_eq!(attempt["invocations"], 1);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn independently_recovered_named_fields_can_replace_a_falsely_complete_payload() {
+    check_recovered_field_composition(true, true);
+}
+
+#[test]
+fn field_composition_requires_independent_confirmation_of_exhaustiveness() {
+    check_recovered_field_composition(false, false);
+}
+
+fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: bool) {
+    const SOURCE: &str = "Measure is a current report that carries the optional integer sample time as when=<integer> and the optional integer sample count as count=<integer>.";
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("compose-recovered-named-fields-{affirmed}"),
+        SOURCE,
+        13,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                let key = if prompt.contains(r#"Exact requested key: "count""#) {
+                    "count"
+                } else {
+                    assert!(prompt.contains(r#"Exact requested key: "when""#));
+                    "when"
+                };
+                json!({"id": key, "at":{"name":key,"separator":"="},
+                    "type":"integer","optional":true,"evidence":[1]})
+                .to_string()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("message_semantic:entity:0:count"));
+                assert!(prompt.contains("message_semantic:entity:0:when"));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let fields = if accepted_initial_field {
+                    json!([{"id":"count","at":{"name":"count","separator":"="},
+                        "type":"integer","optional":true,"evidence":[1]}])
+                } else {
+                    json!([])
+                };
+                json!({"payload":"complete","fields":fields}).to_string()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Independently verify the proposed single named field")
+                || prompt.contains("Check the complete logical payload")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    assert_eq!(batch["counts"]["typed_parameter_records"], 2);
+    let attempts = &batch["completion"]["attempts"];
+    for key in if accepted_initial_field {
+        &["when"][..]
+    } else {
+        &["count", "when"][..]
+    } {
+        assert_eq!(
+            attempts[format!("named_parameter_refinement:entity:0:{key}")]["outcome"]["status"],
+            "admitted"
+        );
+    }
+    let composition = &attempts["payload_composition:entity:0"];
+    assert_eq!(composition["provider_calls"], 1);
+    assert_eq!(
+        composition["outcome"]["status"],
+        if affirmed { "admitted" } else { "exhausted" }
+    );
+    if accepted_initial_field {
+        let checkpoint = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+        assert!(checkpoint["message_formalization_reviews"]
+            .as_object().unwrap().iter().any(|(id, review)| {
+                id.starts_with("superseded_automatic_review:entity:0:")
+                    && review["records"]["message_semantic:entity:0:payload_contract"]
+                        ["finding"]["fact"]["parameters"] == json!(["message_semantic:entity:0:count"])
+            }));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_fixed_named_slot_uses_its_owned_html_continuation_without_a_proposal_call() {
+    check_fixed_named_html_slot(false, false, false);
+}
+
+#[test]
+fn an_admitted_field_can_acquire_a_fixed_domain_before_its_payload_is_complete() {
+    check_fixed_named_html_slot(true, false, false);
+}
+
+#[test]
+fn composition_can_use_qualified_fields_from_the_broad_partial_contract() {
+    check_fixed_named_html_slot(false, true, false);
+}
+
+#[test]
+fn rejected_composition_can_pass_separate_layout_and_domain_reviews() {
+    check_fixed_named_html_slot(false, true, true);
+}
+
+fn check_fixed_named_html_slot(
+    admitted_without_constraint: bool,
+    already_qualified: bool,
+    split_audit: bool,
+) {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
+        "<tr><td rowspan=\"4\">Measure</td><td>Report measurement</td><td>0(minimum)</td><td></td></tr>",
+        "<tr><td>(Optional key-value format parameters)</td><td></td><td></td></tr>",
+        "<tr><td>Output flag (flag)</td><td></td><td>flag=1</td></tr>",
+        "<tr><td>This key requests a flag. If this key is used, the value is always ‘1’.</td><td></td><td></td></tr>",
+        "</table>\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        &format!(
+            "fixed-named-html-slot-{admitted_without_constraint}-{already_qualified}-{split_audit}"
+        ),
+        SOURCE,
+        if admitted_without_constraint {
+            15
+        } else if split_audit {
+            16
+        } else if already_qualified {
+            14
+        } else {
+            12
+        },
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Independently verify the proposed single named field")
+                || prompt.contains(
+                    "Independently verify the proposed change to this exact named wire field",
+                )
+            {
+                assert!(!already_qualified);
+                assert!(prompt.contains("flag=1"));
+                assert!(prompt.contains("Optional key-value format parameters"));
+                assert!(prompt.contains("the value is always ‘1’"));
+                assert_eq!(
+                    prompt.contains("change to this exact named wire field"),
+                    admitted_without_constraint
+                );
+                r#"{"entailed":true}"#.into()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("integer_enumeration"));
+                json!({"entailed":!split_audit}).to_string()
+            } else if prompt.contains("Independently audit only outgoing layout and exhaustiveness")
+                || prompt.contains("Independently audit only the proposed outgoing field domains")
+            {
+                assert!(split_audit);
+                assert!(prompt.contains("the value is always ‘1’"));
+                assert!(prompt.contains("flag=1"));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Check the complete logical payload") {
+                assert!(admitted_without_constraint || already_qualified);
+                r#"{"entailed":false}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let fields = if already_qualified {
+                    json!([{"id":"flag","at":{"name":"flag","separator":"="},
+                        "type":"enumeration","values":[1],"optional":true,"evidence":[2]}])
+                } else if admitted_without_constraint && !prompt.contains("Previously accepted") {
+                    json!([{"id":"flag","at":{"name":"flag","separator":"="},
+                        "type":"integer","optional":true,"evidence":[2]}])
+                } else {
+                    json!([])
+                };
+                json!({"payload":"partial","fields":fields}).to_string()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look for a request whose outgoing field selects a new setting",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("Measure").unwrap());
+    let task = if admitted_without_constraint {
+        "qualification"
+    } else {
+        "refinement"
+    };
+    let target = format!("named_parameter_{task}:{entity}:flag");
+    let attempt = &report["completion"]["attempts"][target];
+    if already_qualified {
+        assert!(attempt.is_null());
+        assert_eq!(
+            report["completion"]["attempts"][format!("payload_composition:{entity}")]["outcome"]["status"],
+            if split_audit { "exhausted" } else { "admitted" }
+        );
+        if split_audit {
+            assert_eq!(
+                report["completion"]["attempts"][format!("payload_composition_layout:{entity}")]["outcome"]
+                    ["status"],
+                "admitted"
+            );
+            assert_eq!(
+                report["completion"]["attempts"][format!("payload_composition_domains:{entity}")]["outcome"]
+                    ["status"],
+                "admitted"
+            );
+        }
+    } else {
+        assert_eq!(attempt["provider_calls"], 1);
+        assert_eq!(attempt["outcome"]["status"], "admitted");
+    }
+    assert_eq!(
+        report["counts"]["complete_directional_payload_contracts"],
+        1
+    );
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let fact =
+        &message["message_semantics"][format!("message_semantic:{entity}:flag")]["finding"]["fact"];
+    assert_eq!(fact["presence"]["kind"], "optional");
+    assert_eq!(
+        fact["value"],
+        json!({"kind":"integer_enumeration", "values":[1]})
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_focused_condition_is_reconsidered_after_its_trigger_is_independently_admitted() {
+    const SOURCE: &str = "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.";
+    let (dir, _, output) = run_fixture_with_options(
+        "focused-condition-dependency",
+        SOURCE,
+        14,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                if prompt.contains(r#"Exact requested key: "detail""#) {
+                    json!({"id":"detail","at":{"name":"detail","separator":"="},
+                        "type":"integer","optional":true,"evidence":[1],
+                        "condition":{"parameter":"mode","equals":"active","otherwise":"forbidden"}})
+                    .to_string()
+                } else {
+                    assert!(prompt.contains(r#"Exact requested key: "mode""#));
+                    if prompt.contains("Reissue the field") {
+                        json!({"id":"mode","at":{"name":"mode","separator":"="},
+                            "type":"enumeration","values":["active","idle"],"optional":false,"evidence":[1]})
+                            .to_string()
+                    } else {
+                        "malformed".into()
+                    }
+                }
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+                || prompt.contains("Independently verify the proposed single named field")
+            {
+                if prompt.contains(r#"Exact requested key: "detail""#) {
+                    assert!(
+                        prompt
+                            .contains("Previously accepted parameters mentioned in these clauses")
+                    );
+                }
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let attempts = &batch["completion"]["attempts"];
+    let mode = &attempts["named_parameter_refinement:entity:0:mode"];
+    let detail = &attempts["named_parameter_refinement:entity:0:detail"];
+    assert_eq!(mode["provider_calls"], 3);
+    assert_eq!(mode["issues"][0], "named_parameter_response_schema");
+    assert_eq!(detail["provider_calls"], 2);
+    assert_eq!(
+        batch["completion"]["calls_by_stage"]["named_parameter_refinement:entity:0:detail"],
+        3
+    );
+    assert_eq!(detail["outcome"]["status"], "admitted");
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    assert_eq!(batch["counts"]["conditional_payload_contracts"], 1);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let detail = &ir["message_semantics"]["message_semantic:entity:0:detail"];
+    assert_eq!(
+        detail["finding"]["fact"]["presence"],
+        json!({
+            "kind":"conditional","when":{
+            "op":"parameter_equals","parameter":"message_semantic:entity:0:mode",
+                "value":{"kind":"text","value":"active"}
+            },"otherwise":"forbidden"
+        })
+    );
+    assert!(
+        detail["requires"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("message_semantic:entity:0:mode"))
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn focused_recovery_continues_when_the_broad_pass_budget_is_spent() {
+    check_focused_passes(false);
+}
+
+#[test]
+fn an_explicit_message_pass_limit_caps_focused_recovery() {
+    check_focused_passes(true);
+}
+
+fn check_focused_passes(explicit_limit: bool) {
+    const SOURCE: &str = "Measure has five optional integer fields: alpha=<integer>, beta=<integer>, delta=<integer>, epsilon=<integer> and gamma=<integer>.";
+    let options = if explicit_limit {
+        &["--message-passes", "3"][..]
+    } else {
+        &[][..]
+    };
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("focused-pass-budget-{explicit_limit}"),
+        SOURCE,
+        if explicit_limit { 14 } else { 19 },
+        false,
+        &[],
+        options,
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                let key = ["alpha", "beta", "delta", "epsilon", "gamma"]
+                    .into_iter()
+                    .find(|key| prompt.contains(&format!("Exact requested key: {key:?}")))
+                    .unwrap();
+                json!({"id": key, "at":{"name":key,"separator":"="},
+                    "type":"integer","optional":true,"evidence":[1]})
+                .to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+                || prompt.contains("Independently verify the proposed single named field")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = read_json(&dir.join("generated/manifest.json"));
+    let termination = &report["completion"]["termination"];
+    assert_eq!(
+        termination["focused_continuation_passes"],
+        if explicit_limit { 0 } else { 2 }
+    );
+    assert_eq!(
+        termination["local_dependency_rescan_passes"],
+        usize::from(!explicit_limit)
+    );
+    assert_eq!(
+        termination["kind"],
+        if explicit_limit {
+            "pass_budget_exhausted"
+        } else {
+            "focused_strategies_at_fixed_point"
+        }
+    );
+    assert_eq!(
+        report["counts"]["typed_parameter_records"],
+        if explicit_limit { 3 } else { 5 }
+    );
+    assert_eq!(
+        report["counts"]["complete_directional_payload_contracts"],
+        usize::from(!explicit_limit)
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_explicit_closed_domain_repairs_an_incomplete_enum() {
+    check_named_enum_review(true);
+}
+
+#[test]
+fn a_rejected_enum_review_publishes_all_original_values_as_an_obligation() {
+    check_named_enum_review(false);
+}
+
+fn check_named_enum_review(affirmed: bool) {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n| Type | Definition | Fields |\n| --- | --- | --- |\n",
+        "| SET | Set an optional mode. | mode=must be one of {one,two,three} |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("recover-complete-named-enumeration-{affirmed}"),
+        SOURCE,
+        14,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains(
+                "Independently verify the proposed exact enumeration for this one named field",
+            ) {
+                assert!(prompt.contains("mode=must be one of {one,two,three}"));
+                assert!(prompt.contains(r#"["one","three","two"]"#));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                json!({"payload":"complete","fields":[
+                    {"id":"mode","at":{"name":"mode","separator":"="},"type":"enumeration",
+                     "values":["one","two"],"optional":true,"evidence":[3]},
+                ]})
+                .to_string()
+            } else if [
+                "Look for a request whose outgoing field selects a new setting",
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("SET").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("named_enumeration_review:{entity}:mode")]["outcome"]
+            ["status"],
+        if affirmed { "admitted" } else { "exhausted" }
+    );
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    assert_eq!(
+        batch["counts"]["unresolved_source_named_enumerations"],
+        usize::from(!affirmed)
+    );
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let records = &message["message_semantics"];
+    let field = &records[format!("message_semantic:{entity}:mode")]["finding"]["fact"];
+    assert_eq!(
+        field["value"]["values"],
+        if affirmed {
+            json!(["one", "three", "two"])
+        } else {
+            json!(["one", "two"])
+        }
+    );
+    if !affirmed {
+        let issue = &records[format!("message_semantic:{entity}:source_payload_issue")];
+        assert!(
+            issue["finding"]["issue"]
+                .as_str()
+                .unwrap()
+                .contains("Missing or incompatible named enumerations")
+        );
+        let evidence = issue["evidence"][0].as_str().unwrap();
+        assert!(
+            message["graph"]["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| {
+                    node["id"] == evidence && node["quote"] == "mode=must be one of {one,two,three}"
+                })
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_positional_omission_default_is_recovered_by_the_original_label() {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "<table><tr><th>Type</th><th>Definition</th><th>Count</th><th>Fields</th></tr>",
+        "<tr><td rowspan=\"2\">SET</td><td>Set the limits in volts.</td>",
+        "<td>2</td><td>float max voltagefloat min voltage</td></tr>",
+        "<tr><td>Minimum voltage defaults to zero if absent.</td><td></td><td></td></tr>",
+        "</table>\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "positional-default-by-label",
+        SOURCE,
+        15,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt.contains("Audit this individual logical numeric field")
+            {
+                "1".into()
+            } else if prompt
+                .contains("Independently verify the proposed default on this one positional field")
+            {
+                assert!(prompt.contains("Minimum voltage defaults to zero if absent."));
+                assert!(prompt.contains("float max voltagefloat min voltage"));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                json!({"payload":"complete","fields":[
+                    {"id":"max_voltage","at":0,"type":"decimal","unit":"volts","optional":false,"evidence":[3]},
+                    {"id":"min_voltage","at":1,"type":"decimal","unit":"volts","optional":false,"evidence":[3]},
+                ]}).to_string()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("SET").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("positional_default_review:{entity}:1")]["outcome"]
+            ["status"],
+        "admitted"
+    );
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let records = &ir["message_semantics"];
+    let field = &records[format!("message_semantic:{entity}:min_voltage")]["finding"]["fact"];
+    assert_eq!(field["default"], json!({"kind":"integer","value":0}));
+    assert_eq!(field["presence"]["kind"], "optional");
+    assert_eq!(field["unit"], "volts");
+    let count = &records[format!("message_semantic:{entity}:cardinality")]["finding"]["fact"];
+    assert_eq!(count["minimum"], 1);
+    assert_eq!(count["maximum"], 2);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_counted_type_list_reopens_an_exhaustive_contract_with_an_omitted_position() {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n| Type | Definition | Count | Fields |\n| --- | --- | --- | --- |\n",
+        "| SET | Set the measurement and sample count. | 2 | float1 measurement, int2 samples |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "recover-counted-numeric-position",
+        SOURCE,
+        15,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt.contains("Audit this individual logical numeric field")
+            {
+                "1".into()
+            } else if prompt.contains("The exact declaration contains a count") {
+                assert!(prompt.contains("float1 measurement, int2 samples"));
+                r#"{"minimum":2,"units":[null,null],"defaults":[null,null],"evidence":[3]}"#.into()
+            } else if prompt.contains("Compare this exact positional tuple") {
+                "1".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                json!({"payload":"complete","fields":[
+                    {"id":"field_1","at":0,"type":"decimal","optional":false,"evidence":[3]},
+                ]})
+                .to_string()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("SET").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("refinement:{entity}")]["outcome"]["status"],
+        "admitted"
+    );
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    assert_eq!(batch["counts"]["typed_parameter_records"], 2);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let second =
+        &ir["message_semantics"][format!("message_semantic:{entity}:field_2")]["finding"]["fact"];
+    assert_eq!(second["binding"], json!({"kind":"position","index":1}));
+    assert_eq!(second["value"]["kind"], "logical_integer");
+    let checkpoint = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    assert!(
+        checkpoint["message_formalization_reviews"]
+            .as_object().unwrap().iter().any(|(id, review)| {
+                id.starts_with(&format!("superseded_automatic_review:{entity}:"))
+                    && review["records"][format!("message_semantic:{entity}:payload_contract")]
+                        ["finding"]["fact"]["parameters"].as_array().is_some_and(|fields| fields.len() == 1)
+            })
+    );
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -4571,15 +5415,35 @@ fn default_catalogue_reviews_continuation_rows_independently() {
 
 #[test]
 fn the_default_workflow_reaudits_an_apparently_complete_tuple_with_an_omission_clause() {
-    check_tuple_reaudit(true);
+    check_tuple_reaudit(true, false, false, false);
 }
 
 #[test]
 fn a_rejected_tuple_correction_still_publishes_the_original_evidence_and_gap() {
-    check_tuple_reaudit(false);
+    check_tuple_reaudit(false, false, false, false);
 }
 
-fn check_tuple_reaudit(affirmed: bool) {
+#[test]
+fn the_default_workflow_reaudits_units_even_when_the_omission_default_is_already_correct() {
+    check_tuple_reaudit(true, true, false, false);
+}
+
+#[test]
+fn a_rejected_units_only_review_keeps_the_source_conflict_visible() {
+    check_tuple_reaudit(false, true, false, false);
+}
+
+#[test]
+fn an_epoch_without_an_explicit_scale_does_not_inherit_the_excursion_units() {
+    check_tuple_reaudit(true, true, true, false);
+}
+
+#[test]
+fn rejected_broad_epoch_review_can_recover_from_exact_quantity_and_binding_evidence() {
+    check_tuple_reaudit(true, true, true, true);
+}
+
+fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focused_epoch: bool) {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
         "| Selector | Description | Count | Fields |\n| --- | --- | --- | --- |\n",
@@ -4587,10 +5451,28 @@ fn check_tuple_reaudit(affirmed: bool) {
         "The first two fields are times in seconds of excursions measured in degrees. | ",
         "3 | float1 start, float2 end, int rate in Hertz |\n",
     );
+    let source = if default_known {
+        SOURCE
+            .replace("Default rate is zero", "Default rate is 0")
+            .replace(
+                "The first two fields are times in seconds of excursions measured in degrees.",
+                if epochal {
+                    "The two floating point values represent the times (UTC or GPS epochal) of antenna steering excursions. The excursions are measured in degrees."
+                } else {
+                    "The two floating point values represent the times in seconds of excursions measured in degrees."
+                },
+            )
+    } else {
+        SOURCE.to_owned()
+    };
     let (dir, _, output) = run_fixture_with_options(
-        &format!("independent-tuple-reaudit-{affirmed}"),
-        SOURCE,
-        17,
+        &format!("independent-tuple-reaudit-{affirmed}-{default_known}-{epochal}-{focused_epoch}"),
+        &source,
+        if default_known && !focused_epoch {
+            16
+        } else {
+            17
+        },
         false,
         &[],
         &[],
@@ -4612,8 +5494,25 @@ fn check_tuple_reaudit(affirmed: bool) {
                 json!({"payload":"complete","fields":[
                     {"id":"start","at":0,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
                     {"id":"end","at":1,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
-                    {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":false,"evidence":[3]},
+                    {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":default_known,"default":default_known.then_some(0),"evidence":[3]},
                 ]}).to_string()
+            } else if prompt.contains("Independently review these proposed changes to the units") {
+                assert!(default_known);
+                assert!(prompt.contains("float1 start, float2 end"));
+                assert!(prompt.contains(if epochal {
+                    "times (UTC or GPS epochal)"
+                } else {
+                    "times in seconds of excursions measured in degrees"
+                }));
+                json!({"entailed":affirmed && !focused_epoch}).to_string()
+            } else if prompt
+                .contains("Review only the dimension and unit of the listed outgoing fields")
+            {
+                assert!(focused_epoch);
+                assert!(prompt.contains("float1 start, float2 end"));
+                assert!(prompt.contains("times (UTC or GPS epochal)"));
+                assert!(prompt.contains(r#""earlier_unit":"degrees""#));
+                r#"{"entailed":true}"#.into()
             } else if prompt.contains("The exact declaration contains a count") {
                 assert!(prompt.contains("Previously accepted parameters"));
                 r#"{"minimum":2,"units":["seconds","seconds","Hertz"],"defaults":[null,null,0],"evidence":[3]}"#.into()
@@ -4657,8 +5556,26 @@ fn check_tuple_reaudit(affirmed: bool) {
     for field in ["start", "end"] {
         assert_eq!(
             fact(field)["unit"],
-            if affirmed { "seconds" } else { "degrees" }
+            if affirmed {
+                if epochal {
+                    Value::Null
+                } else {
+                    json!("seconds")
+                }
+            } else {
+                json!("degrees")
+            }
         );
+        if default_known {
+            let id = format!("message_semantic:{entity}:{field}");
+            let quantity = &message["message_semantics"][format!("{id}:source_time_quantity")];
+            assert_eq!(quantity["finding"]["status"], "structural");
+            assert_eq!(
+                quantity["finding"]["fact"],
+                json!({"kind":"time_quantity","parameter":id,"epoch_based":epochal})
+            );
+            assert_eq!(quantity["evidence"].as_array().unwrap().len(), 2);
+        }
     }
     let report = read_json(&dir.join("generated/manifest.json"));
     assert_eq!(
@@ -4675,6 +5592,28 @@ fn check_tuple_reaudit(affirmed: bool) {
                 .unwrap()
                 .keys()
                 .any(|id| id.starts_with(&format!("superseded_automatic_review:{entity}:")))
+        );
+        if focused_epoch {
+            let attempts = &checkpoint["message_completion_attempts"];
+            assert_eq!(
+                attempts[format!("source_unit_review:{entity}")]["outcome"]["status"],
+                "exhausted"
+            );
+            assert_eq!(
+                attempts[format!("source_epoch_unit_review:{entity}")]["outcome"]["status"],
+                "admitted"
+            );
+        }
+    } else if default_known {
+        assert_eq!(fact("rate")["default"], json!({"kind":"integer","value":0}));
+        let finding =
+            &message["message_semantics"][format!("message_semantic:{entity}:source_unit_issue")];
+        assert_eq!(finding["evidence"].as_array().unwrap().len(), 2);
+        assert!(
+            finding["finding"]["issue"]
+                .as_str()
+                .unwrap()
+                .contains("angular units")
         );
     } else {
         assert!(fact("rate")["default"].is_null());
@@ -4694,6 +5633,35 @@ fn check_tuple_reaudit(affirmed: bool) {
 
 #[test]
 fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
+    check_catalogue_text_codec(false, false, false, false);
+}
+
+#[test]
+fn a_recovered_packed_key_is_generated_and_verified_from_its_exact_cell_witnesses() {
+    check_catalogue_text_codec(true, false, false, false);
+}
+
+#[test]
+fn a_continued_catalogue_caption_preserves_the_abbreviated_selector_role() {
+    check_catalogue_text_codec(false, true, false, false);
+}
+
+#[test]
+fn a_named_field_proposal_can_cite_the_description_using_an_independent_wire_binding() {
+    check_catalogue_text_codec(true, false, true, false);
+}
+
+#[test]
+fn an_explicit_receive_rejection_example_withholds_a_source_inconsistent_codec() {
+    check_catalogue_text_codec(true, false, false, true);
+}
+
+fn check_catalogue_text_codec(
+    mixed: bool,
+    continued: bool,
+    description_only: bool,
+    rejected_example: bool,
+) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n",
@@ -4707,14 +5675,44 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
         "| M | Measure report with no parameters |\n\n",
         "## Valid wire frame examples\n\n```text\nM\n```\n",
     );
+    let source = if mixed {
+        SOURCE
+            .replace(
+                "<fields>::=''|<spacing><integer><fields>",
+                "<fields>::=''|<spacing><parameter><fields>\n<parameter>::=<integer>|<assignment>\n<assignment>::='gateTime='<integer>",
+            )
+            .replace(
+                "| Type | Definition |\n| --- | --- |\n| M | Measure report with no parameters |",
+                "| Type | Definition | Fields |\n| --- | --- | --- |\n| M | Measure report with required integer status flags and active channel index. Optional delay (gateTime). | int status_flagsint active_channel_indexgateTime=<int seconds> |",
+            )
+            .replace("\nM\n```", "\nM -1 4 gateTime=5\n```")
+    } else {
+        SOURCE.to_owned()
+    };
+    let source = if continued {
+        source.replace(
+            "## Message Types, Sender (Control)\n",
+            "## Previously unassigned range\n\nTable 1-3. Message Types, Sender (Control) (continued)\n\n",
+        )
+    } else {
+        source
+    };
+    let source = if rejected_example {
+        source
+            + "\n## Wire frame bodies rejected by the receiver\n\n```text\nM -1 4 gateTime=-5\n```\n"
+    } else {
+        source
+    };
     let (dir, _, output) = run_fixture_with_options(
-        "exact-catalogue-role-to-verified-codec",
-        SOURCE,
-        16,
+        &format!(
+            "exact-catalogue-role-to-verified-codec-{mixed}-{continued}-{description_only}-{rejected_example}"
+        ),
+        &source,
+        if mixed { 24 } else { 16 },
         false,
         &[],
         &[],
-        |_, prompt| {
+        move |_, prompt| {
             if prompt.contains("Extract the relevant atomic assertions")
                 || prompt.contains("Find relevant atomic assertions missing")
             {
@@ -4727,7 +5725,54 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
             {
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
-                r#"{"payload":"empty","fields":[]}"#.into()
+                if mixed {
+                    let context = prompt
+                        .lines()
+                        .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                        .unwrap();
+                    let number = context["numbered_excerpts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|excerpt| {
+                            excerpt["text"]
+                                .as_str()
+                                .is_some_and(|text| text.starts_with("| M |"))
+                        })
+                        .map(|excerpt| excerpt["n"].clone())
+                        .unwrap();
+                    json!({"payload":"complete","fields":[
+                        {"id":"status_flags","at":0,"type":"integer","optional":false,"evidence":[number]},
+                        {"id":"active_channel_index","at":1,"type":"integer","optional":false,"evidence":[number]},
+                    ]}).to_string()
+                } else {
+                    r#"{"payload":"empty","fields":[]}"#.into()
+                }
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                assert!(mixed);
+                assert!(prompt.contains(r#"Exact requested key: "gateTime""#));
+                let context = prompt
+                    .lines()
+                    .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                    .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                    .unwrap();
+                let evidence = context["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|excerpt| {
+                        excerpt["text"].as_str().is_some_and(|text| {
+                            text.starts_with("Measure report")
+                                || (!description_only && text.starts_with("int status_flagsint"))
+                        })
+                    })
+                    .map(|excerpt| excerpt["n"].clone())
+                    .collect::<Vec<_>>();
+                assert_eq!(evidence.len(), if description_only { 1 } else { 2 });
+                json!({"id":"delay","at":{"name":"gateTime","separator":"="},
+                    "type":"integer","unit":"seconds","optional":true,"evidence":evidence})
+                .to_string()
             } else if prompt.contains("Read the original prose for shared text message framing") {
                 r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
                     .into()
@@ -4742,6 +5787,8 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
                 r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
             } else if prompt.contains("Check this original occurrence itself")
                 || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
             {
                 "1".into()
             } else if [
@@ -4750,6 +5797,8 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
                 "Audit every non-null proposed fact",
                 "Independently verify the proposed framing property",
                 "Independently verify the proposed encoding",
+                "Independently verify the proposed single named field",
+                "Independently verify that the supplied already reviewed fields exhaust",
             ]
             .iter()
             .any(|cue| prompt.contains(cue))
@@ -4773,8 +5822,14 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
     );
     assert!(output.status.success(), "{output:?}");
     let manifest = read_json(&dir.join("generated/manifest.json"));
-    assert_eq!(manifest["counts"]["generated_artifacts"], 1);
-    assert_eq!(manifest["counts"]["independently_verified_scopes"], 1);
+    assert_eq!(
+        manifest["counts"]["generated_artifacts"],
+        usize::from(!rejected_example)
+    );
+    assert_eq!(
+        manifest["counts"]["independently_verified_scopes"],
+        usize::from(!rejected_example)
+    );
     assert_eq!(
         manifest["completion"]["source_grounded_repairs"]["propagated_text_selectors"],
         1
@@ -4786,10 +5841,351 @@ fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire
         .next()
         .unwrap();
     let codec = &entry["scopes"]["text_frame_codec"];
-    assert_eq!(codec["independent_verification"], "verified");
+    if rejected_example {
+        assert_eq!(codec["independent_verification"], "behavior_failed");
+        assert_eq!(manifest["counts"]["failed_verification_scopes"], 1);
+        assert!(codec["artifact"].is_null());
+        assert!(codec["diagnostic_artifact"]["file"].is_string());
+        assert_eq!(codec["source_example_spans"].as_array().unwrap().len(), 2);
+    } else {
+        assert_eq!(codec["independent_verification"], "verified");
+    }
     let example = &codec["source_example_spans"][0];
     let span =
         example["start"].as_u64().unwrap() as usize..example["end"].as_u64().unwrap() as usize;
-    assert_eq!(&SOURCE[span], "M");
+    assert_eq!(&source[span], if mixed { "M -1 4 gateTime=5" } else { "M" });
+    if mixed {
+        assert_eq!(manifest["counts"]["typed_parameter_records"], 3);
+        assert_eq!(
+            manifest["completion"]["source_grounded_repairs"]["composed_payloads"],
+            1
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_source_minimum_blocks_an_independently_reviewed_all_optional_contract() {
+    check_required_payload_count(PresenceCase::Rejected);
+}
+
+#[test]
+fn the_default_workflow_repairs_required_presence_without_changing_incoming_tolerance() {
+    check_required_payload_count(PresenceCase::Repaired);
+}
+
+#[test]
+fn a_count_repair_cannot_make_an_explicitly_optional_key_required() {
+    check_required_payload_count(PresenceCase::WrongKey);
+}
+
+#[test]
+fn online_checkpoint_continuation_repairs_the_contract_after_a_call_limit() {
+    check_required_payload_count(PresenceCase::Continuation);
+}
+
+#[test]
+fn presence_can_be_repaired_before_the_independent_coverage_review() {
+    check_required_payload_count(PresenceCase::Partial);
+}
+
+#[test]
+fn an_explicitly_optional_key_can_recover_correct_presence_and_count() {
+    check_required_payload_count(PresenceCase::Optional);
+}
+
+#[test]
+fn offline_replay_withholds_wire_reviews_when_their_local_semantic_context_is_stale() {
+    check_required_payload_count(PresenceCase::StaleReplay);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PresenceCase {
+    Rejected,
+    Repaired,
+    WrongKey,
+    Continuation,
+    Partial,
+    Optional,
+    StaleReplay,
+}
+
+fn check_required_payload_count(case: PresenceCase) {
+    const SOURCE: &str = concat!(
+        "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
+        "## Grammar\n```\n<message>::=<selector><fields><optional_spacing>\n",
+        "<fields>::=''|<spacing><parameter><fields>\n<parameter>::=<integer>|<assignment>\n",
+        "<assignment>::='state='<integer>|'delay='<integer>\n<optional_spacing>::=''|<spacing>\n",
+        "<spacing>::=<separator>|<separator><spacing>\n<separator>::=' '|'\\t'\n",
+        "<integer>::='-'<digits>|<digits>\n<digits>::=<digit>|<digit><digits>\n",
+        "<digit>::='0'|'1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'\n```\n\n",
+        "## Receive rules\nThe receiver must reject unexpected trailing fields. It must continue operating when a message has too few fields, without a replacement value.\n\n",
+        "## Message Types, Sender (Control)\n| Type | Definition | Parameter Count | Fields |\n| --- | --- | --- | --- |\n",
+        "| U | Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional. | 1(minimum) | state=where 0 disables or 1 enables (optional) delay=<integer> |\n\n",
+        "## Valid wire frame examples\n\n```text\nU state=1\n```\n",
+    );
+    let entity = format!("entity:{}", SOURCE.find("U | Set output").unwrap());
+    let field_id = format!("message_semantic:{entity}:state");
+    let affirmed = !matches!(case, PresenceCase::Rejected | PresenceCase::WrongKey);
+    let continue_online = case == PresenceCase::Continuation;
+    let requested = if case == PresenceCase::WrongKey {
+        format!("message_semantic:{entity}:delay")
+    } else {
+        field_id.clone()
+    };
+    let resume_requested = requested.clone();
+    let (dir, mut first, output) = run_fixture_with_options(
+        &format!("required-source-count-{case:?}"),
+        SOURCE,
+        match case {
+            PresenceCase::Continuation => 20,
+            PresenceCase::WrongKey | PresenceCase::Optional => 21,
+            PresenceCase::Partial => 22,
+            _ => 22,
+        },
+        false,
+        &[],
+        if continue_online {
+            &["--message-calls", "15"]
+        } else {
+            &[]
+        },
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let context: Value = serde_json::from_str(
+                    prompt
+                        .lines()
+                        .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                        .unwrap(),
+                )
+                .unwrap();
+                let number = context["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|excerpt| {
+                        excerpt["text"]
+                            .as_str()
+                            .is_some_and(|text| text.starts_with("| U |"))
+                    })
+                    .unwrap()["n"]
+                    .clone();
+                json!({"payload":if case == PresenceCase::Partial { "partial" } else { "complete" },"fields":[
+                    {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":case != PresenceCase::Optional,"evidence":[number]},
+                    {"id":"delay","at":{"name":"delay","separator":"="},"type":"integer","optional":case != PresenceCase::Optional,"evidence":[number]},
+                ]}).to_string()
+            } else if prompt.contains("Independently verify the explicit presence marker for this exact named outgoing field") {
+                assert_eq!(case, PresenceCase::Optional);
+                assert!(prompt.contains("(optional) delay="));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Independently verify that the supplied already reviewed fields exhaust") {
+                assert_eq!(case, PresenceCase::Partial);
+                assert!(prompt.contains(r#""minimum":1"#));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("The original document gives an outgoing payload count") {
+                assert!(prompt.contains("1(minimum)"));
+                json!({"required":[requested]}).to_string()
+            } else if prompt.contains(
+                "Independently verify the proposed repair to outgoing required field presence",
+            ) {
+                assert!(prompt.contains("The state is required on transmission"));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Read the original prose for shared text message framing") {
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("Find the permitted whitespace or delimiters") {
+                r#"{"rule":"separator","tokens":[],"evidence":[2]}"#.into()
+            } else if prompt.contains("Read the ordinary text message body and comment productions")
+            {
+                r#"{"layout":"selector_then_delimited_fields","comment":"no_comment","evidence":[1,2]}"#.into()
+            } else if prompt.contains("What is the lexical form of an integer field") {
+                "signed_decimal".into()
+            } else if prompt.contains("Only classify the receive policy") {
+                r#"{"tail":"reject","short":"continue_without_value","evidence":[3]}"#.into()
+            } else if [
+                "Check this original occurrence itself",
+                "Does the candidate source passage define the selected message",
+                "Does the cited specification support the proposed logical field",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "1".into()
+            } else if [
+                "Check the complete logical payload",
+                "Audit the shared framing",
+                "Audit every non-null proposed fact",
+                "Independently verify the proposed framing property",
+                "Independently verify the proposed encoding",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                r#"{"entailed":true}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "defines the unconditional on-wire message selector",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look for a request whose outgoing field selects a new setting",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    if continue_online {
+        let before = read_json(&dir.join("generated/manifest.json"));
+        assert_eq!(before["counts"]["source_cardinality_conflicts"], 1);
+        assert_eq!(before["counts"]["generated_artifacts"], 0);
+        assert_eq!(
+            before["completion"]["termination"]["kind"],
+            "inference_budget_exhausted"
+        );
+        let (endpoint, worker) = serve_fixture(2, move |call, prompt| match call {
+            0 => {
+                assert!(prompt.contains("The original document gives an outgoing payload count"));
+                json!({"required":[resume_requested]}).to_string()
+            }
+            1 => {
+                assert!(prompt.contains(
+                    "Independently verify the proposed repair to outgoing required field presence"
+                ));
+                r#"{"entailed":true}"#.into()
+            }
+            _ => panic!("unexpected continuation request"),
+        });
+        let config_path = dir.join("config/config.json");
+        let mut config = read_json(&config_path);
+        config["providerlist"][0]["endpoint"] = json!(endpoint);
+        fs::write(config_path, serde_json::to_vec(&config).unwrap()).unwrap();
+        let args = first.get_args().collect::<Vec<_>>();
+        let mut resumed = Command::new(first.get_program());
+        resumed.current_dir(&dir).args(&args[..args.len() - 2]);
+        for (key, value) in first.get_envs() {
+            if let Some(value) = value {
+                resumed.env(key, value);
+            } else {
+                resumed.env_remove(key);
+            }
+        }
+        let output = resumed.output().unwrap();
+        worker.join().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("RESUME at chunk"));
+        assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), SOURCE);
+    }
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["counts"]["source_cardinality_conflicts"],
+        usize::from(!affirmed)
+    );
+    let scope = &batch["messages"][&entity]["scopes"]["text_frame_codec"];
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let facts = &message["message_semantics"];
+    assert_eq!(
+        facts[&field_id]["finding"]["fact"]["presence"]["kind"],
+        if affirmed { "required" } else { "optional" }
+    );
+    assert_eq!(
+        facts[format!("message_semantic:{entity}:delay")]["finding"]["fact"]["presence"]["kind"],
+        "optional"
+    );
+    if affirmed {
+        assert_eq!(scope["independent_verification"], "verified");
+        let artifact = dir
+            .join("generated")
+            .join(scope["artifact"]["file"].as_str().unwrap());
+        let oracle = format!(
+            r#"
+#[path = {artifact:?}]
+mod codec;
+fn main() {{
+    for frame in ["U state=0\n", "U state=1\n"] {{
+        assert_eq!(codec::Message::parse(frame.as_bytes()).unwrap().canonical_wire().as_deref(), Some(frame));
+    }}
+    let named = codec::Message::parse(b"U state=1 delay=3\n").unwrap();
+    assert_eq!(named.canonical_wire().as_deref(), Some("U delay=3 state=1\n"));
+    assert!(codec::Message::parse(b"U state=2\n").is_err());
+    assert!(codec::Message::parse(b"U\n").unwrap().canonical_wire().is_none());
+    assert!(codec::Message::from_fields(["delay=3"]).is_err());
+}}"#
+        );
+        fs::write(dir.join("oracle.rs"), oracle).unwrap();
+        let compile = Command::new("rustc")
+            .current_dir(&dir)
+            .args(["--edition=2024", "oracle.rs", "-o", "source-oracle"])
+            .output()
+            .unwrap();
+        assert!(
+            compile.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        assert!(
+            Command::new(dir.join("source-oracle"))
+                .status()
+                .unwrap()
+                .success()
+        );
+    } else {
+        assert!(scope["artifact"].is_null());
+        assert_eq!(
+            facts[format!("message_semantic:{entity}:source_cardinality_issue")]["finding"]["status"],
+            "conflicting"
+        );
+        assert!(
+            scope["blockers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|blocker| blocker["requirement"] == "source_payload_cardinality")
+        );
+    }
+    if case == PresenceCase::StaleReplay {
+        let path = dir.join("source_messages.v10.checkpoint.json");
+        let mut checkpoint = read_json(&path);
+        assert!(
+            checkpoint["message_formalization_reviews"][&entity]["records"]
+                [format!("message_semantic:{entity}:operative")]
+            .is_object()
+        );
+        checkpoint["message_formalization_reviews"][&entity]["fingerprint"] =
+            json!("different original authority context");
+        let bytes = serde_json::to_vec(&checkpoint).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        let output = first
+            .env("AIFIX_IDENTITY_REPLAY", "1")
+            .env("AIFIX_OFFLINE_REPLAY", "1")
+            .env("AIFIX_LLM_STRUCTURE", "1")
+            .args(["--document-wide", "stale"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        let stale = read_json(&dir.join("stale/manifest.json"));
+        assert_eq!(stale["counts"]["generated_artifacts"], 0);
+        assert_eq!(stale["messages"][&entity]["operative"]["outgoing"], false);
+        assert!(read_json(&publication.join("manifest.json"))["messages"][&entity].is_string());
+    }
     fs::remove_dir_all(dir).unwrap();
 }

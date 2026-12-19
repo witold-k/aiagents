@@ -14,6 +14,7 @@ fn finds_case_sensitive_index_patterns_without_an_inventory() {
         "input2= input3=",
         "input2= Input3= ...",
         "ready2= ready4= ...",
+        "input02= input03= ...",
     ] {
         assert!(open_patterns(std::iter::once(excerpt)).is_empty());
     }
@@ -36,6 +37,45 @@ fn extracts_count_and_exact_literals_for_focused_review() {
 }
 
 #[test]
+fn open_index_clauses_need_a_family_witness_and_preserve_distinct_spellings() {
+    let prefix = ["rx", "tx"];
+    assert_eq!(
+        explicit_open_prefixes(
+            "Each additional Rx begins at index 2 (rx2, rx3, and so on.) There is no maximum number of receivers. No upper limit on the number of Tx ports is defined.",
+            prefix
+        ),
+        BTreeSet::from(["rx", "tx"])
+    );
+    for source in [
+        "Example: No upper limit on the number of Rx ports is defined.",
+        "No upper limit on the number of devices is defined.",
+        "The number of rx fields can be at most 5.",
+    ] {
+        assert!(explicit_open_prefixes(source, prefix).is_empty());
+    }
+    assert!(explicit_open_prefixes("No maximum number of Rx channels.", ["rx", "Rx"]).is_empty());
+}
+
+#[test]
+fn split_index_cells_require_an_explicit_open_clause_for_the_exact_family() {
+    let cells = ["input2=<integer>", "input3=<integer>"];
+    assert!(open_patterns(cells.into_iter()).is_empty());
+    assert!(open_patterns(cells.into_iter().chain(["No maximum index for output."])).is_empty());
+    assert_eq!(
+        open_patterns(cells.into_iter().chain(["No maximum index for input."])),
+        BTreeMap::from([("input".into(), 2)])
+    );
+    assert!(
+        open_patterns(
+            cells
+                .into_iter()
+                .chain(["Example: No maximum index for input."])
+        )
+        .is_empty()
+    );
+}
+
+#[test]
 fn an_existing_indexed_family_does_not_block_completion_of_another_family() {
     let source = "Readings has optional input2= input3= (...) and Output5= Output6= (...).         Both sequences may continue without an upper limit.";
     let span = 0..source.len();
@@ -51,6 +91,7 @@ fn an_existing_indexed_family_does_not_block_completion_of_another_family() {
         names: BTreeSet::from(["Readings".into()]),
         empty_rows: Vec::new(),
         named_cells: BTreeMap::new(),
+        named_contexts: BTreeMap::new(),
         fixed_values: BTreeMap::new(),
         named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(evidence, proof.clone())]),
@@ -190,6 +231,20 @@ fn observed_indexes_preserve_all_example_extremes_without_declaring_a_bound() {
 
 #[test]
 fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
+    check_rejected_indexed_draft(false, false);
+}
+
+#[test]
+fn malformed_indexed_proposals_get_one_focused_schema_retry() {
+    check_rejected_indexed_draft(true, false);
+}
+
+#[test]
+fn an_exhausted_indexed_layout_keeps_an_independently_supported_family() {
+    check_rejected_indexed_draft(false, true);
+}
+
+fn check_rejected_indexed_draft(malformed: bool, fragment: bool) {
     let source = "Readings has at least one field. The first field is an integer. Optional probe2= probe3= ... have no upper limit. Values for a probe are A, B, or C.";
     let span = 0..source.len();
     let evidence = evidence_id(&span);
@@ -204,6 +259,7 @@ fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
         names: BTreeSet::from(["Readings".into()]),
         empty_rows: Vec::new(),
         named_cells: BTreeMap::new(),
+        named_contexts: BTreeMap::new(),
         fixed_values: BTreeMap::new(),
         named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(evidence, proof.clone())]),
@@ -252,18 +308,59 @@ fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
     let candidate = offer.interpret_with(&prior, &mut issues, |prompt, context, _, _| {
         calls.push(prompt.to_owned());
         Ok::<_, ()>(match prompt {
-            INTERPRET => serde_json::json!({
+            INTERPRET if malformed => r#"{"positions":{},"groups":[],"cardinality_evidence":[1]}"#.into(),
+            INTERPRET if fragment => "null".into(),
+            INTERPRET | RECOVER_PROPOSAL => serde_json::json!({
                 "positions":[{"index":0,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}],
                 "groups":[{"prefix":"probe","minimum_index":2,"value":{"kind":"canonical_enumeration","values":["A","B","C"]},"unit":null,"evidence":[1]}],
                 "cardinality_evidence":[1]
             }).to_string(),
             VERIFY if context.contains(r#""kind":"logical_integer""#) => r#"{"entailed":true}"#.into(),
+            VERIFY_FRAGMENT => {
+                assert!(fragment);
+                assert!(context.contains(r#""prefix":"probe""#));
+                assert!(context.contains("values"));
+                r#"{"entailed":true}"#.into()
+            }
             VERIFY | VERIFY_LAYOUT => r#"{"entailed":false}"#.into(),
             _ => panic!("unexpected indexed review: {prompt}"),
         })
     }).unwrap().unwrap();
-    assert_eq!(calls, [VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY]);
-    assert_eq!(issues, ["indexed_draft_review_rejected"]);
+    assert_eq!(
+        calls,
+        if malformed {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, RECOVER_PROPOSAL, VERIFY]
+        } else if fragment {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY_FRAGMENT]
+        } else {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY]
+        }
+    );
+    assert_eq!(issues[0], "indexed_draft_review_rejected");
+    if fragment {
+        assert_eq!(
+            issues[1..],
+            [
+                "indexed_proposal/1/incomplete_response",
+                "indexed_parameter_fragment_independently_reviewed"
+            ]
+        );
+        assert!(
+            !candidate
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+        );
+        assert!(
+            candidate
+                .records
+                .contains_key(&format!("{subject}:indexed_layout:key:probe"))
+        );
+        return;
+    }
+    assert_eq!(
+        issues.get(1).map(String::as_str),
+        malformed.then_some("indexed_proposal/1/invalid_response_schema")
+    );
     assert!(matches!(
         candidate.records[&format!("{subject}:indexed_layout:position:0")]
             .finding

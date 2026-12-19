@@ -21,6 +21,7 @@ fn offer() -> Offer<'static> {
         names: BTreeSet::from(["R".into()]),
         empty_rows: Vec::new(),
         named_cells: BTreeMap::new(),
+        named_contexts: BTreeMap::new(),
         fixed_values: BTreeMap::new(),
         named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
@@ -1153,6 +1154,58 @@ fn packed_decimal_ids_preserve_the_written_position_and_ignore_prose() {
         None
     );
     assert_eq!(packed_decimal_ids("float anglefloat angle"), None);
+}
+
+#[test]
+fn source_bound_decimal_positions_survive_model_aliases_and_a_bad_omission_default() {
+    let source = concat!(
+        "# Commands\n\n",
+        "| Type | Description | Count | Fields |\n| --- | --- | --- | --- |\n",
+        "| S | Lower angle defaults to zero if absent. | 2 | float upper anglefloat lower angle |\n",
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let (_, row) = analysis
+        .source_row_at(source.find("| S |").unwrap())
+        .unwrap();
+    let span = row.span.start..row.span.end;
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        names: BTreeSet::from(["S".into()]),
+        ..offer()
+    };
+    for correct_default in [false, true] {
+        let review = offer.interpret_with(|prompt, _| Ok::<_, ()>(if prompt == PROPOSE {
+            serde_json::json!({"payload":"complete","fields":[
+                {"id":"high","at":0,"type":"decimal","unit":"degrees","optional":false,"evidence":[1]},
+                {"id":"low","at":1,"type":"decimal","unit":"degrees","optional":correct_default,"default":correct_default.then_some(0),"evidence":[1]},
+            ]}).to_string()
+        } else {
+            "1".into()
+        })).unwrap();
+        let subject = offer.subject();
+        assert!(review.records.contains_key(&format!("{subject}:operative")));
+        assert!(
+            review
+                .records
+                .contains_key(&format!("{subject}:upper_angle"))
+        );
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{subject}:lower_angle")),
+            correct_default
+        );
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{subject}:payload_contract")),
+            correct_default
+        );
+    }
 }
 
 #[test]

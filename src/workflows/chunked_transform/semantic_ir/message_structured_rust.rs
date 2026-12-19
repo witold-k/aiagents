@@ -7,6 +7,7 @@ use super::*;
 use crate::workflows::message_semantics::{
     IndexDomain, Otherwise, Predicate, VariantResolution, VariantSelector,
 };
+use std::cell::OnceCell;
 use std::fmt::Write as _;
 
 pub(in super::super) struct Layout<'a> {
@@ -185,7 +186,7 @@ impl<'a> Layout<'a> {
         let Fact::PayloadContract {
             parameters,
             cardinality,
-            ..
+            message,
         } = fact(ir, contract)?
         else {
             return None;
@@ -204,6 +205,7 @@ impl<'a> Layout<'a> {
             return None;
         }
         let mut fields = Vec::new();
+        let catalogue = OnceCell::new();
         for id in parameters {
             let Fact::Parameter {
                 binding,
@@ -241,12 +243,28 @@ impl<'a> Layout<'a> {
                     if separator == "=" =>
                 {
                     let evidence = &ir.message_semantics.get(id)?.evidence;
-                    if !ir.graph.nodes.iter().any(|node| {
+                    let literal_witness = ir.graph.nodes.iter().any(|node| {
                         evidence.contains(&node.id) && matches!(&node.data, NodeData::Evidence { quote, .. }
                             if message_formalization::explicit_keys(quote).iter().any(|key| binding_matches_name(binding, key))
                                 || quote.match_indices('=').any(|(at, _)| message_formalization::assigned_key(quote, at)
                                 .is_some_and(|key| binding_matches_name(binding, key))))
-                    }) {
+                    });
+                    let owned_key_witness = || {
+                        let Binding::Key { name, .. } = binding else {
+                            return false;
+                        };
+                        message
+                            .strip_prefix("message_semantic:")
+                            .and_then(|entity| ir.message_index.as_ref()?.get(entity))
+                            .is_some_and(|entry| {
+                                catalogue
+                                    .get_or_init(|| {
+                                        message_catalogue::Catalogue::from_graph(&ir.graph)
+                                    })
+                                    .supports_named_binding(entry, name, evidence)
+                            })
+                    };
+                    if !literal_witness && !owned_key_witness() {
                         return None;
                     }
                 }

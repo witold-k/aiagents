@@ -98,11 +98,9 @@ pub(super) fn periodic_relationship(ir: &SemanticIr, wire: &str) -> Option<(Stri
     ))
 }
 
-const IMMEDIATE_RELATION_SUFFIX: &str = ":relationship:responds_immediately_to";
-
-/// Recover an explicit response clause between unambiguous operative occurrences.
-/// This establishes the response relationship independently of codec readiness.
-pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> {
+/// Recover explicit same-document references between unambiguous operative
+/// occurrences, including relationships that impose no wire constraint.
+pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> {
     use crate::workflows::message_semantics::Relation;
     let Some(index) = ir.message_index.as_ref() else {
         return BTreeMap::new();
@@ -147,44 +145,90 @@ pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Recor
         }
     }
     let mut derived = BTreeMap::<_, Record>::new();
-    for (entity, (request_definition, request_subject, request_name)) in &eligible {
+    for (entity, (definition, subject, name)) in &eligible {
         let entry = &index[*entity];
         for (span, quote) in catalogue.payload_quotes(entry) {
-            for clause in quote.split(". ").map(str::trim) {
-                let Some((request, response)) = immediate_response_clause(clause) else {
-                    continue;
+            let clauses = quote.split(". ").map(str::trim).take_while(|clause| {
+                let lower = clause.to_ascii_lowercase();
+                ![
+                    "example:",
+                    "for example,",
+                    "worked example:",
+                    "illustration:",
+                ]
+                .iter()
+                .any(|marker| lower.starts_with(marker))
+            });
+            for clause in clauses {
+                let (peer, kind, outgoing, field) = match immediate_response_clause(clause) {
+                    Some((request, response)) if request == *name => {
+                        (response, Relation::RespondsImmediatelyTo, false, None)
+                    }
+                    _ => match configuration_match_clause(clause) {
+                        Some(target) => (target, Relation::UsesConfigurationOf, true, None),
+                        None => match reporting_period_controller(clause) {
+                            Some((controller, field)) => {
+                                (controller, Relation::ControlsPeriodOf, false, Some(field))
+                            }
+                            None => continue,
+                        },
+                    },
                 };
-                if request != *request_name {
-                    continue;
-                }
-                let Some(response_entity) = identities
-                    .get(response)
+                let Some(peer_entity) = identities
+                    .get(peer)
                     .and_then(|entities| entities.first().filter(|_| entities.len() == 1))
-                    .filter(|response_entity| *response_entity != entity)
+                    .filter(|peer_entity| *peer_entity != entity)
                 else {
                     continue;
                 };
-                let (response_definition, response_subject, _) = &eligible[response_entity];
-                let key = format!("{response_subject}{IMMEDIATE_RELATION_SUFFIX}:{entity}");
-                let evidence = ir.message_semantics[request_definition]
+                let (peer_definition, peer_subject, _) = &eligible[peer_entity];
+                let (from, to, target) = if outgoing {
+                    (subject, peer_subject, peer_entity)
+                } else {
+                    (peer_subject, subject, entity)
+                };
+                let mut field_evidence = Vec::new();
+                let suffix = match kind {
+                    Relation::UsesConfigurationOf => "uses_configuration_of",
+                    Relation::RespondsImmediatelyTo => "responds_immediately_to",
+                    Relation::ControlsPeriodOf => {
+                        let Some(field) = field else { continue };
+                        let mut slots = catalogue.named_witnesses(&index[*peer_entity]);
+                        let Some(witnesses) = slots.remove(field) else {
+                            continue;
+                        };
+                        if let Some((_, relationship)) =
+                            periodic_relationship(ir, &format!("{from}:text_wire"))
+                            && matches!(relationship.finding, Finding::Structural { fact: Fact::Relationship { to: existing, .. } } if &existing == to)
+                        {
+                            continue;
+                        }
+                        field_evidence.extend(witnesses.into_iter().map(evidence_id));
+                        "controls_period_of"
+                    }
+                    _ => continue,
+                };
+                let key = format!("{from}:relationship:{suffix}:{target}");
+                let evidence = ir.message_semantics[definition]
                     .evidence
-                    .union(&ir.message_semantics[response_definition].evidence)
+                    .union(&ir.message_semantics[peer_definition].evidence)
                     .cloned()
                     .chain(std::iter::once(evidence_id(span)))
+                    .chain(field_evidence)
                     .collect::<BTreeSet<_>>();
                 let relation = derived.entry(key).or_insert_with(|| Record {
                     evidence: BTreeSet::new(),
                     requires: BTreeSet::from([
-                        response_definition.clone(),
-                        response_subject.clone(),
-                        request_definition.clone(),
-                        request_subject.clone(),
+                        peer_definition.clone(),
+                        peer_subject.clone(),
+                        definition.clone(),
+                        subject.clone(),
                     ]),
                     finding: Finding::Structural {
                         fact: Fact::Relationship {
-                            from: response_subject.clone(),
-                            to: request_subject.clone(),
-                            relation: Relation::RespondsImmediatelyTo,
+                            from: from.clone(),
+                            to: to.clone(),
+                            relation: kind,
                         },
                     },
                 });
@@ -195,30 +239,99 @@ pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Recor
     let mut replies = BTreeMap::new();
     for record in derived.values() {
         if let Finding::Structural {
-            fact: Fact::Relationship { to, .. },
+            fact:
+                Fact::Relationship {
+                    to,
+                    relation: Relation::RespondsImmediatelyTo,
+                    ..
+                },
         } = &record.finding
         {
             *replies.entry(to.clone()).or_insert(0) += 1;
         }
     }
     derived.retain(|_, record| {
-        matches!(&record.finding,
-            Finding::Structural { fact: Fact::Relationship { to, .. } } if replies[to] == 1
+        !matches!(&record.finding,
+            Finding::Structural { fact: Fact::Relationship { to, relation: Relation::RespondsImmediatelyTo, .. } } if replies[to] != 1
         )
     });
     derived
 }
 
+fn reporting_period_controller(clause: &str) -> Option<(&str, &str)> {
+    let rule = clause
+        .trim_end_matches('.')
+        .strip_prefix("The reporting interval of this message")?;
+    let (sender, binding) = rule.split_once(" is configured with the ")?;
+    if !sender.is_empty() && !sender.strip_prefix(" from ").is_some_and(actor_label) {
+        return None;
+    }
+    let (field, controller) = binding.split_once(" parameter of the ")?;
+    let controller = controller
+        .strip_suffix(" command")
+        .or_else(|| controller.strip_suffix(" message"))?;
+    Some((quoted_selector(controller)?, quoted_selector(field)?))
+}
+
+fn configuration_match_clause(clause: &str) -> Option<&str> {
+    let (context, rule) = clause
+        .trim_end_matches('.')
+        .split_once(" must match the number of ")
+        .or_else(|| {
+            clause
+                .trim_end_matches('.')
+                .split_once(" should match the number of ")
+        })?;
+    if context.is_empty()
+        || context
+            .to_ascii_lowercase()
+            .split(|ch: char| !ch.is_ascii_alphabetic())
+            .any(|token| {
+                matches!(
+                    token,
+                    "example" | "if" | "when" | "unless" | "not" | "never"
+                )
+            })
+    {
+        return None;
+    }
+    let (quantity, configuration) = rule.split_once(" configured in ")?;
+    actor_label(quantity).then_some(())?;
+    quoted_selector(configuration)
+}
+
 fn immediate_response_clause(clause: &str) -> Option<(&str, &str)> {
+    if let Some((condition, result)) = clause
+        .trim_end_matches('.')
+        .strip_prefix("When ")
+        .and_then(|clause| clause.split_once(", "))
+        && let Some((sender, request)) = condition.split_once(" issues a ")
+        && let Some((receiver, response)) = result.split_once(" immediately responds with a ")
+        && actor_label(sender)
+        && actor_label(receiver)
+    {
+        return Some((quoted_selector(request)?, quoted_selector(response)?));
+    }
     let (sender, clauses) = clause
         .trim_end_matches('.')
         .split_once(" responds immediately to each ")?;
-    if sender.is_empty()
-        || sender.split_whitespace().any(|token| {
-            !token
+    if !actor_label(sender) {
+        return None;
+    }
+    let (request, response) = clauses.split_once(" command with a single ")?;
+    let response = response
+        .strip_suffix(" response")
+        .or_else(|| response.strip_suffix(" reply"))?;
+    Some((quoted_selector(request)?, quoted_selector(response)?))
+}
+
+fn actor_label(label: &str) -> bool {
+    !label.is_empty()
+        && label.split_whitespace().all(|token| {
+            token
                 .chars()
                 .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
-                || [
+                && ![
                     "if",
                     "when",
                     "unless",
@@ -235,14 +348,6 @@ fn immediate_response_clause(clause: &str) -> Option<(&str, &str)> {
                 .iter()
                 .any(|word| token.eq_ignore_ascii_case(word))
         })
-    {
-        return None;
-    }
-    let (request, response) = clauses.split_once(" command with a single ")?;
-    let response = response
-        .strip_suffix(" response")
-        .or_else(|| response.strip_suffix(" reply"))?;
-    Some((quoted_selector(request)?, quoted_selector(response)?))
 }
 
 fn quoted_selector(text: &str) -> Option<&str> {
@@ -598,6 +703,7 @@ pub(super) struct Offer<'a> {
     subject: Option<String>,
     names: BTreeMap<String, Range<usize>>,
     excerpts: Vec<Range<usize>>,
+    structural_excerpts: Vec<Range<usize>>,
     framing_excerpts: BTreeSet<RangeKey>,
     declarations: BTreeSet<RangeKey>,
     reports: BTreeMap<String, (String, Range<usize>)>,
@@ -712,6 +818,53 @@ fn section_names_selector_role(heading: &str, role: &str) -> bool {
     })
 }
 
+fn table_caption(source: &str, table_start: usize) -> Option<Range<usize>> {
+    let before = source.get(..table_start)?.trim_end();
+    let caption = before.lines().next_back()?;
+    let (label, _) = caption.strip_prefix("Table ")?.split_once(". ")?;
+    if label.is_empty()
+        || !label.chars().any(|ch| ch.is_ascii_digit())
+        || !label
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || matches!(ch, '-' | '.'))
+    {
+        return None;
+    }
+    Some(before.len() - caption.len()..before.len())
+}
+
+fn containing_section(ir: &SemanticIr, evidence: &Range<usize>) -> Option<Range<usize>> {
+    ir.graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Section { span, .. }
+                if span.start <= evidence.start && evidence.end <= span.end =>
+            {
+                Some(span)
+            }
+            _ => None,
+        })
+        .min_by_key(|span| span.len())
+        .cloned()
+}
+
+fn declaration_caption(
+    ir: &SemanticIr,
+    source: &str,
+    declaration: &Range<usize>,
+) -> Option<Range<usize>> {
+    let table = ir.graph.nodes.iter().find_map(|node| match &node.data {
+        NodeData::Table { span, .. }
+            if span.start <= declaration.start && declaration.end <= span.end =>
+        {
+            Some(span)
+        }
+        _ => None,
+    })?;
+    table_caption(source, table.start)
+}
+
 impl<'a> Offer<'a> {
     pub(super) fn new(ir: &'a SemanticIr, source: &'a str, target: &str) -> Option<Self> {
         let frame_only = target.starts_with(CODEC_PREFIX);
@@ -723,6 +876,7 @@ impl<'a> Offer<'a> {
             .map(|n| (n.id.as_str(), &n.data))
             .collect();
         let mut framing_excerpts = BTreeSet::new();
+        let mut structural_excerpts = BTreeSet::new();
         let mut declarations = BTreeSet::new();
         let mut names = BTreeMap::new();
         for evidence in &framing.evidence {
@@ -797,26 +951,16 @@ impl<'a> Offer<'a> {
                     }
                     declarations.insert(key(span));
                     excerpts.insert(key(span));
+                    if frame_only && let Some(caption) = declaration_caption(ir, source, span) {
+                        structural_excerpts.insert(key(&caption));
+                    }
                     let NodeData::Evidence { span: name, .. } =
                         nodes.get(alternative.name_evidence.as_str())?
                     else {
                         return None;
                     };
                     names.insert(alternative.name.clone(), name.clone());
-                    if let Some(heading) = ir
-                        .graph
-                        .nodes
-                        .iter()
-                        .filter_map(|node| match &node.data {
-                            NodeData::Section { span: section, .. }
-                                if section.start <= span.start && section.end >= span.end =>
-                            {
-                                Some(section)
-                            }
-                            _ => None,
-                        })
-                        .min_by_key(|section| section.len())
-                    {
+                    if let Some(heading) = containing_section(ir, span) {
                         let line = source.get(heading.clone())?.lines().next()?;
                         excerpts.insert((heading.start, heading.start + line.len()));
                     }
@@ -861,6 +1005,37 @@ impl<'a> Offer<'a> {
             }
         }
         reports.retain(|name, _| !ambiguous_reports.contains(name));
+        if frame_only {
+            // A framing review can cite only line delimiters and syntax can cite only
+            // a grammar block. Reuse an explicit first-field sentence in their shared
+            // section without changing the prompts or fingerprints of stored reviews.
+            let syntax = ir.message_semantics.get(SYNTAX_RECORD)?;
+            let framing_sections = framing_excerpts
+                .iter()
+                .filter_map(|&(start, end)| containing_section(ir, &(start..end)))
+                .collect::<Vec<_>>();
+            let mut possible = ir.graph.nodes.iter().filter_map(|node| match &node.data {
+                NodeData::Block {
+                    block_kind: StructuralBlock::Prose,
+                    span,
+                } if span.len() <= 2_500
+                    && message_wire_rust::declares_single_letter_selector(
+                        &source[span.clone()],
+                    ) =>
+                {
+                    let section = containing_section(ir, span)?;
+                    (framing_sections.contains(&section) && syntax.evidence.iter().any(|id| {
+                        matches!(nodes.get(id.as_str()), Some(NodeData::Evidence { span, .. }) if
+                                containing_section(ir, span).as_ref() == Some(&section))
+                    }))
+                    .then_some(key(span))
+                }
+                _ => None,
+            });
+            if let Some(span) = possible.next().filter(|_| possible.next().is_none()) {
+                structural_excerpts.insert(span);
+            }
+        }
         let excerpts: Vec<_> = excerpts
             .into_iter()
             .map(|(start, end)| start..end)
@@ -871,6 +1046,10 @@ impl<'a> Offer<'a> {
             subject,
             names,
             excerpts,
+            structural_excerpts: structural_excerpts
+                .into_iter()
+                .map(|(start, end)| start..end)
+                .collect(),
             framing_excerpts,
             declarations,
             reports,
@@ -961,20 +1140,7 @@ impl<'a> Offer<'a> {
     }
 
     fn enclosing_heading(&self, declaration: &Range<usize>) -> Option<Range<usize>> {
-        let span = self
-            .ir
-            .graph
-            .nodes
-            .iter()
-            .filter_map(|node| match &node.data {
-                NodeData::Section { span, .. }
-                    if span.start <= declaration.start && declaration.end <= span.end =>
-                {
-                    Some(span)
-                }
-                _ => None,
-            })
-            .min_by_key(|span| span.len())?;
+        let span = containing_section(self.ir, declaration)?;
         let heading = self.source[span.clone()].lines().next()?;
         let exact = span.start..span.start + heading.len();
         self.excerpts.contains(&exact).then_some(exact)
@@ -1005,18 +1171,46 @@ impl<'a> Offer<'a> {
     }
 
     fn derived_codec_record(&self) -> Option<Record> {
+        use message_identifier::{IdentifierAssessment, IdentifierIssue, LiteralRole, SourceRole};
         let subject = self.subject.as_deref()?;
         let entity = subject.strip_prefix("message_semantic:")?;
         let entry = self.ir.message_index.as_ref()?.get(entity)?;
         let verified_column = match entry.wire_discriminator.as_ref() {
-            Some(message_identifier::IdentifierAssessment::ModelSupported {
+            Some(IdentifierAssessment::ModelSupported {
                 proposal,
                 header_evidence: Some(header),
                 ..
             }) => Some((header, &proposal.evidence)),
+            Some(IdentifierAssessment::ModelSupported {
+                value: Literal::Text(_),
+                header_evidence: None,
+                ..
+            }) => None,
             None
-            | Some(message_identifier::IdentifierAssessment::Unresolved {
-                issue: message_identifier::IdentifierIssue::NoProposal,
+            | Some(IdentifierAssessment::Unresolved {
+                issue:
+                    IdentifierIssue::NoProposal
+                    | IdentifierIssue::InvalidLiteralEvidence
+                    | IdentifierIssue::InvalidVerification
+                    | IdentifierIssue::InvalidHeaderEvidence
+                    | IdentifierIssue::SourceAuthority {
+                        role: SourceRole::Unclear,
+                        ..
+                    }
+                    | IdentifierIssue::WireMeaning {
+                        role:
+                            LiteralRole::Count
+                            | LiteralRole::PayloadValue
+                            | LiteralRole::Label
+                            | LiteralRole::Unclear,
+                    },
+            }) => None,
+            Some(IdentifierAssessment::Unresolved {
+                issue: IdentifierIssue::SourceAuthority { evidence: Some(id), .. },
+            }) if self.ir.graph.nodes.iter().any(|node| {
+                node.id == *id
+                    && matches!(&node.data, NodeData::Evidence { span, .. } if !self.declarations.iter()
+                        .any(|&(start,end)| span.start < end && start < span.end))
             }) => None,
             _ => return None,
         };
@@ -1073,6 +1267,9 @@ impl<'a> Offer<'a> {
             .excerpts
             .iter()
             .filter(|span| self.framing_excerpts.contains(&key(span)))
+            .chain(self.structural_excerpts.iter().filter(|span| {
+                message_wire_rust::declares_single_letter_selector(&self.source[(*span).clone()])
+            }))
             .find_map(|span| {
                 let quote = &self.source[span.clone()];
                 let shared = evidence_id(span);
@@ -1087,7 +1284,12 @@ impl<'a> Offer<'a> {
                 }
                 let section = self
                     .enclosing_heading(declaration)
-                    .filter(|span| section_names_selector_role(&self.source[span.clone()], role));
+                    .filter(|span| section_names_selector_role(&self.source[span.clone()], role))
+                    .or_else(|| {
+                        declaration_caption(self.ir, self.source, declaration).filter(|span| {
+                            section_names_selector_role(&self.source[span.clone()], role)
+                        })
+                    });
                 let (header, row) = message_identifier::catalogue_text_role_evidence(
                     &self.ir.graph,
                     &reviewed_rows,
@@ -1194,11 +1396,19 @@ impl<'a> Offer<'a> {
     }
 
     fn witness(&self, record: &Record) -> Vec<&Range<usize>> {
-        self.excerpts
+        let derived = self.derived_codec_record().as_ref() == Some(record);
+        let mut spans = Vec::new();
+        for span in self
+            .excerpts
             .iter()
             .chain(self.reports.values().map(|(_, span)| span))
-            .filter(|span| record.evidence.contains(&evidence_id(span)))
-            .collect()
+            .chain(self.structural_excerpts.iter().filter(|_| derived))
+        {
+            if record.evidence.contains(&evidence_id(span)) && !spans.contains(&span) {
+                spans.push(span);
+            }
+        }
+        spans
     }
 
     fn requirements(&self) -> BTreeSet<String> {

@@ -145,6 +145,8 @@ struct SourceBlockers<'a> {
     selector_peers: &'a [&'a str],
     authority: Option<message_catalogue::DeclarationRole>,
     payload_gaps: Option<&'a message_catalogue::PayloadGaps<'a>>,
+    unit_conflict: Option<&'a message_payload_quality::UnitConflict<'a>>,
+    cardinality_conflict: Option<&'a Record>,
     examples: &'a [FrameExample<'a>],
     format_exclusions: Option<&'a FormatExclusions<'a>>,
 }
@@ -453,6 +455,11 @@ impl Batch<'_> {
         let mut unresolved_positional_defaults = 0;
         let mut unresolved_named_defaults = 0;
         let mut unresolved_optional_positions = 0;
+        let mut source_cardinality_conflicts = 0;
+        let mut unresolved_numeric_positions = 0;
+        let mut unresolved_named_enumerations = 0;
+        let mut unresolved_named_presence = 0;
+        let mut unresolved_source_units = 0;
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
         let mut unresolved_variants = 0;
@@ -574,16 +581,29 @@ impl Batch<'_> {
             unresolved_positional_defaults += source_gaps.positional_defaults.len();
             unresolved_named_defaults += source_gaps.named_defaults.len();
             unresolved_optional_positions += source_gaps.optional_positions.len();
+            unresolved_numeric_positions += source_gaps.numeric_positions.len();
+            unresolved_named_enumerations += source_gaps.named_enumerations.len();
+            unresolved_named_presence += source_gaps.named_presence.len();
             let unique_example_owner = wire_selector.as_ref().is_some_and(|value| {
                 value["kind"] == "text"
                     && discriminators
                         .get(&value.to_string())
                         .is_some_and(|ids| ids.len() == 1)
             });
+            let unit_conflict = catalogue.unit_conflict(entry, &ir.message_semantics, &subject);
+            let cardinality_conflict = catalogue
+                .cardinality_issue(entry, &ir.message_semantics, &subject)
+                .map(|issue| issue.record(&subject));
+            source_cardinality_conflicts += usize::from(cardinality_conflict.is_some());
+            unresolved_source_units += unit_conflict
+                .as_ref()
+                .map_or(0, |conflict| conflict.fields.len());
             let source_blockers = SourceBlockers {
                 selector_peers: &selector_peers,
                 authority: authority_gap,
                 payload_gaps: Some(&source_gaps),
+                unit_conflict: unit_conflict.as_ref(),
+                cardinality_conflict: cardinality_conflict.as_ref(),
                 examples: if unique_example_owner {
                     &source_examples
                 } else {
@@ -625,6 +645,7 @@ impl Batch<'_> {
                 "declarations": entry.declarations,
                 "declaration_roles": declaration_roles,
                 "source_payload_gaps": source_gaps,
+                "source_cardinality_conflict": cardinality_conflict,
                 "discriminator_assessment": entry.wire_discriminator,
                 "same_spelling_peers": peers,
                 "wire_selector": wire_selector,
@@ -690,7 +711,15 @@ impl Batch<'_> {
                 .copied()
                 .unwrap_or_default()
         };
-        let counts = json!({
+        let source_time_quantities = counts(|finding| {
+            matches!(
+                finding,
+                Finding::Structural {
+                    fact: Fact::TimeQuantity { .. }
+                }
+            )
+        });
+        let mut counts = json!({
             "typed_wire_discriminators": typed_selectors,
             "typed_semantic_records": ir.message_semantics.len(),
             "typed_parameter_records": counts(|finding| matches!(finding.supported_fact(), Some(Fact::Parameter { .. }))),
@@ -714,6 +743,10 @@ impl Batch<'_> {
             "unresolved_source_positional_defaults": unresolved_positional_defaults,
             "unresolved_source_named_defaults": unresolved_named_defaults,
             "unresolved_source_optional_positions": unresolved_optional_positions,
+            "unresolved_source_numeric_positions": unresolved_numeric_positions,
+            "unresolved_source_named_enumerations": unresolved_named_enumerations,
+            "unresolved_source_units": unresolved_source_units,
+            "source_cardinality_conflicts": source_cardinality_conflicts,
             "complete_directional_payload_contracts": complete_payloads,
             "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
                 node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
@@ -723,6 +756,9 @@ impl Batch<'_> {
             )),
             "derived_immediate_response_relationships": counts(|finding| matches!(
                 finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::RespondsImmediatelyTo, .. } }
+            )),
+            "derived_configuration_relationships": counts(|finding| matches!(
+                finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::UsesConfigurationOf, .. } }
             )),
             "ready_generated_message_scopes": self.ready_message_scopes,
             "source_ready_message_scopes": source_ready_scopes,
@@ -741,6 +777,8 @@ impl Batch<'_> {
             "verification_by_status": self.verification_counts,
             "llm_code_generation_calls": 0,
         });
+        counts["unresolved_source_named_presence"] = json!(unresolved_named_presence);
+        counts["source_time_quantities"] = json!(source_time_quantities);
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -818,7 +856,14 @@ impl Batch<'_> {
             source_blockers.format_exclusions,
             &mut requirements,
         );
-        if source_blockers.authority == Some(message_catalogue::DeclarationRole::Illustrative) {
+        let declared_non_operative = matches!(
+            source_blockers.authority,
+            Some(
+                message_catalogue::DeclarationRole::Illustrative
+                    | message_catalogue::DeclarationRole::Reserved
+            )
+        );
+        if declared_non_operative {
             requirements["scope_applicability"] = json!("not_applicable");
         }
         let applicability = scope_status(scope, &requirements, false);
@@ -842,7 +887,10 @@ impl Batch<'_> {
                 detail: Some(issue.into()),
             });
         }
-        if let Some(authority) = source_blockers.authority {
+        if let Some(authority) = source_blockers
+            .authority
+            .filter(|_| !declared_non_operative)
+        {
             blockers.push(Blocker {
                 requirement: "operative_declaration_authority".into(),
                 status:
@@ -853,6 +901,34 @@ impl Batch<'_> {
                     }
                     .into(),
                 detail: Some(format!("{authority:?}")),
+            });
+        }
+        if direction == "outgoing"
+            && scope != "behavior"
+            && let Some(conflict) = source_blockers.cardinality_conflict
+            && let Finding::Conflicting { issue } = &conflict.finding
+        {
+            blockers.push(Blocker {
+                requirement: "source_payload_cardinality".into(),
+                status: "conflicting".into(),
+                detail: Some(issue.clone()),
+            });
+        }
+        if direction == "outgoing"
+            && scope != "behavior"
+            && let Some(conflict) = source_blockers.unit_conflict
+        {
+            blockers.push(Blocker {
+                requirement: "source_payload_units".into(),
+                status: "unresolved".into(),
+                detail: Some(
+                    conflict
+                        .fields
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
             });
         }
         if direction == "outgoing"
@@ -889,6 +965,30 @@ impl Batch<'_> {
                     gaps.optional_positions
                         .iter()
                         .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_numeric_positions",
+                    gaps.numeric_positions
+                        .iter()
+                        .map(|index| (index + 1).to_string())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_named_enumerations",
+                    gaps.named_enumerations
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_named_presence",
+                    gaps.named_presence
+                        .iter()
+                        .copied()
                         .collect::<Vec<_>>()
                         .join(", "),
                 ),

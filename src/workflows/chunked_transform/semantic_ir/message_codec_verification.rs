@@ -24,11 +24,18 @@ pub(in super::super) enum CodecVerification {
 pub(in super::super) struct FrameExample<'a> {
     body: &'a str,
     span: Range<usize>,
-    canonical: bool,
+    expectation: ExampleExpectation,
 }
 
-/// Only code under an explicit validity or canonicality claim is a positive
-/// wire oracle. The source layout and exact selectors bind examples to codecs.
+#[derive(Clone, Copy, Debug)]
+enum ExampleExpectation {
+    Accepted,
+    Canonical,
+    RejectedByReceiver,
+}
+
+/// Require an explicit acceptance, canonicality or receive rejection claim.
+/// The source layout and exact selectors bind examples to their codecs.
 pub(in super::super) fn frame_examples<'a>(
     graph: &SemanticGraph,
     source: &'a str,
@@ -61,10 +68,15 @@ pub(in super::super) fn frame_examples<'a>(
             continue;
         };
         let title = heading.trim_start_matches('#').trim();
-        let canonical = title.eq_ignore_ascii_case("canonical wire frame examples");
-        if !canonical && !title.eq_ignore_ascii_case("valid wire frame examples") {
+        let expectation = if title.eq_ignore_ascii_case("canonical wire frame examples") {
+            ExampleExpectation::Canonical
+        } else if title.eq_ignore_ascii_case("valid wire frame examples") {
+            ExampleExpectation::Accepted
+        } else if title.eq_ignore_ascii_case("wire frame bodies rejected by the receiver") {
+            ExampleExpectation::RejectedByReceiver
+        } else {
             continue;
-        }
+        };
         let fenced = crate::utils::stringutils::iter_fenced_blocks(&source[span.clone()]);
         for code in fenced
             .into_iter()
@@ -80,7 +92,7 @@ pub(in super::super) fn frame_examples<'a>(
                     examples.push(FrameExample {
                         body,
                         span: from..from + body.len(),
-                        canonical,
+                        expectation,
                     });
                 }
             }
@@ -120,10 +132,10 @@ fn example_assertions(
         })
     }).take(24).map(|example| {
         let wire = format!("{}{ending}", example.body);
-        let assertion = if example.canonical {
-            format!("assert_eq!(Message::parse({wire:?}.as_bytes()).unwrap().canonical_wire().as_deref(), Some({wire:?}));")
-        } else {
-            format!("assert!(Message::parse({wire:?}.as_bytes()).is_ok());")
+        let assertion = match example.expectation {
+            ExampleExpectation::Canonical => format!("assert_eq!(Message::parse({wire:?}.as_bytes()).unwrap().canonical_wire().as_deref(), Some({wire:?}));"),
+            ExampleExpectation::Accepted => format!("assert!(Message::parse({wire:?}.as_bytes()).is_ok());"),
+            ExampleExpectation::RejectedByReceiver => format!("assert!(Message::parse({wire:?}.as_bytes()).is_err());"),
         };
         (example.span.clone(), assertion)
     }).collect()

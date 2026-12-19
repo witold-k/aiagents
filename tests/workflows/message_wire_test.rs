@@ -991,6 +991,71 @@ fn the_shared_message_type_role_binds_a_reviewed_catalogue_even_without_a_select
 }
 
 #[test]
+fn exact_declaration_and_shared_grammar_can_recover_from_a_rejected_literal_interpretation() {
+    use message_identifier::{IdentifierAssessment, IdentifierIssue, LiteralRole, SourceRole};
+    let source = SOURCE
+        .replace(
+            "The selector is the first field.",
+            "The first field is a message type, a single alphabetic character.",
+        )
+        .replace("## Messages", "## Message Types, Sender (Gauge)")
+        .replace(
+            "`MEASURE` is sent",
+            "| Type | Definition |\n| --- | --- |\n| `m` | is sent",
+        );
+    let (mut ir, entity) = test_ir_for_name(&source, "m");
+    for node in &mut ir.graph.nodes {
+        if let NodeData::Declaration { alternatives, .. } = &mut node.data {
+            alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+        }
+    }
+    let target = format!("{CODEC_PREFIX}{entity}");
+    for (issue, allowed) in [
+        (
+            IdentifierIssue::WireMeaning {
+                role: LiteralRole::Count,
+            },
+            true,
+        ),
+        (IdentifierIssue::InvalidLiteralEvidence, true),
+        (
+            IdentifierIssue::WireMeaning {
+                role: LiteralRole::Conditional,
+            },
+            false,
+        ),
+        (IdentifierIssue::AmbiguousRowWitness, false),
+        (
+            IdentifierIssue::SourceAuthority {
+                role: SourceRole::Reserved,
+                evidence: None,
+            },
+            false,
+        ),
+    ] {
+        let assessment = IdentifierAssessment::Unresolved { issue };
+        ir.message_index
+            .as_mut()
+            .unwrap()
+            .get_mut(&entity)
+            .unwrap()
+            .wire_discriminator = Some(assessment.clone());
+        let offer = Offer::new(&ir, &source, &target).unwrap();
+        let derived = offer.derived_codec_record();
+        assert_eq!(derived.is_some(), allowed, "{assessment:?}");
+        if let Some(record) = derived {
+            assert!(
+                matches!(record.finding.supported_fact(), Some(Fact::TextWireUse { selector, .. }) if selector == "m")
+            );
+        }
+        assert_eq!(
+            ir.message_index.as_ref().unwrap()[&entity].wire_discriminator,
+            Some(assessment)
+        );
+    }
+}
+
+#[test]
 fn an_explicit_local_endpoint_heading_adds_direction_to_the_codec_binding() {
     let source = SOURCE
         .replace("## Messages", "## Messages from gauge to display")

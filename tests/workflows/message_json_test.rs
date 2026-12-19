@@ -85,3 +85,55 @@ fn message_selection_rejects_duplicate_exact_names_and_keeps_case() {
     assert_eq!(select_message(&ir, "entity:1").unwrap(), "entity:1");
     assert!(select_message(&ir, "A").unwrap_err().contains("Ambiguous"));
 }
+
+#[test]
+fn a_named_selection_prefers_the_unique_current_definition_to_a_numbered_example() {
+    use super::*;
+    use simplelexer::tablelexer::DocumentAnalysis;
+    let source = "## 3 Current definitions\n\nREAD is a current command.\n\n## 4 Examples\n\n## 4.1 Sample traffic\n\nREAD 3\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let tree = SourceTree::from_analysis(&analysis);
+    let tables = super::super::super::logical_rows::reconstruct(&analysis);
+    let mut builder = Builder::default();
+    builder.structure(&tree, &tables, source).unwrap();
+    let mut identities = Vec::new();
+    for (offset, _) in source.match_indices("READ") {
+        let evidence = builder.fragment(offset..offset + 4, source).unwrap();
+        let declaration = declaration_id(DeclarationId(offset));
+        let entity = format!("entity:{offset}");
+        builder.node(&entity, NodeData::Entity).unwrap();
+        builder
+            .node(
+                &declaration,
+                NodeData::Declaration {
+                    alternatives: vec![DeclarationAlternative {
+                        category: "message".into(),
+                        origin: DeclarationOrigin::ExtractedAssertion,
+                        name: "READ".into(),
+                        name_evidence: evidence.clone(),
+                        declaration_evidence: evidence,
+                        aliases: Vec::new(),
+                    }],
+                    identity_conflict: false,
+                    category_disagreement: false,
+                },
+            )
+            .unwrap();
+        builder.edge(&entity, &declaration, EdgeKind::EntityDeclaration);
+        identities.push(entity);
+    }
+    let graph = builder.finish();
+    let ir = SemanticIr {
+        schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "fixture.md".into(),
+            source_bytes: source.len(),
+            source_fingerprint: String::new(),
+        },
+        message_index: Some(message_projection::project(&graph)),
+        message_semantics: BTreeMap::new(),
+        graph,
+    };
+    assert_eq!(select_message(&ir, "READ").unwrap(), &identities[0]);
+    assert_eq!(select_message(&ir, &identities[1]).unwrap(), &identities[1]);
+}

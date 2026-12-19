@@ -128,6 +128,10 @@ pub(super) enum Fact {
     OperativeDefinition {
         message: String,
     },
+    TimeQuantity {
+        parameter: String,
+        epoch_based: bool,
+    },
     PayloadContract {
         message: String,
         parameters: BTreeSet<String>,
@@ -893,6 +897,7 @@ pub(super) enum Relation {
     RespondsTo,
     RespondsImmediatelyTo,
     ControlsPeriodOf,
+    UsesConfigurationOf,
     RequiresPrior,
 }
 
@@ -1010,6 +1015,10 @@ impl Fact {
             Self::Subject { entity, .. } => !entity.is_empty(),
             Self::OperativeDefinition { message } => {
                 ids.insert((message, ReferenceKind::Message));
+                true
+            }
+            Self::TimeQuantity { parameter, .. } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
                 true
             }
             Self::PayloadContract {
@@ -1556,6 +1565,7 @@ fn validate_record(
                     | Fact::PacketIntegrity { .. }
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
+                    | Fact::TimeQuantity { .. }
                     | Fact::Relationship { .. }
             ) && fact.references(&mut implicit)
                 && !record.evidence.is_empty()

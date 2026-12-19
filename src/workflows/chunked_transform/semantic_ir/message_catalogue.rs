@@ -37,6 +37,11 @@ pub(super) struct LiteralWitness<Span> {
     pub(super) evidence: Vec<Span>,
 }
 
+pub(super) struct DomainWitness<'a> {
+    pub(super) values: BTreeSet<&'a str>,
+    pub(super) span: &'a Range<usize>,
+}
+
 pub(super) fn represents_fixed_value(
     value: &crate::workflows::message_semantics::ValueType,
     literal: &Literal,
@@ -81,6 +86,9 @@ pub(super) struct PayloadGaps<'a> {
     pub(super) positional_defaults: BTreeSet<usize>,
     pub(super) named_defaults: BTreeSet<&'a str>,
     pub(super) optional_positions: BTreeSet<String>,
+    pub(super) numeric_positions: BTreeSet<usize>,
+    pub(super) named_enumerations: BTreeSet<&'a str>,
+    pub(super) named_presence: BTreeSet<&'a str>,
 }
 
 impl PayloadGaps<'_> {
@@ -91,6 +99,9 @@ impl PayloadGaps<'_> {
             && self.positional_defaults.is_empty()
             && self.named_defaults.is_empty()
             && self.optional_positions.is_empty()
+            && self.numeric_positions.is_empty()
+            && self.named_enumerations.is_empty()
+            && self.named_presence.is_empty()
     }
 }
 
@@ -119,6 +130,7 @@ pub(super) enum DeclarationRole {
     ConflictingDeclaration,
     Historical,
     Illustrative,
+    Reserved,
 }
 
 impl<'a> Catalogue<'a> {
@@ -183,6 +195,13 @@ impl<'a> Catalogue<'a> {
             });
         }
         let mut rows: Vec<_> = physical.into_values().collect();
+        rows.sort_unstable_by_key(|row| {
+            let table_start = match nodes[row.table] {
+                NodeData::Table { span, .. } => span.start,
+                _ => usize::MAX,
+            };
+            (table_start, row.grid_row)
+        });
         let mut names_by_start = BTreeMap::<usize, Vec<(&str, usize)>>::new();
         for (&id, node) in &nodes {
             let NodeData::Declaration { alternatives, .. } = node else {
@@ -242,7 +261,7 @@ impl<'a> Catalogue<'a> {
                 .then_some(edge.to.as_str())
             })
             .collect();
-        let section_headings: Vec<_> = graph
+        let mut section_headings: Vec<_> = graph
             .edges
             .iter()
             .filter_map(|edge| {
@@ -261,35 +280,14 @@ impl<'a> Catalogue<'a> {
                 Some((span, quote.as_str()))
             })
             .collect();
+        section_headings.sort_unstable_by_key(|(span, _)| span.start);
         let revision_sections = section_headings
             .iter()
             .filter_map(|&(span, quote)| {
                 super::super::coverage_audit::exact_revision_heading(quote).then_some(span)
             })
             .collect();
-        let example_sections = section_headings
-            .iter()
-            .filter_map(|&(span, quote)| {
-                let heading = quote
-                    .trim()
-                    .trim_start_matches('#')
-                    .trim_start_matches(|c: char| {
-                        c.is_whitespace() || c.is_ascii_digit() || c == '.'
-                    })
-                    .trim_end();
-                [
-                    "Example",
-                    "Examples",
-                    "Worked Example",
-                    "Worked Examples",
-                    "Application Examples",
-                    "Usage Examples",
-                ]
-                .iter()
-                .any(|label| heading.eq_ignore_ascii_case(label))
-                .then_some(span)
-            })
-            .collect();
+        let example_sections = illustrative_sections(&section_headings);
         let sections = graph
             .nodes
             .iter()
@@ -542,6 +540,23 @@ impl<'a> Catalogue<'a> {
                 )
         }) {
             DeclarationRole::Header
+        } else if locations.iter().all(|(index, identifier)| {
+            if self.owned_rows(*index, identifier).len() != 1 {
+                return false;
+            }
+            let mut meaning = self.rows[*index]
+                .cells
+                .iter()
+                .filter(|cell| cell.span != identifier.span)
+                .map(|cell| cell.quote.trim())
+                .filter(|quote| !quote.is_empty());
+            meaning.next().is_some_and(|quote| {
+                ["reserved", "reserved for future use", "unassigned"]
+                    .iter()
+                    .any(|label| quote.trim_end_matches('.').eq_ignore_ascii_case(label))
+            }) && meaning.next().is_none()
+        }) {
+            DeclarationRole::Reserved
         } else if locations
             .iter()
             .all(|(index, _)| self.repeated_leading.contains(index))
@@ -573,6 +588,8 @@ impl<'a> Catalogue<'a> {
             Some(DeclarationRole::Historical)
         } else if roles.contains(&DeclarationRole::Illustrative) {
             Some(DeclarationRole::Illustrative)
+        } else if roles.contains(&DeclarationRole::Reserved) {
+            Some(DeclarationRole::Reserved)
         } else {
             Some(DeclarationRole::Header)
         }
@@ -616,6 +633,96 @@ impl<'a> Catalogue<'a> {
         witnesses
     }
 
+    pub(super) fn supports_named_binding(
+        &self,
+        message: &MessageProjection,
+        key: &str,
+        evidence: &BTreeSet<String>,
+    ) -> bool {
+        self.named_witnesses(message)
+            .get(key)
+            .is_some_and(|witnesses| {
+                witnesses.iter().all(|witness| {
+                    evidence.iter().any(|id| {
+                        matches!(self.nodes.get(id.as_str()), Some(NodeData::Evidence { span, .. })
+                    if span.start <= witness.start && witness.end <= span.end)
+                    })
+                })
+            })
+    }
+
+    /// Gather context for an exact key from its unambiguous logical slot.
+    /// Keep these retrieval excerpts separate from the key's binding witnesses.
+    pub(super) fn named_contexts(
+        &self,
+        message: &MessageProjection,
+        witnesses: &BTreeMap<&str, Vec<&'a Range<usize>>>,
+    ) -> BTreeMap<String, NamedContext> {
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        let row_keys = |row: &Row<'_>| {
+            witnesses
+                .iter()
+                .filter(|(_, spans)| row.cells.iter().any(|cell| spans.contains(&cell.span)))
+                .map(|(key, _)| *key)
+                .collect::<BTreeSet<_>>()
+        };
+        let mut contexts = BTreeMap::<_, NamedContext>::new();
+        for (index, row) in rows.iter().enumerate() {
+            let keys = row_keys(row);
+            let mut keys = keys.into_iter();
+            let Some(key) = keys.next().filter(|_| keys.next().is_none()) else {
+                continue;
+            };
+            let context = contexts.entry(key.to_owned()).or_default();
+            context
+                .cells
+                .extend(row.cells.iter().map(|cell| cell.span.clone()));
+            if let Some((optional, span)) = rows[..=index]
+                .iter()
+                .rev()
+                .enumerate()
+                .take_while(|(distance, other)| {
+                    other.table == row.table
+                        && other.grid_row.checked_add(*distance) == Some(row.grid_row)
+                })
+                .find_map(|(_, row)| named_presence_header(row))
+            {
+                context.cells.push(span.clone());
+                if optional {
+                    context.optional_headers.push(span.clone());
+                } else {
+                    context.required_header = true;
+                }
+            }
+            for (distance, next) in rows[index + 1..].iter().enumerate().take(2) {
+                if next.table != row.table
+                    || row.grid_row.checked_add(distance + 1) != Some(next.grid_row)
+                {
+                    break;
+                }
+                if !row_keys(next).is_empty() || named_presence_header(next).is_some() {
+                    break;
+                }
+                for cell in &next.cells {
+                    let lower = cell.quote.to_ascii_lowercase();
+                    if [
+                        "if this parameter ",
+                        "if this key ",
+                        "this parameter ",
+                        "this key ",
+                    ]
+                    .iter()
+                    .any(|cue| lower.starts_with(cue))
+                        || lower.starts_with(&format!("{} is specified ", key.to_ascii_lowercase()))
+                    {
+                        context.cells.push(cell.span.clone());
+                    }
+                }
+            }
+        }
+        contexts
+    }
+
     pub(super) fn payload_issue(
         &self,
         ir: &SemanticIr,
@@ -632,7 +739,8 @@ impl<'a> Catalogue<'a> {
         {
             return None;
         }
-        let gaps = self.payload_gaps(ir, entity, message);
+        let mut gaps = self.payload_gaps(ir, entity, message);
+        gaps.named_presence.clear();
         if gaps.is_empty() {
             return None;
         }
@@ -642,6 +750,8 @@ impl<'a> Catalogue<'a> {
         let named_defaults = self.named_defaults(message);
         let optional_positions = self.optional_positions(message);
         let open_indexes = self.open_index_witnesses(message);
+        let numeric = self.numeric_positions(message);
+        let domains = self.named_enumerations(message);
         let evidence: BTreeSet<_> = gaps
             .named
             .iter()
@@ -681,20 +791,40 @@ impl<'a> Catalogue<'a> {
                     .filter(|(slot, _)| gaps.optional_positions.contains(&slot.description()))
                     .flat_map(|(_, spans)| spans.iter().copied()),
             )
+            .chain(
+                numeric
+                    .as_ref()
+                    .into_iter()
+                    .filter(|_| !gaps.numeric_positions.is_empty())
+                    .flat_map(|positions| positions.evidence.iter().copied()),
+            )
+            .chain(
+                gaps.named_enumerations
+                    .iter()
+                    .flat_map(|key| domains[key].iter().map(|witness| witness.span)),
+            )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
+        let domain_conflict = gaps.named_enumerations.iter().any(|key| {
+            domains[key].first().is_some_and(|first| {
+                domains[key]
+                    .iter()
+                    .any(|other| other.values != first.values)
+            })
+        });
         let conflict = ir.payload_alternatives(&subject).is_none()
             && evidence.len() >= 2
-            && fixed
-                .values()
-                .chain(named_defaults.values())
-                .chain(positional_defaults.values())
-                .any(|values| {
-                    values.first().is_some_and(|first| {
-                        values.iter().any(|witness| witness.value != first.value)
-                    })
-                });
-        let issue = format!(
+            && (domain_conflict
+                || fixed
+                    .values()
+                    .chain(named_defaults.values())
+                    .chain(positional_defaults.values())
+                    .any(|values| {
+                        values.first().is_some_and(|first| {
+                            values.iter().any(|witness| witness.value != first.value)
+                        })
+                    }));
+        let mut issue = format!(
             "Source payload obligations lack contract coverage (named: {:?}, indexed: {:?}, fixed value: {:?}, positional default: {:?}, named default: {:?}, optional position: {:?})",
             gaps.named,
             gaps.indexed,
@@ -703,18 +833,87 @@ impl<'a> Catalogue<'a> {
             gaps.named_defaults,
             gaps.optional_positions
         );
+        if !gaps.numeric_positions.is_empty() {
+            issue.push_str(&format!(
+                ". Missing or incompatible numeric positions: {:?}",
+                gaps.numeric_positions
+            ));
+        }
+        if !gaps.named_enumerations.is_empty() {
+            issue.push_str(&format!(
+                ". Missing or incompatible named enumerations: {:?}",
+                gaps.named_enumerations
+            ));
+        }
         Some(Record {
             evidence,
             requires: BTreeSet::from([subject]),
             finding: if conflict {
+                let detail = if domain_conflict {
+                    "Original clauses specify different closed domains for the same field."
+                } else {
+                    "Original clauses give different literals for the same field."
+                };
                 Finding::Conflicting {
-                    issue: format!(
-                        "{issue}. Original clauses give different literals for the same field."
-                    ),
+                    issue: format!("{issue}. {detail}"),
                 }
             } else {
                 Finding::Unknown { issue }
             },
+        })
+    }
+
+    pub(super) fn time_witness(
+        &self,
+        message: &MessageProjection,
+    ) -> Option<message_payload_quality::TimeWitness> {
+        let mut observations = self.payload_rows(message).filter_map(|row| {
+            let mut types = row.cells.iter().filter_map(|cell| {
+                Some((
+                    message_formalization::numbered_decimal_prefix(cell.quote)?,
+                    cell.span,
+                ))
+            });
+            let (count, type_span) = types.next().filter(|_| types.next().is_none())?;
+            let mut quantity = row.cells.iter().flat_map(|cell| {
+                cell.quote.split(". ").filter_map(move |clause| {
+                    let (described, unit, epoch_based) =
+                        message_payload_quality::time_quantity(clause)?;
+                    (described == count).then_some((unit, epoch_based, cell.span))
+                })
+            });
+            let (unit, epoch_based, quantity_span) =
+                quantity.next().filter(|_| quantity.next().is_none())?;
+            Some(message_payload_quality::TimeWitness {
+                count,
+                unit,
+                epoch_based,
+                evidence: [type_span, quantity_span]
+                    .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                    .into(),
+            })
+        });
+        observations
+            .next()
+            .filter(|_| observations.next().is_none())
+    }
+
+    pub(super) fn unit_conflict<'ir>(
+        &self,
+        message: &MessageProjection,
+        records: &'ir BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<message_payload_quality::UnitConflict<'ir>> {
+        let witness = self.time_witness(message)?;
+        let fields = message_payload_quality::conflicting_fields(records, subject, witness.count);
+        if fields.is_empty() {
+            return None;
+        }
+        Some(message_payload_quality::UnitConflict {
+            fields,
+            evidence: witness.evidence,
+            documented_unit: witness.unit,
+            epoch_based: witness.epoch_based,
         })
     }
 
@@ -732,6 +931,12 @@ impl<'a> Catalogue<'a> {
         let indexed = self.indexed_slots(message);
         let mut witnessed = BTreeMap::new();
         for cell in self.payload_cells(message) {
+            for prefix in message_formalization::explicit_open_prefixes(
+                cell.quote,
+                indexed.keys().map(String::as_str),
+            ) {
+                witnessed.insert(prefix.to_owned(), cell.span);
+            }
             let lower = cell.quote.to_ascii_lowercase();
             let local = message_formalization::observed_indexed_ranges(std::iter::once(cell.quote));
             for clause in lower.split(". ") {
@@ -765,26 +970,86 @@ impl<'a> Catalogue<'a> {
         entity: &str,
         message: &MessageProjection,
     ) -> PayloadGaps<'a> {
+        self.contract_gaps(
+            &ir.message_semantics,
+            &message_formalization::subject(entity),
+            message,
+        )
+    }
+
+    pub(super) fn cardinality_issue(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<message_payload_cardinality::Issue> {
+        let rows = self.payload_rows(message).collect::<Vec<_>>();
+        let mut bounds = BTreeMap::<_, BTreeSet<_>>::new();
+        for (index, row) in rows.iter().enumerate() {
+            for header in self
+                .rows
+                .iter()
+                .filter(|header| {
+                    header.table == row.table && header.grid_row == 0 && row.grid_row > 0
+                })
+                .flat_map(|header| &header.cells)
+            {
+                let Some(cell) = row.cells.iter().find(|cell| cell.column == header.column) else {
+                    continue;
+                };
+                let mut evidence = vec![header.span, cell.span];
+                let bound = message_payload_cardinality::count_cell(header.quote, cell.quote)
+                    .or_else(|| {
+                        // A qualifier on the next physical row can finish the
+                        // count cell of the same original declaration.
+                        let next = rows.get(index + 1)?;
+                        if next.table != row.table
+                            || row.grid_row.checked_add(1) != Some(next.grid_row)
+                        {
+                            return None;
+                        }
+                        let qualifier = next
+                            .cells
+                            .iter()
+                            .find(|other| other.column == header.column)?;
+                        let qualifier_text = qualifier.quote.trim();
+                        let count_text = cell.quote.trim();
+                        if !matches!(
+                            qualifier_text.to_ascii_lowercase().as_str(),
+                            "(minimum)" | "(maximum)"
+                        ) || !count_text.bytes().all(|byte| byte.is_ascii_digit())
+                            || row.logical != next.logical
+                        {
+                            return None;
+                        }
+                        let bound = message_payload_cardinality::count_cell(
+                            header.quote,
+                            &format!("{count_text} {qualifier_text}"),
+                        )?;
+                        evidence.push(qualifier.span);
+                        Some(bound)
+                    });
+                if let Some(bound) = bound {
+                    bounds.entry(bound).or_default().extend(
+                        evidence
+                            .into_iter()
+                            .map(|span| format!("evidence:{}:{}", span.start, span.end)),
+                    );
+                }
+            }
+        }
+        message_payload_cardinality::check(records, subject, bounds)
+    }
+
+    pub(super) fn contract_gaps(
+        &self,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+        message: &MessageProjection,
+    ) -> PayloadGaps<'a> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence};
-        let subject = message_formalization::subject(entity);
-        let direct = format!("{subject}:payload_contract");
-        let contracts = std::iter::once(direct.as_str()).chain(
-            ir.payload_alternatives(&subject)
-                .into_iter()
-                .flat_map(|(_, variants, _)| variants)
-                .filter_map(|variant| variant.contract.as_deref()),
-        );
-        let bindings: Vec<_> = contracts
-            .filter_map(|id| match message_wire_rust::fact(ir, id) {
-                Some(Fact::PayloadContract {
-                    message,
-                    parameters,
-                    ..
-                }) if message == &subject => Some(parameters),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|id| match message_wire_rust::fact(ir, id) {
+        let bindings: Vec<_> = payload_fields(records, subject)
+            .filter_map(|record| match record.finding.supported_fact() {
                 Some(Fact::Parameter {
                     message,
                     binding,
@@ -792,17 +1057,33 @@ impl<'a> Catalogue<'a> {
                     presence,
                     default,
                     ..
-                }) if message == &subject => Some((binding, value, presence, default)),
+                }) if message == subject => Some((binding, value, presence, default)),
                 _ => None,
             })
             .collect();
         let open_indexes = self.open_index_witnesses(message);
+        let named_enumerations = if records.contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            BTreeSet::new()
+        } else {
+            self.named_enumerations(message)
+                .into_iter()
+                .filter_map(|(name, witnesses)| {
+                    let covered = bindings.iter().any(|(binding, value, ..)| {
+                        matches!(binding, Binding::Key { name: key, .. } if key == name)
+                            && witnesses.iter().all(|witness| {
+                                message_payload_quality::represents_domain(value, &witness.values)
+                            })
+                    });
+                    (!covered).then_some(name)
+                })
+                .collect()
+        };
         PayloadGaps {
-            optional_positions: self.uncovered_optional_positions(
-                message,
-                &ir.message_semantics,
-                &subject,
-            ),
+            optional_positions: self.uncovered_optional_positions(message, records, subject),
+            numeric_positions: self.uncovered_numeric_positions(message, records, subject),
+            named_enumerations,
+            named_presence: self.uncovered_named_presence(message, records, subject),
             named: self
                 .named_slots(message)
                 .into_iter()
@@ -866,6 +1147,226 @@ impl<'a> Catalogue<'a> {
         }
     }
 
+    pub(super) fn named_presence(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<&'a str, Vec<(bool, &'a Range<usize>)>> {
+        let mut presence = BTreeMap::<_, Vec<_>>::new();
+        let named = self.named_witnesses(message);
+        for cell in self.payload_cells(message) {
+            for key in cell_named_slots(cell.quote, &BTreeSet::new()) {
+                if !named
+                    .get(key)
+                    .is_some_and(|spans| spans.contains(&cell.span))
+                {
+                    continue;
+                }
+                for (offset, _) in cell.quote.match_indices(key).filter(|(offset, _)| {
+                    cell.quote[*offset + key.len()..]
+                        .trim_start()
+                        .starts_with('=')
+                }) {
+                    let prefix = cell.quote[..offset].trim_end().to_ascii_lowercase();
+                    let mut annotations = [
+                        ("(optional)", true),
+                        ("(required)", false),
+                        ("(mandatory)", false),
+                    ]
+                    .into_iter()
+                    .filter(|(annotation, _)| prefix.ends_with(annotation));
+                    if let Some((_, optional)) = annotations.next() {
+                        presence.entry(key).or_default().push((optional, cell.span));
+                    }
+                }
+            }
+        }
+        presence
+    }
+
+    pub(super) fn uncovered_named_presence(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> BTreeSet<&'a str> {
+        use crate::workflows::message_semantics::{Binding, Fact, Presence};
+        if records.contains_key(&format!("{subject}:payload_alternatives")) {
+            return BTreeSet::new();
+        }
+        self.named_presence(message)
+            .into_iter()
+            .filter_map(|(name, witnesses)| {
+                let covered = payload_fields(records, subject).any(|record| {
+                    matches!(record.finding.supported_fact(),
+                    Some(Fact::Parameter { binding: Binding::Key { name: key, .. }, presence, .. })
+                        if key == name && witnesses.iter().all(|(optional, _)| {
+                            matches!((optional, presence),
+                                (true, Presence::Optional {}) | (false, Presence::Required {}))
+                        }))
+                });
+                (!covered).then_some(name)
+            })
+            .collect()
+    }
+
+    pub(super) fn named_presence_issue(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<Record> {
+        use crate::workflows::message_semantics::Finding;
+        if !records.contains_key(&format!("{subject}:operative")) {
+            return None;
+        }
+        let gaps = self.uncovered_named_presence(message, records, subject);
+        if gaps.is_empty() {
+            return None;
+        }
+        let annotated = self.named_presence(message);
+        let evidence = gaps
+            .iter()
+            .flat_map(|name| &annotated[name])
+            .map(|(_, span)| format!("evidence:{}:{}", span.start, span.end))
+            .collect::<BTreeSet<_>>();
+        let contradictory = gaps.iter().any(|name| {
+            annotated[name]
+                .windows(2)
+                .any(|pair| pair[0].0 != pair[1].0)
+        });
+        let issue = format!("Explicit named field presence remains unresolved: {gaps:?}");
+        Some(Record {
+            finding: if contradictory && evidence.len() >= 2 {
+                Finding::Conflicting { issue }
+            } else {
+                Finding::Unknown { issue }
+            },
+            requires: BTreeSet::from([subject.to_owned()]),
+            evidence,
+        })
+    }
+
+    pub(super) fn named_enumerations(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
+        let known = self.named_slots(message);
+        let mut domains = BTreeMap::<_, Vec<_>>::new();
+        for cell in self.payload_cells(message) {
+            if cell
+                .quote
+                .trim_start()
+                .to_ascii_lowercase()
+                .starts_with("example")
+            {
+                continue;
+            }
+            for (key, values) in message_formalization::declared_keyed_enumerations(cell.quote) {
+                if known.contains(key) {
+                    domains.entry(key).or_default().push(DomainWitness {
+                        values,
+                        span: cell.span,
+                    });
+                }
+            }
+        }
+        domains
+    }
+
+    fn numeric_positions(&self, message: &MessageProjection) -> Option<NumericPositions<'a>> {
+        let mut observed = self.payload_rows(message).filter_map(|row| {
+            let headers = || {
+                self.rows
+                    .iter()
+                    .filter(|header| header.table == row.table && header.grid_row == 0)
+                    .flat_map(|header| &header.cells)
+            };
+            let mut columns = headers().filter(|cell| {
+                matches!(
+                    cell.quote.trim().to_ascii_lowercase().as_str(),
+                    "count"
+                        | "parameter count"
+                        | "field count"
+                        | "number of parameters"
+                        | "no. of parameter(s)"
+                        | "no. of parameters"
+                )
+            });
+            let header = columns.next().filter(|_| columns.next().is_none())?;
+            let mut field_columns = headers().filter(|cell| {
+                matches!(
+                    cell.quote.trim().to_ascii_lowercase().as_str(),
+                    "fields" | "parameters" | "parameter types" | "name of the parameters"
+                )
+            });
+            let field_column = field_columns
+                .next()
+                .filter(|_| field_columns.next().is_none())?;
+            let count = row.cells.iter().find(|cell| cell.column == header.column)?;
+            let size = count.quote.trim().parse::<usize>().ok()?;
+            let cell = row
+                .cells
+                .iter()
+                .find(|cell| cell.column == field_column.column)?;
+            let values = message_formalization::declared_numeric_types(cell.quote)?;
+            if values.len() != size {
+                return None;
+            }
+            Some(NumericPositions {
+                values,
+                evidence: [header.span, count.span, field_column.span, cell.span],
+            })
+        });
+        observed.next().filter(|_| observed.next().is_none())
+    }
+
+    pub(super) fn uncovered_numeric_positions(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> BTreeSet<usize> {
+        use crate::workflows::message_semantics::{Binding, Fact, ValueType};
+        if records.contains_key(&format!("{subject}:payload_alternatives")) {
+            return BTreeSet::new();
+        }
+        let Some(inventory) = self.numeric_positions(message) else {
+            return BTreeSet::new();
+        };
+        let fields = payload_fields(records, subject).collect::<Vec<_>>();
+        inventory
+            .values
+            .into_iter()
+            .enumerate()
+            .filter_map(|(position, expected)| {
+                let covered = fields.iter().any(|record| {
+                    let Some(Fact::Parameter {
+                        binding: Binding::Position { index },
+                        value,
+                        ..
+                    }) = record.finding.supported_fact()
+                    else {
+                        return false;
+                    };
+                    *index == position
+                        && matches!(
+                            (&expected, value),
+                            (
+                                ValueType::LogicalInteger {},
+                                ValueType::LogicalInteger {}
+                                    | ValueType::Integer { .. }
+                                    | ValueType::IntegerEnumeration { .. }
+                            ) | (
+                                ValueType::LogicalDecimal {},
+                                ValueType::LogicalDecimal {} | ValueType::Decimal { .. }
+                            )
+                        )
+                });
+                (!covered).then_some(position)
+            })
+            .collect()
+    }
+
     pub(super) fn uncovered_optional_positions(
         &self,
         message: &MessageProjection,
@@ -873,33 +1374,7 @@ impl<'a> Catalogue<'a> {
         subject: &str,
     ) -> BTreeSet<String> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence, ValueType};
-        let fact = |id: &str| {
-            records
-                .get(id)
-                .and_then(|record| record.finding.supported_fact())
-        };
-        let alternatives = match fact(&format!("{subject}:payload_alternatives")) {
-            Some(Fact::PayloadAlternatives { variants, .. }) => variants.as_slice(),
-            _ => &[],
-        };
-        let direct = format!("{subject}:payload_contract");
-        let fields = std::iter::once(direct.as_str())
-            .chain(
-                alternatives
-                    .iter()
-                    .filter_map(|variant| variant.contract.as_deref()),
-            )
-            .filter_map(|id| match fact(id) {
-                Some(Fact::PayloadContract {
-                    parameters,
-                    message,
-                    ..
-                }) if message == subject => Some(parameters),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|id| records.get(id))
-            .collect::<Vec<_>>();
+        let fields = payload_fields(records, subject).collect::<Vec<_>>();
         self.optional_positions(message).into_iter().filter_map(|(slot, witnesses)| {
             let covered = fields.iter().any(|record| {
                 let Some(Fact::Parameter { binding: Binding::Position { index }, presence, value, .. }) = record.finding.supported_fact() else {
@@ -1091,6 +1566,7 @@ impl<'a> Catalogue<'a> {
         &self,
         message: &MessageProjection,
     ) -> BTreeMap<usize, Vec<LiteralWitness<&'a Range<usize>>>> {
+        let mut defaults = self.named_positional_defaults(message);
         let rows: Vec<_> = self.payload_rows(message).collect();
         let tuple = rows
             .iter()
@@ -1109,7 +1585,7 @@ impl<'a> Catalogue<'a> {
             })
             .collect::<Vec<_>>();
         let [(count, types, declared_count)] = tuple.as_slice() else {
-            return BTreeMap::new();
+            return defaults;
         };
         let witnesses = rows
             .iter()
@@ -1122,11 +1598,51 @@ impl<'a> Catalogue<'a> {
                 })
             })
             .collect::<Vec<_>>();
-        if witnesses.is_empty() {
-            BTreeMap::new()
-        } else {
-            BTreeMap::from([(count - 1, witnesses)])
+        if !witnesses.is_empty() {
+            defaults.entry(count - 1).or_default().extend(witnesses);
         }
+        defaults
+    }
+
+    /// Resolve an omission clause by field label only inside an unambiguous
+    /// counted tuple. The order and label must be printed in the original cells.
+    pub(super) fn named_positional_defaults(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<usize, Vec<LiteralWitness<&'a Range<usize>>>> {
+        let declared_name_spans = self.declared_name_spans(message);
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        let mut declarations = rows.iter().flat_map(|row| {
+            row.cells.iter().filter_map(|types| {
+                let names = message_formalization::packed_decimal_ids(types.quote)?;
+                let mut matching = row.cells.iter().filter(|cell| {
+                    !declared_name_spans.contains(&(cell.span.start, cell.span.end))
+                        && cell.span != types.span
+                        && cell.quote.trim().parse::<usize>() == Ok(names.len())
+                });
+                let count = matching.next().filter(|_| matching.next().is_none())?;
+                Some((names, types.span, count.span))
+            })
+        });
+        let Some((names, types, count)) = declarations
+            .next()
+            .filter(|_| declarations.next().is_none())
+        else {
+            return BTreeMap::new();
+        };
+        let mut defaults = BTreeMap::<_, Vec<_>>::new();
+        for cell in rows.iter().flat_map(|row| &row.cells) {
+            for (index, label) in names.iter().enumerate() {
+                if let Some(value) = message_formalization::named_decimal_default(cell.quote, label)
+                {
+                    defaults.entry(index).or_default().push(LiteralWitness {
+                        value: Literal::Integer(value),
+                        evidence: vec![types, count, cell.span],
+                    });
+                }
+            }
+        }
+        defaults
     }
 
     pub(super) fn named_defaults(
@@ -1322,6 +1838,141 @@ impl<'a> Catalogue<'a> {
             })
             .collect()
     }
+}
+
+struct NumericPositions<'a> {
+    values: Vec<crate::workflows::message_semantics::ValueType>,
+    evidence: [&'a Range<usize>; 4],
+}
+
+fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a Range<usize>> {
+    let mut current = None::<Vec<usize>>;
+    let mut examples = Vec::new();
+    for &(span, quote) in headings {
+        let quote = quote.trim().trim_start_matches('#').trim();
+        let numbered = quote
+            .split_once(char::is_whitespace)
+            .and_then(|(label, title)| {
+                let path = label
+                    .trim_end_matches('.')
+                    .split('.')
+                    .map(str::parse::<usize>)
+                    .collect::<Result<Vec<_>, _>>()
+                    .ok()?;
+                Some((path, title.trim_start()))
+            });
+        let title = numbered.as_ref().map_or(quote, |(_, title)| *title);
+        if [
+            "Example",
+            "Examples",
+            "Worked Example",
+            "Worked Examples",
+            "Application Examples",
+            "Usage Examples",
+            "Example Message Sets",
+        ]
+        .iter()
+        .any(|label| title.eq_ignore_ascii_case(label))
+        {
+            examples.push(span);
+            current = numbered.map(|(path, _)| path);
+        } else if let Some((path, _)) = numbered {
+            // Some document conversions print all levels with the same Markdown
+            // marker. An explicit numbered child still belongs to the example.
+            if current
+                .as_ref()
+                .is_some_and(|parent| path.len() > parent.len() && path.starts_with(parent))
+            {
+                examples.push(span);
+            } else {
+                current = None;
+            }
+        } else if !examples
+            .iter()
+            .any(|parent| parent.start <= span.start && span.end <= parent.end)
+        {
+            current = None;
+        }
+    }
+    examples
+}
+
+fn payload_fields<'a>(
+    records: &'a BTreeMap<String, Record>,
+    subject: &str,
+) -> impl Iterator<Item = &'a Record> {
+    use crate::workflows::message_semantics::Fact;
+    let fact = |id: &str| {
+        records
+            .get(id)
+            .and_then(|record| record.finding.supported_fact())
+    };
+    let alternatives = match fact(&format!("{subject}:payload_alternatives")) {
+        Some(Fact::PayloadAlternatives { variants, .. }) => variants.as_slice(),
+        _ => &[],
+    };
+    let direct = format!("{subject}:payload_contract");
+    let fields = std::iter::once(direct.as_str())
+        .chain(
+            alternatives
+                .iter()
+                .filter_map(|variant| variant.contract.as_deref()),
+        )
+        .filter_map(|id| match fact(id) {
+            Some(Fact::PayloadContract {
+                parameters,
+                message,
+                ..
+            }) if message == subject => Some(parameters),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .flatten()
+        .filter_map(|id| records.get(id))
+        .collect::<Vec<_>>();
+    if fact(&direct).is_none() && alternatives.is_empty() {
+        return records.values().filter(|record| {
+            matches!(record.finding.supported_fact(), Some(Fact::Parameter { message, .. }) if message == subject)
+        }).collect::<Vec<_>>().into_iter();
+    }
+    fields.into_iter()
+}
+
+#[derive(Default)]
+pub(super) struct NamedContext {
+    pub(super) cells: Vec<Range<usize>>,
+    pub(super) optional_headers: Vec<Range<usize>>,
+    pub(super) required_header: bool,
+}
+
+fn named_presence_header<'a>(row: &Row<'a>) -> Option<(bool, &'a Range<usize>)> {
+    let mut headings = row.cells.iter().filter_map(|cell| {
+        let text = cell
+            .quote
+            .trim()
+            .trim_start_matches('(')
+            .trim_end_matches(')')
+            .to_ascii_lowercase()
+            .replace("key value", "key-value");
+        let (presence, label) = text.split_once(' ')?;
+        [
+            "key-value format parameters",
+            "key-value parameters",
+            "named parameters",
+        ]
+        .contains(&label)
+        .then_some(())?;
+        Some((
+            match presence {
+                "optional" => true,
+                "required" | "mandatory" => false,
+                _ => return None,
+            },
+            cell.span,
+        ))
+    });
+    headings.next().filter(|_| headings.next().is_none())
 }
 
 fn single_literal(text: &str) -> Option<Literal> {

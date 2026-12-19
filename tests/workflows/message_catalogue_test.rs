@@ -90,6 +90,39 @@ fn named_slots_follow_the_original_row_span_across_logical_splits() {
 }
 
 #[test]
+fn named_continuations_follow_numeric_grid_order_after_row_nine() {
+    let mut source =
+        String::from("# Layout\n<table><tr><th>Type</th><th>Description</th><th>Fields</th></tr>");
+    for _ in 0..7 {
+        source.push_str("<tr><td>OTHER</td><td>Other command.</td><td></td></tr>");
+    }
+    source.push_str(concat!(
+        "<tr><td rowspan=\"4\">READ</td><td>Read command.</td><td></td></tr>",
+        "<tr><td>(Optional key-value format parameters)</td><td></td></tr>",
+        "<tr><td>Gate delay (delay)</td><td>delay=&lt;decimal&gt;</td></tr>",
+        "<tr><td>If this parameter is omitted, use the normal interval.</td><td></td></tr>",
+        "</table>",
+    ));
+    let (graph, _) = graph(&source, &["READ"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let entry = projection.values().next().unwrap();
+    let witnesses = catalogue.named_witnesses(entry);
+    let contexts = catalogue.named_contexts(entry, &witnesses);
+    let context = &contexts["delay"];
+    assert_eq!(
+        &source[context.optional_headers[0].clone()],
+        "(Optional key-value format parameters)"
+    );
+    assert!(
+        context
+            .cells
+            .iter()
+            .any(|span| { source[span.clone()].starts_with("If this parameter is omitted") })
+    );
+}
+
+#[test]
 fn explicit_revision_section_qualifies_only_its_own_occurrences() {
     let source = "# Revision History\n\n<table><tr><td>READ</td><td>Past change</td></tr></table>\n\n## Revision History Query\n\n<table><tr><td>READ</td><td>Operation</td></tr></table>\n";
     let (graph, ids) = graph(source, &["READ"]);
@@ -149,6 +182,37 @@ fn an_example_section_does_not_make_another_occurrence_of_the_same_name_operativ
     let catalogue = Catalogue::from_graph(&graph);
     assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Candidate);
     assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Illustrative);
+    assert_eq!(message_projection::project(&graph).len(), 2);
+}
+
+#[test]
+fn example_authority_extends_to_a_numbered_child_after_flattened_heading_conversion() {
+    let source = concat!(
+        "## 2.7 Current definitions\n\n<table><tr><td>READ</td><td>Read command</td></tr></table>\n\n",
+        "## 2.8 Examples\n\nOnly illustrations follow.\n\n",
+        "## 2.8.1 Commands from client to server\n\n<table><tr><td>READ</td><td>Read 23</td></tr></table>\n\n",
+        "## 2.9 More definitions\n\n<table><tr><td>WRITE</td><td>Write command</td></tr></table>\n",
+    );
+    let (graph, ids) = graph(source, &["READ", "WRITE"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Candidate);
+    assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Illustrative);
+    assert_eq!(catalogue.role(&ids[2]), DeclarationRole::Candidate);
+    assert_eq!(message_projection::project(&graph).len(), 3);
+}
+
+#[test]
+fn a_standalone_reserved_declaration_does_not_make_reserved_parameter_values_inoperative() {
+    let source = concat!(
+        "# Commands\n\n<table>",
+        "<tr><td>R</td><td>Reserved</td><td></td></tr>",
+        "<tr><td>S</td><td>Send the current state.</td><td>enum state. Value 4 is reserved.</td></tr>",
+        "</table>",
+    );
+    let (graph, ids) = graph(source, &["R", "S"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Reserved);
+    assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Candidate);
     assert_eq!(message_projection::project(&graph).len(), 2);
 }
 
@@ -361,9 +425,10 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     let source = "# Operations
 <table>
 <tr><td>READ</td><td>Delay before reporting (gateTime)</td><td>int active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
+<tr><td>WAIT</td><td>Delay before reporting (gateTime)</td><td>int flagsint active_channel_countint active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
 <tr><td>WRITE</td><td>A setting for the output</td><td>alien=&lt;integer&gt;</td></tr>
 </table>";
-    let (graph, _) = graph(source, &["READ", "WRITE"]);
+    let (graph, _) = graph(source, &["READ", "WAIT", "WRITE"]);
     let index = message_projection::project(&graph);
     let entity = format!("entity:{}", source.find("READ").unwrap());
     let subject = message_formalization::subject(&entity);
@@ -398,6 +463,19 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     assert!(context.contains("Delay before reporting (gateTime)"));
     assert!(!context.contains("alien"));
     assert!(selected.contains(&format!("evidence:{start}:{}", start + "READ".len())));
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let wait = format!("entity:{}", source.find("WAIT").unwrap());
+    let wait = &ir.message_index.as_ref().unwrap()[&wait];
+    assert_eq!(catalogue.named_slots(wait), BTreeSet::from(["gateTime"]));
+    let witnesses = catalogue.named_witnesses(wait);
+    let mut proof = witnesses["gateTime"]
+        .iter()
+        .map(|witness| format!("evidence:{}:{}", witness.start, witness.end))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(proof.len(), 2);
+    assert!(catalogue.supports_named_binding(wait, "gateTime", &proof));
+    proof.pop_last();
+    assert!(!catalogue.supports_named_binding(wait, "gateTime", &proof));
 }
 
 #[test]
@@ -428,10 +506,24 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
 <tr><td>Run</td><td>The receiver responds immediately to each ‘Run’ command with a single ‘run’ response.</td></tr>
 <tr><td>run</td><td>Result for the current operation.</td></tr>
 <tr><td>RUN</td><td>The receiver never responds immediately to each ‘RUN’ command with a single ‘run’ response.</td></tr>
+<tr><td>Setup</td><td>Configure the channels.</td></tr>
+<tr><td>Apply</td><td>These values should match the number of input and output channels configured in ‘Setup’. When the sender issues a ‘Apply’, the receiver immediately responds with a ‘apply’.</td></tr>
+<tr><td>apply</td><td>Apply result.</td></tr>
+<tr><td>Print</td><td>In this example, the values should match the number of channels configured in ‘Setup’.</td></tr>
+<tr><td>Track</td><td>Configure rate.</td><td>reportInterval=&lt;integer&gt;</td></tr>
+<tr><td>track</td><td>The reporting interval of this message from Receiver is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td>Copy</td><td>Example: This is a sample. The reporting interval of this message is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td>Other</td><td>The reporting interval of this message is configured with the ‘reportinterval’ parameter of the ‘Track’ command.</td></tr>
 </table>
 # Examples
 <table><tr><td>run</td><td>Illustrative duplicate.</td></tr></table>";
-    let (graph, _) = graph(source, &["Run", "run", "RUN"]);
+    let (graph, _) = graph(
+        source,
+        &[
+            "Run", "run", "RUN", "Setup", "Apply", "apply", "Print", "Track", "track", "Copy",
+            "Other",
+        ],
+    );
     let index = message_projection::project(&graph);
     let mut ir = SemanticIr {
         document: Document {
@@ -470,24 +562,57 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
             },
         );
     }
-    let findings = message_wire::immediate_relationships(&ir);
-    assert_eq!(findings.len(), 1);
-    let record = findings.values().next().unwrap();
+    let findings = message_wire::source_relationships(&ir);
+    assert_eq!(findings.len(), 4);
     let request =
         message_formalization::subject(&format!("entity:{}", source.find("Run</td>").unwrap()));
     let response =
         message_formalization::subject(&format!("entity:{}", source.find("run</td>").unwrap()));
-    assert_eq!(
-        record.finding,
-        Finding::Structural {
-            fact: Fact::Relationship {
-                from: response,
-                to: request,
-                relation: Relation::RespondsImmediatelyTo,
-            }
-        }
-    );
-    assert_eq!(record.evidence.len(), 3);
+    let assert_finding = |finding| {
+        let record = findings
+            .values()
+            .find(|record| record.finding == finding)
+            .unwrap();
+        assert_eq!(record.evidence.len(), 3);
+    };
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: response,
+            to: request,
+            relation: Relation::RespondsImmediatelyTo,
+        },
+    });
+    let subject =
+        |name| message_formalization::subject(&format!("entity:{}", source.find(name).unwrap()));
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: subject("Apply</td>"),
+            to: subject("Setup</td>"),
+            relation: Relation::UsesConfigurationOf,
+        },
+    });
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: subject("apply</td>"),
+            to: subject("Apply</td>"),
+            relation: Relation::RespondsImmediatelyTo,
+        },
+    });
+    let found = findings
+        .values()
+        .find(|record| {
+            record.finding
+                == Finding::Structural {
+                    fact: Fact::Relationship {
+                        from: subject("Track</td>"),
+                        to: subject("track</td>"),
+                        relation: Relation::ControlsPeriodOf,
+                    },
+                }
+        })
+        .unwrap();
+    assert_eq!(found.evidence.len(), 4);
+    assert_eq!(found.requires.len(), 4);
 }
 
 #[test]

@@ -17,6 +17,65 @@ fn offer() -> Offer<'static> {
 }
 
 #[test]
+fn a_new_catalogue_column_reconsiders_only_irrelevant_negative_occurrences() {
+    let c = "evidence:36:37";
+    let count = "evidence:38:39";
+    let heading = "evidence:2:14";
+    let elsewhere = "evidence:58:59";
+    let mut offer = Offer {
+        evidence: BTreeMap::from([(c, "C"), (count, "1"), (elsewhere, "c")]),
+        names: BTreeSet::from(["C"]),
+        headers: BTreeMap::from([(c, BTreeSet::from([heading]))]),
+        row_cells: BTreeMap::from([("evidence:35:40", vec![c, count])]),
+        catalogue_table: Some(TableContext {
+            table_start: 0,
+            leading_row_and_headers: vec![TableCell {
+                evidence: heading,
+                quote: "Message Type",
+                column: 0,
+                column_span: 1,
+                row: 0,
+            }],
+            cited_row: vec![TableCell {
+                evidence: c,
+                quote: "C",
+                column: 0,
+                column_span: 1,
+                row: 1,
+            }],
+        }),
+        ..offer()
+    };
+    let supported = CatalogueDecision {
+        table_start: 0,
+        column: Some(SelectorColumn {
+            column: 0,
+            encoding: Encoding::Text,
+        }),
+    };
+    let previous = |issue| IdentifierReview {
+        context_fingerprint: offer.fingerprint(),
+        assessment: IdentifierAssessment::Unresolved { issue },
+        catalogue: None,
+    };
+    assert!(
+        offer.reconsiders_with_catalogue(&previous(IdentifierIssue::NoProposal), Some(&supported))
+    );
+    let negative = |evidence: &str| {
+        previous(IdentifierIssue::SourceAuthority {
+            role: SourceRole::Reserved,
+            evidence: Some(evidence.into()),
+        })
+    };
+    assert!(offer.reconsiders_with_catalogue(&negative(elsewhere), Some(&supported)));
+    assert!(!offer.reconsiders_with_catalogue(&negative(count), Some(&supported)));
+    assert!(!offer.reconsiders_with_catalogue(&negative(c), Some(&supported)));
+    let wrong_case = negative(elsewhere);
+    offer.catalogue_table.as_mut().unwrap().cited_row[0].quote = "c";
+    assert!(!offer.reconsiders_with_catalogue(&wrong_case, Some(&supported)));
+}
+
+#[test]
 fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
     let evidence = "evidence:30:38";
     let selector_header = "evidence:5:16";
@@ -29,7 +88,10 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
     };
     let mut table = TableContext {
         table_start: 4,
-        leading_row_and_headers: vec![cell(0, 1, selector_header, "Command code")],
+        leading_row_and_headers: vec![
+            cell(0, 1, selector_header, "Command code"),
+            cell(0, 2, "evidence:16:25", "Parameter count"),
+        ],
         cited_row: vec![
             cell(1, 0, "evidence:20:24", "SEND"),
             cell(1, 1, evidence, "7 (0x07)"),
@@ -69,7 +131,7 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
     assert_eq!(
         offer.interpret_catalogue(&table, &mut recovered, |prompt, _| {
             Ok::<_, ()>(match prompt {
-                SELECTOR_COLUMN => r#"{"column":40,"encoding":"integer"}"#.into(),
+                SELECTOR_COLUMN => r#"{"column":2,"encoding":"integer"}"#.into(),
                 RECOVER_SELECTOR_COLUMN => r#"{"column":1,"encoding":"integer"}"#.into(),
                 _ => panic!("unexpected selector request"),
             })

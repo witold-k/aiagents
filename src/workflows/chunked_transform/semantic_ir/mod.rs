@@ -24,6 +24,9 @@ use message_projection::MessageProjection;
 #[path = "message_batch.rs"]
 mod message_batch;
 mod message_json;
+mod message_payload_cardinality;
+mod message_payload_composition;
+mod message_payload_quality;
 pub use message_batch::generate_message_batch;
 pub(super) use message_json::generate_collection;
 pub use message_json::{
@@ -2463,10 +2466,20 @@ impl SemanticIr {
                 if !offer.validates_review(review) {
                     return Err(format!("Invalid checkpointed wire discriminator for {id}"));
                 }
+                if message_identifier::cites_payload_count(&self.graph, &review.assessment) {
+                    use message_identifier::{IdentifierAssessment, IdentifierIssue, LiteralRole};
+                    message.wire_discriminator = Some(IdentifierAssessment::Unresolved {
+                        issue: IdentifierIssue::WireMeaning {
+                            role: LiteralRole::Count,
+                        },
+                    });
+                    continue;
+                }
                 if let Some(decision) = &review.catalogue
+                    && let Some(column) = &decision.column
                     && catalogue
-                        .insert(decision.table_start, &decision.column)
-                        .is_some_and(|previous| previous != &decision.column)
+                        .insert(decision.table_start, column)
+                        .is_some_and(|previous| previous != column)
                 {
                     return Err(format!(
                         "Conflicting checkpointed wire selector columns for table at {}",
@@ -2504,9 +2517,9 @@ impl SemanticIr {
         let mut selector_columns: BTreeMap<_, _> = reviews
             .iter()
             .filter(|(id, _)| {
-                index
-                    .get(*id)
-                    .is_some_and(|message| message.wire_discriminator.is_some())
+                index.get(*id).is_some_and(|message| {
+                    message.wire_discriminator.as_ref() == Some(&reviews[*id].assessment)
+                })
             })
             .filter_map(|(_, review)| {
                 review
@@ -2514,10 +2527,20 @@ impl SemanticIr {
                     .as_ref()
                     .map(|decision| (decision.table_start, decision.column.clone()))
             })
-            .collect();
+            .fold(BTreeMap::new(), |mut columns, (table, column)| {
+                if column.is_some() || !columns.contains_key(&table) {
+                    columns.insert(table, column);
+                }
+                columns
+            });
         let mut remaining = limit;
         for (id, message) in index {
-            if !selected(id) || message.wire_discriminator.is_some() {
+            if !selected(id)
+                || matches!(
+                    message.wire_discriminator,
+                    Some(message_identifier::IdentifierAssessment::ModelSupported { .. })
+                )
+            {
                 continue;
             }
             let Some(offer) = message.identifier_offer(&self.graph, source) else {
@@ -2526,21 +2549,34 @@ impl SemanticIr {
             if catalogue_only && !offer.has_catalogue() {
                 continue;
             }
-            let reuses_column = offer.catalogue_decision(&selector_columns).is_some();
+            let decision = offer.catalogue_decision(&selector_columns);
+            let reuses_column = decision.is_some();
+            let fingerprint = offer.fingerprint();
+            if let Some(previous) = reviews.get(id)
+                && message.wire_discriminator.is_some()
+                && previous.context_fingerprint == fingerprint
+                && !offer.reconsiders_with_catalogue(previous, decision.as_ref())
+                && !message_identifier::cites_payload_count(&self.graph, &previous.assessment)
+            {
+                continue;
+            }
             if remaining == 0 && !reuses_column {
                 continue;
             }
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
             let assessment = offer.interpret(llm, &mut selector_columns)?;
-            message.wire_discriminator = Some(assessment.clone());
-            reviews.insert(
-                id.clone(),
-                IdentifierReview {
-                    context_fingerprint: offer.fingerprint(),
-                    assessment,
-                    catalogue: offer.catalogue_decision(&selector_columns),
-                },
-            );
+            let review = IdentifierReview {
+                context_fingerprint: fingerprint,
+                assessment,
+                catalogue: offer.catalogue_decision(&selector_columns),
+            };
+            if let Some(previous) = reviews.insert(id.clone(), review.clone())
+                && previous.assessment != review.assessment
+            {
+                let digest = extraction_fingerprint(&serde_json::json!(previous).to_string(), &[]);
+                reviews.insert(format!("superseded_discriminator:{id}:{digest}"), previous);
+            }
+            message.wire_discriminator = Some(review.assessment);
             remaining -= usize::from(!reuses_column);
         }
         Ok(())
@@ -2582,10 +2618,78 @@ impl SemanticIr {
         let source_obligations = self
             .message_semantics
             .keys()
-            .any(|id| id.ends_with(":source_payload_issue"))
+            .any(|id| {
+                id.ends_with(":source_payload_issue")
+                    || id.ends_with(message_payload_quality::UNIT_ISSUE)
+                    || id.ends_with(message_payload_quality::TIME_QUANTITY)
+                    || id.ends_with(":source_named_presence_issue")
+                    || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
+            })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
-        let mut response_relationships = None;
+        let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(subject) = id.strip_suffix(":source_named_presence_issue") {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations.as_ref()?.named_presence_issue(
+                            index.get(entity)?,
+                            &self.message_semantics,
+                            subject,
+                        )
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid named field presence witnesses for {id}"));
+                }
+                continue;
+            }
+            if let Some(parameter) = id.strip_suffix(message_payload_quality::TIME_QUANTITY) {
+                let expected = (|| {
+                    let Fact::Parameter { message, .. } = self
+                        .message_semantics
+                        .get(parameter)?
+                        .finding
+                        .supported_fact()?
+                    else {
+                        return None;
+                    };
+                    let entry = index.get(message.strip_prefix("message_semantic:")?)?;
+                    let witness = source_obligations.as_ref()?.time_witness(entry)?;
+                    witness.records(&self.message_semantics, message).remove(id)
+                })();
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid source time quantity witnesses for {id}"));
+                }
+                continue;
+            }
+            if let Some(subject) = id.strip_suffix(message_payload_cardinality::ISSUE_SUFFIX) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations
+                            .as_ref()?
+                            .cardinality_issue(index.get(entity)?, &self.message_semantics, subject)
+                            .map(|issue| issue.record(subject))
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid source cardinality witnesses for {id}"));
+                }
+                continue;
+            }
+            if let Some(subject) = id.strip_suffix(message_payload_quality::UNIT_ISSUE) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        let catalogue = source_obligations.as_ref()?;
+                        catalogue
+                            .unit_conflict(index.get(entity)?, &self.message_semantics, subject)
+                            .map(|conflict| conflict.record(subject.into()))
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid original unit witnesses for {id}"));
+                }
+                continue;
+            }
             if let Some(entity) = id
                 .strip_prefix("message_semantic:")
                 .and_then(|id| id.strip_suffix(":source_payload_issue"))
@@ -2615,10 +2719,14 @@ impl SemanticIr {
                     Relation::ControlsPeriodOf => {
                         message_wire::periodic_relationship(self, &format!("{from}:text_wire"))
                             .is_some_and(|(key, derived)| &key == id && &derived == record)
+                            || source_relationships
+                                .get_or_insert_with(|| message_wire::source_relationships(self))
+                                .get(id)
+                                == Some(record)
                     }
-                    Relation::RespondsImmediatelyTo => {
-                        response_relationships
-                            .get_or_insert_with(|| message_wire::immediate_relationships(self))
+                    Relation::RespondsImmediatelyTo | Relation::UsesConfigurationOf => {
+                        source_relationships
+                            .get_or_insert_with(|| message_wire::source_relationships(self))
                             .get(id)
                             == Some(record)
                     }
@@ -3089,6 +3197,10 @@ impl SemanticIr {
                 .then(|| {
                     self.message_semantics
                         .get(&format!("{subject}:source_payload_issue"))
+                        .or_else(|| {
+                            self.message_semantics
+                                .get(&format!("{subject}{}", message_payload_quality::UNIT_ISSUE))
+                        })
                 })
                 .flatten()
                 .and_then(|record| match &record.finding {
@@ -3198,6 +3310,7 @@ impl SemanticIr {
         source: &str,
     ) -> Result<(), String> {
         let mut evidence = BTreeMap::new();
+        let mut stale = BTreeSet::new();
         for (entity, review) in reviews
             .iter()
             .filter(|(target, review)| !target.starts_with("wire:") && !review.records.is_empty())
@@ -3211,6 +3324,14 @@ impl SemanticIr {
                     .bind(review)?
             } else {
                 let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                    let owner = entity.strip_suffix("@response").unwrap_or(entity);
+                    if self
+                        .message_index
+                        .as_ref()
+                        .is_some_and(|index| index.contains_key(owner))
+                    {
+                        stale.extend(review.records.keys().cloned());
+                    }
                     continue;
                 };
                 if self.has_formalized_subject(&offer.subject()) {
@@ -3224,6 +3345,7 @@ impl SemanticIr {
                 offer.bind(review)?
             };
             if bound.is_empty() {
+                stale.extend(review.records.keys().cloned());
                 continue;
             }
             evidence.extend(bound.into_iter().map(|n| (n.id.clone(), n)));
@@ -3240,7 +3362,6 @@ impl SemanticIr {
                         .contains_key(&message_wire::record_id(target))
             })
             .collect::<Vec<_>>();
-        let mut stale = BTreeSet::new();
         while !pending.is_empty() {
             let count = pending.len();
             let mut deferred = Vec::new();
@@ -3248,10 +3369,11 @@ impl SemanticIr {
                 if attempts
                     .get(target)
                     .is_some_and(|attempt| !attempt.admitted())
-                    || review
-                        .records
-                        .values()
-                        .any(|record| record.requires.iter().any(|id| stale.contains(id)))
+                    || review.records.values().any(|record| {
+                        record.requires.iter().any(|id| {
+                            stale.contains(id) && !self.message_semantics.contains_key(id)
+                        })
+                    })
                 {
                     stale.extend(review.records.keys().cloned());
                     continue;
@@ -3358,9 +3480,20 @@ impl SemanticIr {
         for (id, relationship) in relationships {
             self.message_semantics.entry(id).or_insert(relationship);
         }
-        let immediate = message_wire::immediate_relationships(self);
-        self.message_semantics.extend(immediate);
+        let relationships = message_wire::source_relationships(self);
+        self.message_semantics.extend(relationships);
         let catalogue = message_catalogue::Catalogue::from_graph(&self.graph);
+        let quantities = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let witness = catalogue.time_witness(entry)?;
+                Some(witness.records(&self.message_semantics, &message_formalization::subject(id)))
+            })
+            .flatten()
+            .collect::<BTreeMap<_, _>>();
+        self.message_semantics.extend(quantities);
         let issues: Vec<_> = self
             .message_index
             .iter()
@@ -3375,7 +3508,48 @@ impl SemanticIr {
                 ))
             })
             .collect();
+        let unit_issues: Vec<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let conflict = catalogue.unit_conflict(entry, &self.message_semantics, &subject)?;
+                Some((
+                    format!("{subject}{}", message_payload_quality::UNIT_ISSUE),
+                    conflict.record(subject),
+                ))
+            })
+            .collect();
+        self.message_semantics.extend(unit_issues);
         self.message_semantics.extend(issues);
+        let cardinality_issues = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let issue =
+                    catalogue.cardinality_issue(entry, &self.message_semantics, &subject)?;
+                Some((
+                    format!("{subject}{}", message_payload_cardinality::ISSUE_SUFFIX),
+                    issue.record(&subject),
+                ))
+            })
+            .collect::<Vec<_>>();
+        self.message_semantics.extend(cardinality_issues);
+        let presence_issues = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let issue =
+                    catalogue.named_presence_issue(entry, &self.message_semantics, &subject)?;
+                Some((format!("{subject}:source_named_presence_issue"), issue))
+            })
+            .collect::<Vec<_>>();
+        self.message_semantics.extend(presence_issues);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
     }

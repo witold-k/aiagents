@@ -353,21 +353,38 @@ fn select_message<'a>(ir: &'a SemanticIr, query: &str) -> Result<&'a str, String
             _ => None,
         })
         .collect();
-    let mut matches = messages.iter().filter(|(_, projection)| {
-        projection
-            .declarations
-            .iter()
-            .any(|id| declarations.contains(id.as_str()))
-    });
-    let (identity, _) = matches
-        .next()
-        .ok_or_else(|| format!("Unknown message: {query}"))?;
-    if matches.next().is_some() {
-        return Err(format!(
-            "Ambiguous message name: {query}; select a stable identity"
-        ));
+    let matches = messages
+        .iter()
+        .filter(|(_, projection)| {
+            projection
+                .declarations
+                .iter()
+                .any(|id| declarations.contains(id.as_str()))
+        })
+        .collect::<Vec<_>>();
+    if let [(identity, _)] = matches.as_slice() {
+        return Ok(identity);
     }
-    Ok(identity)
+    if matches.is_empty() {
+        return Err(format!("Unknown message: {query}"));
+    }
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    if let [(identity, _)] = matches
+        .into_iter()
+        .filter(|(_, projection)| {
+            projection.declarations.iter().any(|id| {
+                declarations.contains(id.as_str())
+                    && catalogue.role(id) != message_catalogue::DeclarationRole::Illustrative
+            })
+        })
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        return Ok(identity);
+    }
+    Err(format!(
+        "Ambiguous message name: {query}; select a stable identity"
+    ))
 }
 
 fn message_filename(name: Option<&str>, identity: &str) -> String {
