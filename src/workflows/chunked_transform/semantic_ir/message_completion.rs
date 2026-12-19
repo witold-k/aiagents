@@ -466,6 +466,7 @@ impl SemanticIr {
                 "positional_qualifications": admitted_with_note("source_bound_positional_qualification_repair"),
                 "optional_positions": admitted_with_note("source_bound_optional_positions_repair"),
                 "units": admitted_with_note("source_bound_unit_repair"),
+                "named_qualifications": admitted_with_note("source_bound_named_qualification_repair"),
                 "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
             },
             "checkpointed_attempts_by_status": AttemptCounts::from_outcomes(
@@ -644,6 +645,7 @@ impl Completion<'_, '_> {
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
         self.refine_units(entity, &subject)?;
+        self.refine_named_qualification(entity)?;
         let complex = self.refine_complex(entity)?;
         if !complex
             && self.ir.payload_alternatives(&subject).is_none()
@@ -1235,18 +1237,72 @@ impl Completion<'_, '_> {
         .map(|_| ())
     }
 
+    fn refine_named_qualification(
+        &mut self,
+        entity: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        let Some(prior) = self
+            .checkpoint
+            .message_formalization_reviews
+            .get(entity)
+            .cloned()
+        else {
+            return Ok(());
+        };
+        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
+            return Ok(());
+        };
+        if prior.fingerprint != offer.fingerprint()
+            || prior
+                .records
+                .iter()
+                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
+        {
+            return Ok(());
+        }
+        for key in offer.named_fields_needing_review(&prior) {
+            let Some((context, candidate)) = offer.named_qualification(&prior, key) else {
+                continue;
+            };
+            let target = format!("named_parameter_qualification:{entity}:{key}");
+            let prompt = message_formalization::NAMED_QUALIFICATION_AUDIT;
+            if self.refinement_finished(&target, &extraction_fingerprint(&context, &[prompt])) {
+                continue;
+            }
+            return self
+                .audit_payload_change(
+                    entity,
+                    prior,
+                    PayloadAudit {
+                        target,
+                        prompt,
+                        context,
+                        note: "source_bound_named_qualification_repair",
+                        candidate,
+                    },
+                )
+                .map(|_| ());
+        }
+        Ok(())
+    }
+
     fn compose_recovered_fields(
         &mut self,
         entity: &str,
         subject: &str,
     ) -> Result<bool, super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently verify that the supplied already reviewed fields exhaust the outgoing logical payload. Do not propose or re-extract any fields. Check all original current declaration passages and their surrounding context for omitted fields, ordering, counts, units, defaults, constants, ranges, enumerations, indexed repetitions and conditions. Check the actual presence and domains in the supplied fields. Reject an unknown or incomplete layout, including an omitted optional field. Ignore higher-level behavior with no effect on the wire payload. Reply exactly {"entailed":true} or {"entailed":false}."#;
-        let prefix = format!("named_parameter_refinement:{entity}:");
+        let prefixes = [
+            format!("named_parameter_refinement:{entity}:"),
+            format!("named_parameter_qualification:{entity}:"),
+        ];
         if !self
             .checkpoint
             .message_completion_attempts
             .iter()
-            .any(|(target, attempt)| target.starts_with(&prefix) && attempt.admitted())
+            .any(|(target, attempt)| {
+                attempt.admitted() && prefixes.iter().any(|prefix| target.starts_with(prefix))
+            })
         {
             return Ok(false);
         }

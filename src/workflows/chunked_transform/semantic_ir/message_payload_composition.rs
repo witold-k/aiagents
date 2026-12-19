@@ -32,10 +32,9 @@ pub(super) fn compose(prior: &FormalizationReview, subject: &str) -> Option<Form
         .collect::<Vec<_>>();
     // This path is for composing independent fields in one ordinary, finite payload.
     // Specialized variant and indexed assemblers handle their own cardinalities.
-    if fields.len() < 2
-        || !fields
-            .iter()
-            .any(|(binding, _)| matches!(binding, Binding::Key { .. }))
+    if !fields
+        .iter()
+        .any(|(binding, _)| matches!(binding, Binding::Key { .. }))
         || fields
             .iter()
             .any(|(binding, _)| matches!(binding, Binding::IndexedKey { .. }))

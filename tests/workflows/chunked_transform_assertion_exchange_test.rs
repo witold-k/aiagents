@@ -3555,7 +3555,7 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
     let (dir, _, output) = run_fixture_with_options(
         &format!("decompose-named-parameter-{affirmed}"),
         SOURCE,
-        if affirmed { 13 } else { 8 },
+        if affirmed { 9 } else { 8 },
         false,
         &[],
         &[],
@@ -3577,6 +3577,11 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
                 FIELD.into()
             } else if prompt.contains("Independently verify the proposed single named field") {
                 json!({"entailed":affirmed}).to_string()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("message_semantic:entity:0:sample_time"));
+                r#"{"entailed":true}"#.into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
                 if prompt.contains("message_semantic:entity:0:sample_time") {
                     format!(r#"{{"payload":"complete","fields":[{FIELD}]}}"#)
@@ -3722,6 +3727,127 @@ fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: boo
                         ["finding"]["fact"]["parameters"] == json!(["message_semantic:entity:0:count"])
             }));
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_fixed_named_slot_uses_its_owned_html_continuation_without_a_proposal_call() {
+    check_fixed_named_html_slot(false);
+}
+
+#[test]
+fn an_admitted_field_can_acquire_a_fixed_domain_before_its_payload_is_complete() {
+    check_fixed_named_html_slot(true);
+}
+
+fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
+        "<tr><td rowspan=\"4\">Measure</td><td>Report measurement</td><td>0(minimum)</td><td></td></tr>",
+        "<tr><td>(Optional key-value format parameters)</td><td></td><td></td></tr>",
+        "<tr><td>Output flag (flag)</td><td></td><td>flag=1</td></tr>",
+        "<tr><td>This key requests a flag. If this key is used, the value is always ‘1’.</td><td></td><td></td></tr>",
+        "</table>\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("fixed-named-html-slot-{admitted_without_constraint}"),
+        SOURCE,
+        if admitted_without_constraint { 15 } else { 12 },
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Independently verify the proposed single named field")
+                || prompt.contains(
+                    "Independently verify the proposed change to this exact named wire field",
+                )
+            {
+                assert!(prompt.contains("flag=1"));
+                assert!(prompt.contains("Optional key-value format parameters"));
+                assert!(prompt.contains("the value is always ‘1’"));
+                assert_eq!(
+                    prompt.contains("change to this exact named wire field"),
+                    admitted_without_constraint
+                );
+                r#"{"entailed":true}"#.into()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("integer_enumeration"));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Check the complete logical payload") {
+                assert!(admitted_without_constraint);
+                r#"{"entailed":false}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let fields =
+                    if admitted_without_constraint && !prompt.contains("Previously accepted") {
+                        json!([{"id":"flag","at":{"name":"flag","separator":"="},
+                        "type":"integer","optional":true,"evidence":[2]}])
+                    } else {
+                        json!([])
+                    };
+                json!({"payload":"partial","fields":fields}).to_string()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("Measure").unwrap());
+    let task = if admitted_without_constraint {
+        "qualification"
+    } else {
+        "refinement"
+    };
+    let target = format!("named_parameter_{task}:{entity}:flag");
+    let attempt = &report["completion"]["attempts"][target];
+    assert_eq!(attempt["provider_calls"], 1);
+    assert_eq!(attempt["outcome"]["status"], "admitted");
+    assert_eq!(
+        report["counts"]["complete_directional_payload_contracts"],
+        1
+    );
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let fact =
+        &message["message_semantics"][format!("message_semantic:{entity}:flag")]["finding"]["fact"];
+    assert_eq!(fact["presence"]["kind"], "optional");
+    assert_eq!(
+        fact["value"],
+        json!({"kind":"integer_enumeration", "values":[1]})
+    );
     fs::remove_dir_all(dir).unwrap();
 }
 

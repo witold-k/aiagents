@@ -616,6 +616,78 @@ impl<'a> Catalogue<'a> {
         witnesses
     }
 
+    /// Gather context for an exact key from its unambiguous logical slot.
+    /// Keep these retrieval excerpts separate from the key's binding witnesses.
+    pub(super) fn named_contexts(
+        &self,
+        message: &MessageProjection,
+        witnesses: &BTreeMap<&str, Vec<&'a Range<usize>>>,
+    ) -> BTreeMap<String, NamedContext> {
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        let row_keys = |row: &Row<'_>| {
+            witnesses
+                .iter()
+                .filter(|(_, spans)| row.cells.iter().any(|cell| spans.contains(&cell.span)))
+                .map(|(key, _)| *key)
+                .collect::<BTreeSet<_>>()
+        };
+        let mut contexts = BTreeMap::<_, NamedContext>::new();
+        for (index, row) in rows.iter().enumerate() {
+            let keys = row_keys(row);
+            let mut keys = keys.into_iter();
+            let Some(key) = keys.next().filter(|_| keys.next().is_none()) else {
+                continue;
+            };
+            let context = contexts.entry(key.to_owned()).or_default();
+            context
+                .cells
+                .extend(row.cells.iter().map(|cell| cell.span.clone()));
+            if let Some((optional, span)) = rows[..=index]
+                .iter()
+                .rev()
+                .enumerate()
+                .take_while(|(distance, other)| {
+                    other.table == row.table
+                        && other.grid_row.checked_add(*distance) == Some(row.grid_row)
+                })
+                .find_map(|(_, row)| named_presence_header(row))
+            {
+                context.cells.push(span.clone());
+                if optional {
+                    context.optional_headers.push(span.clone());
+                } else {
+                    context.required_header = true;
+                }
+            }
+            for (distance, next) in rows[index + 1..].iter().enumerate().take(2) {
+                if next.table != row.table
+                    || row.grid_row.checked_add(distance + 1) != Some(next.grid_row)
+                {
+                    break;
+                }
+                if !row_keys(next).is_empty() || named_presence_header(next).is_some() {
+                    break;
+                }
+                for cell in &next.cells {
+                    let lower = cell.quote.to_ascii_lowercase();
+                    if [
+                        "if this parameter ",
+                        "if this key ",
+                        "this parameter ",
+                        "this key ",
+                    ]
+                    .iter()
+                    .any(|cue| lower.starts_with(cue))
+                        || lower.starts_with(&format!("{} is specified ", key.to_ascii_lowercase()))
+                    {
+                        context.cells.push(cell.span.clone());
+                    }
+                }
+            }
+        }
+        contexts
+    }
+
     pub(super) fn payload_issue(
         &self,
         ir: &SemanticIr,
@@ -821,7 +893,7 @@ impl<'a> Catalogue<'a> {
         message: &MessageProjection,
     ) -> PayloadGaps<'a> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence};
-        let bindings: Vec<_> = contract_fields(records, subject)
+        let bindings: Vec<_> = payload_fields(records, subject)
             .filter_map(|record| match record.finding.supported_fact() {
                 Some(Fact::Parameter {
                     message,
@@ -907,7 +979,7 @@ impl<'a> Catalogue<'a> {
         subject: &str,
     ) -> BTreeSet<String> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence, ValueType};
-        let fields = contract_fields(records, subject).collect::<Vec<_>>();
+        let fields = payload_fields(records, subject).collect::<Vec<_>>();
         self.optional_positions(message).into_iter().filter_map(|(slot, witnesses)| {
             let covered = fields.iter().any(|record| {
                 let Some(Fact::Parameter { binding: Binding::Position { index }, presence, value, .. }) = record.finding.supported_fact() else {
@@ -1332,7 +1404,7 @@ impl<'a> Catalogue<'a> {
     }
 }
 
-fn contract_fields<'a>(
+fn payload_fields<'a>(
     records: &'a BTreeMap<String, Record>,
     subject: &str,
 ) -> impl Iterator<Item = &'a Record> {
@@ -1347,7 +1419,7 @@ fn contract_fields<'a>(
         _ => &[],
     };
     let direct = format!("{subject}:payload_contract");
-    std::iter::once(direct.as_str())
+    let fields = std::iter::once(direct.as_str())
         .chain(
             alternatives
                 .iter()
@@ -1365,6 +1437,49 @@ fn contract_fields<'a>(
         .into_iter()
         .flatten()
         .filter_map(|id| records.get(id))
+        .collect::<Vec<_>>();
+    if fact(&direct).is_none() && alternatives.is_empty() {
+        return records.values().filter(|record| {
+            matches!(record.finding.supported_fact(), Some(Fact::Parameter { message, .. }) if message == subject)
+        }).collect::<Vec<_>>().into_iter();
+    }
+    fields.into_iter()
+}
+
+#[derive(Default)]
+pub(super) struct NamedContext {
+    pub(super) cells: Vec<Range<usize>>,
+    pub(super) optional_headers: Vec<Range<usize>>,
+    pub(super) required_header: bool,
+}
+
+fn named_presence_header<'a>(row: &Row<'a>) -> Option<(bool, &'a Range<usize>)> {
+    let mut headings = row.cells.iter().filter_map(|cell| {
+        let text = cell
+            .quote
+            .trim()
+            .trim_start_matches('(')
+            .trim_end_matches(')')
+            .to_ascii_lowercase()
+            .replace("key value", "key-value");
+        let (presence, label) = text.split_once(' ')?;
+        [
+            "key-value format parameters",
+            "key-value parameters",
+            "named parameters",
+        ]
+        .contains(&label)
+        .then_some(())?;
+        Some((
+            match presence {
+                "optional" => true,
+                "required" | "mandatory" => false,
+                _ => return None,
+            },
+            cell.span,
+        ))
+    });
+    headings.next().filter(|_| headings.next().is_none())
 }
 
 fn single_literal(text: &str) -> Option<Literal> {

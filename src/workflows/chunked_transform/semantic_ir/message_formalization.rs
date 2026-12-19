@@ -26,7 +26,7 @@ const MIXED_PAYLOAD_REFINEMENT: &str = "Review the complete layout of this messa
 const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain or conditional. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted."#;
 const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
 const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
-const NAMED_QUALIFICATION_AUDIT: &str = r#"Independently verify the proposed change to this exact named wire field. Check the original clause and binding, confirm the revised fixed value or omission default applies to this field, and confirm the earlier interpretation is incompatible with the source. Preserve its other qualifications. Return exactly {"entailed":true} or {"entailed":false}."#;
+pub(super) const NAMED_QUALIFICATION_AUDIT: &str = r#"Independently verify the proposed change to this exact named wire field. Check the original clause and binding, confirm the revised fixed value or omission default applies to this field, and confirm the earlier interpretation is incompatible with the source. Preserve its other qualifications. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 const VARIANT_SELECTOR_REVIEW: &str = r#"Independently verify the proposed case-sensitive key and value lists using only the numbered original excerpts of this current message. Does this exact key select explicitly distinguished message forms, with different payload layouts or different request or response contracts? An enumerated data value, example, or optional value without a selected form does not establish a variant selector. Allow evidence with competing lists only when the source explicitly assigns the same key that role and prints both lists. A yes does not claim that all forms or any complete branch payload are known. Reply with exactly {"entailed":true} or {"entailed":false}."#;
 const VARIANT_PAYLOAD_REVIEW: &str = r#"Review only the original operative clause for this one selected application message form. Does the complete outgoing payload consist of exactly this required selector key and exact literal value with no additional required, optional, conditional or repeated fields? A worked example, an empty reply or an omitted description does not establish this restriction. Return exactly {"entailed":true} or {"entailed":false}."#;
@@ -942,6 +942,7 @@ pub(super) struct Offer<'a> {
     names: BTreeSet<String>,
     empty_rows: Vec<EmptyPayloadRow>,
     named_cells: BTreeMap<String, Vec<Range<usize>>>,
+    named_contexts: BTreeMap<String, message_catalogue::NamedContext>,
     fixed_values: KeyLiteralWitnesses,
     named_defaults: KeyLiteralWitnesses,
     occurrences: BTreeMap<String, BTreeSet<String>>,
@@ -1464,76 +1465,83 @@ impl<'a> Offer<'a> {
         }
         let mut focused_occurrences = BTreeMap::new();
         let mut focused_excerpts = BTreeSet::new();
-        let (named_cells, fixed_values, named_defaults) = if direction == PayloadDirection::Outgoing
-        {
-            let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
-            for anchor in occurrences.keys() {
-                let cells = catalogue
-                    .owned_cells_at(message, anchor)
-                    .filter(|span| {
-                        let quote = &source[(*span).clone()];
-                        quote.len() <= 3000
-                            || (quote.contains("data:image/")
-                                && crate::utils::stringutils::compact_embedded_data_uris(quote)
-                                    .len()
-                                    <= 3000)
-                    })
-                    .map(|span| {
-                        let id = evidence_id(span);
-                        if !excerpts.contains_key(&id) {
-                            focused_excerpts.insert(id.clone());
-                            excerpts.insert(id.clone(), span.clone());
+        let (named_cells, named_contexts, fixed_values, named_defaults) =
+            if direction == PayloadDirection::Outgoing {
+                let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+                for anchor in occurrences.keys() {
+                    let cells = catalogue
+                        .owned_cells_at(message, anchor)
+                        .filter(|span| {
+                            let quote = &source[(*span).clone()];
+                            quote.len() <= 3000
+                                || (quote.contains("data:image/")
+                                    && crate::utils::stringutils::compact_embedded_data_uris(quote)
+                                        .len()
+                                        <= 3000)
+                        })
+                        .map(|span| {
+                            let id = evidence_id(span);
+                            if !excerpts.contains_key(&id) {
+                                focused_excerpts.insert(id.clone());
+                                excerpts.insert(id.clone(), span.clone());
+                            }
+                            id
+                        })
+                        .collect::<BTreeSet<_>>();
+                    if !cells.is_empty() {
+                        let mut selected = cells;
+                        selected.insert(anchor.clone());
+                        if let Some(headings) = section_paths.get(anchor) {
+                            selected.extend(
+                                headings
+                                    .iter()
+                                    .map(evidence_id)
+                                    .filter(|id| excerpts.contains_key(id)),
+                            );
                         }
-                        id
-                    })
-                    .collect::<BTreeSet<_>>();
-                if !cells.is_empty() {
-                    let mut selected = cells;
-                    selected.insert(anchor.clone());
-                    if let Some(headings) = section_paths.get(anchor) {
-                        selected.extend(
-                            headings
-                                .iter()
-                                .map(evidence_id)
-                                .filter(|id| excerpts.contains_key(id)),
-                        );
+                        focused_occurrences.insert(anchor.clone(), selected);
                     }
-                    focused_occurrences.insert(anchor.clone(), selected);
                 }
-            }
-            let named_cells = catalogue
-                .named_witnesses(message)
-                .into_iter()
-                .map(|(key, spans)| (key.to_owned(), spans.into_iter().cloned().collect()))
-                .collect();
-            let own = |witnesses: BTreeMap<
-                &str,
-                Vec<message_catalogue::LiteralWitness<&Range<usize>>>,
-            >| {
-                witnesses
+                let witnesses = catalogue.named_witnesses(message);
+                let named_contexts = catalogue.named_contexts(message, &witnesses);
+                let named_cells = witnesses
                     .into_iter()
-                    .map(|(key, values)| {
-                        (
-                            key.to_owned(),
-                            values
-                                .into_iter()
-                                .map(|witness| message_catalogue::LiteralWitness {
-                                    value: witness.value,
-                                    evidence: witness.evidence.into_iter().cloned().collect(),
-                                })
-                                .collect(),
-                        )
-                    })
-                    .collect()
+                    .map(|(key, spans)| (key.to_owned(), spans.into_iter().cloned().collect()))
+                    .collect();
+                let own = |witnesses: BTreeMap<
+                    &str,
+                    Vec<message_catalogue::LiteralWitness<&Range<usize>>>,
+                >| {
+                    witnesses
+                        .into_iter()
+                        .map(|(key, values)| {
+                            (
+                                key.to_owned(),
+                                values
+                                    .into_iter()
+                                    .map(|witness| message_catalogue::LiteralWitness {
+                                        value: witness.value,
+                                        evidence: witness.evidence.into_iter().cloned().collect(),
+                                    })
+                                    .collect(),
+                            )
+                        })
+                        .collect()
+                };
+                (
+                    named_cells,
+                    named_contexts,
+                    own(catalogue.fixed_values(message)),
+                    own(catalogue.named_defaults(message)),
+                )
+            } else {
+                (
+                    BTreeMap::new(),
+                    BTreeMap::new(),
+                    BTreeMap::new(),
+                    BTreeMap::new(),
+                )
             };
-            (
-                named_cells,
-                own(catalogue.fixed_values(message)),
-                own(catalogue.named_defaults(message)),
-            )
-        } else {
-            (BTreeMap::new(), BTreeMap::new(), BTreeMap::new())
-        };
         let bytes = excerpts
             .iter()
             .filter(|(id, _)| !focused_excerpts.contains(*id))
@@ -1556,6 +1564,7 @@ impl<'a> Offer<'a> {
             names: names.into_iter().map(str::to_owned).collect(),
             empty_rows,
             named_cells,
+            named_contexts,
             fixed_values,
             named_defaults,
             occurrences,
@@ -2561,7 +2570,7 @@ impl<'a> Offer<'a> {
         let mut prompts = vec![PAYLOAD_REFINEMENT, prior.as_str()];
         let named = serde_json::json!(keys).to_string();
         if !keys.is_empty() {
-            prompts.extend([MIXED_PAYLOAD_REFINEMENT, NAMED_QUALIFICATION_AUDIT, &named]);
+            prompts.extend([MIXED_PAYLOAD_REFINEMENT, &named]);
         }
         if self.numbered_numeric_hint().is_some() {
             prompts.extend([
@@ -2580,29 +2589,6 @@ impl<'a> Offer<'a> {
         optional_positions: &BTreeSet<String>,
         llm: &LlmCall<'_>,
     ) -> Result<Review, LlmCallResult> {
-        let missing = self.unbound_explicit_keys(prior);
-        if missing.len() == 1
-            && let Some(key) = missing.first()
-            && let Some((selected, context)) = self.named_field_context(prior, key)
-            && let Some((id, candidate)) = self.qualify_named_field(prior, key, &selected)
-        {
-            let input = format!(
-                "{context}\nEarlier: {}\nProposed: {}",
-                serde_json::json!(prior.records[&id]),
-                serde_json::json!(candidate.records[&id])
-            );
-            let answer = blank_as_empty(llm.run_semantic_text_step(
-                NAMED_QUALIFICATION_AUDIT,
-                &input,
-                llm.max_tokens().min(120),
-                true,
-            ))?;
-            if serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
-                .is_ok_and(|verdict| verdict.entailed)
-            {
-                return Ok(candidate);
-            }
-        }
         let keys = self.named_refinement_keys(prior);
         if keys.is_empty()
             && optional_positions.is_empty()
@@ -2687,6 +2673,21 @@ impl<'a> Offer<'a> {
             .collect()
     }
 
+    pub(super) fn named_qualification(
+        &self,
+        prior: &Review,
+        key: &str,
+    ) -> Option<(String, Review)> {
+        let (selected, context) = self.named_field_context(prior, key)?;
+        let (id, candidate) = self.qualify_named_field(prior, key, &selected)?;
+        let context = format!(
+            "{context}\nEarlier: {}\nProposed: {}",
+            serde_json::json!(prior.records[&id]),
+            serde_json::json!(candidate.records[&id]),
+        );
+        Some((context, candidate))
+    }
+
     fn qualify_named_field(
         &self,
         prior: &Review,
@@ -2694,21 +2695,27 @@ impl<'a> Offer<'a> {
         selected: &BTreeSet<String>,
     ) -> Option<(String, Review)> {
         let subject = self.subject();
-        let Fact::PayloadContract { parameters, .. } = prior
+        if prior
             .records
-            .get(&format!("{subject}:payload_contract"))?
-            .finding
-            .supported_fact()?
-        else {
+            .contains_key(&format!("{subject}:payload_alternatives"))
+        {
             return None;
+        }
+        let parameters = match prior
+            .records
+            .get(&format!("{subject}:payload_contract"))
+            .and_then(|record| record.finding.supported_fact())
+        {
+            Some(Fact::PayloadContract { parameters, .. }) => Some(parameters),
+            None => None,
+            Some(_) => return None,
         };
-        let mut fields = parameters
-            .iter()
-            .filter_map(|id| Some((id, prior.records.get(id)?)))
-            .filter(|(_, field)| {
-                matches!(field.finding.supported_fact(),
-                Some(Fact::Parameter { binding: Binding::Key { name, .. }, .. }) if name == key)
-            });
+        let mut fields = prior.records.iter().filter(|(id, field)| {
+            parameters.is_none_or(|parameters| parameters.contains(*id))
+                && matches!(field.finding.supported_fact(),
+                Some(Fact::Parameter { message, binding: Binding::Key { name, .. }, .. })
+                    if message == &subject && name == key)
+        });
         let (id, current) = fields.next().filter(|_| fields.next().is_none())?;
         if current.finding.is_reviewed() {
             return None;
@@ -2774,11 +2781,13 @@ impl<'a> Offer<'a> {
         proposed.finding = Finding::ModelSupported { fact: next };
         let mut candidate = prior.clone();
         candidate.records.insert(id.clone(), proposed);
-        let (_, _, proof) = payload_parts(&candidate.records)?;
-        candidate
-            .records
-            .get_mut(&format!("{subject}:payload_contract"))?
-            .evidence = proof;
+        if parameters.is_some() {
+            let (_, _, proof) = payload_parts(&candidate.records)?;
+            candidate
+                .records
+                .get_mut(&format!("{subject}:payload_contract"))?
+                .evidence = proof;
+        }
         Some((id.clone(), candidate))
     }
 
@@ -2945,6 +2954,12 @@ impl<'a> Offer<'a> {
                             .iter()
                             .any(|span| span_contains(&self.excerpts[id], span))
                     })
+                    || self.named_contexts.get(key).is_some_and(|context| {
+                        context
+                            .cells
+                            .iter()
+                            .any(|span| span_contains(&self.excerpts[id], span))
+                    })
             })
             .collect::<BTreeSet<_>>();
         let source = self.context(Some(&selected));
@@ -2960,6 +2975,56 @@ impl<'a> Offer<'a> {
                 NAMED_FIELD_AUDIT,
             ],
         )
+    }
+
+    fn optional_constant_field(&self, key: &str, selected: &BTreeSet<String>) -> Option<Field> {
+        let context = self.named_contexts.get(key)?;
+        let header = context.optional_headers.first()?;
+        if context.required_header || self.named_defaults.contains_key(key) {
+            return None;
+        }
+        let witnesses = self.fixed_values.get(key)?;
+        let witness = witnesses.first()?;
+        if witness.evidence.len() != 2 || witnesses.iter().any(|other| other.value != witness.value)
+        {
+            return None;
+        }
+        let scalar = match &witness.value {
+            Literal::Integer(value) => Scalar::Integer(*value),
+            Literal::Text(value) => Scalar::Text(value.clone()),
+            Literal::Boolean(value) => Scalar::Boolean(*value),
+        };
+        let ordered = self.ordered();
+        let evidence = witness
+            .evidence
+            .iter()
+            .chain(std::iter::once(header))
+            .map(|witness| {
+                ordered
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (id, span))| {
+                        selected.contains(*id) && span_contains(span, witness)
+                    })
+                    .min_by_key(|(_, (_, span))| span.len())
+                    .map(|(index, _)| index + 1)
+            })
+            .collect::<Option<_>>()?;
+        Some(Field {
+            id: key.into(),
+            at: FieldBinding::Key {
+                name: key.into(),
+                separator: "=".into(),
+            },
+            value: FieldValue::Enumeration,
+            values: BTreeSet::from([scalar]),
+            unit: None,
+            optional: true,
+            default: None,
+            condition: None,
+            evidence,
+            case_insensitive: false,
+        })
     }
 
     pub(super) fn recover_named_field(
@@ -2979,21 +3044,26 @@ impl<'a> Offer<'a> {
                 0.0,
             ))
         };
-        let answer = ask(NAMED_FIELD_PROPOSAL)?;
-        if strip_code_fences(&answer).trim() == "null" {
-            issues.push("named_parameter_source_unresolved".into());
-            return Ok(None);
-        }
-        let mut field = if let Some(field) = parse_named_field(&answer, key) {
+        let mut field = if let Some(field) = self.optional_constant_field(key, selected) {
+            issues.push("named_constant_candidate_from_source".into());
             field
         } else {
-            issues.push("named_parameter_response_schema".into());
-            let prompt = format!("{NAMED_FIELD_PROPOSAL}\n{NAMED_FIELD_JSON_REPAIR}");
-            let Some(repaired) = parse_named_field(&ask(&prompt)?, key) else {
-                issues.push("named_parameter_repair_unadmitted".into());
+            let answer = ask(NAMED_FIELD_PROPOSAL)?;
+            if strip_code_fences(&answer).trim() == "null" {
+                issues.push("named_parameter_source_unresolved".into());
                 return Ok(None);
-            };
-            repaired
+            }
+            if let Some(field) = parse_named_field(&answer, key) {
+                field
+            } else {
+                issues.push("named_parameter_response_schema".into());
+                let prompt = format!("{NAMED_FIELD_PROPOSAL}\n{NAMED_FIELD_JSON_REPAIR}");
+                let Some(repaired) = parse_named_field(&ask(&prompt)?, key) else {
+                    issues.push("named_parameter_repair_unadmitted".into());
+                    return Ok(None);
+                };
+                repaired
+            }
         };
         let ordered = self.ordered();
         let citations: Vec<_> = field

@@ -21,6 +21,7 @@ fn offer() -> Offer<'static> {
         names: BTreeSet::from(["R".into()]),
         empty_rows: Vec::new(),
         named_cells: BTreeMap::new(),
+        named_contexts: BTreeMap::new(),
         fixed_values: BTreeMap::new(),
         named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
