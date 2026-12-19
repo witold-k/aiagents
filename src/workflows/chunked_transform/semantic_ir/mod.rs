@@ -2466,6 +2466,15 @@ impl SemanticIr {
                 if !offer.validates_review(review) {
                     return Err(format!("Invalid checkpointed wire discriminator for {id}"));
                 }
+                if message_identifier::cites_payload_count(&self.graph, &review.assessment) {
+                    use message_identifier::{IdentifierAssessment, IdentifierIssue, LiteralRole};
+                    message.wire_discriminator = Some(IdentifierAssessment::Unresolved {
+                        issue: IdentifierIssue::WireMeaning {
+                            role: LiteralRole::Count,
+                        },
+                    });
+                    continue;
+                }
                 if let Some(decision) = &review.catalogue
                     && let Some(column) = &decision.column
                     && catalogue
@@ -2508,9 +2517,9 @@ impl SemanticIr {
         let mut selector_columns: BTreeMap<_, _> = reviews
             .iter()
             .filter(|(id, _)| {
-                index
-                    .get(*id)
-                    .is_some_and(|message| message.wire_discriminator.is_some())
+                index.get(*id).is_some_and(|message| {
+                    message.wire_discriminator.as_ref() == Some(&reviews[*id].assessment)
+                })
             })
             .filter_map(|(_, review)| {
                 review
@@ -2547,6 +2556,7 @@ impl SemanticIr {
                 && message.wire_discriminator.is_some()
                 && previous.context_fingerprint == fingerprint
                 && !offer.reconsiders_with_catalogue(previous, decision.as_ref())
+                && !message_identifier::cites_payload_count(&self.graph, &previous.assessment)
             {
                 continue;
             }

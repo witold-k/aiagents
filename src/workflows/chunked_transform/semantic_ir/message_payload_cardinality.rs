@@ -16,6 +16,31 @@ pub(super) enum Bound {
     Maximum(usize),
 }
 
+pub(super) fn count_heading(label: &str) -> bool {
+    let label = label.trim().to_ascii_lowercase();
+    count_column(&label)
+        || ["minimum ", "maximum "].iter().any(|prefix| {
+            label.strip_prefix(prefix).is_some_and(|label| {
+                matches!(
+                    label,
+                    "parameter count" | "field count" | "number of parameters"
+                )
+            })
+        })
+}
+
+fn count_column(label: &str) -> bool {
+    matches!(
+        label,
+        "count"
+            | "field count"
+            | "parameter count"
+            | "number of parameters"
+            | "no. of parameter(s)"
+            | "no. of parameters"
+    )
+}
+
 pub(super) fn count_cell(header: &str, cell: &str) -> Option<Bound> {
     let header = header.trim().to_ascii_lowercase();
     let cell = cell.trim().to_ascii_lowercase();
@@ -23,16 +48,7 @@ pub(super) fn count_cell(header: &str, cell: &str) -> Option<Bound> {
         ("minimum", Bound::Minimum as fn(usize) -> Bound),
         ("maximum", Bound::Maximum),
     ] {
-        let number = if [
-            "count",
-            "field count",
-            "parameter count",
-            "number of parameters",
-            "no. of parameter(s)",
-            "no. of parameters",
-        ]
-        .contains(&header.as_str())
-        {
+        let number = if count_column(&header) {
             cell.strip_suffix(&format!("({word})"))
                 .map(str::trim_end)
                 .or_else(|| cell.strip_prefix(&format!("{word} ")))

@@ -35,6 +35,22 @@ pub(in super::super) enum IdentifierAssessment {
     },
 }
 
+pub(super) fn cites_payload_count(
+    graph: &SemanticGraph,
+    assessment: &IdentifierAssessment,
+) -> bool {
+    let IdentifierAssessment::ModelSupported {
+        header_evidence: Some(header),
+        ..
+    } = assessment
+    else {
+        return false;
+    };
+    graph.nodes.iter().any(|node| {
+        node.id == *header && matches!(&node.data, NodeData::Evidence { quote, .. } if message_payload_cardinality::count_heading(quote))
+    })
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "reason", rename_all = "snake_case", deny_unknown_fields)]
 pub(in super::super) enum IdentifierIssue {
@@ -972,6 +988,16 @@ impl<'a> Offer<'a> {
         columns: &mut BTreeMap<usize, Option<SelectorColumn>>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<IdentifierAssessment, E> {
+        if !table
+            .leading_row_and_headers
+            .iter()
+            .any(|cell| table.admissible_selector_column(cell.column))
+        {
+            columns.entry(table.table_start).or_insert(None);
+            return Ok(IdentifierAssessment::Unresolved {
+                issue: IdentifierIssue::NoProposal,
+            });
+        }
         let choice = match columns.entry(table.table_start) {
             std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
             std::collections::btree_map::Entry::Vacant(entry) => {
@@ -1119,11 +1145,21 @@ impl<'a> Offer<'a> {
 }
 
 impl TableContext<'_> {
+    fn admissible_selector_column(&self, column: usize) -> bool {
+        let mut headers = self
+            .leading_row_and_headers
+            .iter()
+            .filter(|cell| cell.column == column && cell.column_span == 1)
+            .peekable();
+        headers.peek().is_some()
+            && headers.all(|cell| !message_payload_cardinality::count_heading(cell.quote))
+    }
+
     fn selector_grammar(&self) -> Option<String> {
         let alternatives = self
             .leading_row_and_headers
             .iter()
-            .filter(|cell| cell.column_span == 1)
+            .filter(|cell| cell.column_span == 1 && self.admissible_selector_column(cell.column))
             .map(|cell| cell.column)
             .collect::<BTreeSet<_>>()
             .into_iter()
@@ -1139,14 +1175,7 @@ impl TableContext<'_> {
 
     fn selector_column(&self, response: &str) -> Result<Option<SelectorColumn>, &'static str> {
         match parse_stage_response::<SelectorColumn>(response) {
-            Ok(proposal)
-                if self
-                    .leading_row_and_headers
-                    .iter()
-                    .any(|cell| cell.column == proposal.column && cell.column_span == 1) =>
-            {
-                Ok(Some(proposal))
-            }
+            Ok(proposal) if self.admissible_selector_column(proposal.column) => Ok(Some(proposal)),
             Ok(_) => Err("invalid_header_evidence"),
             Err("incomplete_response") => Ok(None),
             Err(reason) => Err(reason),

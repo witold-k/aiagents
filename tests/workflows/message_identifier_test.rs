@@ -88,7 +88,10 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
     };
     let mut table = TableContext {
         table_start: 4,
-        leading_row_and_headers: vec![cell(0, 1, selector_header, "Command code")],
+        leading_row_and_headers: vec![
+            cell(0, 1, selector_header, "Command code"),
+            cell(0, 2, "evidence:16:25", "Parameter count"),
+        ],
         cited_row: vec![
             cell(1, 0, "evidence:20:24", "SEND"),
             cell(1, 1, evidence, "7 (0x07)"),
@@ -128,7 +131,7 @@ fn reviewed_catalogue_selects_one_column_and_projects_literal_values() {
     assert_eq!(
         offer.interpret_catalogue(&table, &mut recovered, |prompt, _| {
             Ok::<_, ()>(match prompt {
-                SELECTOR_COLUMN => r#"{"column":40,"encoding":"integer"}"#.into(),
+                SELECTOR_COLUMN => r#"{"column":2,"encoding":"integer"}"#.into(),
                 RECOVER_SELECTOR_COLUMN => r#"{"column":1,"encoding":"integer"}"#.into(),
                 _ => panic!("unexpected selector request"),
             })
