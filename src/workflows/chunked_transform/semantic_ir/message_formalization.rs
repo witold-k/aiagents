@@ -23,7 +23,7 @@ const RESPONSE_PROPOSE: &str = r#"Extract the logical return value of the select
 const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this logical field of a successful response to the selected request? Verify the response role, type, binding, units, presence and exact closed domain where claimed. A request value or an example does not establish a response field or domain. Reply 1 if supported and 2 otherwise.";
 const RESPONSE_CASE_REVIEW: &str = "The selected return value has the cited text alternatives. Does the shared rule explicitly make these returned values case insensitive? Consider scope and overrides in the selected definition. Reply 1 when it applies and 2 otherwise.";
 const MIXED_PAYLOAD_REFINEMENT: &str = "Review the complete layout of this message. A minimum in a positional list can be followed by optional named fields. Keep positions in the stated wire order and encode separately named fields as exact key bindings. Check every listed key and any separate field in the source. Never convert an open or indexed group into a finite list of the example keys. Keep the payload partial if any required field or selector remains unresolved.";
-const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain or conditional. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted."#;
+const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted. If it is required when a previously accepted field equals a source literal, give condition with parameter (the accepted local id), equals (the exact literal) and otherwise (optional or forbidden). Cite the source conditional clause. If no accepted field establishes the necessary dependency or the source specifies a different kind of condition, return null."#;
 const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
 const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
 pub(super) const NAMED_QUALIFICATION_AUDIT: &str = r#"Independently verify the proposed change to this exact named wire field. Check the original clause and binding, confirm the revised fixed value or omission default applies to this field, and confirm the earlier interpretation is incompatible with the source. Preserve its other qualifications. Return exactly {"entailed":true} or {"entailed":false}."#;
@@ -765,7 +765,7 @@ struct GateCondition {
     witness: String,
 }
 
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(untagged)]
 enum Scalar {
     Integer(i64),
@@ -1920,6 +1920,15 @@ impl<'a> Offer<'a> {
     }
 
     fn finish(&self, proposal: Proposal, decision: Decision) -> BTreeMap<String, Record> {
+        self.finish_with_parameters(proposal, decision, BTreeMap::new())
+    }
+
+    fn finish_with_parameters(
+        &self,
+        proposal: Proposal,
+        decision: Decision,
+        accepted_parameters: BTreeMap<String, Record>,
+    ) -> BTreeMap<String, Record> {
         let root = self.subject();
         let mut records = BTreeMap::from([(
             root.clone(),
@@ -1967,6 +1976,7 @@ impl<'a> Offer<'a> {
                 },
             },
         );
+        records.extend(accepted_parameters);
         let mut counts = BTreeMap::new();
         for field in &proposal.fields {
             *counts.entry(field.id.clone()).or_insert(0) += 1;
@@ -2910,6 +2920,25 @@ impl<'a> Offer<'a> {
         ))
     }
 
+    pub(super) fn positional_default_context(
+        &self,
+        prior: &Review,
+        candidate: &Review,
+        id: &str,
+        evidence: &BTreeSet<String>,
+    ) -> Option<String> {
+        let selected = self.recovery_scope(prior);
+        if !evidence.is_subset(&selected) {
+            return None;
+        }
+        let source = self.context(Some(&selected));
+        Some(format!(
+            "{source}\nOriginal field: {}\nProposed field: {}",
+            serde_json::json!(prior.records[id]),
+            serde_json::json!(candidate.records[id]),
+        ))
+    }
+
     fn recovery_scope(&self, prior: &Review) -> BTreeSet<String> {
         prior
             .records
@@ -2963,7 +2992,52 @@ impl<'a> Offer<'a> {
             })
             .collect::<BTreeSet<_>>();
         let source = self.context(Some(&selected));
-        Some((selected, format!("Exact requested key: {key:?}\n{source}")))
+        let prerequisites = self.named_condition_prerequisites(prior, key, &selected);
+        let mut context = format!("Exact requested key: {key:?}\n{source}");
+        if !prerequisites.is_empty() {
+            context.push_str(&format!(
+                "\nPreviously accepted parameters mentioned in these clauses, keyed by local id: {}",
+                serde_json::json!(prerequisites)
+            ));
+        }
+        Some((selected, context))
+    }
+
+    fn named_condition_prerequisites<'review>(
+        &self,
+        prior: &'review Review,
+        key: &str,
+        selected: &BTreeSet<String>,
+    ) -> BTreeMap<&'review str, &'review Fact> {
+        let subject = self.subject();
+        let prefix = format!("{subject}:");
+        prior
+            .records
+            .iter()
+            .filter_map(|(id, record)| {
+                let fact = record.finding.supported_fact()?;
+                let Fact::Parameter {
+                    message, binding, ..
+                } = fact
+                else {
+                    return None;
+                };
+                if message != &subject {
+                    return None;
+                }
+                let name = id.strip_prefix(&prefix)?;
+                let trigger = match binding {
+                    Binding::Key { name, .. } => name,
+                    Binding::Position { .. } => name,
+                    Binding::IndexedKey { .. } | Binding::Payload {} => return None,
+                };
+                (trigger != key
+                    && selected
+                        .iter()
+                        .any(|id| contains_token(&self.source[self.excerpts[id].clone()], trigger)))
+                .then_some((name, fact))
+            })
+            .collect()
     }
 
     pub(super) fn named_field_fingerprint(context: &str) -> String {
@@ -3076,8 +3150,7 @@ impl<'a> Offer<'a> {
                     .then(|| &self.source[(*span).clone()])
             })
             .collect();
-        if field.condition.is_some()
-            || !matches!(&field.at, FieldBinding::Key { name, separator } if name == key && separator == "=")
+        if !matches!(&field.at, FieldBinding::Key { name, separator } if name == key && separator == "=")
             || citations.len() != field.evidence.len()
             || !(citations
                 .iter()
@@ -3103,6 +3176,49 @@ impl<'a> Offer<'a> {
         {
             issues.push("named_parameter_proposal_unbound_or_unsupported".into());
             return Ok(None);
+        }
+        let mut accepted_parameters = BTreeMap::new();
+        if let Some(condition) = &field.condition {
+            let dependencies = self.named_condition_prerequisites(prior, key, selected);
+            let Some(Fact::Parameter { binding, value, .. }) =
+                dependencies.get(condition.parameter.as_str())
+            else {
+                issues.push("named_parameter_condition_dependency_unresolved".into());
+                return Ok(None);
+            };
+            let trigger = match binding {
+                Binding::Key { name, .. } => name,
+                _ => &condition.parameter,
+            };
+            if condition.parameter == field.id
+                || !value.contains_literal(&condition.equals.clone().into())
+                || !citations.iter().any(|source| {
+                    contains_token(source, trigger)
+                        && contains_token(source, &condition.equals.spelling())
+                })
+            {
+                issues.push("named_parameter_condition_unbound_or_unsupported".into());
+                return Ok(None);
+            }
+            let subject = self.subject();
+            let mut required = local_id(&subject, &condition.parameter)
+                .into_iter()
+                .collect::<Vec<_>>();
+            while let Some(id) = required.pop() {
+                if accepted_parameters.contains_key(&id) {
+                    continue;
+                }
+                let Some(record) = prior.records.get(&id).filter(|record| {
+                    matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::Parameter { message, .. }) if message == &subject
+                    )
+                }) else {
+                    continue;
+                };
+                required.extend(record.requires.iter().cloned());
+                accepted_parameters.insert(id, record.clone());
+            }
         }
         field.normalize_closed_domain();
         let review_input = format!("{context}\nProposed field: {}", serde_json::json!(field));
@@ -3142,7 +3258,7 @@ impl<'a> Offer<'a> {
         };
         Ok(Some(Review {
             fingerprint: self.fingerprint(),
-            records: self.finish(proposal, decision),
+            records: self.finish_with_parameters(proposal, decision, accepted_parameters),
         }))
     }
 
@@ -4427,7 +4543,7 @@ impl<'a> Offer<'a> {
         else {
             return true;
         };
-        let Some((index, ordered)) = self.decimal_list_hint(&record.evidence) else {
+        let Some((_, ordered)) = self.decimal_list_hint(&record.evidence) else {
             return true;
         };
         let Binding::Position { index: position } = binding else {
@@ -4439,14 +4555,22 @@ impl<'a> Offer<'a> {
         if id != format!("{}:{label}", self.subject()) {
             return false;
         }
-        let spans = self.ordered();
-        let source = &self.source[spans[index - 1].1.clone()];
-        match named_decimal_default(source, label) {
-            Some(value) => {
+        let defaults = record
+            .evidence
+            .iter()
+            .filter_map(|id| named_decimal_default(&self.source[self.excerpts[id].clone()], label))
+            .collect::<BTreeSet<_>>();
+        match defaults.len() {
+            1 => {
                 matches!(presence, Presence::Optional {})
-                    && default.as_ref() == Some(&Literal::Integer(value))
+                    && default.as_ref()
+                        == defaults
+                            .first()
+                            .map(|value| Literal::Integer(*value))
+                            .as_ref()
             }
-            None => default.is_none(),
+            0 => default.is_none(),
+            _ => false,
         }
     }
 
@@ -4651,7 +4775,7 @@ fn decimal_default_witness(source: &str, value: &Scalar) -> bool {
     integer_default_clauses(&source.to_ascii_lowercase()).any(|literal| literal == *value)
 }
 
-fn packed_decimal_ids(cell: &str) -> Option<Vec<String>> {
+pub(super) fn packed_decimal_ids(cell: &str) -> Option<Vec<String>> {
     let text = cell.trim().to_ascii_lowercase();
     let marker = ["float ", "decimal "]
         .into_iter()
@@ -4755,6 +4879,20 @@ pub(super) fn numbered_numeric_count(cell: &str) -> Option<usize> {
     indexed_numeric_fields(cell).map(|types| types.len())
 }
 
+pub(super) fn declared_numeric_types(cell: &str) -> Option<Vec<ValueType>> {
+    let types = indexed_numeric_fields(cell).or_else(|| {
+        packed_decimal_ids(cell).map(|fields| vec![FieldValue::Decimal; fields.len()])
+    })?;
+    types
+        .into_iter()
+        .map(|value| match value {
+            FieldValue::Integer => Some(ValueType::LogicalInteger {}),
+            FieldValue::Decimal => Some(ValueType::LogicalDecimal {}),
+            _ => None,
+        })
+        .collect()
+}
+
 fn explicit_final_omission<'a>(
     count: usize,
     definition: usize,
@@ -4797,7 +4935,7 @@ fn witnessed_numeric_default(source: &str, value: i64) -> bool {
         && integer_default_clauses(&source).any(|literal| literal == value)
 }
 
-fn named_decimal_default(source: &str, label: &str) -> Option<i64> {
+pub(super) fn named_decimal_default(source: &str, label: &str) -> Option<i64> {
     let text = source.to_ascii_lowercase();
     let long = label
         .split('_')
@@ -4822,7 +4960,10 @@ fn named_decimal_default(source: &str, label: &str) -> Option<i64> {
             let Some((token, rest)) = tail.split_once(' ') else {
                 continue;
             };
-            if rest.starts_with("if absent") || rest.starts_with("if omitted") {
+            if ["if absent", "if omitted", "when absent", "when omitted"]
+                .iter()
+                .any(|clause| rest.starts_with(clause))
+            {
                 return token
                     .parse::<i64>()
                     .ok()

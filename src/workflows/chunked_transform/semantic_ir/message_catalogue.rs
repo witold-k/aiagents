@@ -81,6 +81,7 @@ pub(super) struct PayloadGaps<'a> {
     pub(super) positional_defaults: BTreeSet<usize>,
     pub(super) named_defaults: BTreeSet<&'a str>,
     pub(super) optional_positions: BTreeSet<String>,
+    pub(super) numeric_positions: BTreeSet<usize>,
 }
 
 impl PayloadGaps<'_> {
@@ -91,6 +92,7 @@ impl PayloadGaps<'_> {
             && self.positional_defaults.is_empty()
             && self.named_defaults.is_empty()
             && self.optional_positions.is_empty()
+            && self.numeric_positions.is_empty()
     }
 }
 
@@ -693,6 +695,7 @@ impl<'a> Catalogue<'a> {
         let named_defaults = self.named_defaults(message);
         let optional_positions = self.optional_positions(message);
         let open_indexes = self.open_index_witnesses(message);
+        let numeric = self.numeric_positions(message);
         let evidence: BTreeSet<_> = gaps
             .named
             .iter()
@@ -732,6 +735,13 @@ impl<'a> Catalogue<'a> {
                     .filter(|(slot, _)| gaps.optional_positions.contains(&slot.description()))
                     .flat_map(|(_, spans)| spans.iter().copied()),
             )
+            .chain(
+                numeric
+                    .as_ref()
+                    .into_iter()
+                    .filter(|_| !gaps.numeric_positions.is_empty())
+                    .flat_map(|positions| positions.evidence.iter().copied()),
+            )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
         let conflict = ir.payload_alternatives(&subject).is_none()
@@ -745,7 +755,7 @@ impl<'a> Catalogue<'a> {
                         values.iter().any(|witness| witness.value != first.value)
                     })
                 });
-        let issue = format!(
+        let mut issue = format!(
             "Source payload obligations lack contract coverage (named: {:?}, indexed: {:?}, fixed value: {:?}, positional default: {:?}, named default: {:?}, optional position: {:?})",
             gaps.named,
             gaps.indexed,
@@ -754,6 +764,12 @@ impl<'a> Catalogue<'a> {
             gaps.named_defaults,
             gaps.optional_positions
         );
+        if !gaps.numeric_positions.is_empty() {
+            issue.push_str(&format!(
+                ". Missing or incompatible numeric positions: {:?}",
+                gaps.numeric_positions
+            ));
+        }
         Some(Record {
             evidence,
             requires: BTreeSet::from([subject]),
@@ -894,6 +910,7 @@ impl<'a> Catalogue<'a> {
         let open_indexes = self.open_index_witnesses(message);
         PayloadGaps {
             optional_positions: self.uncovered_optional_positions(message, records, subject),
+            numeric_positions: self.uncovered_numeric_positions(message, records, subject),
             named: self
                 .named_slots(message)
                 .into_iter()
@@ -955,6 +972,87 @@ impl<'a> Catalogue<'a> {
                 })
                 .collect(),
         }
+    }
+
+    fn numeric_positions(&self, message: &MessageProjection) -> Option<NumericPositions<'a>> {
+        let mut observed = self.payload_rows(message).filter_map(|row| {
+            let mut columns = self
+                .rows
+                .iter()
+                .filter(|header| header.table == row.table && header.grid_row == 0)
+                .flat_map(|header| &header.cells)
+                .filter(|cell| {
+                    matches!(
+                        cell.quote.trim().to_ascii_lowercase().as_str(),
+                        "count"
+                            | "parameter count"
+                            | "field count"
+                            | "number of parameters"
+                            | "no. of parameter(s)"
+                            | "no. of parameters"
+                    )
+                });
+            let header = columns.next().filter(|_| columns.next().is_none())?;
+            let count = row.cells.iter().find(|cell| cell.column == header.column)?;
+            let size = count.quote.trim().parse::<usize>().ok()?;
+            let mut typed = row.cells.iter().filter_map(|cell| {
+                let values = message_formalization::declared_numeric_types(cell.quote)?;
+                (values.len() == size).then_some((cell, values))
+            });
+            let (cell, values) = typed.next().filter(|_| typed.next().is_none())?;
+            Some(NumericPositions {
+                values,
+                evidence: [header.span, count.span, cell.span],
+            })
+        });
+        observed.next().filter(|_| observed.next().is_none())
+    }
+
+    pub(super) fn uncovered_numeric_positions(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> BTreeSet<usize> {
+        use crate::workflows::message_semantics::{Binding, Fact, ValueType};
+        if records.contains_key(&format!("{subject}:payload_alternatives")) {
+            return BTreeSet::new();
+        }
+        let Some(inventory) = self.numeric_positions(message) else {
+            return BTreeSet::new();
+        };
+        let fields = payload_fields(records, subject).collect::<Vec<_>>();
+        inventory
+            .values
+            .into_iter()
+            .enumerate()
+            .filter_map(|(position, expected)| {
+                let covered = fields.iter().any(|record| {
+                    let Some(Fact::Parameter {
+                        binding: Binding::Position { index },
+                        value,
+                        ..
+                    }) = record.finding.supported_fact()
+                    else {
+                        return false;
+                    };
+                    *index == position
+                        && matches!(
+                            (&expected, value),
+                            (
+                                ValueType::LogicalInteger {},
+                                ValueType::LogicalInteger {}
+                                    | ValueType::Integer { .. }
+                                    | ValueType::IntegerEnumeration { .. }
+                            ) | (
+                                ValueType::LogicalDecimal {},
+                                ValueType::LogicalDecimal {} | ValueType::Decimal { .. }
+                            )
+                        )
+                });
+                (!covered).then_some(position)
+            })
+            .collect()
     }
 
     pub(super) fn uncovered_optional_positions(
@@ -1156,6 +1254,7 @@ impl<'a> Catalogue<'a> {
         &self,
         message: &MessageProjection,
     ) -> BTreeMap<usize, Vec<LiteralWitness<&'a Range<usize>>>> {
+        let mut defaults = self.named_positional_defaults(message);
         let rows: Vec<_> = self.payload_rows(message).collect();
         let tuple = rows
             .iter()
@@ -1174,7 +1273,7 @@ impl<'a> Catalogue<'a> {
             })
             .collect::<Vec<_>>();
         let [(count, types, declared_count)] = tuple.as_slice() else {
-            return BTreeMap::new();
+            return defaults;
         };
         let witnesses = rows
             .iter()
@@ -1187,11 +1286,51 @@ impl<'a> Catalogue<'a> {
                 })
             })
             .collect::<Vec<_>>();
-        if witnesses.is_empty() {
-            BTreeMap::new()
-        } else {
-            BTreeMap::from([(count - 1, witnesses)])
+        if !witnesses.is_empty() {
+            defaults.entry(count - 1).or_default().extend(witnesses);
         }
+        defaults
+    }
+
+    /// Resolve an omission clause by field label only inside an unambiguous
+    /// counted tuple. The order and label must be printed in the original cells.
+    pub(super) fn named_positional_defaults(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<usize, Vec<LiteralWitness<&'a Range<usize>>>> {
+        let declared_name_spans = self.declared_name_spans(message);
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        let mut declarations = rows.iter().flat_map(|row| {
+            row.cells.iter().filter_map(|types| {
+                let names = message_formalization::packed_decimal_ids(types.quote)?;
+                let mut matching = row.cells.iter().filter(|cell| {
+                    !declared_name_spans.contains(&(cell.span.start, cell.span.end))
+                        && cell.span != types.span
+                        && cell.quote.trim().parse::<usize>() == Ok(names.len())
+                });
+                let count = matching.next().filter(|_| matching.next().is_none())?;
+                Some((names, types.span, count.span))
+            })
+        });
+        let Some((names, types, count)) = declarations
+            .next()
+            .filter(|_| declarations.next().is_none())
+        else {
+            return BTreeMap::new();
+        };
+        let mut defaults = BTreeMap::<_, Vec<_>>::new();
+        for cell in rows.iter().flat_map(|row| &row.cells) {
+            for (index, label) in names.iter().enumerate() {
+                if let Some(value) = message_formalization::named_decimal_default(cell.quote, label)
+                {
+                    defaults.entry(index).or_default().push(LiteralWitness {
+                        value: Literal::Integer(value),
+                        evidence: vec![types, count, cell.span],
+                    });
+                }
+            }
+        }
+        defaults
     }
 
     pub(super) fn named_defaults(
@@ -1387,6 +1526,11 @@ impl<'a> Catalogue<'a> {
             })
             .collect()
     }
+}
+
+struct NumericPositions<'a> {
+    values: Vec<crate::workflows::message_semantics::ValueType>,
+    evidence: [&'a Range<usize>; 3],
 }
 
 fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a Range<usize>> {

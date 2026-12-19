@@ -4,7 +4,7 @@
 //! Source-grounded checks that can reopen previously accepted payload metadata.
 
 use super::*;
-use crate::workflows::message_semantics::{Binding, Fact, Finding};
+use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
 
 pub(super) const UNIT_ISSUE: &str = ":source_unit_issue";
 
@@ -51,6 +51,73 @@ impl UnitConflict<'_> {
         contract.evidence = proof;
         Some(candidate)
     }
+}
+
+pub(super) fn restore_positional_default(
+    prior: &FormalizationReview,
+    subject: &str,
+    position: usize,
+    value: &Literal,
+    evidence: &BTreeSet<String>,
+) -> Option<(String, FormalizationReview)> {
+    let mut fields = prior.records.iter().filter(|(_, field)| {
+        matches!(
+            field.finding.supported_fact(),
+            Some(Fact::Parameter { message, binding: Binding::Position { index }, .. })
+                if message == subject && *index == position
+        )
+    });
+    let (id, _) = fields.next().filter(|_| fields.next().is_none())?;
+    let mut candidate = prior.clone();
+    let field = candidate.records.get_mut(id)?;
+    let Finding::ModelSupported {
+        fact:
+            Fact::Parameter {
+                value: domain,
+                presence,
+                default,
+                ..
+            },
+    } = &mut field.finding
+    else {
+        return None;
+    };
+    if !matches!(
+        domain,
+        ValueType::LogicalDecimal {} | ValueType::Decimal { .. }
+    ) || !domain.contains_literal(value)
+        || matches!(presence, Presence::Conditional { .. })
+        || (matches!(presence, Presence::Optional {}) && default.as_ref() == Some(value))
+    {
+        return None;
+    }
+    let was_required = matches!(presence, Presence::Required {});
+    *presence = Presence::Optional {};
+    *default = Some(value.clone());
+    field.evidence.extend(evidence.iter().cloned());
+    let contract = format!("{subject}:payload_contract");
+    if let Some(record) = candidate.records.get(&contract) {
+        if record.finding.is_reviewed() {
+            return None;
+        }
+        let Fact::PayloadContract { cardinality, .. } = record.finding.supported_fact()? else {
+            return None;
+        };
+        if was_required {
+            let count = candidate.records.get_mut(&cardinality.clone())?;
+            let Finding::ModelSupported {
+                fact: Fact::Cardinality { minimum, .. },
+            } = &mut count.finding
+            else {
+                return None;
+            };
+            *minimum = minimum.checked_sub(1)?;
+            count.evidence.extend(evidence.iter().cloned());
+        }
+        let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
+        candidate.records.get_mut(&contract)?.evidence = proof;
+    }
+    Some((id.clone(), candidate))
 }
 
 /// Read the quantity assertion separately from quantities mentioned in the same prose.

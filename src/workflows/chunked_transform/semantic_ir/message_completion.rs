@@ -464,7 +464,9 @@ impl SemanticIr {
                 "propagated_text_selectors": admitted_with_note("selector_propagated_from_catalogue_and_grammar"),
                 "named_layouts": admitted_with_note("source_bound_named_layout_repair"),
                 "positional_qualifications": admitted_with_note("source_bound_positional_qualification_repair"),
+                "positional_defaults": admitted_with_note("source_bound_positional_default_repair"),
                 "optional_positions": admitted_with_note("source_bound_optional_positions_repair"),
+                "numeric_positions": admitted_with_note("source_bound_numeric_positions_repair"),
                 "units": admitted_with_note("source_bound_unit_repair"),
                 "named_qualifications": admitted_with_note("source_bound_named_qualification_repair"),
                 "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
@@ -480,7 +482,7 @@ impl SemanticIr {
     }
 }
 
-impl Completion<'_, '_> {
+impl<'document> Completion<'document, '_> {
     fn save_pending_responses(&mut self) {
         let responses = self.llm.resumable_text_responses();
         self.checkpoint.pending_message_completion =
@@ -645,6 +647,7 @@ impl Completion<'_, '_> {
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
         self.refine_units(entity, &subject)?;
+        self.refine_named_positional_default(entity, &subject)?;
         self.refine_named_qualification(entity)?;
         let complex = self.refine_complex(entity)?;
         if !complex
@@ -987,6 +990,12 @@ impl Completion<'_, '_> {
                 .map_or_else(BTreeSet::new, |(catalogue, message)| {
                     catalogue.uncovered_optional_positions(message, &prior.records, subject)
                 });
+        let numeric_positions =
+            source_slots
+                .as_ref()
+                .map_or_else(BTreeSet::new, |(catalogue, message)| {
+                    catalogue.uncovered_numeric_positions(message, &prior.records, subject)
+                });
         let positional_defaults = if !has_issue
             && missing_named.is_empty()
             && let Some((catalogue, message)) = source_slots.as_ref()
@@ -1015,6 +1024,7 @@ impl Completion<'_, '_> {
             && missing_named.is_empty()
             && positional_defaults.is_empty()
             && optional_positions.is_empty()
+            && numeric_positions.is_empty()
         {
             self.blocked.remove(&attempt);
             return Ok(false);
@@ -1026,7 +1036,16 @@ impl Completion<'_, '_> {
         }
         let fingerprint = authority_rows.as_ref().map_or_else(
             || {
-                let base = offer.refinement_fingerprint(prior);
+                let mut base = offer.refinement_fingerprint(prior);
+                if !numeric_positions.is_empty() {
+                    base = extraction_fingerprint(
+                        &base,
+                        &[
+                            "source numeric positions",
+                            &serde_json::json!(numeric_positions).to_string(),
+                        ],
+                    );
+                }
                 if !optional_positions.is_empty() {
                     extraction_fingerprint(
                         &base,
@@ -1076,50 +1095,63 @@ impl Completion<'_, '_> {
             .and_then(|record| record.finding.supported_fact())
             .is_some();
         let prior = prior.clone();
-        let recovered =
-            if complete && !optional_positions.is_empty() && positional_defaults.is_empty() {
-                let applicable_position = |index| {
-                    source_slots.as_ref().is_some_and(|(catalogue, message)| {
-                        catalogue.observes_optional_position(message, index)
-                    })
-                };
-                let compatible = repair_payload_fields(
-                    &prior,
-                    &mut candidate,
-                    &missing_named,
-                    &offer,
-                    applicable_position,
-                );
-                let covered = source_slots.as_ref().is_some_and(|(catalogue, message)| {
-                    catalogue
-                        .uncovered_optional_positions(message, &candidate.records, subject)
+        let recovered = if complete
+            && positional_defaults.is_empty()
+            && !(optional_positions.is_empty()
+                && numeric_positions.is_empty()
+                && missing_named.is_empty())
+        {
+            let applicable_position = |index| {
+                source_slots.as_ref().is_some_and(|(catalogue, message)| {
+                    catalogue.observes_optional_position(message, index)
+                })
+            };
+            let compatible = repair_payload_fields(
+                &prior,
+                &mut candidate,
+                &missing_named,
+                &offer,
+                applicable_position,
+                |index| numeric_positions.contains(&index),
+            );
+            let covered = source_slots.as_ref().is_none_or(|(catalogue, message)| {
+                catalogue
+                    .uncovered_optional_positions(message, &candidate.records, subject)
+                    .is_empty()
+                    && catalogue
+                        .uncovered_numeric_positions(message, &candidate.records, subject)
                         .is_empty()
-                });
-                (compatible && covered).then(|| {
+            });
+            (compatible && covered).then(|| {
+                let mut issues = Vec::new();
+                if !optional_positions.is_empty() {
+                    issues.push("source_bound_optional_positions_repair".into());
+                }
+                if !numeric_positions.is_empty() {
+                    issues.push("source_bound_numeric_positions_repair".into());
+                }
+                if !missing_named.is_empty() {
+                    issues.push("source_bound_named_layout_repair".into());
+                }
+                (candidate, issues)
+            })
+        } else if complete && !positional_defaults.is_empty() {
+            repair_positional_qualifications(&prior, &candidate, subject, &positional_defaults).map(
+                |candidate| {
                     (
                         candidate,
-                        vec!["source_bound_optional_positions_repair".into()],
+                        vec!["source_bound_positional_qualification_repair".into()],
                     )
-                })
-            } else if complete && !missing_named.is_empty() {
-                repair_payload_fields(&prior, &mut candidate, &missing_named, &offer, |_| false)
-                    .then(|| (candidate, vec!["source_bound_named_layout_repair".into()]))
-            } else if complete && !positional_defaults.is_empty() {
-                repair_positional_qualifications(&prior, &candidate, subject, &positional_defaults)
-                    .map(|candidate| {
-                        (
-                            candidate,
-                            vec!["source_bound_positional_qualification_repair".into()],
-                        )
-                    })
-            } else if complete && preserve_prior_facts(&prior, &mut candidate) {
-                Some((candidate, Vec::new()))
-            } else if !authority && !complete {
-                partial_parameter_refinement(&prior, candidate)
-                    .map(|review| (review, vec!["partial_parameter_progress".into()]))
-            } else {
-                None
-            };
+                },
+            )
+        } else if complete && preserve_prior_facts(&prior, &mut candidate) {
+            Some((candidate, Vec::new()))
+        } else if !authority && !complete {
+            partial_parameter_refinement(&prior, candidate)
+                .map(|review| (review, vec!["partial_parameter_progress".into()]))
+        } else {
+            None
+        };
         let saved = FormalizationReview {
             records: BTreeMap::new(),
             fingerprint: fingerprint.clone(),
@@ -1133,6 +1165,7 @@ impl Completion<'_, '_> {
                     if !missing_named.is_empty()
                         || !positional_defaults.is_empty()
                         || !optional_positions.is_empty()
+                        || !numeric_positions.is_empty()
                         || (prior
                             .records
                             .contains_key(&format!("{subject}:payload_contract"))
@@ -1235,6 +1268,88 @@ impl Completion<'_, '_> {
             },
         )
         .map(|_| ())
+    }
+
+    fn refine_named_positional_default(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const AUDIT: &str = r#"Independently verify the proposed default on this one positional field. Find the exact label in the typed field list, verify the wire position and source clause that gives a default on omission, and confirm the draft changes only presence on omission and the effective default. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some((offer, prior)) = self.current_formalization(entity) else {
+            return Ok(());
+        };
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let audit = catalogue
+            .named_positional_defaults(message)
+            .into_iter()
+            .find_map(|(index, witnesses)| {
+                let Some(first) = witnesses
+                    .first()
+                    .filter(|first| witnesses.iter().all(|other| other.value == first.value))
+                else {
+                    return None;
+                };
+                let evidence = witnesses
+                    .iter()
+                    .flat_map(|witness| &witness.evidence)
+                    .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                    .collect::<BTreeSet<_>>();
+                let Some((id, candidate)) = message_payload_quality::restore_positional_default(
+                    &prior,
+                    subject,
+                    index,
+                    &first.value,
+                    &evidence,
+                ) else {
+                    return None;
+                };
+                let Some(context) =
+                    offer.positional_default_context(&prior, &candidate, &id, &evidence)
+                else {
+                    return None;
+                };
+                let target = format!("positional_default_review:{entity}:{index}");
+                if self.refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])) {
+                    return None;
+                }
+                Some(PayloadAudit {
+                    target,
+                    prompt: AUDIT,
+                    context,
+                    note: "source_bound_positional_default_repair",
+                    candidate,
+                })
+            });
+        if let Some(audit) = audit {
+            self.audit_payload_change(entity, prior, audit)?;
+        }
+        Ok(())
+    }
+
+    fn current_formalization<'scope>(
+        &self,
+        entity: &'scope str,
+    ) -> Option<(FormalizationOffer<'scope>, FormalizationReview)>
+    where
+        'document: 'scope,
+    {
+        let prior = self.checkpoint.message_formalization_reviews.get(entity)?;
+        let offer = FormalizationOffer::new(self.ir, entity, self.source)?;
+        (prior.fingerprint == offer.fingerprint()
+            && prior
+                .records
+                .iter()
+                .all(|(id, record)| self.ir.message_semantics.get(id) == Some(record)))
+        .then(|| (offer, prior.clone()))
     }
 
     fn refine_named_qualification(
@@ -2031,6 +2146,7 @@ fn repair_payload_fields(
     missing: &BTreeSet<&str>,
     offer: &FormalizationOffer<'_>,
     optional_position: impl Fn(usize) -> bool,
+    numeric_position: impl Fn(usize) -> bool,
 ) -> bool {
     use crate::workflows::message_semantics::{Binding, Presence};
     let Some(Fact::PayloadContract { parameters, .. }) = candidate
@@ -2065,7 +2181,8 @@ fn repair_payload_fields(
             proposed.finding.supported_fact(),
         ) {
             (Some(Fact::PayloadContract { .. }), Some(Fact::PayloadContract { .. }))
-            | (Some(Fact::Cardinality { .. }), Some(Fact::Cardinality { .. })) => {}
+            | (Some(Fact::Cardinality { .. }), Some(Fact::Cardinality { .. }))
+                if !current.finding.is_reviewed() => {}
             (
                 Some(previous),
                 Some(
@@ -2109,9 +2226,42 @@ fn repair_payload_fields(
                 }
                 proposed.evidence.extend(current.evidence.iter().cloned());
             }
+            (
+                Some(
+                    previous @ Fact::Parameter {
+                        binding: Binding::Position { index },
+                        ..
+                    },
+                ),
+                Some(next @ Fact::Parameter { value: revised, .. }),
+            ) if numeric_position(*index)
+                && current.requires == proposed.requires
+                && !current.finding.is_reviewed() =>
+            {
+                let mut expected = previous.clone();
+                let Fact::Parameter { value, .. } = &mut expected else {
+                    unreachable!()
+                };
+                *value = revised.clone();
+                if &expected != next {
+                    return false;
+                }
+                proposed.evidence.extend(current.evidence.iter().cloned());
+            }
             _ => return false,
         }
     }
+    let Some((_, _, proof)) = message_formalization::payload_parts(&candidate.records) else {
+        return false;
+    };
+    let contract = candidate
+        .records
+        .get_mut(&format!("{}:payload_contract", offer.subject()))
+        .expect("checked repaired contract");
+    if contract.finding.is_reviewed() && proof != contract.evidence {
+        return false;
+    }
+    contract.evidence = proof;
     true
 }
 

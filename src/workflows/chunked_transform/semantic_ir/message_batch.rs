@@ -454,6 +454,7 @@ impl Batch<'_> {
         let mut unresolved_positional_defaults = 0;
         let mut unresolved_named_defaults = 0;
         let mut unresolved_optional_positions = 0;
+        let mut unresolved_numeric_positions = 0;
         let mut unresolved_source_units = 0;
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
@@ -576,6 +577,7 @@ impl Batch<'_> {
             unresolved_positional_defaults += source_gaps.positional_defaults.len();
             unresolved_named_defaults += source_gaps.named_defaults.len();
             unresolved_optional_positions += source_gaps.optional_positions.len();
+            unresolved_numeric_positions += source_gaps.numeric_positions.len();
             let unique_example_owner = wire_selector.as_ref().is_some_and(|value| {
                 value["kind"] == "text"
                     && discriminators
@@ -721,6 +723,7 @@ impl Batch<'_> {
             "unresolved_source_positional_defaults": unresolved_positional_defaults,
             "unresolved_source_named_defaults": unresolved_named_defaults,
             "unresolved_source_optional_positions": unresolved_optional_positions,
+            "unresolved_source_numeric_positions": unresolved_numeric_positions,
             "unresolved_source_units": unresolved_source_units,
             "complete_directional_payload_contracts": complete_payloads,
             "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
@@ -914,6 +917,14 @@ impl Batch<'_> {
                     gaps.optional_positions
                         .iter()
                         .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_numeric_positions",
+                    gaps.numeric_positions
+                        .iter()
+                        .map(|index| (index + 1).to_string())
                         .collect::<Vec<_>>()
                         .join(", "),
                 ),
