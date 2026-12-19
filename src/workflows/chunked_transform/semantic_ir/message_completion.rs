@@ -11,7 +11,7 @@ use simplelexer::tablelexer::DocumentAnalysis;
 use std::path::PathBuf;
 use std::time::Duration;
 
-const MAX_ADDITIONAL_LOCAL_PASSES: usize = 8;
+const MAX_ADDITIONAL_LOCAL_PASSES: usize = 32;
 
 #[derive(Debug)]
 pub(in super::super) struct DocumentMessageOptions {
@@ -711,6 +711,8 @@ impl<'document> Completion<'document, '_> {
             let result = self
                 .refine_named_qualification(&entity)
                 .and_then(|()| self.refine_named_field(&entity))
+                .and_then(|()| self.refine_complex(&entity))
+                .and_then(|_| self.refine_cardinality(&entity, &subject))
                 .and_then(|()| self.compose_recovered_fields(&entity, &subject));
             self.save_local_turn(entity, before)?;
             result?;

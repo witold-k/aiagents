@@ -231,6 +231,20 @@ fn observed_indexes_preserve_all_example_extremes_without_declaring_a_bound() {
 
 #[test]
 fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
+    check_rejected_indexed_draft(false, false);
+}
+
+#[test]
+fn malformed_indexed_proposals_get_one_focused_schema_retry() {
+    check_rejected_indexed_draft(true, false);
+}
+
+#[test]
+fn an_exhausted_indexed_layout_keeps_an_independently_supported_family() {
+    check_rejected_indexed_draft(false, true);
+}
+
+fn check_rejected_indexed_draft(malformed: bool, fragment: bool) {
     let source = "Readings has at least one field. The first field is an integer. Optional probe2= probe3= ... have no upper limit. Values for a probe are A, B, or C.";
     let span = 0..source.len();
     let evidence = evidence_id(&span);
@@ -294,18 +308,59 @@ fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
     let candidate = offer.interpret_with(&prior, &mut issues, |prompt, context, _, _| {
         calls.push(prompt.to_owned());
         Ok::<_, ()>(match prompt {
-            INTERPRET => serde_json::json!({
+            INTERPRET if malformed => r#"{"positions":{},"groups":[],"cardinality_evidence":[1]}"#.into(),
+            INTERPRET if fragment => "null".into(),
+            INTERPRET | RECOVER_PROPOSAL => serde_json::json!({
                 "positions":[{"index":0,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}],
                 "groups":[{"prefix":"probe","minimum_index":2,"value":{"kind":"canonical_enumeration","values":["A","B","C"]},"unit":null,"evidence":[1]}],
                 "cardinality_evidence":[1]
             }).to_string(),
             VERIFY if context.contains(r#""kind":"logical_integer""#) => r#"{"entailed":true}"#.into(),
+            VERIFY_FRAGMENT => {
+                assert!(fragment);
+                assert!(context.contains(r#""prefix":"probe""#));
+                assert!(context.contains("values"));
+                r#"{"entailed":true}"#.into()
+            }
             VERIFY | VERIFY_LAYOUT => r#"{"entailed":false}"#.into(),
             _ => panic!("unexpected indexed review: {prompt}"),
         })
     }).unwrap().unwrap();
-    assert_eq!(calls, [VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY]);
-    assert_eq!(issues, ["indexed_draft_review_rejected"]);
+    assert_eq!(
+        calls,
+        if malformed {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, RECOVER_PROPOSAL, VERIFY]
+        } else if fragment {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY_FRAGMENT]
+        } else {
+            vec![VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY]
+        }
+    );
+    assert_eq!(issues[0], "indexed_draft_review_rejected");
+    if fragment {
+        assert_eq!(
+            issues[1..],
+            [
+                "indexed_proposal/1/incomplete_response",
+                "indexed_parameter_fragment_independently_reviewed"
+            ]
+        );
+        assert!(
+            !candidate
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+        );
+        assert!(
+            candidate
+                .records
+                .contains_key(&format!("{subject}:indexed_layout:key:probe"))
+        );
+        return;
+    }
+    assert_eq!(
+        issues.get(1).map(String::as_str),
+        malformed.then_some("indexed_proposal/1/invalid_response_schema")
+    );
     assert!(matches!(
         candidate.records[&format!("{subject}:indexed_layout:position:0")]
             .finding

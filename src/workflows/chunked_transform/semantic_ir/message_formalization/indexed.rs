@@ -8,10 +8,13 @@ use crate::workflows::message_semantics::IndexDomain;
 
 const INTERPRET: &str = r#"Extract the outgoing payload of the selected declaration. The supplied indexed_patterns maps each exact literal prefix to the smallest displayed numeric index. Verify this structure against the original rows. Include a group for EACH source-supported prefix, with its exact spelling, first index, value type and evidence. An open index domain requires operative prose describing no upper bound. Add exactly mandatory_position_count_hint required positional fields before the indexed keys, in wire order, restarting at index 0. A position describes an on-wire parameter, never a table column, selector, description, or count label. Keep exact case and every explicitly listed wire value. If another slot, conditional layout, upper bound, or required value type remains uncertain, return null.
 Return JSON with keys positions (array), groups (array), cardinality_evidence (array of excerpt numbers). Each position object has index (integer), value, unit (string or null), evidence (array of excerpt numbers). Each group instead has prefix (string) and minimum_index (integer), plus value, unit and evidence. The value object has kind logical_integer, logical_decimal, or logical_text, or kind canonical_enumeration and values (array of exact strings). Each indexed group is optional, with at most one value per unsigned decimal index. Derive fields from the actual original excerpts and use their given numbers."#;
+const RECOVER_PROPOSAL: &str = r#"Reconstruct only the malformed indexed-payload response. Return one JSON object with exactly three keys: positions, groups, cardinality_evidence. A primary entry is {"index":0,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}. A group entry is {"prefix":"sensor","minimum_index":2,"value":{"kind":"canonical_enumeration","values":["A","B"]},"unit":null,"evidence":[1]}. Use original excerpt numbers, literal prefixes and domains. These example values illustrate the response format and provide no evidence. Other permitted value kinds are logical_decimal and logical_text. If any material fact is unresolved, return null."#;
 const VERIFY: &str = r#"Independently verify all of the proposed indexed payload contract against the numbered excerpts. In particular verify exact value domains for the positional and indexed fields, the ordering and number of mandatory positions, the exact case of prefixes, the lower numeric index and explicit lack of an upper limit, and the optionality of the indexed values. Distinguish a pattern from a finite list and reject inferred entries that would require example-only evidence. The declared frame syntax has positional fields before key/value fields. Reject an omitted layout, required slot, applicable ordering or conditional constraint. Constraints involving agreement with another message or a runtime configuration are outside this frame scope. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 const VERIFY_LAYOUT: &str = r#"Independently verify the proposed shape only. Does the original definition require the proposed number of positional fields in the given order, followed by exactly these optional indexed key families with their exact prefixes and numeric lower bounds and no stated finite upper bound? Require explicit support for all slots, bounds and optionality. Do not review value types or cross-message runtime rules. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const VERIFY_DOMAINS: &str = r#"Independently verify only the exact domain and units of each proposed value, for both the mandatory positions and the optional indexed keys. Additional instances of a field may use the same domain when the source explicitly describes them as additional values of that very field. Reject names or literals taken solely from examples or from an unrelated command. Do not review counts, indexes, framing, or the execution policy. Reply exactly {"entailed":true} or {"entailed":false}."#;
+const VERIFY_FRAGMENT: &str = r#"Independently review this one parameter in the current outgoing declaration. Check its exact binding, type, value domain, unit and presence. For an indexed binding, require original evidence for the exact prefix and first index, an explicitly open upper bound, and the applicability of the value domain to the whole family. For a primary position, require original evidence for its position and required presence. A locally confirmed parameter does not settle overall layout or exhaustiveness. Reply exactly {"entailed":true} or {"entailed":false}."#;
+const VERIFY_ASSEMBLY: &str = r#"Independently review the assembly of these previously supported primary and indexed parameters into a complete outgoing payload. Check the original required count, positions, optional groups, boundaries and every applicable alternative or condition. Reject an omitted field or any wire-level incompatibility. Existing individual domains and units need not be re-extracted. A relationship that constrains runtime configuration does not by itself change the wire layout. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const RECONCILE: &str = r#"Compare every earlier typed fact to the proposed complete payload, including any concrete indexed keys replaced by a general pattern, using the numbered original clauses. Return {"entailed":true} only if the cited current definition specifically supports each change, excludes the old incompatible interpretation, and preserves all old supported restrictions, including units and defaults. Missing or competing evidence requires {"entailed":false}. Do not prefer a proposal for convenience."#;
 const RECONCILE_POSITION: &str = "Check only the contested positional field against its original definition. Distinguish the required primary count and type from optional additional indexed fields. Does the source establish the revised field presence and domain and exclude the earlier optional or unrestricted interpretation, with no loss of any source-supported unit, default, or qualification? Reply 1 if the revised interpretation is established, 2 if the earlier interpretation remains possible or the source is unclear.";
 
@@ -110,9 +113,12 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             &self.context,
             &[
                 INTERPRET,
+                RECOVER_PROPOSAL,
                 VERIFY,
                 VERIFY_LAYOUT,
                 VERIFY_DOMAINS,
+                VERIFY_FRAGMENT,
+                VERIFY_ASSEMBLY,
                 RECONCILE,
                 RECONCILE_POSITION,
                 &serde_json::json!(prior.records).to_string(),
@@ -175,27 +181,126 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             issues.push("indexed_draft_review_rejected".into());
         }
         let answer = request(INTERPRET, &self.context, 900, false)?;
-        let Ok(mut proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
-            issues.push("indexed_proposal_absent_or_malformed".into());
-            return Ok(None);
+        let mut proposal = match parse_stage_response::<Proposal>(&answer) {
+            Ok(proposal) => proposal,
+            Err(reason) => {
+                issues.push(format!("indexed_proposal/1/{reason}"));
+                if reason == "incomplete_response" {
+                    return self.review_fragment(prior, &rejected, issues, &mut request);
+                }
+                let context = format!(
+                    "{}\nNormal response failed validation: {reason}",
+                    self.context
+                );
+                let recovered = request(RECOVER_PROPOSAL, &context, 900, false)?;
+                match parse_stage_response::<Proposal>(&recovered) {
+                    Ok(proposal) => proposal,
+                    Err(reason) => {
+                        issues.push(format!("indexed_proposal/2/{reason}"));
+                        return self.review_fragment(prior, &rejected, issues, &mut request);
+                    }
+                }
+            }
         };
         self.attach_open_evidence(&mut proposal);
         let Some(candidate) = self.admit(prior, &proposal) else {
             issues.push("indexed_proposal_does_not_bind".into());
-            return Ok(None);
+            return self.review_fragment(prior, &rejected, issues, &mut request);
         };
         if rejected
             .iter()
             .any(|review| review.records == candidate.records)
         {
             issues.push("indexed_proposal_repeats_rejected_draft".into());
-            return Ok(None);
+            return self.review_fragment(prior, &rejected, issues, &mut request);
         }
         if !self.verify(prior, &proposal, &candidate, &mut request)? {
             issues.push("indexed_proposal_review_rejected".into());
-            return Ok(None);
+            rejected.push(candidate);
+            return self.review_fragment(prior, &rejected, issues, &mut request);
         }
         Ok(Some(candidate))
+    }
+
+    fn review_fragment<E>(
+        &self,
+        prior: &Review,
+        rejected: &[Review],
+        issues: &mut Vec<String>,
+        request: &mut impl FnMut(&str, &str, u32, bool) -> Result<String, E>,
+    ) -> Result<Option<Review>, E> {
+        let subject = self.base.subject();
+        let operative = format!("{subject}:operative");
+        let mut seen = BTreeSet::new();
+        let mut available = rejected
+            .iter()
+            .flat_map(|review| &review.records)
+            .filter(|(id, record)| {
+                !prior.records.contains_key(*id)
+                    && matches!(
+                        record.finding.supported_fact(),
+                        Some(Fact::Parameter {
+                            binding: Binding::Position { .. } | Binding::IndexedKey { .. },
+                            ..
+                        })
+                    )
+            })
+            .collect::<Vec<_>>();
+        // Prefer a whole family over an isolated position.
+        available.sort_by_key(|(id, record)| {
+            (
+                !matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::Parameter {
+                        binding: Binding::IndexedKey { .. },
+                        ..
+                    })
+                ),
+                *id,
+            )
+        });
+        for (id, field) in available {
+            if seen.len() >= 12 {
+                break;
+            }
+            if !seen.insert(serde_json::json!([id, field]).to_string()) {
+                continue;
+            }
+            let original = &prior.records[&operative].evidence;
+            let selected = field.evidence.union(original).cloned().collect();
+            let context = format!(
+                "{}\nProposed single parameter: {}",
+                self.base.context(Some(&selected)),
+                serde_json::json!(field)
+            );
+            let answer = request(VERIFY_FRAGMENT, &context, 96, true)?;
+            if !parse_stage_response::<Entailment>(&answer).is_ok_and(|verdict| verdict.entailed) {
+                continue;
+            }
+            let mut partial = prior.clone();
+            partial.records.insert(id.clone(), field.clone());
+            // A previously accepted coverage statement can no longer be exhaustive.
+            // Keep the accepted fields and leave full layout to a separate review.
+            if partial
+                .records
+                .remove(&format!("{subject}:payload_contract"))
+                .is_some()
+            {
+                partial.records.insert(format!("{subject}:payload_issue"), Record {
+                    evidence: field.evidence.clone(),
+                    requires: BTreeSet::from([subject.clone(), operative.clone()]),
+                    finding: Finding::Unknown {
+                        issue: "A source-backed indexed parameter reopens outgoing payload coverage".into(),
+                    },
+                });
+            }
+            if validate_records(&partial.records, |id| self.base.excerpts.contains_key(id)).is_ok()
+            {
+                issues.push("indexed_parameter_fragment_independently_reviewed".into());
+                return Ok(Some(partial));
+            }
+        }
+        Ok(None)
     }
 
     fn attach_open_evidence(&self, proposal: &mut Proposal) {
@@ -236,10 +341,27 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
                 .is_ok_and(|decision| decision.entailed)
         };
-        if !accepted(request(VERIFY, &input, 96, true)?)
-            && !(accepted(request(VERIFY_LAYOUT, &input, 96, true)?)
-                && accepted(request(VERIFY_DOMAINS, &input, 96, true)?))
+        let assembled = match candidate
+            .records
+            .get(&format!("{}:payload_contract", self.base.subject()))
+            .and_then(|record| record.finding.supported_fact())
         {
+            Some(Fact::PayloadContract { parameters, .. }) => parameters.iter().all(|id| {
+                prior
+                    .records
+                    .get(id)
+                    .is_some_and(|earlier| Some(earlier) == candidate.records.get(id))
+            }),
+            _ => false,
+        };
+        let supported = if assembled {
+            accepted(request(VERIFY_ASSEMBLY, &input, 96, true)?)
+        } else {
+            accepted(request(VERIFY, &input, 96, true)?)
+                || (accepted(request(VERIFY_LAYOUT, &input, 96, true)?)
+                    && accepted(request(VERIFY_DOMAINS, &input, 96, true)?))
+        };
+        if !supported {
             return Ok(false);
         }
         let changes: Vec<_> = prior
@@ -332,6 +454,40 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             .patterns
             .iter()
             .map(|(prefix, &minimum_index)| {
+                if let Some((record, value, unit)) = prior.records.values().find_map(|record| {
+                    let Fact::Parameter {
+                        binding:
+                            Binding::IndexedKey {
+                                prefix: known,
+                                separator,
+                                domain,
+                            },
+                        presence: Presence::Optional {},
+                        default: None,
+                        value,
+                        unit,
+                        ..
+                    } = record.finding.supported_fact()?
+                    else {
+                        return None;
+                    };
+                    (known == prefix
+                        && separator == "="
+                        && domain.minimum == minimum_index
+                        && domain.maximum.is_none())
+                    .then_some((record, value, unit))
+                }) {
+                    let evidence = indices(&|evidence, _| record.evidence.contains(evidence));
+                    if !evidence.is_empty() {
+                        return Some(Group {
+                            prefix: prefix.clone(),
+                            minimum_index,
+                            value: value.clone(),
+                            unit: unit.clone(),
+                            evidence,
+                        });
+                    }
+                }
                 let domain = IndexDomain {
                     minimum: minimum_index,
                     maximum: None,
@@ -663,7 +819,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 return None;
             }
             let declared_open = self.open_evidence(&group.prefix);
-            if !declared_open.is_empty() && declared_open.is_disjoint(&group.evidence) {
+            if declared_open.is_disjoint(&group.evidence) {
                 return None;
             }
             field(
@@ -876,7 +1032,10 @@ pub(in super::super) fn explicit_open_prefixes<'a>(
     quote: &str,
     prefixes: impl IntoIterator<Item = &'a str> + Clone,
 ) -> BTreeSet<&'a str> {
-    let lower = quote.to_ascii_lowercase();
+    let lower = quote
+        .replace("...", " ")
+        .replace('…', " ")
+        .to_ascii_lowercase();
     let mut previous = "";
     let mut matched = BTreeSet::new();
     for clause in lower
@@ -904,7 +1063,15 @@ pub(in super::super) fn explicit_open_prefixes<'a>(
                 .unwrap_or(clause)
                 .starts_with(cue)
         });
-        if open {
+        let directly_unbounded = [
+            "have no upper limit",
+            "has no upper limit",
+            "without an upper limit",
+            "are unbounded",
+        ]
+        .iter()
+        .any(|cue| clause.contains(cue));
+        if open || directly_unbounded {
             // A folded descriptive label is unambiguous only when one exact
             // case-sensitive prefix has that spelling.
             for prefix in prefixes.clone() {
@@ -918,17 +1085,25 @@ pub(in super::super) fn explicit_open_prefixes<'a>(
                     continue;
                 }
                 let name = prefix.to_ascii_lowercase();
+                let indexed = |fragment: &str| {
+                    fragment
+                        .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+                        .any(|token| {
+                            token.strip_prefix(&name).is_some_and(|suffix| {
+                                !suffix.is_empty()
+                                    && suffix.bytes().all(|byte| byte.is_ascii_digit())
+                            })
+                        })
+                };
                 if contains_token(clause, &name)
+                    || (directly_unbounded && indexed(clause))
+                    || (directly_unbounded
+                        && clause.starts_with("both sequences ")
+                        && prefixes.clone().into_iter().count() == 2
+                        && indexed(previous))
                     || (previous.contains("index")
                         && contains_token(previous, &name)
-                        && previous
-                            .split(|ch: char| !ch.is_ascii_alphanumeric())
-                            .any(|token| {
-                                token.strip_prefix(&name).is_some_and(|suffix| {
-                                    !suffix.is_empty()
-                                        && suffix.bytes().all(|byte| byte.is_ascii_digit())
-                                })
-                            }))
+                        && indexed(previous))
                 {
                     matched.insert(prefix);
                 }
