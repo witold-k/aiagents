@@ -2588,11 +2588,31 @@ impl SemanticIr {
             .any(|id| {
                 id.ends_with(":source_payload_issue")
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
+                    || id.ends_with(message_payload_quality::TIME_QUANTITY)
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(parameter) = id.strip_suffix(message_payload_quality::TIME_QUANTITY) {
+                let expected = (|| {
+                    let Fact::Parameter { message, .. } = self
+                        .message_semantics
+                        .get(parameter)?
+                        .finding
+                        .supported_fact()?
+                    else {
+                        return None;
+                    };
+                    let entry = index.get(message.strip_prefix("message_semantic:")?)?;
+                    let witness = source_obligations.as_ref()?.time_witness(entry)?;
+                    witness.records(&self.message_semantics, message).remove(id)
+                })();
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid source time quantity witnesses for {id}"));
+                }
+                continue;
+            }
             if let Some(subject) = id.strip_suffix(message_payload_cardinality::ISSUE_SUFFIX) {
                 let expected = subject
                     .strip_prefix("message_semantic:")
@@ -3400,6 +3420,17 @@ impl SemanticIr {
         let relationships = message_wire::source_relationships(self);
         self.message_semantics.extend(relationships);
         let catalogue = message_catalogue::Catalogue::from_graph(&self.graph);
+        let quantities = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let witness = catalogue.time_witness(entry)?;
+                Some(witness.records(&self.message_semantics, &message_formalization::subject(id)))
+            })
+            .flatten()
+            .collect::<BTreeMap<_, _>>();
+        self.message_semantics.extend(quantities);
         let issues: Vec<_> = self
             .message_index
             .iter()

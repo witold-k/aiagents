@@ -7,11 +7,46 @@ use super::*;
 use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
 
 pub(super) const UNIT_ISSUE: &str = ":source_unit_issue";
+pub(super) const TIME_QUANTITY: &str = ":source_time_quantity";
+
+pub(super) struct TimeWitness {
+    pub(super) count: usize,
+    pub(super) unit: Option<&'static str>,
+    pub(super) epoch_based: bool,
+    pub(super) evidence: BTreeSet<String>,
+}
+
+impl TimeWitness {
+    pub(super) fn records(
+        &self,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> BTreeMap<String, Record> {
+        decimal_positions(records, subject, self.count)
+            .map(|(id, _)| {
+                (
+                    format!("{id}{TIME_QUANTITY}"),
+                    Record {
+                        evidence: self.evidence.clone(),
+                        requires: BTreeSet::from([id.to_owned()]),
+                        finding: Finding::Structural {
+                            fact: Fact::TimeQuantity {
+                                parameter: id.to_owned(),
+                                epoch_based: self.epoch_based,
+                            },
+                        },
+                    },
+                )
+            })
+            .collect()
+    }
+}
 
 pub(super) struct UnitConflict<'a> {
     pub(super) fields: BTreeSet<&'a str>,
     pub(super) evidence: BTreeSet<String>,
     pub(super) documented_unit: Option<&'static str>,
+    pub(super) epoch_based: bool,
 }
 
 impl UnitConflict<'_> {
@@ -209,7 +244,7 @@ pub(super) fn restore_named_domain(
 
 /// Read the quantity assertion separately from quantities mentioned in the same prose.
 /// The count must agree with the explicit, leading decimal positions in the owned row.
-pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>)> {
+pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>, bool)> {
     let lower = clause.trim().to_ascii_lowercase();
     let (signature, quantity) = lower.split_once(" values represent ")?;
     let signature = signature.strip_prefix("the ").unwrap_or(signature);
@@ -233,7 +268,48 @@ pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>
                 .and_then(|rest| rest.strip_prefix(unit))
                 .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', ')', ',', '.']))
         });
-    Some((message_wire::unsigned_number(count)?.try_into().ok()?, unit))
+    let epoch_based = quantity
+        .strip_prefix("times (")
+        .and_then(|tail| tail.split_once(')'))
+        .is_some_and(|(reference, _)| {
+            reference
+                .split_whitespace()
+                .any(|token| matches!(token, "epoch" | "epochal"))
+        })
+        || quantity.starts_with("times since the epoch")
+        || quantity.starts_with("times measured from the epoch");
+    Some((
+        message_wire::unsigned_number(count)?.try_into().ok()?,
+        unit,
+        epoch_based,
+    ))
+}
+
+fn decimal_positions<'a>(
+    records: &'a BTreeMap<String, Record>,
+    subject: &str,
+    count: usize,
+) -> impl Iterator<Item = (&'a str, Option<&'a str>)> {
+    let parameters = match records
+        .get(&format!("{subject}:payload_contract"))
+        .and_then(|record| record.finding.supported_fact())
+    {
+        Some(Fact::PayloadContract { parameters, .. }) => Some(parameters),
+        _ => None,
+    };
+    parameters.into_iter().flatten().filter_map(move |id| {
+        let record = records.get(id)?;
+        let Fact::Parameter {
+            binding: Binding::Position { index },
+            unit,
+            value: ValueType::LogicalDecimal {} | ValueType::Decimal { .. },
+            ..
+        } = record.finding.supported_fact()?
+        else {
+            return None;
+        };
+        (*index < count).then_some((id.as_str(), unit.as_deref()))
+    })
 }
 
 pub(super) fn conflicting_fields<'a>(
@@ -241,29 +317,13 @@ pub(super) fn conflicting_fields<'a>(
     subject: &str,
     count: usize,
 ) -> BTreeSet<&'a str> {
-    let Some(Fact::PayloadContract { parameters, .. }) = records
-        .get(&format!("{subject}:payload_contract"))
-        .and_then(|record| record.finding.supported_fact())
-    else {
-        return BTreeSet::new();
-    };
-    parameters
-        .iter()
-        .filter_map(|id| {
-            let record = records.get(id)?;
-            let Fact::Parameter {
-                binding: Binding::Position { index },
-                unit: Some(unit),
-                ..
-            } = record.finding.supported_fact()?
-            else {
-                return None;
-            };
-            let angular = matches!(
-                unit.trim().to_ascii_lowercase().as_str(),
+    decimal_positions(records, subject, count)
+        .filter_map(|(id, unit)| {
+            matches!(
+                unit?.trim().to_ascii_lowercase().as_str(),
                 "deg" | "degree" | "degrees" | "°" | "rad" | "radian" | "radians"
-            );
-            (*index < count && angular).then_some(id.as_str())
+            )
+            .then_some(id)
         })
         .collect()
 }

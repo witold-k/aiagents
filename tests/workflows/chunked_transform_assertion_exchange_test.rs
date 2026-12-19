@@ -5383,30 +5383,35 @@ fn default_catalogue_reviews_continuation_rows_independently() {
 
 #[test]
 fn the_default_workflow_reaudits_an_apparently_complete_tuple_with_an_omission_clause() {
-    check_tuple_reaudit(true, false, false);
+    check_tuple_reaudit(true, false, false, false);
 }
 
 #[test]
 fn a_rejected_tuple_correction_still_publishes_the_original_evidence_and_gap() {
-    check_tuple_reaudit(false, false, false);
+    check_tuple_reaudit(false, false, false, false);
 }
 
 #[test]
 fn the_default_workflow_reaudits_units_even_when_the_omission_default_is_already_correct() {
-    check_tuple_reaudit(true, true, false);
+    check_tuple_reaudit(true, true, false, false);
 }
 
 #[test]
 fn a_rejected_units_only_review_keeps_the_source_conflict_visible() {
-    check_tuple_reaudit(false, true, false);
+    check_tuple_reaudit(false, true, false, false);
 }
 
 #[test]
 fn an_epoch_without_an_explicit_scale_does_not_inherit_the_excursion_units() {
-    check_tuple_reaudit(true, true, true);
+    check_tuple_reaudit(true, true, true, false);
 }
 
-fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
+#[test]
+fn rejected_broad_epoch_review_can_recover_from_exact_quantity_and_binding_evidence() {
+    check_tuple_reaudit(true, true, true, true);
+}
+
+fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focused_epoch: bool) {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
         "| Selector | Description | Count | Fields |\n| --- | --- | --- | --- |\n",
@@ -5429,9 +5434,13 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
         SOURCE.to_owned()
     };
     let (dir, _, output) = run_fixture_with_options(
-        &format!("independent-tuple-reaudit-{affirmed}-{default_known}-{epochal}"),
+        &format!("independent-tuple-reaudit-{affirmed}-{default_known}-{epochal}-{focused_epoch}"),
         &source,
-        if default_known { 16 } else { 17 },
+        if default_known && !focused_epoch {
+            16
+        } else {
+            17
+        },
         false,
         &[],
         &[],
@@ -5463,7 +5472,15 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
                 } else {
                     "times in seconds of excursions measured in degrees"
                 }));
-                json!({"entailed":affirmed}).to_string()
+                json!({"entailed":affirmed && !focused_epoch}).to_string()
+            } else if prompt
+                .contains("Review only the dimension and unit of the listed outgoing fields")
+            {
+                assert!(focused_epoch);
+                assert!(prompt.contains("float1 start, float2 end"));
+                assert!(prompt.contains("times (UTC or GPS epochal)"));
+                assert!(prompt.contains(r#""earlier_unit":"degrees""#));
+                r#"{"entailed":true}"#.into()
             } else if prompt.contains("The exact declaration contains a count") {
                 assert!(prompt.contains("Previously accepted parameters"));
                 r#"{"minimum":2,"units":["seconds","seconds","Hertz"],"defaults":[null,null,0],"evidence":[3]}"#.into()
@@ -5517,6 +5534,16 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
                 json!("degrees")
             }
         );
+        if default_known {
+            let id = format!("message_semantic:{entity}:{field}");
+            let quantity = &message["message_semantics"][format!("{id}:source_time_quantity")];
+            assert_eq!(quantity["finding"]["status"], "structural");
+            assert_eq!(
+                quantity["finding"]["fact"],
+                json!({"kind":"time_quantity","parameter":id,"epoch_based":epochal})
+            );
+            assert_eq!(quantity["evidence"].as_array().unwrap().len(), 2);
+        }
     }
     let report = read_json(&dir.join("generated/manifest.json"));
     assert_eq!(
@@ -5534,6 +5561,17 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
                 .keys()
                 .any(|id| id.starts_with(&format!("superseded_automatic_review:{entity}:")))
         );
+        if focused_epoch {
+            let attempts = &checkpoint["message_completion_attempts"];
+            assert_eq!(
+                attempts[format!("source_unit_review:{entity}")]["outcome"]["status"],
+                "exhausted"
+            );
+            assert_eq!(
+                attempts[format!("source_epoch_unit_review:{entity}")]["outcome"]["status"],
+                "admitted"
+            );
+        }
     } else if default_known {
         assert_eq!(fact("rate")["default"], json!({"kind":"integer","value":0}));
         let finding =

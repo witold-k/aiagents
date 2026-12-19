@@ -874,12 +874,10 @@ impl<'a> Catalogue<'a> {
         })
     }
 
-    pub(super) fn unit_conflict<'ir>(
+    pub(super) fn time_witness(
         &self,
         message: &MessageProjection,
-        records: &'ir BTreeMap<String, Record>,
-        subject: &str,
-    ) -> Option<message_payload_quality::UnitConflict<'ir>> {
+    ) -> Option<message_payload_quality::TimeWitness> {
         let mut observations = self.payload_rows(message).filter_map(|row| {
             let mut types = row.cells.iter().filter_map(|cell| {
                 Some((
@@ -890,29 +888,43 @@ impl<'a> Catalogue<'a> {
             let (count, type_span) = types.next().filter(|_| types.next().is_none())?;
             let mut quantity = row.cells.iter().flat_map(|cell| {
                 cell.quote.split(". ").filter_map(move |clause| {
-                    let (described, unit) = message_payload_quality::time_quantity(clause)?;
-                    (described == count).then_some((unit, cell.span))
+                    let (described, unit, epoch_based) =
+                        message_payload_quality::time_quantity(clause)?;
+                    (described == count).then_some((unit, epoch_based, cell.span))
                 })
             });
-            let (documented_unit, quantity_span) =
+            let (unit, epoch_based, quantity_span) =
                 quantity.next().filter(|_| quantity.next().is_none())?;
-            Some((count, documented_unit, type_span, quantity_span))
+            Some(message_payload_quality::TimeWitness {
+                count,
+                unit,
+                epoch_based,
+                evidence: [type_span, quantity_span]
+                    .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                    .into(),
+            })
         });
-        let (count, documented_unit, type_span, quantity_span) = observations
+        observations
             .next()
-            .filter(|_| observations.next().is_none())?;
-        let fields = message_payload_quality::conflicting_fields(records, subject, count);
+            .filter(|_| observations.next().is_none())
+    }
+
+    pub(super) fn unit_conflict<'ir>(
+        &self,
+        message: &MessageProjection,
+        records: &'ir BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<message_payload_quality::UnitConflict<'ir>> {
+        let witness = self.time_witness(message)?;
+        let fields = message_payload_quality::conflicting_fields(records, subject, witness.count);
         if fields.is_empty() {
             return None;
         }
-        let evidence = [type_span, quantity_span]
-            .into_iter()
-            .map(|span| format!("evidence:{}:{}", span.start, span.end))
-            .collect();
         Some(message_payload_quality::UnitConflict {
             fields,
-            evidence,
-            documented_unit,
+            evidence: witness.evidence,
+            documented_unit: witness.unit,
+            epoch_based: witness.epoch_based,
         })
     }
 

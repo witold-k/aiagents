@@ -1577,6 +1577,7 @@ impl<'document> Completion<'document, '_> {
         subject: &str,
     ) -> Result<(), super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently review these proposed changes to the units of the indicated payload positions. Check the original declaration, count, order and prose. Distinguish the quantity represented by each value from the units of related quantities, axis names and events. When two scales could apply, a null replacement means an exact unit cannot be assigned from the source. Keep all other qualifications. Affirm only when each previous unit is contradicted and the proposed replacement follows from the original definition. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const EPOCH_AUDIT: &str = r#"Review only the dimension and unit of the listed outgoing fields using the exact normative cells. Confirm that these positions carry epoch-based times of the events, that the earlier angular units describe other quantities, and that the cited text establishes no specific unit of the timestamps. The proposed change keeps the epoch-based meaning and removes the unsupported unit. It does not change cardinality, defaults or unrelated properties. Reply exactly {"entailed":true} or {"entailed":false}."#;
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
@@ -1599,23 +1600,68 @@ impl<'document> Completion<'document, '_> {
                 .insert(target, "source_unit_conflict_with_reviewed_field".into());
             return Ok(());
         };
-        let Some(context) = offer.unit_repair_context(&prior, &conflict, &candidate) else {
+        if let Some(context) = offer.unit_repair_context(&prior, &conflict, &candidate) {
+            if self.audit_payload_change(
+                entity,
+                prior.clone(),
+                PayloadAudit {
+                    target: target.clone(),
+                    prompt: AUDIT,
+                    context,
+                    note: "source_bound_unit_repair",
+                    candidate: candidate.clone(),
+                },
+            )? {
+                return Ok(());
+            }
+        } else {
             self.blocked
                 .insert(target, "missing_local_unit_evidence".into());
-            return Ok(());
-        };
-        self.audit_payload_change(
-            entity,
-            prior,
-            PayloadAudit {
-                target,
-                prompt: AUDIT,
-                context,
-                note: "source_bound_unit_repair",
-                candidate,
-            },
-        )
-        .map(|_| ())
+        }
+        if conflict.epoch_based && conflict.documented_unit.is_none() {
+            let cells = self
+                .ir
+                .graph
+                .nodes
+                .iter()
+                .filter_map(|node| match &node.data {
+                    NodeData::Evidence { quote, .. } if conflict.evidence.contains(&node.id) => {
+                        Some(quote)
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            let fields = conflict
+                .fields
+                .iter()
+                .filter_map(|id| {
+                    let Fact::Parameter { binding, unit, .. } =
+                        prior.records[*id].finding.supported_fact()?
+                    else {
+                        return None;
+                    };
+                    Some(json!({"field": id, "binding": binding, "earlier_unit": unit}))
+                })
+                .collect::<Vec<_>>();
+            if cells.len() == conflict.evidence.len() && fields.len() == conflict.fields.len() {
+                self.audit_payload_change(
+                    entity,
+                    prior,
+                    PayloadAudit {
+                        target: format!("source_epoch_unit_review:{entity}"),
+                        prompt: EPOCH_AUDIT,
+                        context: format!(
+                            "Exact source cells: {}\nAffected fields: {}",
+                            json!(cells),
+                            json!(fields)
+                        ),
+                        note: "source_bound_unit_repair",
+                        candidate,
+                    },
+                )?;
+            }
+        }
+        Ok(())
     }
 
     fn refine_named_positional_default(
