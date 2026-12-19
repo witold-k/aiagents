@@ -2467,9 +2467,10 @@ impl SemanticIr {
                     return Err(format!("Invalid checkpointed wire discriminator for {id}"));
                 }
                 if let Some(decision) = &review.catalogue
+                    && let Some(column) = &decision.column
                     && catalogue
-                        .insert(decision.table_start, &decision.column)
-                        .is_some_and(|previous| previous != &decision.column)
+                        .insert(decision.table_start, column)
+                        .is_some_and(|previous| previous != column)
                 {
                     return Err(format!(
                         "Conflicting checkpointed wire selector columns for table at {}",
@@ -2517,10 +2518,20 @@ impl SemanticIr {
                     .as_ref()
                     .map(|decision| (decision.table_start, decision.column.clone()))
             })
-            .collect();
+            .fold(BTreeMap::new(), |mut columns, (table, column)| {
+                if column.is_some() || !columns.contains_key(&table) {
+                    columns.insert(table, column);
+                }
+                columns
+            });
         let mut remaining = limit;
         for (id, message) in index {
-            if !selected(id) || message.wire_discriminator.is_some() {
+            if !selected(id)
+                || matches!(
+                    message.wire_discriminator,
+                    Some(message_identifier::IdentifierAssessment::ModelSupported { .. })
+                )
+            {
                 continue;
             }
             let Some(offer) = message.identifier_offer(&self.graph, source) else {
@@ -2529,21 +2540,33 @@ impl SemanticIr {
             if catalogue_only && !offer.has_catalogue() {
                 continue;
             }
-            let reuses_column = offer.catalogue_decision(&selector_columns).is_some();
+            let decision = offer.catalogue_decision(&selector_columns);
+            let reuses_column = decision.is_some();
+            let fingerprint = offer.fingerprint();
+            if let Some(previous) = reviews.get(id)
+                && message.wire_discriminator.is_some()
+                && previous.context_fingerprint == fingerprint
+                && !offer.reconsiders_with_catalogue(previous, decision.as_ref())
+            {
+                continue;
+            }
             if remaining == 0 && !reuses_column {
                 continue;
             }
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
             let assessment = offer.interpret(llm, &mut selector_columns)?;
-            message.wire_discriminator = Some(assessment.clone());
-            reviews.insert(
-                id.clone(),
-                IdentifierReview {
-                    context_fingerprint: offer.fingerprint(),
-                    assessment,
-                    catalogue: offer.catalogue_decision(&selector_columns),
-                },
-            );
+            let review = IdentifierReview {
+                context_fingerprint: fingerprint,
+                assessment,
+                catalogue: offer.catalogue_decision(&selector_columns),
+            };
+            if let Some(previous) = reviews.insert(id.clone(), review.clone())
+                && previous.assessment != review.assessment
+            {
+                let digest = extraction_fingerprint(&serde_json::json!(previous).to_string(), &[]);
+                reviews.insert(format!("superseded_discriminator:{id}:{digest}"), previous);
+            }
+            message.wire_discriminator = Some(review.assessment);
             remaining -= usize::from(!reuses_column);
         }
         Ok(())

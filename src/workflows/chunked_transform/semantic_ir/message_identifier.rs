@@ -839,6 +839,45 @@ impl<'a> Offer<'a> {
         })
     }
 
+    pub(super) fn reconsiders_with_catalogue(
+        &self,
+        previous: &IdentifierReview,
+        decision: Option<&CatalogueDecision>,
+    ) -> bool {
+        let Some(decision) =
+            decision.filter(|current| previous.catalogue.as_ref() != Some(*current))
+        else {
+            return false;
+        };
+        let Some(column) = &decision.column else {
+            return false;
+        };
+        let Some(table) = self.catalogue_table.as_ref() else {
+            return false;
+        };
+        let Some(IdentifierAssessment::ModelSupported { proposal, .. }) =
+            self.project_catalogue(table, column)
+        else {
+            return false;
+        };
+        match &previous.assessment {
+            IdentifierAssessment::ModelSupported { .. } => false,
+            IdentifierAssessment::Unresolved {
+                issue: IdentifierIssue::SourceAuthority { role, evidence },
+            } if *role != SourceRole::Unclear => {
+                let rejected = evidence.as_deref();
+                rejected.is_some_and(|id| {
+                    id != proposal.evidence
+                        && !self.row_cells.iter().any(|(row, cells)| {
+                            (*row == id || cells.contains(&id))
+                                && cells.contains(&proposal.evidence.as_str())
+                        })
+                })
+            }
+            IdentifierAssessment::Unresolved { .. } => true,
+        }
+    }
+
     pub(super) fn has_catalogue(&self) -> bool {
         self.catalogue_table.is_some() && self.detailed.is_none()
     }
