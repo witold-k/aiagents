@@ -165,6 +165,52 @@ fn recover_payload_proposal<E>(
 }
 
 impl Proposal {
+    fn normalize_packed_decimal_ids(&mut self, evidence: usize, labels: &[String]) {
+        let aliases: BTreeMap<_, _> = self
+            .fields
+            .iter()
+            .filter_map(|field| {
+                let FieldBinding::Position(position) = field.at else {
+                    return None;
+                };
+                let label = labels.get(position)?.clone();
+                (matches!(field.value, FieldValue::Decimal) && field.evidence.contains(&evidence))
+                    .then(|| (field.id.clone(), label))
+            })
+            .collect();
+        if self
+            .fields
+            .iter()
+            .map(|field| &field.id)
+            .collect::<BTreeSet<_>>()
+            .len()
+            != self.fields.len()
+            || self
+                .fields
+                .iter()
+                .map(|field| aliases.get(&field.id).unwrap_or(&field.id))
+                .collect::<BTreeSet<_>>()
+                .len()
+                != self.fields.len()
+        {
+            return;
+        }
+        let rename = |id: &mut String| {
+            if let Some(label) = aliases.get(id) {
+                id.clone_from(label);
+            }
+        };
+        for field in &mut self.fields {
+            rename(&mut field.id);
+            if let Some(condition) = &mut field.condition {
+                rename(&mut condition.parameter);
+            }
+        }
+        if let Some(rule) = &mut self.rule {
+            rename(&mut rule.parameter);
+        }
+    }
+
     fn parse(answer: &str) -> Self {
         let reply = serde_json::from_str::<ProposalReply>(&strip_code_fences(answer)).ok();
         let Some(reply) = reply else {
@@ -2101,9 +2147,7 @@ impl<'a> Offer<'a> {
                 complete = false;
                 continue;
             }
-            required += usize::from(matches!(presence, Presence::Required {}));
-            field_evidence.extend(evidence.iter().cloned());
-            fields.insert(id.clone());
+            let required_field = matches!(presence, Presence::Required {});
             let fact = Fact::Parameter {
                 message: root.clone(),
                 binding,
@@ -2114,14 +2158,21 @@ impl<'a> Offer<'a> {
             };
             let mut dependency_ids = fact.dependencies();
             dependency_ids.insert(operative_id.clone());
-            records.insert(
-                id,
-                Record {
-                    evidence,
-                    requires: dependency_ids,
-                    finding: Finding::ModelSupported { fact },
-                },
-            );
+            let record = Record {
+                evidence,
+                requires: dependency_ids,
+                finding: Finding::ModelSupported { fact },
+            };
+            if !self.supports_decimal_binding(&id, &record)
+                || !self.supports_numbered_binding(&record)
+            {
+                complete = false;
+                continue;
+            }
+            required += usize::from(required_field);
+            field_evidence.extend(record.evidence.iter().cloned());
+            fields.insert(id.clone());
+            records.insert(id, record);
         }
         if let Some(rule) = proposal.rule
             && let Some(id) = local_id(&format!("{root}:rule"), &rule.id)
@@ -2392,14 +2443,16 @@ impl<'a> Offer<'a> {
     }
 
     pub(super) fn document_attempt_fingerprint(&self) -> String {
-        extraction_fingerprint(
-            &self.fingerprint(),
-            &[
-                DOCUMENT_AUTHORITY,
-                PROPOSAL_RECOVERY,
-                &self.section_context(),
-            ],
-        )
+        let context = self.section_context();
+        let mut strategies = vec![DOCUMENT_AUTHORITY, PROPOSAL_RECOVERY, &context];
+        if self.direction == PayloadDirection::Outgoing
+            && self.decimal_list_hint(&self.declaration_proof).is_some()
+        {
+            strategies.push(
+                "reconcile packed decimal IDs by source position and preserve supported subclaims",
+            );
+        }
+        extraction_fingerprint(&self.fingerprint(), &strategies)
     }
 
     fn section_context(&self) -> String {
@@ -3854,15 +3907,16 @@ impl<'a> Offer<'a> {
             ask(PROPOSE, &context)?
         };
         let mut proposal = Proposal::parse(&answer);
-        let mut decimal_hint = None;
-        if !response
-            && proposal.payload == PayloadCoverage::Partial
+        let decimal_payload = !response
             && proposal
                 .fields
                 .iter()
-                .any(|field| matches!(field.value, FieldValue::Decimal))
-        {
-            decimal_hint = self.decimal_list_hint(&selected);
+                .any(|field| matches!(field.value, FieldValue::Decimal));
+        let decimal_hint = decimal_payload
+            .then(|| self.decimal_list_hint(&selected))
+            .flatten();
+        let focused_decimal = decimal_payload && proposal.payload == PayloadCoverage::Partial;
+        if focused_decimal {
             let input = match &decimal_hint {
                 Some((evidence, ids)) => format!(
                     "{context}\nCandidate ordered field IDs derived from the typed cells at evidence {evidence}\n{}",
@@ -3886,10 +3940,13 @@ impl<'a> Offer<'a> {
                 proposal.payload = refined.payload;
             }
         }
+        if let Some((evidence, ids)) = &decimal_hint {
+            proposal.normalize_packed_decimal_ids(*evidence, ids);
+        }
         if response {
             proposal.rule = None;
         }
-        let packed_decimal_tuple = decimal_hint.as_ref().is_some_and(|(evidence, ids)| {
+        let packed_decimal_tuple = focused_decimal && decimal_hint.as_ref().is_some_and(|(evidence, ids)| {
             proposal.fields.len() == ids.len()
                 && proposal.fields.iter().map(|field| field.id.as_str()).collect::<BTreeSet<_>>().len() == ids.len()
                 && proposal.fields.iter().all(|field| matches!(field.value, FieldValue::Decimal)
