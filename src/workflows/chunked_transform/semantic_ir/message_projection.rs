@@ -247,6 +247,18 @@ pub(super) fn ownership_status(
         return RequirementStatus::Missing;
     }
     let subject = message_formalization::subject(entity);
+    if ir
+        .message_index
+        .as_ref()
+        .and_then(|index| index.get(entity))
+        .is_some_and(|entry| {
+            message_catalogue::Catalogue::from_graph(&ir.graph)
+                .cardinality_issue(entry, &ir.message_semantics, &subject)
+                .is_some()
+        })
+    {
+        return RequirementStatus::Conflicting;
+    }
     if ["payload_issue", "authority_issue"].iter().any(|issue| {
         ir.message_semantics
             .contains_key(&format!("{subject}:{issue}"))

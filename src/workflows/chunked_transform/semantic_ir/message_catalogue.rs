@@ -955,6 +955,38 @@ impl<'a> Catalogue<'a> {
         )
     }
 
+    pub(super) fn cardinality_issue(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<message_payload_cardinality::Issue> {
+        let mut bounds = BTreeMap::<_, BTreeSet<_>>::new();
+        for row in self.payload_rows(message) {
+            for header in self
+                .rows
+                .iter()
+                .filter(|header| {
+                    header.table == row.table && header.grid_row == 0 && row.grid_row > 0
+                })
+                .flat_map(|header| &header.cells)
+            {
+                let Some(cell) = row.cells.iter().find(|cell| cell.column == header.column) else {
+                    continue;
+                };
+                if let Some(bound) =
+                    message_payload_cardinality::count_cell(header.quote, cell.quote)
+                {
+                    bounds.entry(bound).or_default().extend(
+                        [header.span, cell.span]
+                            .map(|span| format!("evidence:{}:{}", span.start, span.end)),
+                    );
+                }
+            }
+        }
+        message_payload_cardinality::check(records, subject, bounds)
+    }
+
     pub(super) fn contract_gaps(
         &self,
         records: &BTreeMap<String, Record>,

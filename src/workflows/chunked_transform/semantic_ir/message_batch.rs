@@ -146,6 +146,7 @@ struct SourceBlockers<'a> {
     authority: Option<message_catalogue::DeclarationRole>,
     payload_gaps: Option<&'a message_catalogue::PayloadGaps<'a>>,
     unit_conflict: Option<&'a message_payload_quality::UnitConflict<'a>>,
+    cardinality_conflict: Option<&'a Record>,
     examples: &'a [FrameExample<'a>],
     format_exclusions: Option<&'a FormatExclusions<'a>>,
 }
@@ -454,6 +455,7 @@ impl Batch<'_> {
         let mut unresolved_positional_defaults = 0;
         let mut unresolved_named_defaults = 0;
         let mut unresolved_optional_positions = 0;
+        let mut source_cardinality_conflicts = 0;
         let mut unresolved_numeric_positions = 0;
         let mut unresolved_named_enumerations = 0;
         let mut unresolved_source_units = 0;
@@ -587,6 +589,10 @@ impl Batch<'_> {
                         .is_some_and(|ids| ids.len() == 1)
             });
             let unit_conflict = catalogue.unit_conflict(entry, &ir.message_semantics, &subject);
+            let cardinality_conflict = catalogue
+                .cardinality_issue(entry, &ir.message_semantics, &subject)
+                .map(|issue| issue.record(&subject));
+            source_cardinality_conflicts += usize::from(cardinality_conflict.is_some());
             unresolved_source_units += unit_conflict
                 .as_ref()
                 .map_or(0, |conflict| conflict.fields.len());
@@ -595,6 +601,7 @@ impl Batch<'_> {
                 authority: authority_gap,
                 payload_gaps: Some(&source_gaps),
                 unit_conflict: unit_conflict.as_ref(),
+                cardinality_conflict: cardinality_conflict.as_ref(),
                 examples: if unique_example_owner {
                     &source_examples
                 } else {
@@ -636,6 +643,7 @@ impl Batch<'_> {
                 "declarations": entry.declarations,
                 "declaration_roles": declaration_roles,
                 "source_payload_gaps": source_gaps,
+                "source_cardinality_conflict": cardinality_conflict,
                 "discriminator_assessment": entry.wire_discriminator,
                 "same_spelling_peers": peers,
                 "wire_selector": wire_selector,
@@ -728,6 +736,7 @@ impl Batch<'_> {
             "unresolved_source_numeric_positions": unresolved_numeric_positions,
             "unresolved_source_named_enumerations": unresolved_named_enumerations,
             "unresolved_source_units": unresolved_source_units,
+            "source_cardinality_conflicts": source_cardinality_conflicts,
             "complete_directional_payload_contracts": complete_payloads,
             "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
                 node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
@@ -880,6 +889,17 @@ impl Batch<'_> {
                     }
                     .into(),
                 detail: Some(format!("{authority:?}")),
+            });
+        }
+        if direction == "outgoing"
+            && scope != "behavior"
+            && let Some(conflict) = source_blockers.cardinality_conflict
+            && let Finding::Conflicting { issue } = &conflict.finding
+        {
+            blockers.push(Blocker {
+                requirement: "source_payload_cardinality".into(),
+                status: "conflicting".into(),
+                detail: Some(issue.clone()),
             });
         }
         if direction == "outgoing"

@@ -24,6 +24,7 @@ use message_projection::MessageProjection;
 #[path = "message_batch.rs"]
 mod message_batch;
 mod message_json;
+mod message_payload_cardinality;
 mod message_payload_composition;
 mod message_payload_quality;
 pub use message_batch::generate_message_batch;
@@ -2587,10 +2588,25 @@ impl SemanticIr {
             .any(|id| {
                 id.ends_with(":source_payload_issue")
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
+                    || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(subject) = id.strip_suffix(message_payload_cardinality::ISSUE_SUFFIX) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations
+                            .as_ref()?
+                            .cardinality_issue(index.get(entity)?, &self.message_semantics, subject)
+                            .map(|issue| issue.record(subject))
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid source cardinality witnesses for {id}"));
+                }
+                continue;
+            }
             if let Some(subject) = id.strip_suffix(message_payload_quality::UNIT_ISSUE) {
                 let expected = subject
                     .strip_prefix("message_semantic:")
@@ -3413,6 +3429,21 @@ impl SemanticIr {
             .collect();
         self.message_semantics.extend(unit_issues);
         self.message_semantics.extend(issues);
+        let cardinality_issues = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let issue =
+                    catalogue.cardinality_issue(entry, &self.message_semantics, &subject)?;
+                Some((
+                    format!("{subject}{}", message_payload_cardinality::ISSUE_SUFFIX),
+                    issue.record(&subject),
+                ))
+            })
+            .collect::<Vec<_>>();
+        self.message_semantics.extend(cardinality_issues);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
     }

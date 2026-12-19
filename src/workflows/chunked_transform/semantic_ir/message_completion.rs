@@ -791,6 +791,7 @@ impl<'document> Completion<'document, '_> {
         self.stage(entity)?;
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
+        self.refine_cardinality(entity, &subject)?;
         self.refine_units(entity, &subject)?;
         self.refine_named_domain(entity, &subject)?;
         self.refine_named_positional_default(entity, &subject)?;
@@ -1371,6 +1372,120 @@ impl<'document> Completion<'document, '_> {
         Ok(false)
     }
 
+    fn refine_cardinality(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const PROPOSE: &str = r#"The original document gives an outgoing payload count that disagrees with the accepted field presence. Identify precisely which currently optional fields the source independently establishes as unconditionally required. Inspect the original field list, mandatory and optional sections, and the ownership of each occurrence. A minimum count alone does not identify a required field. Alternative or conditional requirements cannot be reported as unconditional. Do not change any field's value, default, binding or ownership. Return {"required":["exact earlier record ID"]}, or null if a presence-only correction is unsupported."#;
+        const AUDIT: &str = r#"Independently verify the proposed repair to outgoing required field presence. Use the original count, field list, exact required/optional wording and applicable qualifications. Check each selected field, reject arbitrary choices that merely satisfy the count, and distinguish outgoing construction from receive tolerance. Confirm that there is no missing alternative or qualification. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct PresenceRepair {
+            required: BTreeSet<String>,
+        }
+        let Some((offer, prior)) = self.current_formalization(entity) else {
+            return Ok(());
+        };
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let Some(issue) = catalogue.cardinality_issue(message, &prior.records, subject) else {
+            return Ok(());
+        };
+        if issue.minimum.is_none() {
+            return Ok(());
+        }
+        let proof = self
+            .ir
+            .graph
+            .nodes
+            .iter()
+            .filter_map(|node| match &node.data {
+                NodeData::Evidence { quote, .. } if issue.evidence.contains(&node.id) => {
+                    Some(quote)
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let input = format!(
+            "{}\nSource count witnesses: {}\nEarlier records: {}",
+            offer.cardinality_repair_context(&prior),
+            json!(proof),
+            json!(prior.records)
+        );
+        if input.len() > 20_000 {
+            return Ok(());
+        }
+        let target = format!("source_cardinality_review:{entity}");
+        let fingerprint = extraction_fingerprint(&input, &[PROPOSE, AUDIT]);
+        if self.refinement_finished(&target, &fingerprint) {
+            return Ok(());
+        }
+        let before = self.calls();
+        let proposal =
+            self.llm
+                .run_semantic_text_step(PROPOSE, &input, self.llm.max_tokens().min(384), false);
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let candidate = match proposal {
+            Ok(answer) => serde_json::from_str::<Option<PresenceRepair>>(
+                &crate::utils::stringutils::strip_code_fences(&answer),
+            )
+            .ok()
+            .flatten()
+            .and_then(|proposal| {
+                message_payload_cardinality::require_fields(
+                    &prior,
+                    subject,
+                    &proposal.required,
+                    &issue,
+                )
+                .filter(|candidate| {
+                    catalogue
+                        .cardinality_issue(message, &candidate.records, subject)
+                        .is_none()
+                })
+            }),
+            Err(LlmCallResult::BlankTextCompletion) => None,
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(super::super::WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let accepted = if let Some(candidate) = candidate {
+            let context = format!("{input}\nProposed records: {}", json!(candidate.records));
+            self.audit_payload_change(
+                entity,
+                prior,
+                PayloadAudit {
+                    target: format!("source_cardinality_audit:{entity}"),
+                    prompt: AUDIT,
+                    context,
+                    note: "source_bound_required_presence_repair",
+                    candidate,
+                },
+            )?
+        } else {
+            false
+        };
+        let outcome = if accepted {
+            AttemptOutcome::Admitted { binding: None }
+        } else {
+            AttemptOutcome::Exhausted {
+                reason: "no_supported_presence_only_repair".into(),
+            }
+        };
+        self.finish_refinement(&target, fingerprint, calls, Vec::new(), outcome);
+        self.persist()
+    }
+
     fn refine_units(
         &mut self,
         entity: &str,
@@ -1633,6 +1748,9 @@ impl<'document> Completion<'document, '_> {
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
         if !offer.named_fields_needing_review(&candidate).is_empty()
+            || catalogue
+                .cardinality_issue(message, &candidate.records, subject)
+                .is_some()
             || !catalogue
                 .contract_gaps(&candidate.records, subject, message)
                 .is_empty()

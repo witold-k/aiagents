@@ -2975,6 +2975,11 @@ impl<'a> Offer<'a> {
         ))
     }
 
+    pub(super) fn cardinality_repair_context(&self, prior: &Review) -> String {
+        let selected = self.recovery_scope(prior);
+        self.context(Some(&selected))
+    }
+
     fn recovery_scope(&self, prior: &Review) -> BTreeSet<String> {
         prior
             .records

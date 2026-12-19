@@ -5708,3 +5708,198 @@ fn check_catalogue_text_codec(mixed: bool) {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_source_minimum_blocks_an_independently_reviewed_all_optional_contract() {
+    check_required_payload_count(false);
+}
+
+#[test]
+fn the_default_workflow_repairs_required_presence_without_changing_incoming_tolerance() {
+    check_required_payload_count(true);
+}
+
+fn check_required_payload_count(affirmed: bool) {
+    const SOURCE: &str = concat!(
+        "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
+        "## Grammar\n```\n<message>::=<selector><fields><optional_spacing>\n",
+        "<fields>::=''|<spacing><parameter><fields>\n<parameter>::=<integer>|<assignment>\n",
+        "<assignment>::='state='<integer>|'delay='<integer>\n<optional_spacing>::=''|<spacing>\n",
+        "<spacing>::=<separator>|<separator><spacing>\n<separator>::=' '|'\\t'\n",
+        "<integer>::='-'<digits>|<digits>\n<digits>::=<digit>|<digit><digits>\n",
+        "<digit>::='0'|'1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'\n```\n\n",
+        "## Receive rules\nThe receiver must reject unexpected trailing fields. It must continue operating when a message has too few fields, without a replacement value.\n\n",
+        "## Message Types, Sender (Control)\n| Type | Definition | Parameter Count | Fields |\n| --- | --- | --- | --- |\n",
+        "| U | Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional. | 1(minimum) | state=where 0 disables or 1 enables (optional) delay=<integer> |\n\n",
+        "## Valid wire frame examples\n\n```text\nU state=1\n```\n",
+    );
+    let entity = format!("entity:{}", SOURCE.find("U | Set output").unwrap());
+    let field_id = format!("message_semantic:{entity}:state");
+    let requested = field_id.clone();
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("required-source-count-{affirmed}"),
+        SOURCE,
+        22,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let context: Value = serde_json::from_str(
+                    prompt
+                        .lines()
+                        .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                        .unwrap(),
+                )
+                .unwrap();
+                let number = context["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|excerpt| {
+                        excerpt["text"]
+                            .as_str()
+                            .is_some_and(|text| text.starts_with("| U |"))
+                    })
+                    .unwrap()["n"]
+                    .clone();
+                json!({"payload":"complete","fields":[
+                    {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":true,"evidence":[number]},
+                    {"id":"delay","at":{"name":"delay","separator":"="},"type":"integer","optional":true,"evidence":[number]},
+                ]}).to_string()
+            } else if prompt.contains("The original document gives an outgoing payload count") {
+                assert!(prompt.contains("1(minimum)"));
+                json!({"required":[requested]}).to_string()
+            } else if prompt.contains(
+                "Independently verify the proposed repair to outgoing required field presence",
+            ) {
+                assert!(prompt.contains("The state is required on transmission"));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Read the original prose for shared text message framing") {
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("Find the permitted whitespace or delimiters") {
+                r#"{"rule":"separator","tokens":[],"evidence":[2]}"#.into()
+            } else if prompt.contains("Read the ordinary text message body and comment productions")
+            {
+                r#"{"layout":"selector_then_delimited_fields","comment":"no_comment","evidence":[1,2]}"#.into()
+            } else if prompt.contains("What is the lexical form of an integer field") {
+                "signed_decimal".into()
+            } else if prompt.contains("Only classify the receive policy") {
+                r#"{"tail":"reject","short":"continue_without_value","evidence":[3]}"#.into()
+            } else if [
+                "Check this original occurrence itself",
+                "Does the candidate source passage define the selected message",
+                "Does the cited specification support the proposed logical field",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "1".into()
+            } else if [
+                "Check the complete logical payload",
+                "Audit the shared framing",
+                "Audit every non-null proposed fact",
+                "Independently verify the proposed framing property",
+                "Independently verify the proposed encoding",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                r#"{"entailed":true}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "defines the unconditional on-wire message selector",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look for a request whose outgoing field selects a new setting",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["counts"]["source_cardinality_conflicts"],
+        usize::from(!affirmed)
+    );
+    let scope = &batch["messages"][&entity]["scopes"]["text_frame_codec"];
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let facts = &message["message_semantics"];
+    assert_eq!(
+        facts[&field_id]["finding"]["fact"]["presence"]["kind"],
+        if affirmed { "required" } else { "optional" }
+    );
+    if affirmed {
+        assert_eq!(scope["independent_verification"], "verified");
+        let artifact = dir
+            .join("generated")
+            .join(scope["artifact"]["file"].as_str().unwrap());
+        let oracle = format!(
+            r#"
+#[path = {artifact:?}]
+mod codec;
+fn main() {{
+    for frame in ["U state=0\n", "U state=1\n"] {{
+        assert_eq!(codec::Message::parse(frame.as_bytes()).unwrap().canonical_wire().as_deref(), Some(frame));
+    }}
+    let named = codec::Message::parse(b"U state=1 delay=3\n").unwrap();
+    assert_eq!(named.canonical_wire().as_deref(), Some("U delay=3 state=1\n"));
+    assert!(codec::Message::parse(b"U state=2\n").is_err());
+    assert!(codec::Message::parse(b"U\n").unwrap().canonical_wire().is_none());
+    assert!(codec::Message::from_fields(["delay=3"]).is_err());
+}}"#
+        );
+        fs::write(dir.join("oracle.rs"), oracle).unwrap();
+        let compile = Command::new("rustc")
+            .current_dir(&dir)
+            .args(["--edition=2024", "oracle.rs", "-o", "source-oracle"])
+            .output()
+            .unwrap();
+        assert!(
+            compile.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        assert!(
+            Command::new(dir.join("source-oracle"))
+                .status()
+                .unwrap()
+                .success()
+        );
+    } else {
+        assert!(scope["artifact"].is_null());
+        assert_eq!(
+            facts[format!("message_semantic:{entity}:source_cardinality_issue")]["finding"]["status"],
+            "conflicting"
+        );
+        assert!(
+            scope["blockers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|blocker| blocker["requirement"] == "source_payload_cardinality")
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
