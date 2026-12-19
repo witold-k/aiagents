@@ -90,6 +90,39 @@ fn named_slots_follow_the_original_row_span_across_logical_splits() {
 }
 
 #[test]
+fn named_continuations_follow_numeric_grid_order_after_row_nine() {
+    let mut source =
+        String::from("# Layout\n<table><tr><th>Type</th><th>Description</th><th>Fields</th></tr>");
+    for _ in 0..7 {
+        source.push_str("<tr><td>OTHER</td><td>Other command.</td><td></td></tr>");
+    }
+    source.push_str(concat!(
+        "<tr><td rowspan=\"4\">READ</td><td>Read command.</td><td></td></tr>",
+        "<tr><td>(Optional key-value format parameters)</td><td></td></tr>",
+        "<tr><td>Gate delay (delay)</td><td>delay=&lt;decimal&gt;</td></tr>",
+        "<tr><td>If this parameter is omitted, use the normal interval.</td><td></td></tr>",
+        "</table>",
+    ));
+    let (graph, _) = graph(&source, &["READ"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let entry = projection.values().next().unwrap();
+    let witnesses = catalogue.named_witnesses(entry);
+    let contexts = catalogue.named_contexts(entry, &witnesses);
+    let context = &contexts["delay"];
+    assert_eq!(
+        &source[context.optional_headers[0].clone()],
+        "(Optional key-value format parameters)"
+    );
+    assert!(
+        context
+            .cells
+            .iter()
+            .any(|span| { source[span.clone()].starts_with("If this parameter is omitted") })
+    );
+}
+
+#[test]
 fn explicit_revision_section_qualifies_only_its_own_occurrences() {
     let source = "# Revision History\n\n<table><tr><td>READ</td><td>Past change</td></tr></table>\n\n## Revision History Query\n\n<table><tr><td>READ</td><td>Operation</td></tr></table>\n";
     let (graph, ids) = graph(source, &["READ"]);

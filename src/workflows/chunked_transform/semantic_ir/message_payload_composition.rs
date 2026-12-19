@@ -53,9 +53,15 @@ pub(super) fn compose(prior: &FormalizationReview, subject: &str) -> Option<Form
     };
     let base_requires = BTreeSet::from([subject.to_owned(), operative]);
     let mut candidate = prior.clone();
-    if let Some(record) = candidate.records.get(&cardinality) {
+    if let Some(record) = candidate.records.get_mut(&cardinality) {
         if record.finding.supported_fact() != Some(&count) {
-            return None;
+            let Finding::ModelSupported {
+                fact: existing @ Fact::Cardinality { .. },
+            } = &mut record.finding
+            else {
+                return None;
+            };
+            *existing = count;
         }
     } else {
         candidate.records.insert(

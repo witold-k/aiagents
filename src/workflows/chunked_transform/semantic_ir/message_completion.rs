@@ -1529,6 +1529,13 @@ impl<'document> Completion<'document, '_> {
                     catalogue
                         .cardinality_issue(message, &candidate.records, subject)
                         .is_none()
+                        && catalogue
+                            .uncovered_named_presence(message, &candidate.records, subject)
+                            .is_subset(&catalogue.uncovered_named_presence(
+                                message,
+                                &prior.records,
+                                subject,
+                            ))
                 })
             }),
             Err(LlmCallResult::BlankTextCompletion) => None,
@@ -1780,42 +1787,12 @@ impl<'document> Completion<'document, '_> {
         subject: &str,
     ) -> Result<bool, super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently verify that the supplied already reviewed fields exhaust the outgoing logical payload. Do not propose or re-extract any fields. Check all original current declaration passages and their surrounding context for omitted fields, ordering, counts, units, defaults, constants, ranges, enumerations, indexed repetitions and conditions. Check the actual presence and domains in the supplied fields. Reject an unknown or incomplete layout, including an omitted optional field. Ignore higher-level behavior with no effect on the wire payload. Reply exactly {"entailed":true} or {"entailed":false}."#;
-        let prefixes = [
-            format!("named_parameter_refinement:{entity}:"),
-            format!("named_parameter_qualification:{entity}:"),
-        ];
-        if !self
-            .checkpoint
-            .message_completion_attempts
-            .iter()
-            .any(|(target, attempt)| {
-                attempt.admitted() && prefixes.iter().any(|prefix| target.starts_with(prefix))
-            })
-        {
-            return Ok(false);
-        }
-        let Some(prior) = self
-            .checkpoint
-            .message_formalization_reviews
-            .get(entity)
-            .cloned()
-        else {
+        let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(false);
         };
         let Some(candidate) = message_payload_composition::compose(&prior, subject) else {
             return Ok(false);
         };
-        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(false);
-        };
-        if prior.fingerprint != offer.fingerprint()
-            || prior
-                .records
-                .iter()
-                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
-        {
-            return Ok(false);
-        }
         let Some(message) = self
             .ir
             .message_index
@@ -1825,7 +1802,23 @@ impl<'document> Completion<'document, '_> {
             return Ok(false);
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
-        if !offer.named_fields_needing_review(&candidate).is_empty()
+        let focused_prefixes = [
+            format!("named_parameter_refinement:{entity}:"),
+            format!("named_parameter_qualification:{entity}:"),
+        ];
+        let has_field_review = || {
+            self.checkpoint
+                .message_completion_attempts
+                .iter()
+                .any(|(target, attempt)| {
+                    attempt.admitted()
+                        && focused_prefixes
+                            .iter()
+                            .any(|prefix| target.starts_with(prefix))
+                })
+        };
+        if (catalogue.named_slots(message).is_empty() && !has_field_review())
+            || !offer.named_fields_needing_review(&candidate).is_empty()
             || catalogue
                 .cardinality_issue(message, &candidate.records, subject)
                 .is_some()

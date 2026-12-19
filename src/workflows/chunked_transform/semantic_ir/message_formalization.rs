@@ -2922,17 +2922,27 @@ impl<'a> Offer<'a> {
         let contract = candidate
             .records
             .get(&format!("{}:payload_contract", self.subject()))?;
-        let source = self.context(Some(&local));
         let fields = candidate
             .records
             .iter()
             .filter(|(id, _)| contract.requires.contains(*id))
             .collect::<BTreeMap<_, _>>();
-        let context = format!(
-            "{source}\nProposed complete contract: {}\nPreviously reviewed fields and candidate cardinality: {}",
+        let contract_summary = format!(
+            "\nProposed complete contract: {}\nPreviously reviewed fields and candidate cardinality: {}",
             serde_json::json!(contract),
             serde_json::json!(fields)
         );
+        let context = self.context(Some(&local)) + &contract_summary;
+        if context.len() <= 20_000 {
+            return Some(context);
+        }
+        // A broad occurrence can contain a whole table. The focused scope still
+        // includes every owned logical row and the gaps checker runs before audit.
+        let mut focused = self.recovery_scope(prior);
+        for field in fields.values() {
+            focused.extend(field.evidence.iter().cloned());
+        }
+        let context = self.context(Some(&focused)) + &contract_summary;
         (context.len() <= 20_000).then_some(context)
     }
 

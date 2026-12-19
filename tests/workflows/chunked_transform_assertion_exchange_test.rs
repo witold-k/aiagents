@@ -3819,15 +3819,20 @@ fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: boo
 
 #[test]
 fn a_fixed_named_slot_uses_its_owned_html_continuation_without_a_proposal_call() {
-    check_fixed_named_html_slot(false);
+    check_fixed_named_html_slot(false, false);
 }
 
 #[test]
 fn an_admitted_field_can_acquire_a_fixed_domain_before_its_payload_is_complete() {
-    check_fixed_named_html_slot(true);
+    check_fixed_named_html_slot(true, false);
 }
 
-fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
+#[test]
+fn composition_can_use_qualified_fields_from_the_broad_partial_contract() {
+    check_fixed_named_html_slot(false, true);
+}
+
+fn check_fixed_named_html_slot(admitted_without_constraint: bool, already_qualified: bool) {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
         "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
@@ -3838,9 +3843,15 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
         "</table>\n",
     );
     let (dir, _, output) = run_fixture_with_options(
-        &format!("fixed-named-html-slot-{admitted_without_constraint}"),
+        &format!("fixed-named-html-slot-{admitted_without_constraint}-{already_qualified}"),
         SOURCE,
-        if admitted_without_constraint { 15 } else { 12 },
+        if admitted_without_constraint {
+            15
+        } else if already_qualified {
+            14
+        } else {
+            12
+        },
         false,
         &[],
         &[],
@@ -3869,6 +3880,7 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
                     "Independently verify the proposed change to this exact named wire field",
                 )
             {
+                assert!(!already_qualified);
                 assert!(prompt.contains("flag=1"));
                 assert!(prompt.contains("Optional key-value format parameters"));
                 assert!(prompt.contains("the value is always ‘1’"));
@@ -3883,21 +3895,24 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
                 assert!(prompt.contains("integer_enumeration"));
                 r#"{"entailed":true}"#.into()
             } else if prompt.contains("Check the complete logical payload") {
-                assert!(admitted_without_constraint);
+                assert!(admitted_without_constraint || already_qualified);
                 r#"{"entailed":false}"#.into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
-                let fields =
-                    if admitted_without_constraint && !prompt.contains("Previously accepted") {
-                        json!([{"id":"flag","at":{"name":"flag","separator":"="},
+                let fields = if already_qualified {
+                    json!([{"id":"flag","at":{"name":"flag","separator":"="},
+                        "type":"enumeration","values":[1],"optional":true,"evidence":[2]}])
+                } else if admitted_without_constraint && !prompt.contains("Previously accepted") {
+                    json!([{"id":"flag","at":{"name":"flag","separator":"="},
                         "type":"integer","optional":true,"evidence":[2]}])
-                    } else {
-                        json!([])
-                    };
+                } else {
+                    json!([])
+                };
                 json!({"payload":"partial","fields":fields}).to_string()
             } else if [
                 "Interpret the supplied table",
                 "Compare a technical source excerpt",
                 "Find one explicitly supported conditional behavioral rule",
+                "Look for a request whose outgoing field selects a new setting",
                 "Look only for when a numeric payload value requires immediate execution",
             ]
             .iter()
@@ -3919,8 +3934,16 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool) {
     };
     let target = format!("named_parameter_{task}:{entity}:flag");
     let attempt = &report["completion"]["attempts"][target];
-    assert_eq!(attempt["provider_calls"], 1);
-    assert_eq!(attempt["outcome"]["status"], "admitted");
+    if already_qualified {
+        assert!(attempt.is_null());
+        assert_eq!(
+            report["completion"]["attempts"][format!("payload_composition:{entity}")]["outcome"]["status"],
+            "admitted"
+        );
+    } else {
+        assert_eq!(attempt["provider_calls"], 1);
+        assert_eq!(attempt["outcome"]["status"], "admitted");
+    }
     assert_eq!(
         report["counts"]["complete_directional_payload_contracts"],
         1
@@ -5736,15 +5759,25 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
 
 #[test]
 fn a_source_minimum_blocks_an_independently_reviewed_all_optional_contract() {
-    check_required_payload_count(false);
+    check_required_payload_count(false, false, false);
 }
 
 #[test]
 fn the_default_workflow_repairs_required_presence_without_changing_incoming_tolerance() {
-    check_required_payload_count(true);
+    check_required_payload_count(true, false, false);
 }
 
-fn check_required_payload_count(affirmed: bool) {
+#[test]
+fn a_count_repair_cannot_make_an_explicitly_optional_key_required() {
+    check_required_payload_count(false, true, false);
+}
+
+#[test]
+fn online_checkpoint_continuation_repairs_the_contract_after_a_call_limit() {
+    check_required_payload_count(true, false, true);
+}
+
+fn check_required_payload_count(affirmed: bool, wrong_key: bool, continue_online: bool) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n<message>::=<selector><fields><optional_spacing>\n",
@@ -5760,14 +5793,29 @@ fn check_required_payload_count(affirmed: bool) {
     );
     let entity = format!("entity:{}", SOURCE.find("U | Set output").unwrap());
     let field_id = format!("message_semantic:{entity}:state");
-    let requested = field_id.clone();
-    let (dir, _, output) = run_fixture_with_options(
-        &format!("required-source-count-{affirmed}"),
+    let requested = if wrong_key {
+        format!("message_semantic:{entity}:delay")
+    } else {
+        field_id.clone()
+    };
+    let resume_requested = requested.clone();
+    let (dir, first, output) = run_fixture_with_options(
+        &format!("required-source-count-{affirmed}-{wrong_key}-{continue_online}"),
         SOURCE,
-        22,
+        if continue_online {
+            20
+        } else if wrong_key {
+            21
+        } else {
+            22
+        },
         false,
         &[],
-        &[],
+        if continue_online {
+            &["--message-calls", "15"]
+        } else {
+            &[]
+        },
         move |_, prompt| {
             if prompt.contains("Extract the relevant atomic assertions")
                 || prompt.contains("Find relevant atomic assertions missing")
@@ -5861,6 +5909,47 @@ fn check_required_payload_count(affirmed: bool) {
         },
     );
     assert!(output.status.success(), "{output:?}");
+    if continue_online {
+        let before = read_json(&dir.join("generated/manifest.json"));
+        assert_eq!(before["counts"]["source_cardinality_conflicts"], 1);
+        assert_eq!(before["counts"]["generated_artifacts"], 0);
+        assert_eq!(
+            before["completion"]["termination"]["kind"],
+            "inference_budget_exhausted"
+        );
+        let (endpoint, worker) = serve_fixture(2, move |call, prompt| match call {
+            0 => {
+                assert!(prompt.contains("The original document gives an outgoing payload count"));
+                json!({"required":[resume_requested]}).to_string()
+            }
+            1 => {
+                assert!(prompt.contains(
+                    "Independently verify the proposed repair to outgoing required field presence"
+                ));
+                r#"{"entailed":true}"#.into()
+            }
+            _ => panic!("unexpected continuation request"),
+        });
+        let config_path = dir.join("config/config.json");
+        let mut config = read_json(&config_path);
+        config["providerlist"][0]["endpoint"] = json!(endpoint);
+        fs::write(config_path, serde_json::to_vec(&config).unwrap()).unwrap();
+        let args = first.get_args().collect::<Vec<_>>();
+        let mut resumed = Command::new(first.get_program());
+        resumed.current_dir(&dir).args(&args[..args.len() - 2]);
+        for (key, value) in first.get_envs() {
+            if let Some(value) = value {
+                resumed.env(key, value);
+            } else {
+                resumed.env_remove(key);
+            }
+        }
+        let output = resumed.output().unwrap();
+        worker.join().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("RESUME at chunk"));
+        assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), SOURCE);
+    }
     let batch = read_json(&dir.join("generated/manifest.json"));
     assert_eq!(
         batch["counts"]["source_cardinality_conflicts"],
