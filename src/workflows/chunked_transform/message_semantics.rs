@@ -191,6 +191,8 @@ pub(super) enum Fact {
         message: String,
         syntax: String,
         selector: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        direction: Option<MessageDirection>,
     },
     TextDecimalSyntax {
         syntax: String,
@@ -258,6 +260,13 @@ pub(super) enum Fact {
         applicability: Applicability,
         effect: Effect,
     },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct MessageDirection {
+    pub(super) sender: String,
+    pub(super) receiver: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -882,6 +891,7 @@ pub(super) enum Otherwise {
 #[serde(rename_all = "snake_case")]
 pub(super) enum Relation {
     RespondsTo,
+    RespondsImmediatelyTo,
     ControlsPeriodOf,
     RequiresPrior,
 }
@@ -1227,10 +1237,16 @@ impl Fact {
                 message,
                 syntax,
                 selector,
+                direction,
             } => {
                 ids.insert((message, ReferenceKind::Message));
                 ids.insert((syntax, ReferenceKind::TextWireSyntax));
                 !selector.is_empty()
+                    && direction.as_ref().is_none_or(|flow| {
+                        !flow.sender.trim().is_empty()
+                            && !flow.receiver.trim().is_empty()
+                            && flow.sender != flow.receiver
+                    })
             }
             Self::TextDecimalSyntax {
                 syntax,

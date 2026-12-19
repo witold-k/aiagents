@@ -130,7 +130,7 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
             status_policy: None,
             modules: String::new(),
             total_artifacts: 0,
-            failed_verification_scopes: 0,
+            verification_counts: BTreeMap::new(),
             ready_message_scopes: 0,
             blockers: BTreeMap::new(),
             scope_statuses: BTreeMap::new(),
@@ -185,7 +185,7 @@ fn coverage_reports_actual_applicability_and_verification_outcomes() {
         "behavior": {"status": "applicability_unknown", "ready": false},
         "payload": {"status": "blocked", "primary_blocker": "payload_contract"},
         "encoder": {
-            "status": "ready", "independent_verification": "behavior_failed",
+            "status": "blocked", "independent_verification": "behavior_failed",
             "diagnostic_artifact": {"file": "diagnostic_encoder.rs"}
         },
         "response": {
@@ -200,5 +200,58 @@ fn coverage_reports_actual_applicability_and_verification_outcomes() {
     assert!(rendered.contains("`payload` blocked by payload_contract"));
     assert!(rendered.contains("verification behavior_failed; diagnostic `diagnostic_encoder.rs`"));
     assert!(rendered.contains("generated `response.rs`; verification compiler_unavailable"));
-    assert_eq!(rendered.matches("blocked").count(), 1);
+    assert_eq!(rendered.matches("blocked").count(), 2);
+}
+
+#[test]
+fn selector_namespaces_require_evidence_for_both_sides_of_the_same_link() {
+    let entities = [
+        ("entity:0", "client", "server"),
+        ("entity:1", "server", "client"),
+        ("entity:2", "server", "operator"),
+        ("entity:3", "client", "server"),
+    ];
+    let ir = SemanticIr {
+        schema_version: WIRE_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: 0,
+        },
+        graph: Builder::default().finish(),
+        message_index: None,
+        message_semantics: entities
+            .into_iter()
+            .map(|(entity, sender, receiver)| {
+                let message = message_formalization::subject(entity);
+                (
+                    format!("{message}:text_wire"),
+                    Record {
+                        evidence: BTreeSet::new(),
+                        requires: BTreeSet::new(),
+                        finding: Finding::ModelSupported {
+                            fact: Fact::TextWireMessage {
+                                message,
+                                syntax: message_wire::SYNTAX_RECORD.into(),
+                                selector: "READ".into(),
+                                sender: sender.into(),
+                                receiver: receiver.into(),
+                                behavior: crate::workflows::message_semantics::TextMessageBehavior::CodecOnly {},
+                            },
+                        },
+                    },
+                )
+            })
+            .collect(),
+    };
+    let family = |members: &[&'static str]| {
+        directional_selector_family(&ir, "entity:0", members.iter().copied())
+    };
+    let own = family(&["entity:1", "entity:3"]).unwrap();
+    assert!(
+        TextDirection::identified(&ir, "entity:1").is_some_and(|other| other == own.reversed())
+    );
+    assert!(TextDirection::identified(&ir, "entity:3").is_some_and(|other| other == own));
+    assert!(family(&["entity:1", "entity:2"]).is_none());
+    assert!(family(&["entity:1", "entity:4"]).is_none());
 }

@@ -376,6 +376,46 @@ fn table_context<'a>(
     contexts
 }
 
+/// Correlate a literal reviewed declaration cell with the first-field role
+/// explicitly named by the shared wire contract. A shortened column label
+/// also requires the full role in the enclosing table section.
+pub(super) fn catalogue_text_role_evidence(
+    graph: &SemanticGraph,
+    declarations: &BTreeSet<&str>,
+    selector: &str,
+    role: &str,
+    abbreviated_in_section: bool,
+) -> Option<(String, String)> {
+    let abbreviated_label = role.split_whitespace().next_back()?;
+    let mut witnesses = BTreeSet::new();
+    for context in table_context(graph, declarations).into_values() {
+        let mut columns = context.leading_row_and_headers.iter().filter(|header| {
+            header.column_span == 1
+                && (header.quote.trim().eq_ignore_ascii_case(role)
+                    || (abbreviated_in_section
+                        && header.quote.trim().eq_ignore_ascii_case(abbreviated_label)))
+        });
+        let Some(header) = columns.next().filter(|_| columns.next().is_none()) else {
+            continue;
+        };
+        let row_contents = context.cited_row.iter().filter(|cell| {
+            let quote = cell.quote.trim();
+            cell.column == header.column
+                && cell.column_span == 1
+                && (quote == selector
+                    || quote
+                        .strip_prefix('`')
+                        .and_then(|quote| quote.strip_suffix('`'))
+                        == Some(selector))
+        });
+        witnesses.extend(row_contents.map(|cell| (header.evidence, cell.evidence)));
+    }
+    let (header, row) = witnesses.pop_first()?;
+    witnesses
+        .is_empty()
+        .then_some((header.to_owned(), row.to_owned()))
+}
+
 struct DetailedSelector<'a> {
     label: TableCell<'a>,
     selector: TableCell<'a>,
@@ -474,7 +514,7 @@ impl<'a> Offer<'a> {
                     names.insert(alternative.name.as_str());
                     names.extend(alternative.aliases.iter().map(|alias| alias.name.as_str()));
                     offered.insert(alternative.declaration_evidence.as_str());
-                    if alternative.origin == DeclarationOrigin::ReviewedOriginalCatalogue {
+                    if alternative.origin.is_reviewed_catalogue() {
                         catalogue.insert(alternative.declaration_evidence.as_str());
                     }
                 }

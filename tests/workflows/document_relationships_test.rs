@@ -116,6 +116,7 @@ fn forward_and_backward_relationships_preserve_aliases_table_evidence_and_confli
                 offset: cabinet,
             },
             category: "cabinet".to_owned(),
+            operative_row_review: false,
         }],
     );
     let refs = registry.references(&candidates, &starts, &view);
@@ -148,12 +149,38 @@ fn forward_and_backward_relationships_preserve_aliases_table_evidence_and_confli
         ),
         RelationshipResult::Conflicting
     );
+    let mut fragmented = rules.clone();
+    let evidence = fragmented.fragments[0].clone();
+    fragmented
+        .fragments
+        .extend((0..13).map(|offset| evidence.start + offset..evidence.end));
+    let context = |ids| {
+        assert_eq!(
+            ids,
+            BTreeSet::from([DeclarationId(0), DeclarationId(cabinet)])
+        );
+        Some("original declarations".to_owned())
+    };
+    assert!(fragmented.context(&registry, &source, context).is_none());
+    let compact = fragmented.compact_for_review().unwrap();
+    let compact_context = compact.context(&registry, &source, context).unwrap();
+    assert!(compact_context.contains(rule));
+    assert!(fragmented.fragments.iter().all(|span| {
+        compact
+            .fragments
+            .iter()
+            .any(|merged| merged.start <= span.start && span.end <= merged.end)
+    }));
     let answer = |operative| {
         json!({"status":"supported","source":0,"target":cabinet,"relation":"uses unless the alarm sounds","evidence":[
         {"fragment":0,"role":"operative","quote":operative},
         {"fragment":0,"role":"exception","quote":"unless the alarm sounds"}
     ],"qualifications":[{"fragment":0,"quote":"unless the alarm sounds","kind":"exception","interpretation":"An alarm suspends cabinet use"}]}).to_string()
     };
+    assert!(matches!(
+        compact.result(Some(&answer(rule)), true, false, &registry, &source),
+        RelationshipResult::Supported { .. }
+    ));
     for invalid in ["cold cabinet", "Café requires Élan."] {
         assert_eq!(
             rules.result(Some(&answer(invalid)), true, true, &registry, &source),
@@ -893,6 +920,7 @@ fn independently_classified_spanning_cell_can_ground_an_unlabelled_owner_candida
             offset: row.byte_offset + row.text.find("Quartz").unwrap(),
         },
         category: "cabinet".into(),
+        operative_row_review: false,
     };
     let tables = logical_rows::reconstruct(&analysis);
     let registry = EntityRegistry::discover(&candidates, &[0], &view, &[table_declaration]);

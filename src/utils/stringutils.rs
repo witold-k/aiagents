@@ -332,10 +332,17 @@ pub fn raw_fence_to_string(encoded: &str) -> String {
     current_string
 }
 
-/// Mask long encoded runs in Markdown data URIs, without interpreting the
-/// protocol source. Preserve newlines so source line references remain valid.
-/// This only targets explicit data URIs, never arbitrary base64-looking fields.
+/// Mask image bytes while preserving source character positions.
 pub fn mask_embedded_data_uris(text: &str) -> String {
+    redact_embedded_data_uris(text, true)
+}
+
+/// Compact embedded image bytes for model excerpts that carry separate source spans.
+pub fn compact_embedded_data_uris(text: &str) -> String {
+    redact_embedded_data_uris(text, false)
+}
+
+fn redact_embedded_data_uris(text: &str, preserve_positions: bool) -> String {
     let mut result = String::with_capacity(text.len().min(8_192));
     let mut rest = text;
     while let Some(start) = rest.find("data:image/") {
@@ -364,8 +371,10 @@ pub fn mask_embedded_data_uris(text: &str) -> String {
             result.push_str(&candidate[..end]);
         } else {
             result.push_str(&candidate[..payload_start]);
-            for byte in &bytes[payload_start..end] {
-                result.push(if *byte == b'\n' { '\n' } else { ' ' });
+            if preserve_positions {
+                result.extend(std::iter::repeat_n(' ', end - payload_start));
+            } else {
+                result.push_str("[embedded image omitted]");
             }
         }
         rest = &candidate[end..];

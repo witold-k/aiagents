@@ -33,7 +33,15 @@ pub use message_json::{
 mod message_catalogue;
 #[path = "message_completion.rs"]
 mod message_completion;
-pub(super) use message_completion::{CompletionAttempt, DocumentMessageOptions};
+pub(super) use message_completion::{CompletionAttempt, DocumentMessageOptions, PendingCompletion};
+
+pub(super) fn write_message_completion(
+    audit_path: &str,
+    report: &serde_json::Value,
+) -> Result<(), String> {
+    let path = format!("{audit_path}.message-completion.json");
+    message_batch::write_if_changed(Path::new(&path), &format!("{report:#}\n"), true)
+}
 
 #[path = "message_identifier.rs"]
 pub(super) mod message_identifier;
@@ -54,6 +62,7 @@ mod message_packet_roles;
 mod message_packet_rules;
 #[path = "message_packet_rust.rs"]
 mod message_packet_rust;
+mod message_packet_verification;
 #[path = "message_wire.rs"]
 mod message_wire;
 #[path = "message_wire_rust.rs"]
@@ -1870,6 +1879,9 @@ pub fn projected_message_task_with_request_status(
     if profile == "escaped_stream_frame_codec" {
         ir.derive_stream_envelope_receive();
     }
+    if matches!(profile, "payload" | "framed_payload" | "empty_wire_payload") {
+        ir.materialize_batch_facts(source)?;
+    }
     ir.projected_task(
         profile,
         messages,
@@ -2168,10 +2180,62 @@ impl EdgeKind {
     }
 }
 
+impl Builder {
+    /// Retain incompatible exact-name offers without changing reviewed ownership.
+    fn catalogue_conflicts(
+        &mut self,
+        declarations: &[super::entity_registry::TableDeclaration],
+        conflicts: &BTreeSet<DeclarationId>,
+        source: &str,
+    ) -> Result<(), String> {
+        for declaration in declarations {
+            let at = declaration.name.offset;
+            let anchor = DeclarationId(at);
+            if !conflicts.contains(&anchor) {
+                continue;
+            }
+            let end = at
+                .checked_add(declaration.name.name.len())
+                .ok_or("Invalid catalogue candidate range")?;
+            if source.get(at..end) != Some(declaration.name.name.as_str()) {
+                return Err("Catalogue candidate no longer matches the original source".into());
+            }
+            let id = format!("catalogue_candidate:{at}:{end}");
+            if self.nodes.contains_key(&id) {
+                continue;
+            }
+            self.node(
+                &id,
+                NodeData::StagedAssertion {
+                    statement: declaration.name.name.clone(),
+                    proposed_scope: super::assertion_staging::AssertionScope::Entity,
+                    status: CandidateStatus::Conflicting,
+                    applicability_issue: Some("conflicting_original_declaration".into()),
+                    retrieval: None,
+                    applicability_review: None,
+                },
+            )?;
+            self.cite(&id, at..end, source, EvidenceRole::Occurrence)?;
+            self.cite(
+                &id,
+                declaration.row.clone(),
+                source,
+                EvidenceRole::Occurrence,
+            )?;
+            let target = declaration_id(anchor);
+            if self.nodes.contains_key(&target) {
+                self.edge(&id, &target, EdgeKind::CandidateDeclaration);
+            }
+        }
+        Ok(())
+    }
+}
+
 pub(super) struct Export<'a, 'doc> {
     pub(super) checkpoint: &'a ExtractionCheckpoint,
     pub source: &'a RegistrySource<'a, 'doc>,
     pub registry: &'a EntityRegistry,
+    pub catalogue_conflicts: &'a BTreeSet<DeclarationId>,
     pub starts: &'a [usize],
     pub tree: &'a SourceTree,
     pub tables: &'a [LogicalTable<'a>],
@@ -2193,6 +2257,12 @@ impl Export<'_, '_> {
         let mut builder = Builder::default();
         builder.structure(self.tree, self.tables, source)?;
         builder.registry(self.registry, source)?;
+        builder.catalogue_conflicts(
+            &self.checkpoint.supplemental_message_declarations,
+            self.catalogue_conflicts,
+            source,
+        )?;
+
         let staged = self.staged(&mut builder)?;
         self.assertions(&mut builder, &staged)?;
         self.relationships(&mut builder)?;
@@ -2447,9 +2517,6 @@ impl SemanticIr {
             .collect();
         let mut remaining = limit;
         for (id, message) in index {
-            if remaining == 0 {
-                break;
-            }
             if !selected(id) || message.wire_discriminator.is_some() {
                 continue;
             }
@@ -2457,6 +2524,10 @@ impl SemanticIr {
                 continue;
             };
             if catalogue_only && !offer.has_catalogue() {
+                continue;
+            }
+            let reuses_column = offer.catalogue_decision(&selector_columns).is_some();
+            if remaining == 0 && !reuses_column {
                 continue;
             }
             println!("## [CHUNKED] WIRE DISCRIMINATOR REVIEW: {id}");
@@ -2470,7 +2541,7 @@ impl SemanticIr {
                     catalogue: offer.catalogue_decision(&selector_columns),
                 },
             );
-            remaining -= 1;
+            remaining -= usize::from(!reuses_column);
         }
         Ok(())
     }
@@ -2508,18 +2579,53 @@ impl SemanticIr {
                 offers.insert(id.as_str(), offer);
             }
         }
+        let source_obligations = self
+            .message_semantics
+            .keys()
+            .any(|id| id.ends_with(":source_payload_issue"))
+            .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
+        let mut response_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(entity) = id
+                .strip_prefix("message_semantic:")
+                .and_then(|id| id.strip_suffix(":source_payload_issue"))
+            {
+                if index
+                    .get(entity)
+                    .and_then(|entry| {
+                        source_obligations
+                            .as_ref()?
+                            .payload_issue(self, entity, entry)
+                    })
+                    .as_ref()
+                    != Some(record)
+                {
+                    return Err(format!(
+                        "Invalid original payload obligation witnesses for {id}"
+                    ));
+                }
+                continue;
+            }
             if let Finding::Structural {
-                fact: Fact::Relationship { from, .. },
+                fact: Fact::Relationship { from, relation, .. },
             } = &record.finding
             {
-                let expected =
-                    message_wire::periodic_relationship(self, &format!("{from}:text_wire"));
-                if !expected
-                    .as_ref()
-                    .is_some_and(|(key, derived)| key == id && derived == record)
-                {
-                    return Err(format!("Invalid derived periodic relationship {id}"));
+                use crate::workflows::message_semantics::Relation;
+                let valid = match relation {
+                    Relation::ControlsPeriodOf => {
+                        message_wire::periodic_relationship(self, &format!("{from}:text_wire"))
+                            .is_some_and(|(key, derived)| &key == id && &derived == record)
+                    }
+                    Relation::RespondsImmediatelyTo => {
+                        response_relationships
+                            .get_or_insert_with(|| message_wire::immediate_relationships(self))
+                            .get(id)
+                            == Some(record)
+                    }
+                    _ => false,
+                };
+                if !valid {
+                    return Err(format!("Invalid derived source relationship {id}"));
                 }
                 continue;
             }
@@ -2979,7 +3085,19 @@ impl SemanticIr {
             } else {
                 None
             };
-            let issue = variant_issue.or_else(|| {
+            let source_issue = (!response && issue_scope == "payload")
+                .then(|| {
+                    self.message_semantics
+                        .get(&format!("{subject}:source_payload_issue"))
+                })
+                .flatten()
+                .and_then(|record| match &record.finding {
+                    Finding::Unknown { issue } | Finding::Conflicting { issue } => {
+                        Some(issue.as_str())
+                    }
+                    _ => None,
+                });
+            let issue = source_issue.or(variant_issue).or_else(|| {
                 [
                     format!("{subject}:authority_issue"),
                     format!("{subject}:{issue_scope}_issue"),
@@ -3226,6 +3344,10 @@ impl SemanticIr {
     }
 
     pub(super) fn materialize_batch_facts(&mut self, source: &str) -> Result<(), String> {
+        let source_codecs = message_wire::source_codec_reviews(self, source);
+        if !source_codecs.is_empty() {
+            self.apply_formalization(&source_codecs, source)?;
+        }
         self.derive_packet_integrity(source);
         self.derive_stream_envelope_receive();
         let relationships: Vec<_> = self
@@ -3236,6 +3358,24 @@ impl SemanticIr {
         for (id, relationship) in relationships {
             self.message_semantics.entry(id).or_insert(relationship);
         }
+        let immediate = message_wire::immediate_relationships(self);
+        self.message_semantics.extend(immediate);
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.graph);
+        let issues: Vec<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                Some((
+                    format!(
+                        "{}:source_payload_issue",
+                        message_formalization::subject(id)
+                    ),
+                    catalogue.payload_issue(self, id, entry)?,
+                ))
+            })
+            .collect();
+        self.message_semantics.extend(issues);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
     }

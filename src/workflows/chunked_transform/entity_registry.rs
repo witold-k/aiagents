@@ -71,6 +71,8 @@ pub(super) struct TableDeclaration {
     pub row: Range<usize>,
     pub name: EntityLocator,
     pub category: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub operative_row_review: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -103,7 +105,7 @@ pub(super) struct DeclarationId(pub usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub(super) struct EntityId(pub usize);
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(super) struct DeclarationOccurrence {
     pub name: String,
     pub category: String,
@@ -115,7 +117,7 @@ pub(super) struct DeclarationOccurrence {
     pub origin: DeclarationOrigin,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(super) struct EntityAlias {
     pub name: String,
     pub span: Range<usize>,
@@ -176,14 +178,24 @@ pub(super) enum DeclarationOrigin {
     ExtractedAssertion,
     ClassifiedTable,
     ReviewedOriginalCatalogue,
+    ReviewedOriginalOperativeRow,
 }
 
-#[derive(Debug, Serialize)]
+impl DeclarationOrigin {
+    pub(super) fn is_reviewed_catalogue(self) -> bool {
+        matches!(
+            self,
+            Self::ReviewedOriginalCatalogue | Self::ReviewedOriginalOperativeRow
+        )
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub(super) struct Entity {
     pub declarations: Vec<DeclarationId>,
 }
 
-#[derive(Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub(super) struct EntityRegistry {
     pub entities: BTreeMap<EntityId, Entity>,
     pub declarations: BTreeMap<DeclarationId, Vec<DeclarationOccurrence>>,
@@ -464,11 +476,47 @@ impl EntityRegistry {
                     .collect(),
                 quote: source.analysis.source[declaration.row.clone()].into(),
                 aliases: Vec::new(),
-                origin: DeclarationOrigin::ReviewedOriginalCatalogue,
+                origin: if declaration.operative_row_review {
+                    DeclarationOrigin::ReviewedOriginalOperativeRow
+                } else {
+                    DeclarationOrigin::ReviewedOriginalCatalogue
+                },
             });
         }
         self.resolve_identities(&[]);
         Ok(())
+    }
+
+    pub(super) fn register_compatible_catalogue_additions(
+        &mut self,
+        declarations: &[TableDeclaration],
+        source: &RegistrySource<'_, '_>,
+        reviews: &[EquivalenceReview],
+    ) -> Result<BTreeSet<DeclarationId>, String> {
+        let mut checked = Self::default();
+        checked.register_original_table_messages(declarations, source)?;
+        let mut conflicts = BTreeSet::new();
+        for (id, alternatives) in checked.declarations {
+            if checked.conflicting_declarations.contains(&id)
+                || self.conflicting_declarations.contains(&id)
+            {
+                conflicts.insert(id);
+                continue;
+            }
+            for addition in alternatives {
+                if self.declarations.get(&id).is_none_or(|prior| {
+                    prior.iter().all(|previous| {
+                        previous.name == addition.name && previous.name_span == addition.name_span
+                    })
+                }) {
+                    self.register_occurrence(addition);
+                } else {
+                    conflicts.insert(id);
+                }
+            }
+        }
+        self.resolve_identities(reviews);
+        Ok(conflicts)
     }
 
     pub(super) fn locate(&self, locator: &EntityLocator, start: usize) -> Option<DeclarationId> {

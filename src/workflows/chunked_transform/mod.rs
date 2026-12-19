@@ -61,7 +61,7 @@ use semantic_evidence::{
 use serde::{Deserialize, Serialize};
 
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     fs,
     ops::Range,
     path::{Path, PathBuf},
@@ -113,8 +113,19 @@ struct ExtractionCheckpoint {
     message_formalization_reviews: BTreeMap<String, semantic_ir::message_formalization::Review>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     message_completion_attempts: BTreeMap<String, semantic_ir::CompletionAttempt>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    local_completion_turns: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_message_completion: Option<semantic_ir::PendingCompletion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     original_message_declarations: Option<Vec<entity_registry::TableDeclaration>>,
+    #[serde(
+        default,
+        skip_serializing_if = "message_discovery::DiscoveryProgress::is_empty"
+    )]
+    catalogue_discovery: message_discovery::DiscoveryProgress,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    supplemental_message_declarations: Vec<entity_registry::TableDeclaration>,
 }
 
 /// Assertions share an applicability target independently of output layout.
@@ -1901,7 +1912,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 || read_optional_limit("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT"),
                 |limit| Ok(Some(limit)),
             ) {
-            Ok(limit) => limit.unwrap_or(if document_messages.is_some() { 8 } else { 0 }),
+            Ok(limit) => limit,
             Err(error) => return WorkflowResult::Error(error),
         };
         let explicit_analysis_only = match read_flag("AIFIX_ANALYSIS_ONLY", false) {
@@ -2119,7 +2130,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 message_identifier_reviews: BTreeMap::new(),
                 message_formalization_reviews: BTreeMap::new(),
                 message_completion_attempts: BTreeMap::new(),
+                local_completion_turns: BTreeMap::new(),
+                pending_message_completion: None,
                 original_message_declarations: None,
+                catalogue_discovery: Default::default(),
+                supplemental_message_declarations: Vec::new(),
             },
             Err(err) => return WorkflowResult::Error(err),
         };
@@ -2729,6 +2744,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                                 offset,
                             },
                             category: category.clone(),
+                            operative_row_review: false,
                         });
                     }
                 }
@@ -4207,37 +4223,96 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             &registry_source,
             &checkpoint.table_declarations,
         );
-        let mut catalogue_budget_status = None;
+        let mut catalogue_run = message_discovery::CatalogueRun::default();
+        let message_discovery_limit = message_discovery_limit.unwrap_or_else(|| {
+            if document_messages.is_some() {
+                // A table can be considered both as a catalogue and as an individual definition.
+                logical_tables.len().saturating_mul(2)
+            } else {
+                0
+            }
+        });
+        let frozen_catalogue = checkpoint.original_message_declarations.is_some()
+            || checkpoint.assertions_resolved
+            || !checkpoint.equivalence_reviews.is_empty()
+            || !checkpoint.applicability_reviews.is_empty()
+            || !checkpoint.relationship_reviews.is_empty();
         if message_discovery_limit > 0
             && !aifix_identity_replay
-            && !checkpoint.assertions_resolved
-            && checkpoint.equivalence_reviews.is_empty()
-            && checkpoint.applicability_reviews.is_empty()
-            && checkpoint.original_message_declarations.is_none()
+            && checkpoint.catalogue_discovery.stop
+                != Some(message_discovery::DiscoveryStop::Complete)
+            && (document_messages.is_some() || !frozen_catalogue)
         {
+            if document_messages.is_some() {
+                let references =
+                    registry.references(&checkpoint.candidates, &source_starts, &registry_source);
+                checkpoint
+                    .catalogue_discovery
+                    .prioritize_reference_tables(&references, &logical_tables);
+            }
             let bounded = document_messages.as_ref().map(|options| {
                 self.llm_call
                     .bounded_text(options.catalogue_calls, options.inference_duration())
             });
-            let admitted = match message_discovery::discover(
+            let (admitted, run) = match message_discovery::discover(
                 &registry,
                 &logical_tables,
                 &source_analysis,
                 bounded.as_ref().unwrap_or(&self.llm_call),
                 message_discovery_limit,
+                &mut checkpoint,
+                &checkpoint_file,
             ) {
                 Ok(admitted) => admitted,
-                Err(error) => return WorkflowResult::LlmCallResult(error),
+                Err(error) => return error,
             };
-            catalogue_budget_status = bounded.as_ref().and_then(LlmCall::text_budget_status);
+            catalogue_run = run;
             println!(
                 "## [CHUNKED] ORIGINAL MESSAGE DECLARATIONS: {}",
                 admitted.len()
             );
-            checkpoint.original_message_declarations = Some(admitted);
+            if frozen_catalogue {
+                for declaration in admitted {
+                    if !checkpoint
+                        .original_message_declarations
+                        .iter()
+                        .flatten()
+                        .chain(&checkpoint.supplemental_message_declarations)
+                        .any(|prior| {
+                            prior.name == declaration.name
+                                && prior.row == declaration.row
+                                && prior.operative_row_review == declaration.operative_row_review
+                        })
+                    {
+                        checkpoint
+                            .supplemental_message_declarations
+                            .push(declaration);
+                    }
+                }
+                checkpoint
+                    .supplemental_message_declarations
+                    .sort_by(|left, right| {
+                        (left.name.offset, &left.name.name, left.operative_row_review).cmp(&(
+                            right.name.offset,
+                            &right.name.name,
+                            right.operative_row_review,
+                        ))
+                    });
+            } else {
+                checkpoint.original_message_declarations = Some(admitted);
+            }
             if let Err(error) = save_checkpoint(&checkpoint_file, &checkpoint) {
                 return WorkflowResult::Error(error);
             }
+        }
+        if !checkpoint.catalogue_discovery.validates_operative_rows(
+            checkpoint
+                .original_message_declarations
+                .iter()
+                .flatten()
+                .chain(&checkpoint.supplemental_message_declarations),
+        ) {
+            return WorkflowResult::Error("Missing original operative-row review".into());
         }
         if let Some(declarations) = &checkpoint.original_message_declarations
             && let Err(error) =
@@ -4469,10 +4544,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 .iter()
                 .zip(&relationship_requests)
                 .all(|(review, request)| {
-                    let eligible = relationship_context(request).is_some();
-                    &review.request == request
+                    let eligible = relationship_context(&review.request).is_some();
+                    (&review.request == request
+                        || request.compact_for_review().as_ref() == Some(&review.request))
                         && review.result
-                            == request.result(
+                            == review.request.result(
                                 review.model_answer.as_deref(),
                                 eligible,
                                 legacy_relationship_review,
@@ -4488,8 +4564,15 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Checkpoint relationship reviews do not match the staged evidence".into(),
             );
         }
-        for request in relationship_requests.into_iter().skip(saved.len()) {
-            let context = relationship_context(&request);
+        for mut request in relationship_requests.into_iter().skip(saved.len()) {
+            let mut context = relationship_context(&request);
+            if context.is_none()
+                && let Some(compact) = request.compact_for_review()
+                && let Some(compact_context) = relationship_context(&compact)
+            {
+                request = compact;
+                context = Some(compact_context);
+            }
             let eligible = context.is_some();
             let model_answer = if let Some(context) = context {
                 println!(
@@ -4547,6 +4630,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             "declaration_semantics_verified": false,
             "coordinate_space": "original_source_bytes",
             "registry": registry,
+            "catalogue_progress": checkpoint.catalogue_discovery.summary(),
+            "supplemental_message_declarations": checkpoint.supplemental_message_declarations,
             "equivalence_reviews": checkpoint.equivalence_reviews,
             "applicability_reviews": checkpoint.applicability_reviews,
             "applicability_retrieval": applicability_retrieval,
@@ -4592,11 +4677,34 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 "Document-wide completion requires message projection".into(),
             );
         }
+        // Catalogue continuation may add original anchors after assertion ownership
+        // was reviewed. Keep that registry stable and project only compatible
+        // additional anchors into the IR using the existing registry rules.
+        let mut projection_registry = None;
+        let mut catalogue_conflicts = BTreeSet::new();
+        if !checkpoint.supplemental_message_declarations.is_empty() {
+            let mut augmented = registry.clone();
+            catalogue_conflicts = match augmented.register_compatible_catalogue_additions(
+                &checkpoint.supplemental_message_declarations,
+                &registry_source,
+                &checkpoint.equivalence_reviews,
+            ) {
+                Ok(conflicts) => conflicts,
+                Err(error) => return WorkflowResult::Error(error),
+            };
+            registry_report["supplemental_catalogue_conflicts"] =
+                serde_json::json!(catalogue_conflicts);
+            if let Err(error) = fs::write(&registry_path, format!("{registry_report:#}\n")) {
+                eprintln!("## [CHUNKED] ENTITY REGISTRY: cannot write {registry_path}: {error}");
+            }
+            projection_registry = Some(augmented);
+        }
         let build_ir = |checkpoint: &ExtractionCheckpoint| {
             semantic_ir::Export {
                 checkpoint,
                 source: &registry_source,
-                registry: &registry,
+                registry: projection_registry.as_ref().unwrap_or(&registry),
+                catalogue_conflicts: &catalogue_conflicts,
                 starts: &source_starts,
                 tree: &original_structure,
                 tables: &logical_tables,
@@ -4623,6 +4731,8 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     None,
                     Some(completion),
                 )?;
+            } else {
+                semantic_ir::write_message_completion(&audit_output, &completion)?;
             }
             Ok::<(), String>(())
         };
@@ -4636,7 +4746,11 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     publish_document(
                         &ir,
                         options,
-                        serde_json::json!({"stop": "identity_replay", "inference_calls": 0}),
+                        serde_json::json!({
+                            "stop": "identity_replay", "inference_calls": 0,
+                            "catalogue_progress": checkpoint.catalogue_discovery.summary(),
+                            "attempts": checkpoint.message_completion_attempts,
+                        }),
                     )?;
                 }
                 Ok(())
@@ -5763,12 +5877,12 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 &source,
                 &self.llm_call,
                 options,
-                catalogue_budget_status,
+                catalogue_run,
             );
             if let Err(error) = save_checkpoint(&checkpoint_file, &checkpoint) {
                 return WorkflowResult::Error(error);
             }
-            let completion = match result {
+            let (completion, interruption) = match result {
                 Ok(completion) => completion,
                 Err(error) => return error,
             };
@@ -5777,12 +5891,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 ir.write(&audit_output, construction_ms)?;
                 if !explicit_analysis_only {
                     publish_document(&ir, options, completion)?;
+                } else {
+                    semantic_ir::write_message_completion(&audit_output, &completion)?;
                 }
                 Ok(())
             }) {
                 return WorkflowResult::Error(format!("Cannot publish document outputs: {error}"));
             }
-            return WorkflowResult::Ok;
+            return interruption.map_or(WorkflowResult::Ok, WorkflowResult::LlmCallResult);
         }
         if message_identifier_limit > 0 {
             let result = ir.interpret_identifiers(

@@ -216,3 +216,68 @@ fn message_semantics_reuse_graph_evidence_and_require_schema_two() {
         .evidence = BTreeSet::from(["evidence:0:1".to_owned()]);
     assert!(ir.validate(SOURCE, &registry).is_err());
 }
+
+#[test]
+fn conflicting_catalogue_name_is_projected_as_source_candidate() {
+    use super::super::entity_registry::{EntityLocator, TableDeclaration};
+
+    let source = "Read next | Report a sample";
+    let mut builder = Builder::default();
+    let evidence = builder.fragment(0..4, source).unwrap();
+    builder.node("entity:0", NodeData::Entity).unwrap();
+    builder
+        .node(
+            "declaration:0",
+            NodeData::Declaration {
+                alternatives: vec![DeclarationAlternative {
+                    name: "Read".into(),
+                    category: "message".into(),
+                    origin: DeclarationOrigin::ExtractedAssertion,
+                    name_evidence: evidence.clone(),
+                    declaration_evidence: evidence,
+                    aliases: Vec::new(),
+                }],
+                identity_conflict: false,
+                category_disagreement: false,
+            },
+        )
+        .unwrap();
+    builder.edge("entity:0", "declaration:0", EdgeKind::EntityDeclaration);
+    builder
+        .catalogue_conflicts(
+            &[TableDeclaration {
+                row: 0..source.len(),
+                name: EntityLocator {
+                    name: "Read next".into(),
+                    offset: 0,
+                },
+                category: "message".into(),
+                operative_row_review: false,
+            }],
+            &BTreeSet::from([DeclarationId(0)]),
+            source,
+        )
+        .unwrap();
+    let graph = builder.finish();
+    let candidate = graph
+        .nodes
+        .iter()
+        .find(|node| node.id == "catalogue_candidate:0:9")
+        .unwrap();
+    assert!(matches!(&candidate.data, NodeData::StagedAssertion {
+        statement, status: CandidateStatus::Conflicting, ..
+    } if statement == "Read next"));
+    let messages = message_projection::project(&graph);
+    assert_eq!(messages.len(), 1);
+    let json = serde_json::to_value(&messages["entity:0"]).unwrap();
+    assert_eq!(json["identity"], "resolved");
+    let catalogue = message_catalogue::Catalogue::from_graph(&graph);
+    assert_eq!(
+        catalogue.authority_gap(&messages["entity:0"]),
+        Some(message_catalogue::DeclarationRole::ConflictingDeclaration),
+    );
+    assert_eq!(json["candidates"], serde_json::json!([candidate.id]));
+    assert!(graph.edges.iter().any(|edge| {
+        edge.from == candidate.id && edge.to == format!("evidence:0:{}", source.len())
+    }));
+}

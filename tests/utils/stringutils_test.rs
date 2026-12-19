@@ -455,3 +455,17 @@ fn category_label_normalization_preserves_distinct_words() {
         normalize_category_label("response message")
     );
 }
+
+#[test]
+fn compact_image_evidence_retains_surrounding_source_and_newlines() {
+    use aiagents::utils::stringutils::{compact_embedded_data_uris, mask_embedded_data_uris};
+    let source = format!(
+        "original\n<img src=\"data:image/png;base64,{}\">\nomissible field",
+        "b".repeat(400)
+    );
+    assert_eq!(
+        compact_embedded_data_uris(&source),
+        "original\n<img src=\"data:image/png;base64,[embedded image omitted]\">\nomissible field"
+    );
+    assert_eq!(mask_embedded_data_uris(&source).len(), source.len());
+}

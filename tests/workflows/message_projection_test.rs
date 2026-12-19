@@ -791,3 +791,36 @@ fn packet_codec_with_exact_match_lowering_blocks_case_insensitive_domains() {
     assert_eq!(result["ready"], false);
     assert_eq!(result["generator_capability"][entity], "unsupported_layout");
 }
+
+#[test]
+fn application_packet_verification_detects_a_mutually_consistent_wrong_header() {
+    use message_wire_rust::{CodecVerification, verify_packet};
+    let ir = scoped_packet_fixture();
+    let policy = RequestStatusPolicy {
+        value: 4,
+        reason: "Sender configuration".into(),
+    };
+    let rust = message_packet_rust::generate(
+        &ir,
+        "entity:0",
+        true,
+        message_packet_rust::Mode::RequestCodec(&policy),
+    )
+    .unwrap();
+    let verify = |rust: &str| {
+        verify_packet(
+            &ir,
+            "entity:0",
+            "application_request_codec",
+            Some(&policy),
+            rust,
+        )
+    };
+    assert_eq!(verify(&rust), CodecVerification::Verified);
+    assert!(rust.contains("insert(&mut packet, 15,"));
+    let wrong = rust
+        .replace("insert(&mut packet, 15,", "insert(&mut packet, 16,")
+        .replace(" != 15 {", " != 16 {");
+    assert_ne!(wrong, rust);
+    assert_eq!(verify(&wrong), CodecVerification::BehaviorFailed);
+}

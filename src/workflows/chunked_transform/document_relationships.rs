@@ -114,6 +114,33 @@ impl RelationshipRequest {
         Some(qualified)
     }
 
+    fn fits_fragment_budget(&self) -> bool {
+        self.fragments.len() <= 12
+            && self.fragments.iter().map(Range::len).sum::<usize>() <= MAX_REVIEW_BYTES
+    }
+
+    /// Keep all cited bytes when a fragmented logical row exceeds the context
+    /// budget. Short gaps are included verbatim, so the new fragments still
+    /// delimit original source passages and can support exact quotations.
+    pub(super) fn compact_for_review(&self) -> Option<Self> {
+        if self.fits_fragment_budget() {
+            return None;
+        }
+        let mut compact = self.clone();
+        let mut spans = std::mem::take(&mut compact.fragments);
+        spans.sort_by_key(|span| (span.start, span.end));
+        for span in spans {
+            if let Some(previous) = compact.fragments.last_mut()
+                && span.start <= previous.end.saturating_add(32)
+            {
+                previous.end = previous.end.max(span.end);
+            } else {
+                compact.fragments.push(span);
+            }
+        }
+        compact.fits_fragment_budget().then_some(compact)
+    }
+
     pub(super) fn context(
         &self,
         registry: &EntityRegistry,
@@ -141,10 +168,7 @@ impl RelationshipRequest {
             .union(&self.target_declarations)
             .copied()
             .collect();
-        if declarations.len() > MAX_DECLARATIONS
-            || self.fragments.len() > 12
-            || self.fragments.iter().map(Range::len).sum::<usize>() > MAX_REVIEW_BYTES
-        {
+        if declarations.len() > MAX_DECLARATIONS || !self.fits_fragment_budget() {
             return None;
         }
         let context = declaration_context(declarations)?;

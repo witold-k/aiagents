@@ -84,6 +84,7 @@ fn fixture(values: &[ValueType], minimum: usize) -> (SemanticIr, String) {
             syntax: message_wire::SYNTAX_RECORD.into(),
             message: subject,
             selector: "MEASURE".into(),
+            direction: None,
         },
     );
     records.insert(
@@ -163,8 +164,7 @@ fn partial_receive_rules_emit_only_an_encoder_for_positional_and_named_payloads(
         assert!(!rust.contains("ALLOW_SHORT"));
         assert!(!rust.contains("IGNORE_TAIL"));
         assert!(
-            verify_encoder(&ir, &entity, "text_frame_encoder", &rust)
-                == EncoderVerification::Verified,
+            verify_codec(&ir, &entity, "text_frame_encoder", &rust) == CodecVerification::Verified,
             "{name}"
         );
 
@@ -321,8 +321,8 @@ fn emits_a_source_bound_optional_named_decimal() {
     assert!(rust.contains("if supplied.is_some()"));
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
-        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
-        EncoderVerification::Verified
+        verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
+        CodecVerification::Verified
     );
 }
 
@@ -585,10 +585,16 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
     assert!(!payload.covers_indexed_slot("part", &(1..=99999)));
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
-        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
-        EncoderVerification::Verified
+        verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
+        CodecVerification::Verified
     );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
+    assert_eq!(verify(&rust), CodecVerification::Verified);
+    assert_eq!(
+        verify(&rust.replace("maximum: None", "maximum: Some(5)")),
+        CodecVerification::BehaviorFailed
+    );
     check_generated(
         &rust,
         "indexed",
@@ -720,6 +726,14 @@ fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms()
         }),
     );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
+    assert_eq!(verify(&rust), CodecVerification::Verified);
+    assert!(rust.contains(r#"Target::Named("action")"#));
+    assert_eq!(
+        verify(&rust.replace(r#"Target::Named("action")"#, r#"Target::Named("actionx")"#)),
+        CodecVerification::BehaviorFailed
+    );
+
     check_generated(
         &rust,
         "variants",
@@ -796,10 +810,17 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
     }
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
-        verify_encoder(&ir, &entity, "text_frame_encoder", &encoder),
-        EncoderVerification::CasesUnavailable
+        verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
+        CodecVerification::Verified
     );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
+    assert_eq!(verify(&rust), CodecVerification::Verified);
+    assert!(rust.contains("forbidden: true"));
+    assert_eq!(
+        verify(&rust.replace("forbidden: true", "forbidden: false")),
+        CodecVerification::BehaviorFailed
+    );
     check_generated(
         &rust,
         "conditional",
@@ -838,8 +859,8 @@ fn independent_encoder_checks_reject_compiling_wire_regressions() {
     *delimiters = vec!["\r\n".into()];
     *field_separators = vec!["\t".into()];
     let rust = generate_text_encoder(&ir, &entity, true).unwrap();
-    let verify = |rust: &str| verify_encoder(&ir, &entity, "text_frame_encoder", rust);
-    assert!(verify(&rust) == EncoderVerification::Verified);
+    let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_encoder", rust);
+    assert!(verify(&rust) == CodecVerification::Verified);
 
     for (original, changed) in [
         ("MEASURE", "measure"),
@@ -851,9 +872,91 @@ fn independent_encoder_checks_reject_compiling_wire_regressions() {
     ] {
         assert!(rust.contains(original), "{original}");
         assert!(
-            verify(&rust.replace(original, changed)) == EncoderVerification::BehaviorFailed,
+            verify(&rust.replace(original, changed)) == CodecVerification::BehaviorFailed,
             "{original}"
         );
     }
-    assert!(verify("invalid Rust") == EncoderVerification::CompilationFailed);
+    assert!(verify("invalid Rust") == CodecVerification::CompilationFailed);
+}
+
+#[test]
+fn independent_codec_checks_source_wire_in_both_directions() {
+    let (ir, entity) = fixture(
+        &[ValueType::LogicalInteger {}, ValueType::LogicalDecimal {}],
+        1,
+    );
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
+    assert_eq!(verify(&rust), CodecVerification::Verified);
+
+    for (contract, mutation) in [
+        ("MEASURE", "measure"),
+        (r#"Some("0")"#, "None"),
+        (
+            "const ALLOW_SHORT: bool = false",
+            "const ALLOW_SHORT: bool = true",
+        ),
+        (
+            "const IGNORE_TAIL: bool = false",
+            "const IGNORE_TAIL: bool = true",
+        ),
+        (
+            "input.strip_suffix(ending)",
+            "input.strip_suffix(ending).or(Some(input))",
+        ),
+        ("tokens.next() != Some(SELECTOR)", "tokens.next().is_none()"),
+    ] {
+        assert!(rust.contains(contract), "{contract}");
+        assert_eq!(
+            verify(&rust.replace(contract, mutation)),
+            CodecVerification::BehaviorFailed,
+            "{contract}"
+        );
+    }
+}
+
+#[test]
+fn explicit_wire_examples_check_the_codec_against_an_independent_source_vector() {
+    fn examples(source: &str) -> Vec<FrameExample<'_>> {
+        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+        let tree = SourceTree::from_analysis(&analysis);
+        let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+        let mut builder = Builder::default();
+        builder.structure(&tree, &layout, source).unwrap();
+        frame_examples(&builder.finish(), source)
+    }
+    let source = concat!(
+        "# Samples\n\n",
+        "## Valid wire frame examples\n\n",
+        "```text\nMEASURE -23\nmeasure 4\nMEASURED 15\n```\n\n",
+        "## Examples\n\n",
+        "```text\nMEASURE not-a-number\n```\n",
+    );
+    let (ir, entity) = fixture(&[ValueType::LogicalInteger {}], 1);
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let (result, witnesses) =
+        verify_codec_with_examples(&ir, &entity, "text_frame_codec", &rust, &examples(source));
+    assert_eq!(result, CodecVerification::Verified);
+    assert_eq!(
+        witnesses
+            .iter()
+            .map(|span| &source[span.clone()])
+            .collect::<Vec<_>>(),
+        ["MEASURE -23"]
+    );
+
+    let contradiction = source.replace("MEASURE -23", "MEASURE -23.5");
+    let (result, witnesses) = verify_codec_with_examples(
+        &ir,
+        &entity,
+        "text_frame_codec",
+        &rust,
+        &examples(&contradiction),
+    );
+    assert_eq!(result, CodecVerification::BehaviorFailed);
+    assert_eq!(&contradiction[witnesses[0].clone()], "MEASURE -23.5");
+    assert_eq!(
+        verify_codec(&ir, &entity, "text_frame_codec", &rust),
+        CodecVerification::Verified
+    );
 }

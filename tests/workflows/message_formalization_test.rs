@@ -20,9 +20,15 @@ fn offer() -> Offer<'static> {
         selector_anchors: BTreeSet::new(),
         names: BTreeSet::from(["R".into()]),
         empty_rows: Vec::new(),
+        named_cells: BTreeMap::new(),
+        fixed_values: BTreeMap::new(),
+        named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        focused_occurrences: BTreeMap::new(),
+        focused_excerpts: BTreeSet::new(),
         section_paths: BTreeMap::new(),
         prior_authority_conflict: false,
+        authority_challenge: None,
         rejected_authority_anchors: BTreeSet::new(),
         source: SOURCE,
     }
@@ -1081,6 +1087,46 @@ fn a_count_is_not_a_literal_rule_witness() {
 }
 
 #[test]
+fn the_complete_payload_review_can_withhold_a_plausible_wrong_unit() {
+    const SOURCE: &str = "R carries one required decimal specifying the start time in seconds of an excursion measured in degrees.";
+    let ir = ir_fixture(SOURCE);
+    let offer = Offer::new(&ir, ENTITY, SOURCE).unwrap();
+    for unit in ["degrees", "seconds"] {
+        let review = offer
+            .interpret_with(|prompt, data| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE => {
+                        serde_json::json!({"payload":"complete","fields":[{"id":"start_time",
+                    "at":0,"type":"decimal","unit":unit,"optional":false,"evidence":[1]}]})
+                        .to_string()
+                    }
+                    COVERAGE_REVIEW => {
+                        assert!(data.contains("start time in seconds"));
+                        assert!(data.contains(r#""id":"start_time""#));
+                        assert!(data.contains(&format!(r#""unit":"{unit}""#)));
+                        if unit == "seconds" {
+                            "1".into()
+                        } else {
+                            "2".into()
+                        }
+                    }
+                    RULE_PROPOSE | TIMING_PROPOSE => "null".into(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        let contract = format!("{}:payload_contract", offer.subject());
+        assert_eq!(review.records.contains_key(&contract), unit == "seconds");
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{}:payload_issue", offer.subject())),
+            unit == "degrees"
+        );
+    }
+}
+
+#[test]
 fn decimal_default_requires_the_explicit_value_and_preserves_a_fraction() {
     let zero = Scalar::Integer(0);
     assert!(decimal_default_witness(
@@ -1137,6 +1183,10 @@ fn numeric_omission_defaults_require_an_original_omission_clause() {
         "Default is zero when the value is absent.",
         0
     ));
+    assert!(witnessed_numeric_default(
+        r#"Default "MeasureV2" sample rate is zero (if the sample rate is not present)."#,
+        0
+    ));
     assert!(witnessed_numeric_default("Default: 4 if not supplied.", 4));
     assert!(!witnessed_numeric_default(
         "Value 0 toggles the controller.",
@@ -1167,6 +1217,21 @@ fn a_defaulted_final_position_is_proposed_from_an_exact_omission_clause() {
             1,
             "float1 X, float2 Y, int cycles",
             [(2, passage)].into_iter()
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn an_integer_default_must_not_be_inferred_from_the_integer_part_of_a_fraction() {
+    let source = "The third parameter is optional. Default interval is 0.5 if absent.";
+    assert!(!witnessed_numeric_default(source, 0));
+    assert!(
+        explicit_final_omission(
+            3,
+            1,
+            "float1 X, float2 Y, int interval in cycles",
+            [(2, source)].into_iter(),
         )
         .is_none()
     );
@@ -1364,6 +1429,83 @@ fn current_message_authority_is_required_before_proposing_an_empty_payload() {
 }
 
 #[test]
+fn an_exact_reviewed_catalogue_occurrence_can_challenge_negative_authority() {
+    use super::super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
+
+    for (source, origin, answer, expected) in [
+        (
+            "R is a current report with no parameters.",
+            DeclarationOrigin::ReviewedOriginalCatalogue,
+            "1",
+            true,
+        ),
+        (
+            "R is reserved for a future revision.",
+            DeclarationOrigin::ReviewedOriginalCatalogue,
+            "2",
+            false,
+        ),
+        (
+            "R is an unassigned selector.",
+            DeclarationOrigin::ExtractedAssertion,
+            "1",
+            false,
+        ),
+    ] {
+        let mut ir = ir_fixture(source);
+        let declaration = ir
+            .graph
+            .nodes
+            .iter_mut()
+            .find_map(|node| match &mut node.data {
+                NodeData::Declaration { alternatives, .. } => alternatives.first_mut(),
+                _ => None,
+            })
+            .unwrap();
+        declaration.origin = origin;
+        let negative = IdentifierAssessment::Unresolved {
+            issue: IdentifierIssue::SourceAuthority {
+                role: SourceRole::Reserved,
+                evidence: Some(declaration.declaration_evidence.clone()),
+            },
+        };
+        ir.message_index
+            .as_mut()
+            .unwrap()
+            .get_mut(ENTITY)
+            .unwrap()
+            .wire_discriminator = Some(negative.clone());
+        let offer = Offer::new(&ir, ENTITY, source).unwrap();
+        let mut adjudicated = false;
+        let review = offer
+            .interpret_with(|prompt, input| {
+                Ok::<_, ()>(match prompt {
+                    CONTRADICTED_AUTHORITY => {
+                        adjudicated = true;
+                        assert!(input.contains(source));
+                        assert!(input.contains("previous negative authority finding"));
+                        answer.into()
+                    }
+                    PROPOSE => r#"{"payload":"empty","fields":[]}"#.into(),
+                    _ => "1".into(),
+                })
+            })
+            .unwrap();
+        assert_eq!(adjudicated, origin.is_reviewed_catalogue());
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{}:operative", offer.subject())),
+            expected
+        );
+        assert_eq!(
+            ir.message_index.as_ref().unwrap()[ENTITY].wire_discriminator,
+            Some(negative)
+        );
+    }
+}
+
+#[test]
 fn document_authority_receives_the_ancestor_of_a_nested_example() {
     let source = format!(
         "# Worked scenarios\n{}\n## Probe response\nR carries no parameters.",
@@ -1513,4 +1655,148 @@ fn rejected_example_does_not_veto_an_independent_declaration_of_the_same_entity(
         review.records[&format!("{}:operative", offer.subject())].evidence,
         BTreeSet::from([primary])
     );
+}
+
+#[test]
+fn focused_field_schema_can_reuse_the_exact_requested_wire_binding() {
+    let parsed = parse_named_field(
+        r#"{"id":"enable","type":"enumeration","values":[1],"optional":true,"evidence":[1]}"#,
+        "enabled",
+    )
+    .unwrap();
+    assert!(
+        matches!(parsed.at, FieldBinding::Key { name, separator } if name == "enabled" && separator == "=")
+    );
+    assert!(matches!(
+        parsed.values.iter().next(),
+        Some(Scalar::Integer(1))
+    ));
+    let explicit = parse_named_field(
+        r#"{"id":"enable","at":{"name":"Enabled","separator":"="},"type":"integer","optional":true,"evidence":[1]}"#,
+        "enabled",
+    ).unwrap();
+    assert!(matches!(explicit.at, FieldBinding::Key { name, .. } if name == "Enabled"));
+    assert!(parse_named_field("{", "enabled").is_none());
+}
+
+#[test]
+fn an_embedded_image_cannot_hide_a_nearby_omission_clause_from_formalization() {
+    let source = format!(
+        "R uses one field. Default rate is zero if not present. <img src=\"data:image/png;base64,{}\">",
+        "B".repeat(32_000)
+    );
+    let ir = ir_fixture(&source);
+    let offer = Offer::new(&ir, ENTITY, &source).unwrap();
+    let context = offer.context(None);
+    assert!(context.contains("Default rate is zero if not present."));
+    assert!(context.contains("[embedded image omitted]"));
+    assert!(context.len() < 500);
+    assert_eq!(offer.ordered()[0].1, &(0..source.len()));
+}
+
+#[test]
+fn a_unique_reviewed_definition_reopens_a_negative_finding_from_another_occurrence() {
+    use super::super::message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
+
+    let earlier = "R was reserved in an obsolete edition.";
+    let current = "R is a current report with no parameters.";
+    let source = format!("{earlier}\n\n{current}");
+    let mut ir = ir_fixture_at(&source, earlier.len() + 2);
+    let alternative = ir
+        .graph
+        .nodes
+        .iter_mut()
+        .find_map(|node| match &mut node.data {
+            NodeData::Declaration { alternatives, .. } => alternatives.first_mut(),
+            _ => None,
+        })
+        .unwrap();
+    alternative.origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+    let negative_span = 0..earlier.len();
+    let negative_id = evidence_id(&negative_span);
+    ir.graph.nodes.push(Node {
+        id: negative_id.clone(),
+        data: NodeData::Evidence {
+            span: negative_span,
+            quote: earlier.into(),
+        },
+    });
+    let assessment = IdentifierAssessment::Unresolved {
+        issue: IdentifierIssue::SourceAuthority {
+            role: SourceRole::Reserved,
+            evidence: Some(negative_id),
+        },
+    };
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(ENTITY)
+        .unwrap()
+        .wire_discriminator = Some(assessment.clone());
+    let offer = Offer::new(&ir, ENTITY, &source).unwrap();
+    let review = offer
+        .interpret_with(|prompt, input| {
+            Ok::<_, ()>(match prompt {
+                CONTRADICTED_AUTHORITY => {
+                    assert!(input.contains(current) && input.contains(earlier));
+                    "1".into()
+                }
+                PROPOSE => r#"{"payload":"empty","fields":[]}"#.into(),
+                _ => "1".into(),
+            })
+        })
+        .unwrap();
+    assert!(
+        review
+            .records
+            .contains_key(&format!("{}:operative", offer.subject()))
+    );
+    assert_eq!(
+        ir.message_index.as_ref().unwrap()[ENTITY].wire_discriminator,
+        Some(assessment)
+    );
+}
+
+#[test]
+fn an_exact_fixed_value_yields_a_source_bound_repair_for_an_existing_key() {
+    const LOCAL: &str =
+        "R uses an optional key retain=1. If this key is used, the value is always ‘1’.";
+    let span = 0..LOCAL.len();
+    let proof = evidence_id(&span);
+    let known = BTreeSet::from([proof.clone()]);
+    let offer = Offer {
+        source: LOCAL,
+        excerpts: BTreeMap::from([(proof.clone(), span.clone())]),
+        declaration_proof: known.clone(),
+        named_cells: BTreeMap::from([("retain".into(), vec![span.clone()])]),
+        fixed_values: BTreeMap::from([(
+            "retain".into(),
+            vec![message_catalogue::LiteralWitness {
+                value: Literal::Integer(1),
+                evidence: vec![span],
+            }],
+        )]),
+        occurrences: BTreeMap::from([(proof, known.clone())]),
+        ..offer()
+    };
+    let prior = offer.interpret_with(|prompt, _| {
+        Ok::<_, ()>(match prompt {
+            PROPOSE => r#"{"payload":"complete","fields":[{"id":"keep","at":{"name":"retain","separator":"="},"type":"integer","optional":true,"evidence":[1]}]}"#,
+            RULE_PROPOSE | TIMING_PROPOSE => "null",
+            _ => "1",
+        }.into())
+    }).unwrap();
+    let (id, candidate) = offer.qualify_named_field(&prior, "retain", &known).unwrap();
+    assert!(matches!(candidate.records[&id].finding.supported_fact(),
+        Some(Fact::Parameter { value: ValueType::IntegerEnumeration { values }, presence: Presence::Optional {}, default: None, .. })
+            if values == &BTreeSet::from([1])
+    ));
+    assert!(matches!(
+        prior.records[&id].finding.supported_fact(),
+        Some(Fact::Parameter {
+            value: ValueType::LogicalInteger {},
+            ..
+        })
+    ));
+    assert_eq!(candidate.records[&id].evidence, known);
 }

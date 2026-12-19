@@ -7,8 +7,8 @@ use super::*;
 use crate::{
     utils::stringutils::strip_code_fences,
     workflows::message_semantics::{
-        CommentBody, Fact, Finding, IntegerSyntax, PositiveInterval, ShortMessage, TextBodyLayout,
-        TextMessageBehavior, TrailingFields,
+        CommentBody, Fact, Finding, IntegerSyntax, MessageDirection, PositiveInterval,
+        ShortMessage, TextBodyLayout, TextMessageBehavior, TrailingFields,
     },
 };
 
@@ -16,6 +16,44 @@ pub(super) const SYNTAX_TARGET: &str = "wire:document";
 pub(super) const SYNTAX_RECORD: &str = "message_semantic:document_text_wire";
 pub(super) const CODEC_PREFIX: &str = "wire:codec:";
 pub(super) const PERIODIC_RELATION_SUFFIX: &str = ":relationship:controls_period_of";
+
+/// Recover bindings that need only the source and facts already admitted to the IR.
+pub(super) fn source_codec_reviews(
+    ir: &SemanticIr,
+    source: &str,
+) -> BTreeMap<String, FormalizationReview> {
+    if !matches!(
+        message_wire_rust::fact(ir, SYNTAX_RECORD),
+        Some(Fact::TextWireSyntax {
+            layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+            ..
+        })
+    ) {
+        return BTreeMap::new();
+    }
+    ir.message_index
+        .iter()
+        .flatten()
+        .filter_map(|(entity, _)| {
+            let target = format!("{CODEC_PREFIX}{entity}");
+            let record = record_id(&target);
+            if ir.message_semantics.contains_key(&record) {
+                return None;
+            }
+            let subject = message_formalization::subject(entity);
+            message_wire_rust::fact(ir, &format!("{subject}:operative"))?;
+            let offer = Offer::new(ir, source, &target)?;
+            let derived = offer.derived_codec_record()?;
+            Some((
+                target,
+                FormalizationReview {
+                    fingerprint: offer.fingerprint(),
+                    records: BTreeMap::from([(record, derived)]),
+                },
+            ))
+        })
+        .collect()
+}
 
 pub(super) fn periodic_relationship(ir: &SemanticIr, wire: &str) -> Option<(String, Record)> {
     use crate::workflows::message_semantics::Relation;
@@ -58,6 +96,166 @@ pub(super) fn periodic_relationship(ir: &SemanticIr, wire: &str) -> Option<(Stri
             },
         },
     ))
+}
+
+const IMMEDIATE_RELATION_SUFFIX: &str = ":relationship:responds_immediately_to";
+
+/// Recover an explicit response clause between unambiguous operative occurrences.
+/// This establishes the response relationship independently of codec readiness.
+pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> {
+    use crate::workflows::message_semantics::Relation;
+    let Some(index) = ir.message_index.as_ref() else {
+        return BTreeMap::new();
+    };
+    let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+    let declarations: BTreeMap<_, _> = ir
+        .graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Declaration { alternatives, .. } => Some((node.id.as_str(), alternatives)),
+            _ => None,
+        })
+        .collect();
+    let mut identities = BTreeMap::<_, BTreeSet<_>>::new();
+    let mut eligible = BTreeMap::new();
+    for (entity, entry) in index {
+        let subject = message_formalization::subject(entity);
+        let definition = format!("{subject}:operative");
+        if catalogue.authority_gap(entry).is_some()
+            || entry.resolved_declarations().is_none()
+            || !matches!(message_wire_rust::fact(ir, &definition), Some(Fact::OperativeDefinition { message }) if message == &subject)
+        {
+            continue;
+        }
+        let names = entry
+            .declarations
+            .iter()
+            .filter_map(|id| declarations.get(id.as_str()))
+            .flat_map(|alternatives| alternatives.iter())
+            .filter(|alternative| {
+                ir.message_semantics[&definition]
+                    .evidence
+                    .contains(&alternative.declaration_evidence)
+            })
+            .map(|alternative| alternative.name.as_str())
+            .collect::<BTreeSet<_>>();
+        let mut names = names.into_iter();
+        if let Some(name) = names.next().filter(|_| names.next().is_none()) {
+            identities.entry(name).or_default().insert(entity);
+            eligible.insert(entity, (definition, subject, name));
+        }
+    }
+    let mut derived = BTreeMap::<_, Record>::new();
+    for (entity, (request_definition, request_subject, request_name)) in &eligible {
+        let entry = &index[*entity];
+        for (span, quote) in catalogue.payload_quotes(entry) {
+            for clause in quote.split(". ").map(str::trim) {
+                let Some((request, response)) = immediate_response_clause(clause) else {
+                    continue;
+                };
+                if request != *request_name {
+                    continue;
+                }
+                let Some(response_entity) = identities
+                    .get(response)
+                    .and_then(|entities| entities.first().filter(|_| entities.len() == 1))
+                    .filter(|response_entity| *response_entity != entity)
+                else {
+                    continue;
+                };
+                let (response_definition, response_subject, _) = &eligible[response_entity];
+                let key = format!("{response_subject}{IMMEDIATE_RELATION_SUFFIX}:{entity}");
+                let evidence = ir.message_semantics[request_definition]
+                    .evidence
+                    .union(&ir.message_semantics[response_definition].evidence)
+                    .cloned()
+                    .chain(std::iter::once(evidence_id(span)))
+                    .collect::<BTreeSet<_>>();
+                let relation = derived.entry(key).or_insert_with(|| Record {
+                    evidence: BTreeSet::new(),
+                    requires: BTreeSet::from([
+                        response_definition.clone(),
+                        response_subject.clone(),
+                        request_definition.clone(),
+                        request_subject.clone(),
+                    ]),
+                    finding: Finding::Structural {
+                        fact: Fact::Relationship {
+                            from: response_subject.clone(),
+                            to: request_subject.clone(),
+                            relation: Relation::RespondsImmediatelyTo,
+                        },
+                    },
+                });
+                relation.evidence.extend(evidence);
+            }
+        }
+    }
+    let mut replies = BTreeMap::new();
+    for record in derived.values() {
+        if let Finding::Structural {
+            fact: Fact::Relationship { to, .. },
+        } = &record.finding
+        {
+            *replies.entry(to.clone()).or_insert(0) += 1;
+        }
+    }
+    derived.retain(|_, record| {
+        matches!(&record.finding,
+            Finding::Structural { fact: Fact::Relationship { to, .. } } if replies[to] == 1
+        )
+    });
+    derived
+}
+
+fn immediate_response_clause(clause: &str) -> Option<(&str, &str)> {
+    let (sender, clauses) = clause
+        .trim_end_matches('.')
+        .split_once(" responds immediately to each ")?;
+    if sender.is_empty()
+        || sender.split_whitespace().any(|token| {
+            !token
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+                || [
+                    "if",
+                    "when",
+                    "unless",
+                    "only",
+                    "example",
+                    "never",
+                    "not",
+                    "except",
+                    "usually",
+                    "sometimes",
+                    "may",
+                    "might",
+                ]
+                .iter()
+                .any(|word| token.eq_ignore_ascii_case(word))
+        })
+    {
+        return None;
+    }
+    let (request, response) = clauses.split_once(" command with a single ")?;
+    let response = response
+        .strip_suffix(" response")
+        .or_else(|| response.strip_suffix(" reply"))?;
+    Some((quoted_selector(request)?, quoted_selector(response)?))
+}
+
+fn quoted_selector(text: &str) -> Option<&str> {
+    [('\'', '\''), ('"', '"'), ('‘', '’'), ('“', '”'), ('`', '`')]
+        .into_iter()
+        .find_map(|(open, close)| {
+            let selector = text.strip_prefix(open)?.strip_suffix(close)?;
+            (!selector.is_empty()
+                && selector
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.')))
+            .then_some(selector)
+        })
 }
 
 const INTEGER: &str = r#"What is the lexical form of an integer field specified by these original grammar lines? If it permits a minus followed by digits or digits alone, and no plus, answer exactly signed_decimal. If it permits decimal digits alone and neither sign, answer unsigned_decimal. If neither is explicit, answer unknown. Output one word."#;
@@ -243,10 +441,28 @@ impl<'a> WireOffer<'a> {
                     AUDIT_REPAIRED_GRAMMAR,
                 ],
             ),
+            Self::Text(offer) if let Some(record) = offer.derived_codec_record() => {
+                extraction_fingerprint(
+                    &self.previous_attempt_fingerprint(),
+                    &[
+                        "selector propagated from original catalogue and grammar",
+                        &serde_json::json!(record).to_string(),
+                    ],
+                )
+            }
             Self::Text(offer) if let Some(candidate) = offer.verified_codec_candidate() => {
                 extraction_fingerprint(
                     &self.previous_attempt_fingerprint(),
                     &[&serde_json::json!([candidate.selector, candidate.evidence]).to_string()],
+                )
+            }
+            Self::Text(offer) if let Some(candidate) = offer.operative_selector_candidate() => {
+                extraction_fingerprint(
+                    &self.previous_attempt_fingerprint(),
+                    &[
+                        "operative selector fallback",
+                        &serde_json::json!([candidate.selector, candidate.evidence]).to_string(),
+                    ],
                 )
             }
             _ => self.previous_attempt_fingerprint(),
@@ -477,6 +693,25 @@ fn contains_endpoint(text: &str, endpoint: &str) -> bool {
         })
 }
 
+fn section_names_selector_role(heading: &str, role: &str) -> bool {
+    let words = heading
+        .split(|ch: char| !ch.is_ascii_alphabetic())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect::<Vec<_>>();
+    let role = role.split_whitespace().collect::<Vec<_>>();
+    words.windows(role.len()).any(|window| {
+        window
+            .iter()
+            .zip(&role)
+            .enumerate()
+            .all(|(index, (word, expected))| {
+                word == expected
+                    || (index + 1 == role.len() && word.strip_suffix('s') == Some(expected))
+            })
+    })
+}
+
 impl<'a> Offer<'a> {
     pub(super) fn new(ir: &'a SemanticIr, source: &'a str, target: &str) -> Option<Self> {
         let frame_only = target.starts_with(CODEC_PREFIX);
@@ -692,6 +927,201 @@ impl<'a> Offer<'a> {
         })
     }
 
+    fn operative_selector_candidate(&self) -> Option<CodecUseProposal> {
+        if !self.frame_only || self.names.len() != 1 {
+            return None;
+        }
+        let subject = self.subject.as_deref()?;
+        let operative = self
+            .ir
+            .message_semantics
+            .get(&format!("{subject}:operative"))?;
+        if !matches!(operative.finding.supported_fact(), Some(Fact::OperativeDefinition { message }) if message == subject)
+        {
+            return None;
+        }
+        let (selector, name) = self.names.first_key_value()?;
+        let entity = subject.strip_prefix("message_semantic:")?;
+        if !message_wire_rust::selector_agrees(self.ir, entity, selector)
+            || !message_wire_rust::standard_selector_allows(self.ir, selector)
+        {
+            return None;
+        }
+        let evidence = self.excerpts.iter().enumerate().find_map(|(index, span)| {
+            (self.declarations.contains(&key(span))
+                && span.start <= name.start
+                && name.end <= span.end
+                && operative.evidence.contains(&evidence_id(span)))
+            .then_some(index + 1)
+        })?;
+        Some(CodecUseProposal {
+            selector: selector.clone(),
+            evidence: vec![evidence],
+        })
+    }
+
+    fn enclosing_heading(&self, declaration: &Range<usize>) -> Option<Range<usize>> {
+        let span = self
+            .ir
+            .graph
+            .nodes
+            .iter()
+            .filter_map(|node| match &node.data {
+                NodeData::Section { span, .. }
+                    if span.start <= declaration.start && declaration.end <= span.end =>
+                {
+                    Some(span)
+                }
+                _ => None,
+            })
+            .min_by_key(|span| span.len())?;
+        let heading = self.source[span.clone()].lines().next()?;
+        let exact = span.start..span.start + heading.len();
+        self.excerpts.contains(&exact).then_some(exact)
+    }
+
+    fn direction_of(&self, declaration: &Range<usize>) -> Option<(MessageDirection, String)> {
+        let heading = self.enclosing_heading(declaration)?;
+        let text = self.source[heading.clone()].trim_start_matches('#').trim();
+        let endpoints = ["Messages from ", "Commands from ", "Responses from "]
+            .into_iter()
+            .find_map(|prefix| text.strip_prefix(prefix))?;
+        let (sender, receiver) = endpoints.split_once(" to ")?;
+        let literal_endpoint = |text: &str| {
+            !text.is_empty()
+                && text
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+        };
+        (literal_endpoint(sender) && literal_endpoint(receiver) && sender != receiver).then(|| {
+            (
+                MessageDirection {
+                    sender: sender.into(),
+                    receiver: receiver.into(),
+                },
+                evidence_id(&heading),
+            )
+        })
+    }
+
+    fn derived_codec_record(&self) -> Option<Record> {
+        let subject = self.subject.as_deref()?;
+        let entity = subject.strip_prefix("message_semantic:")?;
+        let entry = self.ir.message_index.as_ref()?.get(entity)?;
+        let verified_column = match entry.wire_discriminator.as_ref() {
+            Some(message_identifier::IdentifierAssessment::ModelSupported {
+                proposal,
+                header_evidence: Some(header),
+                ..
+            }) => Some((header, &proposal.evidence)),
+            None
+            | Some(message_identifier::IdentifierAssessment::Unresolved {
+                issue: message_identifier::IdentifierIssue::NoProposal,
+            }) => None,
+            _ => return None,
+        };
+        let candidate = if verified_column.is_some() {
+            self.verified_codec_candidate()?
+        } else {
+            self.operative_selector_candidate()?
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        if catalogue.authority_gap(entry).is_some() {
+            return None;
+        }
+        let local = self.cited(&candidate.evidence)?;
+        let reviewed_rows = self
+            .ir
+            .graph
+            .nodes
+            .iter()
+            .filter(|node| entry.declarations.contains(&node.id))
+            .filter_map(|node| match &node.data {
+                NodeData::Declaration { alternatives, .. } => Some(alternatives),
+                _ => None,
+            })
+            .flatten()
+            .filter(|alternative| {
+                alternative.origin.is_reviewed_catalogue()
+                    && local.contains(&alternative.declaration_evidence)
+            })
+            .map(|alternative| alternative.declaration_evidence.as_str())
+            .collect::<BTreeSet<_>>();
+        let operative = self
+            .ir
+            .message_semantics
+            .get(&format!("{subject}:operative"))?;
+        if reviewed_rows.is_empty()
+            || local.is_disjoint(&operative.evidence)
+            || !message_wire_rust::selector_agrees(self.ir, entity, &candidate.selector)
+            || !message_wire_rust::standard_selector_allows(self.ir, &candidate.selector)
+        {
+            return None;
+        }
+        let syntax = self.ir.message_semantics.get(SYNTAX_RECORD)?;
+        if !matches!(
+            syntax.finding.supported_fact(),
+            Some(Fact::TextWireSyntax {
+                layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+                ..
+            })
+        ) {
+            return None;
+        }
+        let declaration = self.excerpts.get(candidate.evidence[0].checked_sub(1)?)?;
+        let witnesses = self
+            .excerpts
+            .iter()
+            .filter(|span| self.framing_excerpts.contains(&key(span)))
+            .find_map(|span| {
+                let quote = &self.source[span.clone()];
+                let shared = evidence_id(span);
+                if syntax.evidence.contains(&shared)
+                    && message_framing::bnf_declares_first_literal(quote, &candidate.selector)
+                {
+                    return Some(BTreeSet::from([shared]));
+                }
+                let role = message_wire_rust::single_letter_selector_role(quote)?;
+                if verified_column.is_some() {
+                    return Some(BTreeSet::from([shared]));
+                }
+                let section = self
+                    .enclosing_heading(declaration)
+                    .filter(|span| section_names_selector_role(&self.source[span.clone()], role));
+                let (header, row) = message_identifier::catalogue_text_role_evidence(
+                    &self.ir.graph,
+                    &reviewed_rows,
+                    &candidate.selector,
+                    role,
+                    section.is_some(),
+                )?;
+                let mut evidence = BTreeSet::from([shared, header, row]);
+                evidence.extend(section.as_ref().map(evidence_id));
+                Some(evidence)
+            })?;
+        let mut evidence = local;
+        evidence.extend(witnesses);
+        if let Some((header, selector)) = verified_column {
+            evidence.extend([header.clone(), selector.clone()]);
+        }
+        let direction = self.direction_of(declaration).map(|(direction, heading)| {
+            evidence.insert(heading);
+            direction
+        });
+        Some(Record {
+            evidence,
+            requires: self.requirements(),
+            finding: Finding::ModelSupported {
+                fact: Fact::TextWireUse {
+                    message: subject.into(),
+                    syntax: SYNTAX_RECORD.into(),
+                    selector: candidate.selector,
+                    direction,
+                },
+            },
+        })
+    }
+
     fn numbered(&self, include: impl Fn(&Range<usize>) -> bool) -> String {
         serde_json::json!({
             "declared_names": self.names.keys().collect::<Vec<_>>(),
@@ -719,6 +1149,36 @@ impl<'a> Offer<'a> {
                 &serde_json::json!(self.reports).to_string(),
             ],
         )
+    }
+
+    fn selector_has_declaration<'b>(
+        &self,
+        selector: &str,
+        witnesses: impl IntoIterator<Item = &'b Range<usize>>,
+    ) -> bool {
+        self.names.get(selector).is_some_and(|name| {
+            witnesses.into_iter().any(|span| {
+                self.declarations.contains(&key(span))
+                    && span.start <= name.start
+                    && name.end <= span.end
+            })
+        })
+    }
+
+    fn check_codec_proposal(
+        &self,
+        proposal: CodecUseProposal,
+    ) -> Result<CodecUseProposal, &'static str> {
+        self.cited(&proposal.evidence)
+            .ok_or("invalid_evidence_reference")?;
+        let witnesses = proposal
+            .evidence
+            .iter()
+            .map(|number| &self.excerpts[number - 1]);
+        if !self.selector_has_declaration(&proposal.selector, witnesses) {
+            return Err("unbound_case_sensitive_selector");
+        }
+        Ok(proposal)
     }
 
     fn cited(&self, evidence: &[usize]) -> Option<BTreeSet<String>> {
@@ -790,6 +1250,9 @@ impl<'a> Offer<'a> {
     }
 
     fn supports(&self, record: &Record, reviewed: bool) -> bool {
+        if self.derived_codec_record().as_ref() == Some(record) {
+            return true;
+        }
         let witnesses = self.witness(record);
         if witnesses.len() != record.evidence.len()
             || witnesses.is_empty()
@@ -802,15 +1265,8 @@ impl<'a> Offer<'a> {
         let shared_framing = self.ir.message_semantics.get(message_framing::RECORD);
         let cites_grammar =
             shared_framing.is_some_and(|framing| !framing.evidence.is_disjoint(&record.evidence));
-        let cites_selector = |selector: &str| {
-            self.names.get(selector).is_some_and(|name| {
-                witnesses.iter().any(|span| {
-                    self.declarations.contains(&key(span))
-                        && span.start <= name.start
-                        && span.end >= name.end
-                })
-            })
-        };
+        let cites_selector =
+            |selector: &str| self.selector_has_declaration(selector, witnesses.iter().copied());
         match (record.finding.supported_fact(), &self.subject) {
             (
                 Some(Fact::TextWireSyntax {
@@ -835,6 +1291,7 @@ impl<'a> Offer<'a> {
                     message,
                     syntax,
                     selector,
+                    direction,
                 }),
                 Some(subject),
             ) => {
@@ -843,6 +1300,16 @@ impl<'a> Offer<'a> {
                     && syntax == SYNTAX_RECORD
                     && cites_grammar
                     && cites_selector(selector)
+                    && direction.as_ref().is_none_or(|direction| {
+                        witnesses
+                            .iter()
+                            .filter(|span| self.declarations.contains(&key(span)))
+                            .any(|span| {
+                                self.direction_of(span).is_some_and(|(flow, heading)| {
+                                    &flow == direction && record.evidence.contains(&heading)
+                                })
+                            })
+                    })
             }
             (
                 Some(Fact::TextWireMessage {
@@ -967,6 +1434,11 @@ impl<'a> Offer<'a> {
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };
+        if let Some(record) = self.derived_codec_record() {
+            issues.push("selector_propagated_from_catalogue_and_grammar".into());
+            review.records.insert(record_id(target), record);
+            return Ok(review);
+        }
         let request = self.context_with_requirements(&self.numbered(|_| true));
         let result = if self.frame_only {
             let Some(subject) = &self.subject else {
@@ -976,11 +1448,16 @@ impl<'a> Offer<'a> {
                 candidate
             } else {
                 let response = ask(CODEC_USE, &request)?;
-                match parse_stage_response::<CodecUseProposal>(&response) {
+                match parse_stage_response::<CodecUseProposal>(&response)
+                    .and_then(|proposal| self.check_codec_proposal(proposal))
+                {
                     Ok(proposal) => proposal,
                     Err(reason) => {
                         issues.push(format!("selector/1/{reason}"));
-                        return Ok(review);
+                        let Some(candidate) = self.operative_selector_candidate() else {
+                            return Ok(review);
+                        };
+                        candidate
                     }
                 }
             };
@@ -989,6 +1466,7 @@ impl<'a> Offer<'a> {
                     message: subject.clone(),
                     syntax: SYNTAX_RECORD.into(),
                     selector: proposal.selector,
+                    direction: None,
                 },
                 proposal.evidence,
                 CODEC_AUDIT,

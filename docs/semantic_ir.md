@@ -343,6 +343,29 @@ checkpoints contribute compatible saved formalization results. A documented sour
 ambiguous selector or an unsupported payload leaves the affected scope
 blocked.
 
+Catalogue review decisions are checkpointed against the exact bounded request
+and inference profile. An interrupted request stays pending, with its source
+table span and request fingerprint. Explicit non-message decisions and
+malformed replies have distinct diagnostics. Live continuation reuses the
+completed decisions, advances the table window, and prioritizes suspicious
+regions identified by the original-source coverage audit. The original
+assertion ownership registry remains stable when new compatible catalogue
+anchors are added to the validated IR. Competing original spellings are
+retained as conflicting source candidates in the IR. Repeated leading rows need a separate
+occurrence-specific review comparing original contexts before their catalogue
+authority qualifies generation. Explicit headers and historical passages
+remain excluded.
+
+Completion processes shared dependencies before local work. For local work,
+authority gaps, nearly complete payloads and structured source signals order
+identities among equally served entries. Turn counts let later identities
+advance across budget-limited runs. Confirmed selector columns can be reused
+without inference. Completion records outcomes and actionable blockers in the
+batch report while the JSON master continues to hold only validated semantic
+data. Resumption matches interrupted responses by the exact request, grammar,
+sampling settings, dependency scope, model and token cap. Exhausted semantic
+attempts are reconsidered when the applicable fingerprint changes.
+
 The workflow writes the Semantic IR to `coverage-audit.json.semantic-ir.json`.
 The generated directory holds `manifest.json` with per-entity, per-direction
 readiness and an immutable Rust collection and coverage report. Each artifact
@@ -359,7 +382,7 @@ completeness open for independent source review.
 | `--message-calls N` | 1024 new formalization requests. Reused responses consume no requests. |
 | `--message-passes N` | 3 passes. Completion stops when a pass leaves the typed records and discriminator assessments unchanged. |
 | `--message-seconds N` | 900 seconds across catalogue and completion inference. Extraction has its existing runtime. |
-| `--catalogue-tables N` | Overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. The default is 8 tables. Zero disables discovery. |
+| `--catalogue-tables N` | Overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. By default all structurally eligible tables can be reviewed within the catalogue inference budget. Zero disables discovery. |
 | `--catalogue-calls N` | 64 catalogue inference requests on a fresh extraction. |
 | `--document-wide DIRECTORY` | Override the default output directory, `generated`. |
 | `--allow-model-supported` | Default: admit source-validated automatic facts for generation. |
@@ -435,6 +458,20 @@ spans, snapshot fingerprint, generation policy, and canonical manifest and
 message bytes. Missing, edited, or inconsistent components are errors. These
 checks detect inconsistencies and accidental edits. Establish the collection's
 provenance separately when exchanging it.
+
+The batch manifest reports executable verification separately from source
+assurance and generation readiness. The verifier derives expected bytes from
+validated contracts and executes a separate Rust harness against the public
+artifact. It covers supported text encoders and codecs, disjoint text variants,
+fixed-header request and success-response packets, and escaped transport
+frames. A verified codec has passed the applicable wire cases. Model-supported
+source interpretations retain their original assurance status.
+
+Compilation and behavior failures appear as diagnostic artifacts outside the
+active Rust collection. Missing executable cases and unavailable tools or
+verification profiles have separate statuses. The manifest counts verified
+scopes and distinct verified message identities. Document transport scopes
+contribute to the scope count.
 
 The active manifest is replaced atomically once all immutable files exist.
 Production uses the immutable snapshot manifest for its own run so a concurrent

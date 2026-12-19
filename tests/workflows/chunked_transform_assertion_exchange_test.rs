@@ -337,6 +337,7 @@ fn run_fixture_with_options(
         .args(options);
     for flag in [
         "AIFIX_IDENTITY_REPLAY",
+        "AIFIX_OFFLINE_REPLAY",
         "AIFIX_LLM_TABLE_ROLES",
         "AIFIX_LLM_STRUCTURE",
         "AIFIX_SEMANTIC_VERIFY",
@@ -347,6 +348,7 @@ fn run_fixture_with_options(
     ] {
         command.env(flag, "0");
     }
+    command.env_remove("AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT");
     command.env("AIFIX_COVERAGE_AUDIT_JSON", "audit.json");
     command.env("AIFIX_ANALYSIS_ONLY", if analysis_only { "1" } else { "0" });
     command.envs(flags.iter().copied());
@@ -499,6 +501,10 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
         .as_object_mut()
         .unwrap()
         .remove("message_completion_attempts");
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("pending_message_completion");
     fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
 
     let (endpoint, server) = serve_fixture(3, |call, prompt| {
@@ -523,6 +529,10 @@ fn document_wide_framing_can_complete_with_an_empty_message_index() {
     let exhausted = read_json(&dir.join("artifacts/manifest.json"));
     let completion = &exhausted["completion"];
     assert_eq!(completion["stop"], "no_progress");
+    assert_eq!(
+        completion["termination"]["kind"],
+        "scheduled_strategies_at_fixed_point"
+    );
     assert_eq!(completion["formalization"]["calls"], 3);
     assert_eq!(completion["formalization"]["cache_hits"], 0);
     assert_eq!(
@@ -640,28 +650,34 @@ fn budget_resumption_reuses_pending_framing_and_preserves_attempt_counts() {
 
 #[test]
 fn fresh_document_fixture_generates_a_case_sensitive_text_codec() {
-    exercise_automatic_text_codec(false, false, false);
+    exercise_automatic_text_codec(false, false, false, false);
 }
 
 #[test]
 fn failed_joint_framing_can_recover_through_discriminator_and_codec_generation() {
-    exercise_automatic_text_codec(true, false, false);
+    exercise_automatic_text_codec(true, false, false, false);
 }
 
 #[test]
 fn damaged_receive_grammar_generates_only_the_verified_empty_frame_encoder() {
-    exercise_automatic_text_codec(false, true, false);
+    exercise_automatic_text_codec(false, true, false, false);
 }
 
 #[test]
 fn fresh_partial_receive_contract_generates_and_replays_a_text_encoder() {
-    exercise_automatic_text_codec(false, false, true);
+    exercise_automatic_text_codec(false, false, true, false);
+}
+
+#[test]
+fn an_unresolved_selector_proposal_can_recover_from_an_exact_operative_occurrence() {
+    exercise_automatic_text_codec(false, false, false, true);
 }
 
 fn exercise_automatic_text_codec(
     recover_framing: bool,
     outbound_only: bool,
     partial_receive: bool,
+    recover_selector: bool,
 ) {
     const DEFINITION: &str =
         "ReadV2 is the case-sensitive wire selector for an empty gauge-read request.";
@@ -703,7 +719,7 @@ fn exercise_automatic_text_codec(
     });
     let (dir, mut command, output) = run_fixture_with_options(
         &format!(
-            "generate-synthetic-text-codec-{recover_framing}-{outbound_only}-{partial_receive}"
+            "generate-synthetic-text-codec-{recover_framing}-{outbound_only}-{partial_receive}-{recover_selector}"
         ),
         source,
         if recover_framing {
@@ -771,7 +787,15 @@ fn exercise_automatic_text_codec(
             } else if prompt.contains(
                 "determine whether the document explicitly defines one unconditional token",
             ) {
-                json!({"encoding":"text","token":"ReadV2","evidence":evidence}).to_string()
+                if recover_selector {
+                    "null".into()
+                } else {
+                    json!({"encoding":"text","token":"ReadV2","evidence":evidence}).to_string()
+                }
+            } else if recover_selector
+                && prompt.contains("Resolve only the syntax of encoding and decoding one frame")
+            {
+                r#"{"selector":"readV2","evidence":[1]}"#.into()
             } else if prompt.contains("Independently audit the proposed wire discriminator") {
                 r#"{"source_role":"current_definition","literal_role":"message_discriminator"}"#
                     .into()
@@ -870,6 +894,17 @@ fn exercise_automatic_text_codec(
             ])
         );
     }
+    if recover_selector {
+        let outcome = &manifest["completion"]["message_outcomes"][identity];
+        assert_eq!(outcome["outgoing"]["effective_text_selector"], "ReadV2");
+        assert!(outcome["primary_blocker"].is_null());
+        assert_eq!(outcome["discriminator"]["status"], "unresolved");
+        let attempt = &manifest["completion"]["attempts"][format!("wire:codec:{identity}")];
+        assert_eq!(
+            attempt["issues"],
+            json!(["selector/1/unbound_case_sensitive_selector"])
+        );
+    }
     assert_eq!(manifest["catalogue"]["canonical_wire_identities"], 1);
     assert_eq!(manifest["counts"]["typed_wire_discriminators"], 1);
     assert_eq!(
@@ -905,14 +940,12 @@ fn exercise_automatic_text_codec(
         assert!(scopes["text_frame_encoder"]["artifact"].is_null());
         "text_frame_codec"
     };
-    let verifies_encoder = outbound_only || partial_receive;
+    assert_eq!(manifest["counts"]["independently_verified_scopes"], 1);
     assert_eq!(
-        manifest["counts"]["independently_verified_scopes"],
-        usize::from(verifies_encoder)
+        manifest["counts"]["independently_verified_message_identities"],
+        1
     );
-    if verifies_encoder {
-        assert_eq!(scopes[profile]["independent_verification"], "verified");
-    }
+    assert_eq!(scopes[profile]["independent_verification"], "verified");
     let text_scope = &scopes[profile]["artifact"];
     let module = text_scope["module"].as_str().unwrap();
     let file = text_scope["file"].as_str().unwrap();
@@ -980,7 +1013,7 @@ fn main() {{
     let tested = Command::new(dir.join("acceptance")).output().unwrap();
     assert!(tested.status.success(), "{tested:?}");
 
-    if partial_receive {
+    if !outbound_only {
         let independent = dir.join("independent");
         fs::create_dir(&independent).unwrap();
         let manifest_file = independent.join("manifest.json");
@@ -1276,7 +1309,10 @@ fn main() {{
         let directory = dir.join("failed-verification");
         let failure = read_json(&directory.join("manifest.json"));
         let scope = &failure["messages"][identity]["scopes"]["text_frame_encoder"];
-        assert_eq!(scope["ready"], true);
+        assert_eq!(scope["contract_ready"], true);
+        assert_eq!(scope["ready"], false);
+        assert_eq!(scope["status"], "blocked");
+        assert_eq!(scope["primary_blocker"], "executable_verification");
         assert!(scope["artifact"].is_null());
         assert_eq!(scope["independent_verification"], "compilation_failed");
         let diagnostic = scope["diagnostic_artifact"]["file"].as_str().unwrap();
@@ -3287,6 +3323,31 @@ fn exercise_incomplete_message_publication(analysis_only: bool, no_codegen: bool
     let publication = dir.join("source_messages-json-ir");
     assert!(dir.join("audit.json.semantic-ir.json").is_file());
     assert!(dir.join("source_messages.v10.checkpoint.json").is_file());
+    if analysis_only || no_codegen {
+        let report = read_json(&dir.join("audit.json.message-completion.json"));
+        assert_eq!(
+            report["message_outcomes"]["entity:0"]["locally_resolved"],
+            true
+        );
+        assert_eq!(
+            report["message_outcomes"]["entity:0"]["identity_status"],
+            "resolved"
+        );
+        assert!(
+            report["checkpointed_attempts_by_status"]["admitted"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+        assert_eq!(
+            report["semantic_coverage"]["after"]["typed_payload_contracts"],
+            1
+        );
+        assert_eq!(
+            report["unavailable_stages"]["wire:document"],
+            "prerequisite_missing:document_framing"
+        );
+    }
     if analysis_only {
         assert!(!publication.exists());
         assert!(!dir.join("source_messages-json-unverified").exists());
@@ -3322,5 +3383,1413 @@ fn exercise_incomplete_message_publication(analysis_only: bool, no_codegen: bool
         manifest["completion"]["unavailable_stages"]["wire:document"],
         "prerequisite_missing:document_framing"
     );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn partial_field_progress_reopens_a_broad_payload_requirement() {
+    const SOURCE: &str = "Measure is a current report whose outgoing payload contains two ordered integer readings, a current value and a reference value.";
+    let mut refinements = 0;
+    let (dir, _, output) = run_fixture_with_options(
+        "retain-partial-field",
+        SOURCE,
+        15,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Reconcile the current outgoing payload") {
+                refinements += 1;
+                let mut fields = vec![json!({"id":"current","at":0,"type":"integer",
+                    "optional":false,"evidence":[1]})];
+                if refinements == 2 {
+                    assert!(
+                        prompt.contains("message_semantic:entity:0:current"),
+                        "{prompt}"
+                    );
+                    fields.push(json!({"id":"reference","at":1,"type":"integer",
+                        "optional":false,"evidence":[1]}));
+                }
+                json!({"payload":if refinements == 1 {"partial"} else {"complete"},"fields":fields})
+                    .to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                json!({"entailed":refinements == 2}).to_string()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"]["entity:0"].as_str().unwrap()));
+    assert_eq!(
+        message["message_semantics"]["message_semantic:entity:0:payload_contract"]["finding"]["fact"]
+            ["parameters"],
+        json!([
+            "message_semantic:entity:0:current",
+            "message_semantic:entity:0:reference"
+        ])
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn source_key_evidence_reopens_an_apparently_complete_positional_contract() {
+    const SOURCE: &str = "Measure is a current report that carries an optional integer sample time using when=<integer>.";
+    let (dir, _, output) = run_fixture_with_options(
+        "repair-complete-named-layout",
+        SOURCE,
+        14,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let binding = if prompt.contains("Reconcile the current outgoing payload") {
+                    assert!(prompt.contains("Exact key candidates for review"));
+                    json!({"name":"when","separator":"="})
+                } else {
+                    json!(0)
+                };
+                json!({"payload":"complete","fields":[{"id":"sample_time","at":binding,
+                    "type":"integer","optional":true,"evidence":[1]}]})
+                .to_string()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"]["entity:0"].as_str().unwrap()));
+    let record = "message_semantic:entity:0:sample_time";
+    assert_eq!(
+        message["message_semantics"][record]["finding"]["fact"]["binding"],
+        json!({"kind":"key","name":"when","separator":"="})
+    );
+    let checkpoint = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+    assert!(
+        checkpoint["message_formalization_reviews"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .any(|(id, review)| {
+                id.starts_with("superseded_automatic_review:entity:0:")
+                    && review["records"][record]["finding"]["fact"]["binding"]["kind"] == "position"
+            })
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn exhausted_broad_payload_review_decomposes_an_exact_named_parameter() {
+    exercise_decomposed_named_parameter(true);
+}
+
+#[test]
+fn a_focused_named_parameter_stays_unresolved_when_independent_review_rejects_it() {
+    exercise_decomposed_named_parameter(false);
+}
+
+fn exercise_decomposed_named_parameter(affirmed: bool) {
+    const SOURCE: &str = "Measure is a current report that carries the optional integer sample time as when=<integer>.";
+    const FIELD: &str = r#"{"id":"sample_time","at":{"name":"when","separator":"="},"type":"integer","optional":true,"evidence":[1]}"#;
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("decompose-named-parameter-{affirmed}"),
+        SOURCE,
+        if affirmed { 13 } else { 8 },
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                FIELD.into()
+            } else if prompt.contains("Independently verify the proposed single named field") {
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                if prompt.contains("message_semantic:entity:0:sample_time") {
+                    format!(r#"{{"payload":"complete","fields":[{FIELD}]}}"#)
+                } else {
+                    r#"{"payload":"partial","fields":[]}"#.into()
+                }
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    let attempt = &batch["completion"]["attempts"]["named_parameter_refinement:entity:0:when"];
+    assert_eq!(
+        attempt["outcome"]["status"],
+        if affirmed { "admitted" } else { "exhausted" }
+    );
+    assert_eq!(attempt["provider_calls"], 2);
+    assert_eq!(attempt["invocations"], 1);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn default_workflow_publishes_valid_partial_json_when_completion_provider_disconnects() {
+    check_partial_publication_after_provider_disconnect(false);
+}
+
+#[test]
+fn default_workflow_publishes_and_resumes_partial_catalogue_after_provider_disconnects() {
+    check_partial_publication_after_provider_disconnect(true);
+}
+
+fn check_partial_publication_after_provider_disconnect(during_catalogue: bool) {
+    const SOURCE: &str = "# Valve commands\n\n| Token | Meaning |\n| --- | --- |\n| SetValve | Change the valve position. |\n";
+    let source = if during_catalogue {
+        format!(
+            "{SOURCE}\n# Gauge commands\n\n| Identifier | Function |\n| --- | --- |\n| CheckGauge | Read the gauge. |\n"
+        )
+    } else {
+        SOURCE.to_owned()
+    };
+    let options = ["--message-calls", if during_catalogue { "0" } else { "4" }];
+    let (dir, mut command, output) = run_fixture_with_options(
+        &format!("interruption-publishes-json-{during_catalogue}"),
+        &source,
+        5,
+        false,
+        &[],
+        &options,
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                || prompt.contains("Verify the proposed current message catalogue")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else {
+                assert!(prompt.contains("Classify the candidate cell"));
+                r#"{"role":"declaration"}"#.into()
+            }
+        },
+    );
+    // The fixture provider closes after the first catalogue. The next review
+    // fails at the HTTP layer, during catalogue or semantic completion.
+    assert!(!output.status.success(), "{output:?}");
+    let master = read_json(&dir.join("source_messages-json-ir/manifest.json"));
+    assert_eq!(master["messages"].as_object().unwrap().len(), 1);
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    if during_catalogue {
+        assert_eq!(batch["completion"]["stop"], "catalogue_interrupted");
+        let progress = &batch["completion"]["catalogue_progress"];
+        assert_eq!(progress["stop"], "interrupted");
+        assert_eq!(progress["saved_reviews"], 3);
+        assert!(progress["pending_review"]["table_span"].is_object());
+
+        let config_file = dir.join("config/config.json");
+        let (endpoint, server) = serve_fixture(3, |call, prompt| {
+            assert!(!prompt.contains("Valve commands"));
+            if call == 2 {
+                assert!(prompt.contains("CheckGauge"));
+                r#"{"role":"declaration"}"#.into()
+            } else {
+                assert!(prompt.contains("Gauge commands"));
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            }
+        });
+        let mut config = read_json(&config_file);
+        config["providerlist"][0]["endpoint"] = json!(endpoint);
+        fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+        let resumed = command.output().unwrap();
+        server.join().unwrap();
+        assert!(resumed.status.success(), "{resumed:?}");
+        let master = read_json(&dir.join("source_messages-json-ir/manifest.json"));
+        assert_eq!(master["messages"].as_object().unwrap().len(), 2);
+    } else {
+        assert_eq!(batch["completion"]["stop"], "inference_interrupted");
+    }
+    assert_eq!(batch["counts"]["independently_verified_scopes"], 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn catalogue_resumes_a_malformed_review_without_classifying_it_as_negative() {
+    const SOURCE: &str = "# Valve commands\n\n| Token | Meaning |\n| --- | --- |\n| SetValve | Change the valve position. |\n";
+    let (dir, mut command, initial) = run_fixture_with_options(
+        "resume-catalogue-json-repair",
+        SOURCE,
+        3,
+        false,
+        &[],
+        &["--message-calls", "0", "--catalogue-calls", "1"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else {
+                assert!(prompt.contains("Classify the purpose of this exact table"));
+                "malformed".into()
+            }
+        },
+    );
+    assert!(initial.status.success(), "{initial:?}");
+    let progress = || {
+        read_json(&dir.join("generated/manifest.json"))["completion"]["catalogue_progress"].clone()
+    };
+    assert_eq!(progress()["stop"], "inference_budget");
+    assert_eq!(progress()["invalid_replies"], 1);
+    assert_eq!(progress()["negative_reviews"], 0);
+
+    let config_file = dir.join("config/config.json");
+    let mut config = read_json(&config_file);
+    for (expected, answer) in [
+        (
+            "Return a single valid JSON object",
+            r#"{"role":"catalogue","identifier_column":0}"#,
+        ),
+        (
+            "Verify the proposed current message catalogue",
+            r#"{"role":"catalogue","identifier_column":0}"#,
+        ),
+        ("Classify the candidate cell", r#"{"role":"declaration"}"#),
+    ] {
+        let (endpoint, server) = serve_fixture(1, move |_, prompt| {
+            assert!(prompt.contains(expected), "{prompt}");
+            answer.into()
+        });
+        config["providerlist"][0]["endpoint"] = json!(endpoint);
+        fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+        let output = command.output().unwrap();
+        server.join().unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+    assert_eq!(progress()["stop"], "complete");
+    assert_eq!(progress()["invalid_replies"], 1);
+    assert_eq!(progress()["exhausted_invalid_reviews"], 0);
+    assert_eq!(progress()["negative_reviews"], 0);
+    let master = read_json(&dir.join("source_messages-json-ir/manifest.json"));
+    assert_eq!(master["messages"].as_object().unwrap().len(), 1);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn catalogue_resumes_after_budget_without_replaying_negative_or_completed_reviews() {
+    const SOURCE: &str = concat!(
+        "# Pressure commands\n\n| Token | Meaning |\n| --- | --- |\n| SetP | Apply a new pressure. |\n\n",
+        "# Printer example\n\n| Flag | Value |\n| --- | --- |\n| demo | 3 |\n\n",
+        "# Flow commands\n\n| Identifier | Function |\n| --- | --- |\n| GetFlow | Request the current flow. |\n",
+    );
+    let (dir, mut command, initial) = run_fixture_with_options(
+        "resume-catalogue-evidence",
+        SOURCE,
+        5,
+        false,
+        &[],
+        &["--message-calls", "0", "--catalogue-calls", "3"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                || prompt.contains("Verify the proposed current message catalogue")
+            {
+                assert!(prompt.contains("Pressure commands"));
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else {
+                assert!(prompt.contains("Classify the candidate cell"));
+                assert!(prompt.contains("SetP"));
+                r#"{"role":"declaration"}"#.into()
+            }
+        },
+    );
+    assert!(initial.status.success(), "{initial:?}");
+    let status = |stop: &str, negative: u64, messages: usize| {
+        let rust = read_json(&dir.join("generated/manifest.json"));
+        assert_eq!(rust["completion"]["catalogue_progress"]["stop"], stop);
+        assert_eq!(
+            rust["completion"]["catalogue_progress"]["negative_reviews"],
+            negative
+        );
+        let master = read_json(&dir.join("source_messages-json-ir/manifest.json"));
+        assert_eq!(master["messages"].as_object().unwrap().len(), messages);
+    };
+    status("inference_budget", 0, 1);
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let before_offline = fs::read(&checkpoint).unwrap();
+    let offline = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .env("AIFIX_LLM_STRUCTURE", "1")
+        .env("AIFIX_LLM_TABLE_ROLES", "1")
+        .output()
+        .unwrap();
+    assert!(offline.status.success(), "{offline:?}");
+    assert_eq!(fs::read(&checkpoint).unwrap(), before_offline);
+    status("inference_budget", 0, 1);
+    command
+        .env("AIFIX_IDENTITY_REPLAY", "0")
+        .env_remove("AIFIX_OFFLINE_REPLAY")
+        .env("AIFIX_LLM_STRUCTURE", "0")
+        .env("AIFIX_LLM_TABLE_ROLES", "0");
+
+    let config_file = dir.join("config/config.json");
+    let (endpoint, server) = serve_fixture(3, |call, prompt| {
+        assert!(!prompt.contains("Pressure commands"), "{prompt}");
+        match call {
+            0 => {
+                assert!(prompt.contains("Printer example"));
+                r#"{"role":"other"}"#.into()
+            }
+            _ => {
+                assert!(prompt.contains("Flow commands"));
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            }
+        }
+    });
+    let mut config = read_json(&config_file);
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+    let partial = command.output().unwrap();
+    server.join().unwrap();
+    assert!(partial.status.success(), "{partial:?}");
+    status("inference_budget", 1, 1);
+
+    let (endpoint, server) = serve_fixture(1, |_, prompt| {
+        assert!(prompt.contains("Classify the candidate cell"));
+        assert!(prompt.contains("GetFlow"));
+        r#"{"role":"declaration"}"#.into()
+    });
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+    let completed = command.output().unwrap();
+    server.join().unwrap();
+    assert!(completed.status.success(), "{completed:?}");
+    status("complete", 1, 2);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let saved = fs::read(&checkpoint).unwrap();
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .env("AIFIX_LLM_STRUCTURE", "1")
+        .output()
+        .unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(read_json(&dir.join("audit.json.semantic-ir.json")), ir);
+    assert_eq!(fs::read(&checkpoint).unwrap(), saved);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn grounded_reference_prioritizes_an_exact_case_catalogue_without_admitting_the_mention() {
+    const REFERENCE: &str = "Wait for ReadGauge before adjusting the controls.";
+    let source = format!(
+        "# Operating notes\n\n{REFERENCE}\n\n# Example\n\n| Label | Value |\n| --- | --- |\n| readgauge | 7 |\n\n# Commands\n\n| Token | Meaning |\n| --- | --- |\n| ReadGauge | Read the gauge. |\n"
+    );
+    let segment = aiagents::workflows::chunked_transform::evidence_segments(&source)
+        .into_iter()
+        .find(|segment| segment.text.trim() == REFERENCE)
+        .unwrap()
+        .id;
+    let (dir, _, output) = run_fixture_with_options(
+        "unanchored-reference-prioritizes-exact-case-table",
+        &source,
+        6,
+        false,
+        &[],
+        &["--message-calls", "0", "--catalogue-calls", "3"],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement":REFERENCE,"segment_id":segment,
+                    "references":[{"name":"ReadGauge","relation":"requires"}]}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the single source excerpt") {
+                scope_review("current_rule", false)
+            } else if prompt.contains("Classify the candidate cell") {
+                assert!(prompt.contains("ReadGauge"));
+                r#"{"role":"declaration"}"#.into()
+            } else {
+                assert!(
+                    prompt.contains("# Commands") && !prompt.contains("readgauge"),
+                    "{prompt}"
+                );
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let root = dir.join("source_messages-json-ir");
+    let manifest = read_json(&root.join("manifest.json"));
+    let identity = format!("entity:{}", source.rfind("ReadGauge").unwrap());
+    let messages = manifest["messages"].as_object().unwrap();
+    assert_eq!(messages.len(), 1);
+    assert!(messages.contains_key(&identity));
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["completion"]["catalogue_progress"]["saved_reviews"],
+        3
+    );
+    assert_eq!(
+        batch["completion"]["catalogue_progress"]["stop"],
+        "inference_budget"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn default_discovery_reaches_a_late_catalogue_within_the_inference_budget() {
+    let mut source = String::new();
+    for number in 0..8 {
+        source.push_str(&format!(
+            "# Example {number}\n\n| Label | Value |\n| --- | --- |\n| sample | {number} |\n\n"
+        ));
+    }
+    source.push_str(
+        "# Commands\n\n| Token | Meaning |\n| --- | --- |\n| ReadGauge | Read the gauge. |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "late-default-catalogue",
+        &source,
+        13,
+        false,
+        &[],
+        &["--message-calls", "0"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                && !prompt.contains(r##""local_heading":"# Commands""##)
+            {
+                r#"{"role":"other"}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                assert!(prompt.contains("ReadGauge"));
+                r#"{"role":"declaration"}"#.into()
+            } else {
+                assert!(prompt.contains("# Commands"), "{prompt}");
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let root = dir.join("source_messages-json-ir");
+    let manifest = read_json(&root.join("manifest.json"));
+    let message = manifest["messages"].as_object().unwrap();
+    assert_eq!(message.len(), 1);
+    assert!(
+        message
+            .values()
+            .next()
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .contains("ReadGauge_")
+    );
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let progress = &batch["completion"]["catalogue_progress"];
+    assert_eq!(progress["stop"], "complete");
+    assert_eq!(progress["negative_reviews"], 8);
+    assert_eq!(batch["completion"]["catalogue_admission"]["calls"], 11);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn conflicting_resumed_catalogue_reviews_remain_source_backed_in_the_json_master() {
+    const SOURCE: &str = concat!(
+        "# Read commands\n\n| Token | Meaning |\n| --- | --- |\n| Read next | Read the next sample. |\n\n",
+        "# Unrelated example\n\n| Flag | Value |\n| --- | --- |\n| demo | 7 |\n",
+    );
+    let catalogue = r#"{"role":"catalogue","identifier_column":0}"#;
+    let (dir, mut command, initial) = run_fixture_with_options(
+        "conflicting-resumed-catalogue",
+        SOURCE,
+        5,
+        false,
+        &[],
+        &["--message-calls", "0", "--catalogue-calls", "3"],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"named_declaration","name":"Read"}"#.into()
+            } else {
+                assert!(prompt.contains("Read commands"));
+                catalogue.into()
+            }
+        },
+    );
+    assert!(initial.status.success(), "{initial:?}");
+    let entity = format!("entity:{}", SOURCE.find("Read next").unwrap());
+    let root = dir.join("source_messages-json-ir");
+    let manifest = read_json(&root.join("manifest.json"));
+    let original_file = root.join(manifest["messages"][&entity].as_str().unwrap());
+    let original_message = fs::read(&original_file).unwrap();
+
+    let config_file = dir.join("config/config.json");
+    let (endpoint, server) = serve_fixture(3, move |_, prompt| {
+        assert!(prompt.contains("Read commands"));
+        if prompt.contains("Classify the candidate cell") {
+            r#"{"role":"declaration"}"#.into()
+        } else {
+            catalogue.into()
+        }
+    });
+    let mut config = read_json(&config_file);
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    config["providerlist"][0]["model"] = json!("second-fixture-review");
+    fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+    let resumed = command.output().unwrap();
+    server.join().unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+
+    let manifest = read_json(&root.join("manifest.json"));
+    assert_eq!(manifest["messages"].as_object().unwrap().len(), 1);
+    let message = read_json(&root.join(manifest["messages"][&entity].as_str().unwrap()));
+    let nodes = message["graph"]["nodes"].as_array().unwrap();
+    assert!(
+        nodes
+            .iter()
+            .any(|node| { node["statement"] == "Read next" && node["status"] == "conflicting" })
+    );
+    assert_eq!(fs::read(&original_file).unwrap(), original_message);
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["catalogue"]["entries_blocked_by_declaration_authority"],
+        1
+    );
+    assert_eq!(batch["counts"]["generated_artifacts"], 0);
+
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(read_json(&root.join("manifest.json")), manifest);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn repeated_leading_row_requires_occurrence_specific_operative_review() {
+    const SOURCE: &str = concat!(
+        "# Current controls\n\n<table><tr><td>Run</td><td>Start device.</td></tr></table>\n\n",
+        "# Worked example\n\n<table><tr><td>Run</td><td>Start device.</td></tr></table>\n",
+    );
+    let (dir, mut command, result) = run_fixture_with_options(
+        "specific-repeated-row-authority",
+        SOURCE,
+        10,
+        false,
+        &[],
+        &["--message-calls", "0"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                || prompt.contains("Verify the proposed current message catalogue")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Independently review this repeated leading row") {
+                assert!(prompt.contains("Current controls") && prompt.contains("Worked example"));
+                if prompt.contains(r##""local_heading":"# Current controls""##) {
+                    r#"{"role":"operative_row","name":"Run"}"#.into()
+                } else {
+                    r#"{"role":"other"}"#.into()
+                }
+            } else {
+                assert!(prompt.contains("Classify the candidate cell"), "{prompt}");
+                r#"{"role":"declaration"}"#.into()
+            }
+        },
+    );
+    assert!(result.status.success(), "{result:?}");
+    let ir_path = dir.join("audit.json.semantic-ir.json");
+    let ir = read_json(&ir_path);
+    let id = format!("entity:{}", SOURCE.find("Run").unwrap());
+    assert_eq!(ir["message_index"].as_object().unwrap().len(), 1);
+    assert_eq!(ir["message_index"][&id]["identity"], "resolved");
+    let rust = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        rust["catalogue"]["entries_blocked_by_declaration_authority"],
+        0
+    );
+    assert_eq!(
+        rust["completion"]["catalogue_progress"]["negative_reviews"],
+        1
+    );
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(read_json(&ir_path), ir);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn semantic_turns_reach_later_messages_and_resume_saved_substeps() {
+    const EARLY: &str = "PrimePump is a message carrying an integer sample count.";
+    const LATE: &str = "DrainPump is a message carrying an integer remaining count.";
+    const SOURCE: &str = concat!(
+        "# Priming\n\nPrimePump is a message carrying an integer sample count.\n\n",
+        "# Draining\n\nDrainPump is a message carrying an integer remaining count.\n",
+    );
+    let segments = aiagents::workflows::chunked_transform::evidence_segments(SOURCE);
+    let declarations: Vec<_> = [(EARLY, "PrimePump"), (LATE, "DrainPump")]
+        .into_iter()
+        .map(|(statement, name)| {
+            let segment = segments
+                .iter()
+                .find(|segment| segment.text.trim() == statement)
+                .unwrap();
+            json!({"statement":statement,"segment_id":segment.id,
+                "declaration":{"name":name,"category":"message"}})
+        })
+        .collect();
+    let (dir, mut command, first) = run_fixture_with_options(
+        "fair-semantic-turns",
+        SOURCE,
+        5,
+        false,
+        &[],
+        &["--message-calls", "1", "--message-passes", "1"],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":declarations}).to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if let Some((_, fact)) = prompt.split_once("=== FACT ===\n") {
+                let statement = fact.lines().next().unwrap();
+                assert!([EARLY, LATE].contains(&statement), "{statement}");
+                entity_review(statement, "definition")
+            } else {
+                assert!(
+                    prompt.contains("Check this original occurrence itself"),
+                    "{prompt}"
+                );
+                assert!(prompt.contains(EARLY));
+                "1".into()
+            }
+        },
+    );
+    assert!(first.status.success(), "{first:?}");
+    let early_id = format!("entity:{}", SOURCE.find("PrimePump").unwrap());
+    let late_id = format!("entity:{}", SOURCE.find("DrainPump").unwrap());
+    let outcomes = || {
+        read_json(&dir.join("generated/manifest.json"))["completion"]["message_outcomes"].clone()
+    };
+    assert_eq!(outcomes()[&early_id]["local_turns"], 1);
+    assert_eq!(outcomes()[&late_id]["local_turns"], 0);
+
+    let config_file = dir.join("config/config.json");
+    let mut config = read_json(&config_file);
+    let (endpoint, later) = serve_fixture(1, |_, prompt| {
+        assert!(
+            prompt.contains("Check this original occurrence itself"),
+            "{prompt}"
+        );
+        assert!(prompt.contains(LATE), "{prompt}");
+        "1".into()
+    });
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+    let resumed = command.output().unwrap();
+    later.join().unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+    assert_eq!(outcomes()[&early_id]["local_turns"], 1);
+    assert_eq!(outcomes()[&late_id]["local_turns"], 1);
+
+    let (endpoint, continued) = serve_fixture(1, |_, prompt| {
+        assert!(
+            prompt.contains("Extract only outgoing logical payload values"),
+            "{prompt}"
+        );
+        assert!(prompt.contains(EARLY), "{prompt}");
+        r#"{"payload":"partial","fields":[]}"#.into()
+    });
+    config["providerlist"][0]["endpoint"] = json!(endpoint);
+    fs::write(&config_file, serde_json::to_vec(&config).unwrap()).unwrap();
+    let resumed = command.output().unwrap();
+    continued.join().unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(manifest["completion"]["formalization"]["calls"], 1);
+    assert!(
+        manifest["completion"]["formalization"]["cache_hits"]
+            .as_u64()
+            .unwrap()
+            > 0
+    );
+    assert_eq!(outcomes()[&early_id]["local_turns"], 2);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn explicit_text_only_source_skips_binary_semantic_review() {
+    const RULE: &str = "Only text application frames are supported.";
+    let source = format!(
+        "# Normative scope\n\n{RULE}\n\n# Historical example\n\nThe binary packet length includes the terminator byte of its payload.\n"
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "source-exclusion-skips-binary-review",
+        &source,
+        6,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement":RULE,"segment_id":"S2","scope":"document"}]})
+                    .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("applicability is document-wide") {
+                scope_review("current_rule", true)
+            } else {
+                assert!(
+                    prompt.contains("shared text message framing")
+                        || prompt.contains("Extract shared text framing")
+                        || prompt.contains("Identify only the complete text frame endings"),
+                    "{prompt}"
+                );
+                "null".into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let completion = &batch["completion"];
+    assert_eq!(
+        completion["unavailable_stages"]["wire:packet:document"],
+        "source_format_not_applicable"
+    );
+    assert_eq!(
+        completion["unavailable_stages"]["wire:packet:header"],
+        "source_format_not_applicable"
+    );
+    assert!(completion["calls_by_stage"]["wire:packet:document"].is_null());
+    assert_eq!(completion["formalization"]["calls"], 3);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_exhausted_indexed_layout_leaves_distinct_variant_evidence_actionable() {
+    const DEFINITION: &str = "Survey is the current message. Its selector is mode={'Read' | 'read'}. The Read form has optional integer probe2= probe3= (...) values whose indexes start at 2 and have no upper limit. The read form returns a cached sample.";
+    let source = format!("{DEFINITION}\n");
+    let (dir, _, output) = run_fixture_with_options(
+        "indexed-exhaustion-leaves-variants-actionable",
+        &source,
+        8,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": DEFINITION, "segment_id": "S1",
+                    "declaration":{"name":"Survey","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else if prompt
+                .contains("The supplied indexed_patterns maps each exact literal prefix")
+            {
+                "null".into()
+            } else {
+                assert!(
+                    prompt.contains("Independently verify the proposed case-sensitive key"),
+                    "{prompt}"
+                );
+                r#"{"entailed":true}"#.into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let attempts = &batch["completion"]["attempts"];
+    assert_eq!(
+        attempts["indexed_payload_review:entity:0"]["outcome"]["status"],
+        "exhausted"
+    );
+    assert_eq!(
+        attempts["variant_review:entity:0"]["outcome"]["status"],
+        "admitted"
+    );
+    let root = dir.join("source_messages-json-ir");
+    let master = read_json(&root.join("manifest.json"));
+    let message = read_json(&root.join(master["messages"]["entity:0"].as_str().unwrap()));
+    let fact = &message["message_semantics"]["message_semantic:entity:0:payload_alternatives"]["finding"]
+        ["fact"];
+    assert_eq!(fact["complete"], false);
+    assert_eq!(fact["variants"].as_array().unwrap().len(), 2);
+    assert_eq!(batch["counts"]["generated_artifacts"], 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn additive_case_sensitive_variants_survive_publication_and_replay() {
+    const DEFINITION: &str = "Survey is the current message. Its selector is mode={'Read' | 'read'}. mode=Read is the complete payload for the single-sample request. mode=read is the complete payload for the cached-sample request.";
+    let source = format!("{DEFINITION}\n");
+    let (dir, mut command, output) = run_fixture_with_options(
+        "additive-variant-publication",
+        &source,
+        9,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": DEFINITION, "segment_id": "S1",
+                    "declaration":{"name":"Survey","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt.contains("Check this original occurrence itself") {
+                "1".into()
+            } else {
+                assert!(
+                    prompt.contains("Independently verify the proposed case-sensitive key")
+                        || prompt.contains("Review only the original operative clause")
+                        || prompt.contains("Verify that the complete set of listed forms"),
+                    "{prompt}"
+                );
+                r#"{"entailed":true}"#.into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let publication = dir.join("source_messages-json-ir");
+    let manifest = read_json(&publication.join("manifest.json"));
+    let spec_path = publication.join(manifest["messages"]["entity:0"].as_str().unwrap());
+    let spec = read_json(&spec_path);
+    let alternatives = &spec["message_semantics"]["message_semantic:entity:0:payload_alternatives"]
+        ["finding"]["fact"];
+    assert_eq!(alternatives["complete"], true);
+    let values: std::collections::BTreeSet<_> = alternatives["variants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|branch| branch["selector"]["equals"]["value"].as_str().unwrap())
+        .collect();
+    assert_eq!(values, ["Read", "read"].into_iter().collect());
+    let replay = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(replay.status.success(), "{replay:?}");
+    assert_eq!(read_json(&publication.join("manifest.json")), manifest);
+    assert_eq!(read_json(&spec_path), spec);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn explicit_response_payload_completes_without_a_packet_envelope() {
+    const DEFINITION: &str = "Gauge is a current command. Successful response DATA: {accept/deny}. Response values are case-insensitive.";
+    let source = format!("{DEFINITION}\n");
+    let (dir, _, output) = run_fixture_with_options(
+        "directional-payload-without-envelope",
+        &source,
+        10,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": DEFINITION, "segment_id": "S1",
+                    "declaration":{"name":"Gauge","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if prompt.contains("Extract the logical return value of the selected transaction") {
+                r#"{"payload":"complete","fields":[{"id":"decision","at":"whole","type":"enumeration","values":["accept","deny"],"optional":false,"evidence":[1]}]}"#.into()
+            } else if prompt.contains("Check that the proposed fields cover the complete logical payload of a successful response") {
+                r#"{"entailed":true}"#.into()
+            } else {
+                assert!(prompt.contains("Check this original occurrence itself")
+                    || prompt.contains("logical field of a successful response")
+                    || prompt.contains("make these returned values case insensitive"), "{prompt}");
+                "1".into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let spec = read_json(&publication.join(master["messages"]["entity:0"].as_str().unwrap()));
+    let records = &spec["message_semantics"];
+    assert_eq!(
+        records["message_semantic:response:entity:0:decision"]["finding"]["fact"]["kind"],
+        "parameter"
+    );
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let scopes = &batch["messages"]["entity:0"]["scopes"];
+    assert_eq!(scopes["response_payload"]["status"], "ready");
+    assert_eq!(scopes["payload"]["status"], "blocked");
+    assert_eq!(batch["counts"]["generated_artifacts"], 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn default_completion_publishes_named_conditional_payload_in_json_master() {
+    const DEFINITION: &str = "Program is a current message. Its first field mode is auto or manual. timeout=<int> is required in manual mode and forbidden otherwise.";
+    let source = format!("{DEFINITION}\n");
+    let (dir, _, output) = run_fixture_with_options(
+        "conditional-payload-master",
+        &source,
+        10,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": DEFINITION, "segment_id": "S1",
+                    "declaration":{"name":"Program","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(DEFINITION, "definition")
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"complete","fields":[
+                    {"id":"mode","at":0,"type":"enumeration","values":["auto","manual"],"optional":false,"evidence":[1]},
+                    {"id":"timeout","at":{"name":"timeout","separator":"="},"type":"integer",
+                     "optional":true,"condition":{"parameter":"mode","equals":"manual","otherwise":"forbidden"},"evidence":[1]}
+                ]}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let root = dir.join("source_messages-json-ir");
+    let manifest = read_json(&root.join("manifest.json"));
+    let message = read_json(&root.join(manifest["messages"]["entity:0"].as_str().unwrap()));
+    let typed = &message["message_semantics"];
+    let timeout = &typed["message_semantic:entity:0:timeout"]["finding"];
+    assert_eq!(timeout["status"], "model_supported");
+    assert_eq!(
+        timeout["fact"]["binding"],
+        json!({"kind":"key","name":"timeout","separator":"="})
+    );
+    assert_eq!(
+        timeout["fact"]["presence"],
+        json!({"kind":"conditional","when":{
+            "op":"parameter_equals","parameter":"message_semantic:entity:0:mode",
+            "value":{"kind":"text","value":"manual"}
+        },"otherwise":"forbidden"})
+    );
+    assert_eq!(
+        typed["message_semantic:entity:0:payload_contract"]["finding"]["status"],
+        "model_supported"
+    );
+    let rust = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(rust["counts"]["generated_artifacts"], 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn default_catalogue_reviews_continuation_rows_independently() {
+    const SOURCE: &str = concat!(
+        "# Controller commands\n\nCommand catalogue\n\n",
+        "| Name | Operation |\n| --- | --- |\n| Start | Start the pump. |\n\n",
+        "# Controller commands continued\n\nCommand catalogue\n\n",
+        "| Name | Operation |\n| --- | --- |\n| Stop | Stop the pump. |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "independent-continuation-authority",
+        SOURCE,
+        7,
+        false,
+        &[],
+        &["--message-calls", "0"],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                && prompt.contains("Controller commands continued")
+            {
+                r#"{"role":"other"}"#.into()
+            } else if prompt.contains("Classify the purpose of this exact table")
+                || prompt.contains("Verify the proposed current message catalogue")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("matching heading layout or repeated caption elsewhere") {
+                assert!(prompt.contains("Stop the pump."));
+                r#"{"role":"declaration"}"#.into()
+            } else {
+                assert!(prompt.contains("Classify the candidate cell"), "{prompt}");
+                assert!(prompt.contains("Start the pump."));
+                r#"{"role":"declaration"}"#.into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let root = dir.join("source_messages-json-ir");
+    let manifest = read_json(&root.join("manifest.json"));
+    let messages = manifest["messages"].as_object().unwrap();
+    assert_eq!(messages.len(), 2);
+    for name in ["Start", "Stop"] {
+        let entity = format!("entity:{}", SOURCE.find(name).unwrap());
+        let message = read_json(&root.join(messages[&entity].as_str().unwrap()));
+        assert!(
+            message["graph"]["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| {
+                    node["kind"] == "declaration" && node["alternatives"][0]["name"] == name
+                })
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_default_workflow_reaudits_an_apparently_complete_tuple_with_an_omission_clause() {
+    check_tuple_reaudit(true);
+}
+
+#[test]
+fn a_rejected_tuple_correction_still_publishes_the_original_evidence_and_gap() {
+    check_tuple_reaudit(false);
+}
+
+fn check_tuple_reaudit(affirmed: bool) {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "| Selector | Description | Count | Fields |\n| --- | --- | --- | --- |\n",
+        "| SCAN | The third parameter sets reports. Default rate is zero if not present. ",
+        "The first two fields are times in seconds of excursions measured in degrees. | ",
+        "3 | float1 start, float2 end, int rate in Hertz |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("independent-tuple-reaudit-{affirmed}"),
+        SOURCE,
+        17,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                json!({"payload":"complete","fields":[
+                    {"id":"start","at":0,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
+                    {"id":"end","at":1,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
+                    {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":false,"evidence":[3]},
+                ]}).to_string()
+            } else if prompt.contains("The exact declaration contains a count") {
+                assert!(prompt.contains("Previously accepted parameters"));
+                r#"{"minimum":2,"units":["seconds","seconds","Hertz"],"defaults":[null,null,0],"evidence":[3]}"#.into()
+            } else if prompt.contains("Compare this exact positional tuple") {
+                assert!(prompt.contains("Default rate is zero if not present"));
+                if affirmed { "1".into() } else { "2".into() }
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+                || prompt.contains("Audit this individual logical numeric field")
+            {
+                "1".into()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let files = master["messages"].as_object().unwrap();
+    assert_eq!(files.len(), 1);
+    let (entity, file) = files.iter().next().unwrap();
+    let message = read_json(&publication.join(file.as_str().unwrap()));
+    let fact = |field: &str| {
+        &message["message_semantics"][format!("message_semantic:{entity}:{field}")]["finding"]["fact"]
+    };
+    for field in ["start", "end"] {
+        assert_eq!(
+            fact(field)["unit"],
+            if affirmed { "seconds" } else { "degrees" }
+        );
+    }
+    let report = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        report["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    if affirmed {
+        assert_eq!(fact("rate")["default"], json!({"kind":"integer","value":0}));
+        assert_eq!(fact("rate")["presence"]["kind"], "optional");
+        let checkpoint = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+        assert!(
+            checkpoint["message_formalization_reviews"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .any(|id| id.starts_with(&format!("superseded_automatic_review:{entity}:")))
+        );
+    } else {
+        assert!(fact("rate")["default"].is_null());
+        let finding = &message["message_semantics"]
+            [format!("message_semantic:{entity}:source_payload_issue")];
+        assert!(!finding["evidence"].as_array().unwrap().is_empty());
+        assert!(
+            finding["finding"]["issue"]
+                .as_str()
+                .unwrap()
+                .contains("positional default: {2}")
+        );
+        assert_eq!(report["counts"]["generated_artifacts"], 0);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
+    const SOURCE: &str = concat!(
+        "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
+        "## Grammar\n```\n",
+        "<message>::=<selector><fields><optional_spacing>\n",
+        "<fields>::=''|<spacing><integer><fields>\n<optional_spacing>::=''|<spacing>\n",
+        "<spacing>::=<separator>|<separator><spacing>\n<separator>::=' '|'\\t'\n",
+        "<integer>::='-'<digits>|<digits>\n<digits>::=<digit>|<digit><digits>\n",
+        "<digit>::='0'|'1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'\n```\n\n",
+        "## Receive rules\nThe receiver must reject unexpected trailing fields and messages with missing required fields.\n\n",
+        "## Message Types, Sender (Control)\n| Type | Definition |\n| --- | --- |\n",
+        "| M | Measure report with no parameters |\n\n",
+        "## Valid wire frame examples\n\n```text\nM\n```\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "exact-catalogue-role-to-verified-codec",
+        SOURCE,
+        16,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"empty","fields":[]}"#.into()
+            } else if prompt.contains("Read the original prose for shared text message framing") {
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("Find the permitted whitespace or delimiters") {
+                r#"{"rule":"separator","tokens":[],"evidence":[2]}"#.into()
+            } else if prompt.contains("Read the ordinary text message body and comment productions")
+            {
+                r#"{"layout":"selector_then_delimited_fields","comment":"no_comment","evidence":[1,2]}"#.into()
+            } else if prompt.contains("What is the lexical form of an integer field") {
+                "signed_decimal".into()
+            } else if prompt.contains("Only classify the receive policy") {
+                r#"{"tail":"reject","short":"reject","evidence":[3]}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+            {
+                "1".into()
+            } else if [
+                "Check the complete logical payload",
+                "Audit the shared framing",
+                "Audit every non-null proposed fact",
+                "Independently verify the proposed framing property",
+                "Independently verify the proposed encoding",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                r#"{"entailed":true}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "defines the unconditional on-wire message selector",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let manifest = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(manifest["counts"]["generated_artifacts"], 1);
+    assert_eq!(manifest["counts"]["independently_verified_scopes"], 1);
+    assert_eq!(
+        manifest["completion"]["source_grounded_repairs"]["propagated_text_selectors"],
+        1
+    );
+    let entry = manifest["messages"]
+        .as_object()
+        .unwrap()
+        .values()
+        .next()
+        .unwrap();
+    let codec = &entry["scopes"]["text_frame_codec"];
+    assert_eq!(codec["independent_verification"], "verified");
+    let example = &codec["source_example_spans"][0];
+    let span =
+        example["start"].as_u64().unwrap() as usize..example["end"].as_u64().unwrap() as usize;
+    assert_eq!(&SOURCE[span], "M");
     fs::remove_dir_all(dir).unwrap();
 }

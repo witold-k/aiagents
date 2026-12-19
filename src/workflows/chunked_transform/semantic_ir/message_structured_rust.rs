@@ -165,7 +165,7 @@ impl<'a> Alternatives<'a> {
 }
 
 pub(super) struct FieldSpec<'a> {
-    id: &'a str,
+    pub(super) id: &'a str,
     pub(super) binding: &'a Binding,
     pub(super) domain: Domain<'a>,
     pub(super) presence: &'a Presence,
@@ -243,7 +243,8 @@ impl<'a> Layout<'a> {
                     let evidence = &ir.message_semantics.get(id)?.evidence;
                     if !ir.graph.nodes.iter().any(|node| {
                         evidence.contains(&node.id) && matches!(&node.data, NodeData::Evidence { quote, .. }
-                            if quote.match_indices('=').any(|(at, _)| message_formalization::assigned_key(quote, at)
+                            if message_formalization::explicit_keys(quote).iter().any(|key| binding_matches_name(binding, key))
+                                || quote.match_indices('=').any(|(at, _)| message_formalization::assigned_key(quote, at)
                                 .is_some_and(|key| binding_matches_name(binding, key))))
                     }) {
                         return None;

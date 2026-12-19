@@ -4,8 +4,10 @@
 //! Readiness and deterministic generation for a validated document snapshot.
 
 use super::*;
-use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection};
-use message_wire_rust::{EncoderVerification, verify_encoder};
+use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection, Relation};
+use message_wire_rust::{
+    CodecVerification, FrameExample, frame_examples, verify_codec_with_examples, verify_packet,
+};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -66,6 +68,8 @@ struct ScopeReport {
     source_requirements_ready: bool,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     applicability_evidence: BTreeSet<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    source_example_spans: Vec<Range<usize>>,
     quality_level: Option<u8>,
     requirements: Value,
     implementation_policy: Value,
@@ -76,7 +80,7 @@ struct ScopeReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     diagnostic_artifact: Option<Artifact>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    independent_verification: Option<EncoderVerification>,
+    independent_verification: Option<CodecVerification>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -140,17 +144,19 @@ fn scope_status(scope: &str, requirements: &Value, ready: bool) -> ScopeStatus {
 struct SourceBlockers<'a> {
     selector_peers: &'a [&'a str],
     authority: Option<message_catalogue::DeclarationRole>,
-    unbound_keys: BTreeSet<&'a str>,
+    payload_gaps: Option<&'a message_catalogue::PayloadGaps<'a>>,
+    examples: &'a [FrameExample<'a>],
     format_exclusions: Option<&'a FormatExclusions<'a>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum ApplicationWireFormat {
+pub(super) enum ApplicationWireFormat {
     Text,
     Binary,
 }
 
-type FormatExclusions<'a> = BTreeMap<(Option<&'a str>, ApplicationWireFormat), BTreeSet<&'a str>>;
+pub(super) type FormatExclusions<'a> =
+    BTreeMap<(Option<&'a str>, ApplicationWireFormat), BTreeSet<&'a str>>;
 
 fn explicit_format_exclusion(clause: &str) -> Option<ApplicationWireFormat> {
     use ApplicationWireFormat::{Binary, Text};
@@ -180,7 +186,7 @@ fn explicit_format_exclusion(clause: &str) -> Option<ApplicationWireFormat> {
     }
 }
 
-fn format_exclusions(graph: &SemanticGraph) -> FormatExclusions<'_> {
+pub(super) fn format_exclusions(graph: &SemanticGraph) -> FormatExclusions<'_> {
     let mut scoped_assertions = BTreeMap::new();
     let mut nodes = BTreeMap::new();
     for node in &graph.nodes {
@@ -307,7 +313,7 @@ impl SemanticIr {
             status_policy,
             modules: String::new(),
             total_artifacts: 0,
-            failed_verification_scopes: 0,
+            verification_counts: BTreeMap::new(),
             ready_message_scopes: 0,
             blockers: BTreeMap::new(),
             scope_statuses: BTreeMap::new(),
@@ -338,11 +344,60 @@ struct Batch<'a> {
     status_policy: Option<&'a RequestStatusPolicy>,
     modules: String,
     total_artifacts: usize,
-    failed_verification_scopes: usize,
+    verification_counts: BTreeMap<CodecVerification, usize>,
     ready_message_scopes: usize,
     blockers: BTreeMap<String, usize>,
     scope_statuses: BTreeMap<ScopeStatus, usize>,
     shared_contract_consumers: BTreeMap<String, BTreeSet<String>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+struct TextDirection<'a> {
+    sender: &'a str,
+    receiver: &'a str,
+}
+
+impl<'a> TextDirection<'a> {
+    fn identified(ir: &'a SemanticIr, entity: &str) -> Option<Self> {
+        let mut directions = message_wire_rust::text_wire_bindings(ir, entity).filter_map(|fact| {
+            let (sender, receiver) = match fact {
+                Fact::TextWireMessage {
+                    sender, receiver, ..
+                } => (sender, receiver),
+                Fact::TextWireUse {
+                    direction: Some(direction),
+                    ..
+                } => (&direction.sender, &direction.receiver),
+                _ => return None,
+            };
+            (sender != receiver).then_some(Self { sender, receiver })
+        });
+        let result = directions.next()?;
+        directions.all(|flow| flow == result).then_some(result)
+    }
+
+    fn reversed(self) -> Self {
+        Self {
+            sender: self.receiver,
+            receiver: self.sender,
+        }
+    }
+}
+
+/// Split a collision only when every occurrence in the same framing family
+/// identifies a direction on the same pair of endpoints. An unknown direction
+/// can still refer to either side and keeps the family unresolved.
+fn directional_selector_family<'a>(
+    ir: &'a SemanticIr,
+    entity: &str,
+    members: impl Iterator<Item = &'a str>,
+) -> Option<TextDirection<'a>> {
+    let own = TextDirection::identified(ir, entity)?;
+    let opposite = own.reversed();
+    members
+        .map(|member| TextDirection::identified(ir, member))
+        .all(|direction| matches!(direction, Some(direction) if direction == own || direction == opposite))
+        .then_some(own)
 }
 
 impl Batch<'_> {
@@ -356,10 +411,12 @@ impl Batch<'_> {
         let nodes: BTreeMap<_, _> = ir.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
         let format_exclusions = format_exclusions(&ir.graph);
+        let source_examples = frame_examples(&ir.graph, source);
         let mut messages = BTreeMap::new();
         let mut discriminators: BTreeMap<_, Vec<_>> = BTreeMap::new();
         let mut namespaces = BTreeMap::new();
-        let mut families = BTreeMap::<(String, String), Vec<&str>>::new();
+        let mut families =
+            BTreeMap::<(String, Option<TextDirection<'_>>, String), Vec<&str>>::new();
         let mut names: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
         for (entity, entry) in ir.message_index.iter().flatten() {
             if catalogue.authority_gap(entry).is_none()
@@ -382,13 +439,20 @@ impl Batch<'_> {
         let mut canonical_wire_identities = 0;
         let mut complete_payloads = 0;
         let mut generated_identities = 0;
-        let mut independently_verified_scopes = 0;
+        let mut independently_verified_identities = 0;
         let mut source_ready_scopes = 0;
         let mut prepared_scopes = 0;
         let mut generation_ready_scopes = 0;
         let mut typed_selectors = 0;
         let mut identity_ambiguities = 0;
         let mut repeated_spellings = 0;
+        let mut illustrative_occurrences = 0;
+        let mut unresolved_named_slots = 0;
+        let mut unresolved_indexed_families = 0;
+        let mut unresolved_fixed_values = 0;
+        let mut unresolved_positional_defaults = 0;
+        let mut unresolved_named_defaults = 0;
+        let mut unresolved_optional_positions = 0;
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
         let mut unresolved_variants = 0;
@@ -406,20 +470,38 @@ impl Batch<'_> {
                 .collect();
             let wire_selector = selector(ir, entity, entry);
             let namespace = namespaces.get(entity.as_str());
-            let selector_peers: Vec<_> = wire_selector.as_ref().map_or_else(Vec::new, |value| {
-                discriminators
-                    .get(&value.to_string())
-                    .into_iter()
-                    .flatten()
-                    .copied()
-                    .filter(|&id| id != entity)
-                    .filter(|id| {
-                        namespace
-                            .zip(namespaces.get(id))
-                            .is_none_or(|(left, right)| left == right)
+            let peers_with_same_selector: Vec<_> =
+                wire_selector.as_ref().map_or_else(Vec::new, |value| {
+                    discriminators
+                        .get(&value.to_string())
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                        .filter(|&id| id != entity)
+                        .filter(|id| {
+                            namespace
+                                .zip(namespaces.get(id))
+                                .is_none_or(|(left, right)| left == right)
+                        })
+                        .collect()
+                });
+            let direction = namespace
+                .filter(|syntax| syntax.as_str() == message_wire::SYNTAX_RECORD)
+                .and_then(|_| {
+                    directional_selector_family(
+                        ir,
+                        entity,
+                        peers_with_same_selector.iter().copied(),
+                    )
+                });
+            let selector_peers: Vec<_> = peers_with_same_selector
+                .into_iter()
+                .filter(|id| {
+                    direction.is_none_or(|direction| {
+                        TextDirection::identified(ir, id) == Some(direction)
                     })
-                    .collect()
-            });
+                })
+                .collect();
             let has_selector = wire_selector.is_some();
             let authority_gap = catalogue.authority_gap(entry);
             let declaration_roles: BTreeMap<_, _> = entry
@@ -462,7 +544,7 @@ impl Batch<'_> {
                 && let Some(namespace) = namespace
             {
                 families
-                    .entry((namespace.clone(), literal.to_string()))
+                    .entry((namespace.clone(), direction, literal.to_string()))
                     .or_default()
                     .push(entity);
             }
@@ -481,10 +563,32 @@ impl Batch<'_> {
             authority_blocked += usize::from(authority_gap.is_some());
 
             let mut scopes = BTreeMap::new();
+            let source_gaps = catalogue.payload_gaps(ir, entity, entry);
+            illustrative_occurrences += declaration_roles
+                .values()
+                .filter(|role| **role == message_catalogue::DeclarationRole::Illustrative)
+                .count();
+            unresolved_named_slots += source_gaps.named.len();
+            unresolved_indexed_families += source_gaps.indexed.len();
+            unresolved_fixed_values += source_gaps.fixed.len();
+            unresolved_positional_defaults += source_gaps.positional_defaults.len();
+            unresolved_named_defaults += source_gaps.named_defaults.len();
+            unresolved_optional_positions += source_gaps.optional_positions.len();
+            let unique_example_owner = wire_selector.as_ref().is_some_and(|value| {
+                value["kind"] == "text"
+                    && discriminators
+                        .get(&value.to_string())
+                        .is_some_and(|ids| ids.len() == 1)
+            });
             let source_blockers = SourceBlockers {
                 selector_peers: &selector_peers,
                 authority: authority_gap,
-                unbound_keys: unbound_named_slots(ir, &catalogue, entry, &subject),
+                payload_gaps: Some(&source_gaps),
+                examples: if unique_example_owner {
+                    &source_examples
+                } else {
+                    &[]
+                },
                 format_exclusions: Some(&format_exclusions),
             };
             for &(scope, direction, generates) in SCOPES {
@@ -498,11 +602,12 @@ impl Batch<'_> {
                 source_ready_scopes += usize::from(generates && report.source_requirements_ready);
                 prepared_scopes += usize::from(generates && report.contract_ready);
                 generation_ready_scopes += usize::from(generates && report.ready);
-                independently_verified_scopes += usize::from(
-                    report.independent_verification == Some(EncoderVerification::Verified),
-                );
                 scopes.insert(scope, report);
             }
+            independently_verified_identities +=
+                usize::from(scopes.values().any(|scope| {
+                    scope.independent_verification == Some(CodecVerification::Verified)
+                }));
             generated_identities +=
                 usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
             successful_wire_pairs += usize::from(
@@ -519,6 +624,7 @@ impl Batch<'_> {
                 "names": declared_names,
                 "declarations": entry.declarations,
                 "declaration_roles": declaration_roles,
+                "source_payload_gaps": source_gaps,
                 "discriminator_assessment": entry.wire_discriminator,
                 "same_spelling_peers": peers,
                 "wire_selector": wire_selector,
@@ -564,6 +670,77 @@ impl Batch<'_> {
                 .flat_map(|messages| messages.values())
                 .flat_map(|message| message.declarations.iter().map(String::as_str)),
         );
+        let conditional_parameters: BTreeSet<_> = ir
+            .message_semantics
+            .iter()
+            .filter_map(|(id, record)| {
+                matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::Parameter {
+                        presence: crate::workflows::message_semantics::Presence::Conditional { .. },
+                        ..
+                    })
+                )
+                .then_some(id)
+            })
+            .collect();
+        let verified = |status| {
+            self.verification_counts
+                .get(&status)
+                .copied()
+                .unwrap_or_default()
+        };
+        let counts = json!({
+            "typed_wire_discriminators": typed_selectors,
+            "typed_semantic_records": ir.message_semantics.len(),
+            "typed_parameter_records": counts(|finding| matches!(finding.supported_fact(), Some(Fact::Parameter { .. }))),
+            "indexed_parameter_families": counts(|finding| matches!(
+                finding.supported_fact(),
+                Some(Fact::Parameter { binding: crate::workflows::message_semantics::Binding::IndexedKey { .. }, .. })
+            )),
+            "conditional_payload_contracts": ir.message_semantics.values().filter(|record| matches!(
+                record.finding.supported_fact(),
+                Some(Fact::PayloadContract { parameters, .. })
+                    if parameters.iter().any(|id| conditional_parameters.contains(id))
+            )).count(),
+            "unresolved_findings": counts(|finding| matches!(finding, Finding::Unknown { .. } | Finding::Missing { .. })),
+            "conflicting_findings": counts(|finding| matches!(finding, Finding::Conflicting { .. })),
+            "model_supported_facts": counts(|finding| matches!(finding, Finding::ModelSupported { .. })),
+            "independently_reviewed_facts": counts(Finding::is_reviewed),
+            "structural_facts": counts(|finding| matches!(finding, Finding::Structural { .. })),
+            "unresolved_source_named_slots": unresolved_named_slots,
+            "unresolved_source_indexed_families": unresolved_indexed_families,
+            "unresolved_source_fixed_values": unresolved_fixed_values,
+            "unresolved_source_positional_defaults": unresolved_positional_defaults,
+            "unresolved_source_named_defaults": unresolved_named_defaults,
+            "unresolved_source_optional_positions": unresolved_optional_positions,
+            "complete_directional_payload_contracts": complete_payloads,
+            "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
+                node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
+            )).count(),
+            "derived_periodic_report_relationships": counts(|finding| matches!(
+                finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::ControlsPeriodOf, .. } }
+            )),
+            "derived_immediate_response_relationships": counts(|finding| matches!(
+                finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::RespondsImmediatelyTo, .. } }
+            )),
+            "ready_generated_message_scopes": self.ready_message_scopes,
+            "source_ready_message_scopes": source_ready_scopes,
+            "prepared_message_scopes": prepared_scopes,
+            "generation_ready_message_scopes": generation_ready_scopes,
+            "generated_message_identities": generated_identities,
+            "generated_message_artifacts_by_scope": generated_by_scope,
+            "generated_successful_wire_pairs": successful_wire_pairs,
+            "generated_artifacts": self.total_artifacts,
+            "independently_verified_scopes": verified(CodecVerification::Verified),
+            "independently_verified_message_identities": independently_verified_identities,
+            "failed_verification_scopes": verified(CodecVerification::CompilationFailed) + verified(CodecVerification::BehaviorFailed),
+            "verification_unavailable_scopes": verified(CodecVerification::CompilerUnavailable)
+                + verified(CodecVerification::ExecutionUnavailable) + verified(CodecVerification::ScopeUnsupported),
+            "verification_incomplete_scopes": verified(CodecVerification::CasesUnavailable),
+            "verification_by_status": self.verification_counts,
+            "llm_code_generation_calls": 0,
+        });
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -585,6 +762,7 @@ impl Batch<'_> {
                 "canonical_wire_identities": canonical_wire_identities,
                 "identity_ambiguities": identity_ambiguities,
                 "entries_with_repeated_spellings": repeated_spellings,
+                "illustrative_occurrences": illustrative_occurrences,
                 "entries_blocked_by_declaration_authority": authority_blocked,
                 "distinct_typed_selectors": discriminators.len(),
                 "canonical_single_entity_families": families.values().filter(|members| members.len() == 1).count(),
@@ -593,38 +771,15 @@ impl Batch<'_> {
                 "unresolved_variants": unresolved_variants,
                 "source_coverage": source_coverage,
             },
-            "counts": {
-                "typed_wire_discriminators": typed_selectors,
-                "typed_semantic_records": ir.message_semantics.len(),
-                "model_supported_facts": counts(|finding| matches!(finding, Finding::ModelSupported { .. })),
-                "independently_reviewed_facts": counts(Finding::is_reviewed),
-                "structural_facts": counts(|finding| matches!(finding, Finding::Structural { .. })),
-                "complete_directional_payload_contracts": complete_payloads,
-                "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
-                    node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
-                )).count(),
-                "derived_periodic_report_relationships": counts(|finding| matches!(
-                    finding, Finding::Structural { fact: Fact::Relationship { .. } }
-                )),
-                "ready_generated_message_scopes": self.ready_message_scopes,
-                "source_ready_message_scopes": source_ready_scopes,
-                "prepared_message_scopes": prepared_scopes,
-                "generation_ready_message_scopes": generation_ready_scopes,
-                "generated_message_identities": generated_identities,
-                "generated_message_artifacts_by_scope": generated_by_scope,
-                "generated_successful_wire_pairs": successful_wire_pairs,
-                "generated_artifacts": self.total_artifacts,
-                "independently_verified_scopes": independently_verified_scopes,
-                "failed_verification_scopes": self.failed_verification_scopes,
-                "llm_code_generation_calls": 0,
-            },
+            "counts": counts,
             "blockers_by_requirement_and_status": self.blockers,
             "scope_status_counts": self.scope_statuses,
             "completion": completion,
             "messages": messages,
-            "wire_families": families.iter().map(|((namespace, selector), members)| {
+            "wire_families": families.iter().map(|((namespace, direction, selector), members)| {
                 json!({
                     "shared_contract": namespace,
+                    "direction": direction,
                     "selector": serde_json::from_str::<Value>(selector).expect("serialized selector"),
                     "members": members,
                     "variant_selection": if members.len() > 1 { "unresolved" } else { "unassessed" },
@@ -663,6 +818,9 @@ impl Batch<'_> {
             source_blockers.format_exclusions,
             &mut requirements,
         );
+        if source_blockers.authority == Some(message_catalogue::DeclarationRole::Illustrative) {
+            requirements["scope_applicability"] = json!("not_applicable");
+        }
         let applicability = scope_status(scope, &requirements, false);
         let mut blockers: Vec<_> = requirements
             .as_object()
@@ -687,23 +845,70 @@ impl Batch<'_> {
         if let Some(authority) = source_blockers.authority {
             blockers.push(Blocker {
                 requirement: "operative_declaration_authority".into(),
-                status: "unresolved".into(),
+                status:
+                    if authority == message_catalogue::DeclarationRole::ConflictingDeclaration {
+                        "conflicting"
+                    } else {
+                        "unresolved"
+                    }
+                    .into(),
                 detail: Some(format!("{authority:?}")),
             });
         }
-        if direction == "outgoing" && !source_blockers.unbound_keys.is_empty() {
-            blockers.push(Blocker {
-                requirement: "literal_named_payload_bindings".into(),
-                status: "unresolved".into(),
-                detail: Some(
-                    source_blockers
-                        .unbound_keys
+        if direction == "outgoing"
+            && scope != "behavior"
+            && let Some(gaps) = source_blockers.payload_gaps
+        {
+            for (requirement, detail) in [
+                (
+                    "literal_named_payload_bindings",
+                    gaps.named.iter().copied().collect::<Vec<_>>().join(", "),
+                ),
+                (
+                    "source_indexed_domains",
+                    gaps.indexed
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_fixed_payload_values",
+                    gaps.fixed.iter().copied().collect::<Vec<_>>().join(", "),
+                ),
+                (
+                    "source_positional_defaults",
+                    gaps.positional_defaults
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_optional_positions",
+                    gaps.optional_positions
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_named_defaults",
+                    gaps.named_defaults
                         .iter()
                         .copied()
                         .collect::<Vec<_>>()
                         .join(", "),
                 ),
-            });
+            ] {
+                if !detail.is_empty() {
+                    blockers.push(Blocker {
+                        requirement: requirement.into(),
+                        status: "unresolved".into(),
+                        detail: Some(detail),
+                    });
+                }
+            }
         }
         if emits && direction != "transport" && !source_blockers.selector_peers.is_empty() {
             blockers.push(Blocker {
@@ -724,6 +929,7 @@ impl Batch<'_> {
         let mut artifact = None;
         let mut diagnostic_artifact = None;
         let mut independent_verification = None;
+        let mut source_example_spans = Vec::new();
         if emits && ready {
             let generated = self
                 .ir
@@ -736,21 +942,40 @@ impl Batch<'_> {
                 });
             match generated {
                 Ok((prepared, rust)) => {
-                    if matches!(scope, "text_frame_encoder" | "text_empty_frame_encoder") {
-                        independent_verification =
-                            Some(verify_encoder(self.ir, entity, scope, &rust));
-                    }
+                    let verification = if matches!(
+                        scope,
+                        "application_request"
+                            | "application_request_codec"
+                            | "application_success_response"
+                            | "application_success_response_codec"
+                    ) {
+                        verify_packet(self.ir, entity, scope, policy, &rust)
+                    } else {
+                        let (result, examples) = verify_codec_with_examples(
+                            self.ir,
+                            entity,
+                            scope,
+                            &rust,
+                            source_blockers.examples,
+                        );
+                        source_example_spans = examples;
+                        result
+                    };
+                    independent_verification = Some(verification);
+                    *self.verification_counts.entry(verification).or_default() += 1;
                     let failed = matches!(
-                        independent_verification,
-                        Some(
-                            EncoderVerification::CompilationFailed
-                                | EncoderVerification::BehaviorFailed
-                        )
+                        verification,
+                        CodecVerification::CompilationFailed | CodecVerification::BehaviorFailed
                     );
                     let emitted = self.artifact(scope, entity, &prepared, &rust, failed)?;
                     if failed {
+                        ready = false;
+                        blockers.push(Blocker {
+                            requirement: "executable_verification".into(),
+                            status: "failed".into(),
+                            detail: Some(format!("{verification:?}")),
+                        });
                         diagnostic_artifact = Some(emitted);
-                        self.failed_verification_scopes += 1;
                     } else {
                         artifact = Some(emitted);
                     }
@@ -805,6 +1030,7 @@ impl Batch<'_> {
             contract_ready,
             source_requirements_ready,
             applicability_evidence,
+            source_example_spans,
             quality_level,
             requirements,
             implementation_policy: assessment["implementation_policy"].clone(),
@@ -964,33 +1190,6 @@ fn blocker_priority(requirement: &str) -> u8 {
     }
 }
 
-fn unbound_named_slots<'a>(
-    ir: &'a SemanticIr,
-    catalogue: &message_catalogue::Catalogue<'a>,
-    entry: &MessageProjection,
-    subject: &str,
-) -> BTreeSet<&'a str> {
-    let prefix = format!("{subject}:");
-    let bound: Vec<_> = ir
-        .message_semantics
-        .range(prefix.clone()..)
-        .take_while(|(id, _)| id.starts_with(&prefix))
-        .filter_map(|(_, record)| match record.finding.supported_fact() {
-            Some(Fact::Parameter { binding, .. }) => Some(binding),
-            _ => None,
-        })
-        .collect();
-    catalogue
-        .named_slots(entry)
-        .into_iter()
-        .filter(|name| {
-            !bound
-                .iter()
-                .any(|binding| message_wire_rust::named_binding_covers(binding, name))
-        })
-        .collect()
-}
-
 fn selector_namespace(ir: &SemanticIr, id: &str, literal: &Value) -> Option<String> {
     if literal["kind"] == "integer"
         && matches!(
@@ -1129,9 +1328,24 @@ fn render_report(report: &Value) -> String {
     ).unwrap();
     writeln!(
         output,
-        "{} independently verified outgoing encoder scopes. Reference catalogue completeness requires external evaluation.",
+        "{} independently verified scopes. Reference catalogue completeness requires external evaluation.",
         report["counts"]["independently_verified_scopes"],
     ).unwrap();
+    let completion = &report["completion"];
+    if let Some(stop) = completion["stop"].as_str() {
+        writeln!(
+            output,
+            "\n## Semantic completion\n\nStopped because `{stop}`."
+        )
+        .unwrap();
+        let attempts = &completion["checkpointed_attempts_by_status"];
+        if attempts.is_object() {
+            writeln!(output,
+                "{} admitted, {} exhausted, {} interrupted and {} invalidated checkpointed reviews.",
+                attempts["admitted"], attempts["exhausted"], attempts["interrupted"], attempts["invalidated"],
+            ).unwrap();
+        }
+    }
     let source = &catalogue["source_coverage"];
     if let Some(regions) = source["suspicious_regions"].as_array() {
         writeln!(output, "\n## Catalogue source coverage\n\n{} tables examined, {} with exact message anchors, {} regions with unanchored rows and structural signals. The signals identify locations for inspection.\n",
@@ -1154,6 +1368,10 @@ fn render_report(report: &Value) -> String {
     };
     for (id, message) in messages {
         writeln!(output, "\n## `{id}` {}\n", message["names"]).unwrap();
+        let outcome = &completion["message_outcomes"][id];
+        if let Some(blocker) = outcome["primary_blocker"].as_str() {
+            writeln!(output, "Primary semantic blocker `{blocker}`.\n").unwrap();
+        }
         render_scopes(&mut output, &message["scopes"]);
     }
     writeln!(output, "\n## Shared transport\n").unwrap();

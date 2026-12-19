@@ -2238,6 +2238,38 @@ fn repetition_atom(name: &str, expression: &str) -> Option<String> {
         })
 }
 
+/// Verify a literal first field in a single, unambiguous original BNF grammar.
+pub(super) fn bnf_declares_first_literal(grammar: &str, selector: &str) -> bool {
+    let checked = || {
+        let mut definitions = BTreeMap::new();
+        let mut referenced = BTreeSet::new();
+        for line in grammar.lines().filter(|line| line.contains("::=")) {
+            let (name, expression, GrammarDialect::Bnf) = production_expression(line)? else {
+                return None;
+            };
+            referenced.extend(bnf_references(expression)?);
+            if definitions.insert(name, expression).is_some() || definitions.len() > 64 {
+                return None;
+            }
+        }
+        let mut roots = definitions
+            .iter()
+            .filter(|(name, _)| !referenced.contains(*name));
+        let (_, expression) = roots.next()?;
+        if roots.next().is_some() || expression.contains('|') {
+            return None;
+        }
+        let (first, rest) = bnf_reference(expression)?;
+        if rest.trim().is_empty() {
+            return None;
+        }
+        let production = parse_production(definitions.get(&first)?, GrammarDialect::Bnf, |_| None);
+        (production.complete && production.tokens.iter().any(|token| token == selector))
+            .then_some(())
+    };
+    checked().is_some()
+}
+
 fn bnf_reference(expression: &str) -> Option<(String, &str)> {
     let expression = expression.trim_start();
     expression.strip_prefix('<')?;

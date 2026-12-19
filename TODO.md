@@ -42,10 +42,17 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Generate source-backed text encoders from partial receive contracts.
 - [x] Publish the validated JSON master before generation during document completion and offline replay.
 - [x] Generate Rust from the self-contained JSON master without the external document, an extraction checkpoint or an LLM.
-- [ ] Qualify the current four outgoing OpenAMIP encoders against their compatible production checkpoint when available.
-- [x] Verify outgoing text encoders automatically with compiled contract-derived cases.
-- [ ] Derive verification cases for conditional named-field presence.
-  Verify the outgoing Rust and offline replay with synthetic inputs.
+- [x] Resume bounded catalogue reviews and schedule source-backed completion by blockers and prior local turns.
+- [ ] Qualify the recovered production coverage against the matching OpenAMIP checkpoint for the four verified encoders and a comparable OpenBMIP continuation.
+- [x] Verify supported text encoders, complete codecs, disjoint alternatives, fixed-header packets, and escaped transport automatically.
+- [x] Exercise supported single-trigger conditional named fields in the executable verifier.
+- [ ] Generate witnesses for compound conditions, runtime-dependent variants, and unsupported semantic representations.
+- [x] Preserve independently affirmed fields from partial refinement and split exhausted layouts into exact named-parameter review tasks.
+- [x] Propagate reviewed literal catalogue columns through closed or explicitly role-labelled first-field rules and reuse exact continuation authority within the original section.
+- [x] Reconcile complete payload contracts with exact named fields, indexed domains, fixed values and omission defaults. Verify focused repairs and preserve earlier findings.
+- [x] Exclude illustrative declarations from selector collisions and execute explicitly valid source examples when the decoder owner is unique.
+- [x] Recover exact unconditional immediate response clauses independently of codec readiness.
+- [ ] Qualify disputed authority, discriminator and payload recovery on a matched clean OpenAMIP extraction. Extend retrieval for qualified responses, named scope-dependent defaults, and cross-message indexed configuration constraints.
 
 ### Semantic document model and coverage backlog
 
@@ -107,7 +114,7 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [x] Preserve catalogue authority ambiguities, source-bound selector disagreements and unrepresented payload slots in batch diagnostics.
 - [x] Automatically recover and independently qualify the original text and binary codec scopes alongside additional application-wire identities. Retain the checked source, contract and artifact fingerprints in the evaluation workspace.
 - [ ] Resolve omitted catalogue entries and independently qualify the authority of each discovered family. Retain reserved entries and source references without counting them as operative definitions.
-- [ ] Resume bounded catalogue acquisition from previously reviewed tables and improve authority for damaged continuations. Compare fresh runs against exact reference declarations and preserve evidence for withheld rows.
+- [ ] Qualify resumed discovery and recovery of damaged continuations on matched live OpenAMIP and OpenBMIP inputs. Compare exact reference declarations, retained conflicts and independently verified scopes.
 - [x] Model indexed key repetition, conditional named fields and source-selected alternatives with separately owned payload contracts and cardinalities. Lower complete, disjoint text alternatives under a strict receive grammar.
 - [x] Automatically complete and independently verify indexed oscillator and polarization messages from saved source evidence. Record source-selected query alternatives while withholding incomplete branch payloads.
 - [x] Generate and independently verify bounded current-version successful response codecs with command and sequence correlation.

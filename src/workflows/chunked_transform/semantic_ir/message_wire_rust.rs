@@ -16,9 +16,13 @@ use crate::workflows::message_semantics::{
 };
 pub(super) use structured::binding_matches_name as named_binding_covers;
 
-#[path = "message_encoder_verification.rs"]
+#[path = "message_codec_verification.rs"]
 mod verification;
-pub(super) use verification::{EncoderVerification, verify_encoder};
+#[cfg(test)]
+pub(super) use verification::verify_codec;
+pub(super) use verification::{
+    CodecVerification, FrameExample, frame_examples, verify_codec_with_examples, verify_packet,
+};
 
 pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
@@ -67,23 +71,28 @@ pub(super) fn standard_selector_allows(ir: &SemanticIr, selector: &str) -> bool 
     !single_letter || matches!(selector.as_bytes(), [letter] if letter.is_ascii_alphabetic())
 }
 
-fn declares_single_letter_selector(quote: &str) -> bool {
+pub(super) fn declares_single_letter_selector(quote: &str) -> bool {
+    single_letter_selector_role(quote).is_some()
+}
+
+pub(super) fn single_letter_selector_role(quote: &str) -> Option<&'static str> {
     let text = quote.to_ascii_lowercase();
-    text.split('.').map(str::trim).any(|sentence| {
-        let Some(declaration) = sentence.strip_prefix("the first field is ") else {
-            return false;
-        };
-        let Some((role, domain)) = declaration.split_once(',') else {
-            return false;
-        };
-        matches!(
-            role.trim(),
-            "a message type" | "a message identifier" | "the discriminator"
-        ) && matches!(
+    text.split('.').map(str::trim).find_map(|sentence| {
+        let declaration = sentence.strip_prefix("the first field is ")?;
+        let (role, domain) = declaration.split_once(',')?;
+        if !matches!(
             domain.trim(),
             "a single alphabetic character"
                 | "a single alphabetic character in the standard command set"
-        )
+        ) {
+            return None;
+        }
+        match role.trim() {
+            "a message type" => Some("message type"),
+            "a message identifier" => Some("message identifier"),
+            "the discriminator" => Some("discriminator"),
+            _ => None,
+        }
     })
 }
 

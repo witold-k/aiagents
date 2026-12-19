@@ -201,19 +201,23 @@ fn test_ir() -> (SemanticIr, String) {
 }
 
 fn test_ir_for(source: &str) -> (SemanticIr, String) {
+    test_ir_for_name(source, "MEASURE")
+}
+
+fn test_ir_for_name(source: &str, label: &str) -> (SemanticIr, String) {
     let analysis = DocumentAnalysis::parse(source);
     let structure = SourceTree::from_analysis(&analysis);
     let tables = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
     let mut builder = Builder::default();
     builder.structure(&structure, &tables, source).unwrap();
-    let row_start = source.find("`MEASURE`").unwrap();
+    let row_start = source.find(&format!("`{label}`")).unwrap();
     let declaration = DeclarationId(row_start + 1);
     let entity = format!("entity:{}", row_start + 1);
     let id = declaration_id(declaration);
     let span = row_start..row_start + source[row_start..].lines().next().unwrap().len();
     let row = builder.fragment(span, source).unwrap();
     let name = builder
-        .fragment(row_start + 1..row_start + 8, source)
+        .fragment(row_start + 1..row_start + 1 + label.len(), source)
         .unwrap();
     builder.node(&entity, NodeData::Entity).unwrap();
     builder
@@ -221,7 +225,7 @@ fn test_ir_for(source: &str) -> (SemanticIr, String) {
             &id,
             NodeData::Declaration {
                 alternatives: vec![DeclarationAlternative {
-                    name: "MEASURE".into(),
+                    name: label.into(),
                     name_evidence: name,
                     declaration_evidence: row.clone(),
                     aliases: Vec::new(),
@@ -244,7 +248,10 @@ fn test_ir_for(source: &str) -> (SemanticIr, String) {
     );
     let section_start = source.find("## Frame format").unwrap();
     let grammar_start = source.find("## Frame grammar").unwrap();
-    let messages_start = source.find("## Messages").unwrap();
+    let messages_start = source
+        .find("## Messages")
+        .or_else(|| source.find("## Message Types"))
+        .unwrap();
     let intro = builder
         .fragment(section_start..grammar_start, source)
         .unwrap();
@@ -366,7 +373,7 @@ fn test_ir_for(source: &str) -> (SemanticIr, String) {
         Fact::TextWireMessage {
             message: subject.clone(),
             syntax: SYNTAX_RECORD.into(),
-            selector: "MEASURE".into(),
+            selector: label.into(),
             sender: "gauge".into(),
             receiver: "display".into(),
             behavior: TextMessageBehavior::CodecOnly {},
@@ -784,4 +791,250 @@ fn rejected_wire_syntax_can_recover_only_properties_supported_by_verified_repair
             assert!(review.records.is_empty());
         }
     }
+}
+
+#[test]
+fn exact_catalogue_selector_and_literal_grammar_reuse_admitted_evidence_without_inference() {
+    let source = SOURCE
+        .replace(
+            "<fields>::=",
+            "<selector>::='MEASURE'|'Measure'\n<fields>::=",
+        )
+        .replace(
+            "`MEASURE` is sent",
+            "| Selector | Definition |\n| --- | --- |\n| `MEASURE` | is sent",
+        );
+    let (mut ir, entity, header) = reviewed_selector(&source, "MEASURE");
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let offer = Offer::new(&ir, &source, &target).unwrap();
+    let mut issues = Vec::new();
+    let review = offer
+        .interpret_with::<()>(&target, &mut issues, |prompt, _| {
+            panic!("source proof should resolve this binding without a request: {prompt}")
+        })
+        .unwrap();
+    let record = &review.records[&record_id(&target)];
+    assert!(matches!(
+        record.finding.supported_fact(),
+        Some(Fact::TextWireUse { selector, .. }) if selector == "MEASURE"
+    ));
+    assert!(record.evidence.contains(&header));
+    let assessment = &ir.message_index.as_ref().unwrap()[&entity].wire_discriminator;
+    assert!(
+        matches!(assessment, Some(message_identifier::IdentifierAssessment::ModelSupported { proposal, .. })
+        if record.evidence.contains(&proposal.evidence))
+    );
+    assert_eq!(issues, ["selector_propagated_from_catalogue_and_grammar"]);
+    offer.bind(&target, &review).unwrap();
+    let mut changed = record.clone();
+    changed.evidence.remove(&header);
+    assert!(!offer.supports_record(&changed));
+
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(&entity)
+        .unwrap()
+        .wire_discriminator = None;
+    let offer = Offer::new(&ir, &source, &target).unwrap();
+    let review = offer.interpret_with::<()>(&target, &mut Vec::new(), |prompt, _| {
+        panic!("a closed literal grammar also proves the selector without a prior proposal: {prompt}")
+    }).unwrap();
+    assert!(
+        matches!(review.records[&record_id(&target)].finding.supported_fact(),
+            Some(Fact::TextWireUse { selector, .. }) if selector == "MEASURE"
+        )
+    );
+}
+
+fn reviewed_selector(source: &str, label: &str) -> (SemanticIr, String, String) {
+    let (mut ir, entity) = test_ir_for_name(source, label);
+    let entry = ir.message_index.as_mut().unwrap().get_mut(&entity).unwrap();
+    let mut evidence = None;
+    for node in &mut ir.graph.nodes {
+        if entry.declarations.contains(&node.id)
+            && let NodeData::Declaration { alternatives, .. } = &mut node.data
+        {
+            alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+            evidence = Some(alternatives[0].name_evidence.clone());
+        }
+    }
+    let evidence = evidence.unwrap();
+    let header = ir
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.data {
+            NodeData::Evidence { quote, .. } if quote == "Selector" => Some(node.id.clone()),
+            _ => None,
+        })
+        .unwrap();
+    entry.wire_discriminator = Some(
+        serde_json::from_value(serde_json::json!({
+            "status": "model_supported",
+            "proposal": {"encoding": "text", "token": label, "evidence": evidence},
+            "value": {"kind": "text", "value": label},
+            "header_evidence": &header,
+        }))
+        .unwrap(),
+    );
+    (ir, entity, header)
+}
+
+#[test]
+fn reviewed_selector_column_can_reuse_an_explicit_first_field_rule() {
+    let source = SOURCE
+        .replace(
+            "The selector is the first field.",
+            "The first field is a message type, a single alphabetic character.",
+        )
+        .replace(
+            "`MEASURE` is sent",
+            "| Selector | Definition |\n| --- | --- |\n| `M` | is sent",
+        );
+    let (mut ir, entity, header) = reviewed_selector(&source, "M");
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let offer = Offer::new(&ir, &source, &target).unwrap();
+    let review = offer
+        .interpret_with::<()>(&target, &mut Vec::new(), |prompt, _| {
+            panic!("the already reviewed column and source rule should suffice: {prompt}")
+        })
+        .unwrap();
+    let record = &review.records[&record_id(&target)];
+    assert!(record.evidence.contains(&header));
+    assert!(
+        record
+            .evidence
+            .iter()
+            .any(|id| ir.graph.nodes.iter().any(|node| {
+                node.id == *id
+                    && matches!(&node.data, NodeData::Evidence { quote, .. }
+            if quote.contains("a single alphabetic character"))
+            }))
+    );
+    ir.message_index
+        .as_mut()
+        .unwrap()
+        .get_mut(&entity)
+        .unwrap()
+        .wire_discriminator = None;
+    assert!(
+        Offer::new(&ir, &source, &target)
+            .unwrap()
+            .derived_codec_record()
+            .is_none()
+    );
+}
+
+#[test]
+fn first_field_grammar_requires_an_exact_literal_and_a_unique_root() {
+    let grammar = "<frame>::=<type><body>\n<type>::='READ'|'read'\n<body>::=''\n";
+    assert!(message_framing::bnf_declares_first_literal(grammar, "READ"));
+    assert!(message_framing::bnf_declares_first_literal(grammar, "read"));
+    assert!(!message_framing::bnf_declares_first_literal(
+        grammar, "Read"
+    ));
+    let numeric = "<frame>::=<type><body>\n<type>::='0'\n<body>::=''\n";
+    assert!(message_framing::bnf_declares_first_literal(numeric, "0"));
+    assert!(!message_framing::bnf_declares_first_literal(numeric, "O"));
+    assert!(!message_framing::bnf_declares_first_literal(
+        &format!("{grammar}<another>::='READ'\n"),
+        "READ"
+    ));
+    assert!(!message_framing::bnf_declares_first_literal(
+        &grammar.replace("<type><body>", "<body><type>"),
+        "READ"
+    ));
+}
+
+#[test]
+fn the_shared_message_type_role_binds_a_reviewed_catalogue_even_without_a_selector_proposal() {
+    for (column, expected) in [("Type", true), ("Parameter Count", false)] {
+        let source = SOURCE
+            .replace(
+                "The selector is the first field.",
+                "The first field is a message type, a single alphabetic character.",
+            )
+            .replace("## Messages", "## Message Types, Sender (Gauge)")
+            .replace(
+                "`MEASURE` is sent",
+                &format!("| {column} | Definition |\n| --- | --- |\n| `M` | is sent"),
+            );
+        let (mut ir, entity) = test_ir_for_name(&source, "M");
+        for node in &mut ir.graph.nodes {
+            if let NodeData::Declaration { alternatives, .. } = &mut node.data {
+                alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+            }
+        }
+        let target = format!("{CODEC_PREFIX}{entity}");
+        let offer = Offer::new(&ir, &source, &target).unwrap();
+        let record = offer.derived_codec_record();
+        assert_eq!(record.is_some(), expected);
+        if let Some(record) = record {
+            assert!(
+                matches!(record.finding.supported_fact(), Some(Fact::TextWireUse { selector, .. }) if selector == "M")
+            );
+            assert!(record.evidence.iter().any(|id| ir.graph.nodes.iter().any(|node| {
+                node.id == *id && matches!(&node.data, NodeData::Evidence { quote, .. } if quote == column)
+            })));
+            assert!(
+                record
+                    .evidence
+                    .iter()
+                    .any(|id| offer.excerpts.iter().any(|span| {
+                        evidence_id(span) == *id
+                            && &source[span.clone()] == "## Message Types, Sender (Gauge)"
+                    }))
+            );
+        }
+    }
+}
+
+#[test]
+fn an_explicit_local_endpoint_heading_adds_direction_to_the_codec_binding() {
+    let source = SOURCE
+        .replace("## Messages", "## Messages from gauge to display")
+        .replace("<fields>::=", "<selector>::='MEASURE'\n<fields>::=")
+        .replace(
+            "`MEASURE` is sent",
+            "| Selector | Definition |\n| --- | --- |\n| `MEASURE` | is sent",
+        );
+    let (ir, entity, _) = reviewed_selector(&source, "MEASURE");
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let offer = Offer::new(&ir, &source, &target).unwrap();
+    let mut record = offer.derived_codec_record().unwrap();
+    let Finding::ModelSupported {
+        fact: Fact::TextWireUse {
+            direction: Some(direction),
+            ..
+        },
+    } = &mut record.finding
+    else {
+        panic!("missing local endpoint evidence");
+    };
+    assert_eq!(direction.sender, "gauge");
+    assert_eq!(direction.receiver, "display");
+    std::mem::swap(&mut direction.sender, &mut direction.receiver);
+    assert!(!offer.supports_record(&record));
+}
+
+#[test]
+fn saved_ir_can_recover_a_source_codec_binding_without_provider_state() {
+    let source = SOURCE
+        .replace("<fields>::=", "<selector>::='MEASURE'\n<fields>::=")
+        .replace(
+            "`MEASURE` is sent",
+            "| Selector | Definition |\n| --- | --- |\n| `MEASURE` | is sent",
+        );
+    let (mut ir, entity, _) = reviewed_selector(&source, "MEASURE");
+    let target = format!("{CODEC_PREFIX}{entity}");
+    let id = record_id(&target);
+    let reviews = source_codec_reviews(&ir, &source);
+    assert_eq!(reviews.len(), 1);
+    assert!(matches!(
+        reviews[&target].records[&id].finding.supported_fact(),
+        Some(Fact::TextWireUse { selector, .. }) if selector == "MEASURE"
+    ));
+    ir.apply_formalization(&reviews, &source).unwrap();
+    assert!(source_codec_reviews(&ir, &source).is_empty());
 }

@@ -23,6 +23,11 @@ const RESPONSE_PROPOSE: &str = r#"Extract the logical return value of the select
 const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this logical field of a successful response to the selected request? Verify the response role, type, binding, units, presence and exact closed domain where claimed. A request value or an example does not establish a response field or domain. Reply 1 if supported and 2 otherwise.";
 const RESPONSE_CASE_REVIEW: &str = "The selected return value has the cited text alternatives. Does the shared rule explicitly make these returned values case insensitive? Consider scope and overrides in the selected definition. Reply 1 when it applies and 2 otherwise.";
 const MIXED_PAYLOAD_REFINEMENT: &str = "Review the complete layout of this message. A minimum in a positional list can be followed by optional named fields. Keep positions in the stated wire order and encode separately named fields as exact key bindings. Check every listed key and any separate field in the source. Never convert an open or indexed group into a finite list of the example keys. Keep the payload partial if any required field or selector remains unresolved.";
+const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain or conditional. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted."#;
+const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
+const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
+const NAMED_QUALIFICATION_AUDIT: &str = r#"Independently verify the proposed change to this exact named wire field. Check the original clause and binding, confirm the revised fixed value or omission default applies to this field, and confirm the earlier interpretation is incompatible with the source. Preserve its other qualifications. Return exactly {"entailed":true} or {"entailed":false}."#;
+
 const VARIANT_SELECTOR_REVIEW: &str = r#"Independently verify the proposed case-sensitive key and value lists using only the numbered original excerpts of this current message. Does this exact key select explicitly distinguished message forms, with different payload layouts or different request or response contracts? An enumerated data value, example, or optional value without a selected form does not establish a variant selector. Allow evidence with competing lists only when the source explicitly assigns the same key that role and prints both lists. A yes does not claim that all forms or any complete branch payload are known. Reply with exactly {"entailed":true} or {"entailed":false}."#;
 const VARIANT_PAYLOAD_REVIEW: &str = r#"Review only the original operative clause for this one selected application message form. Does the complete outgoing payload consist of exactly this required selector key and exact literal value with no additional required, optional, conditional or repeated fields? A worked example, an empty reply or an omitted description does not establish this restriction. Return exactly {"entailed":true} or {"entailed":false}."#;
 const VARIANT_COVERAGE_REVIEW: &str = r#"Verify that the complete set of listed forms exhausts the outgoing message in the original definition. Each proposed form contains the selector and no other payload fields. Do not ignore a default, vendor extension, version-dependent form, or unlisted use of the same message identifier. Reply with exactly {"entailed":true} or {"entailed":false}."#;
@@ -68,6 +73,7 @@ const RULE_REVIEW: &str = r#"Compare the proposed behavior to the original sourc
 const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selected outgoing message against the original definition. Ignore response data and behavior outside the payload. A count of one with one typed field, or one explicitly enumerated outgoing value with its complete domain, is sufficient when there are no other payload fields or constraints. A minimum count does not bound optional fields. Examples do not define a closed domain. An empty field list requires an explicit empty payload. Return exactly {"entailed":true} if the field list captures the full outgoing logical payload, otherwise {"entailed":false}."#;
 const PAYLOAD_REFINEMENT: &str = r#"Reconcile the current outgoing payload against the exact declaration and its continuation cells. Enumerate every separately typed field in original position order. A word like optional qualifying the message itself says nothing about whether an individual value may be omitted. For a list of positions, distinguish a minimum count from the maximum documented positions. An explicitly omitted trailing field can be optional even if the table shows total field count. Include a default only when its own omission clause establishes the value. Preserve known bindings and units, leave unspecified units absent, and bind each type, position and presence to the actual numbered excerpts. Mark the payload partial if a choice, open-ended key pattern or source conflict prevents a closed layout. Follow the same JSON output contract."#;
 const DOCUMENT_AUTHORITY: &str = r#"Check this original occurrence itself. Reply 1 only when it affirmatively defines or lists a current application message, command or reply that a participant can send or receive. A printed identifier or an entry in an otherwise normative table does not establish that it is usable. Examine the description for assignment, availability and scope. Use the enclosing section path as context from outermost to innermost. The headings alone do not establish the candidate passage’s authority. A worked scenario can have descriptive subheadings, normative-sounding language and a table with all fields filled in. Those features do not give its message occurrences independent declaration authority. Reply 2 for an unused or administratively allocated slot, an extension placeholder, a retired or historical definition, a worked example, a reference, a table heading, a payload value or uncertainty. An empty parameter list establishes no authority by itself. A current message that is explicitly defined to carry no parameters still qualifies. Earlier source is context only."#;
+const CONTRADICTED_AUTHORITY: &str = "Independently adjudicate the two authority findings for this same case-sensitive message occurrence. A catalogue review identified a current whole-message declaration and a discriminator review classified the cited passage as non-operative. Locate the exact name cell and its original definition. Reply 1 only when the source explicitly assigns a current message, and the negative finding does not apply to that exact occurrence. Reply 2 for a genuine reservation, historical or illustrative occurrence, uncertainty, or a remaining source contradiction.";
 const TABLE_ROW_AUTHORITY: &str = r#"The selected cell is a candidate identifier. Use the full section path and table headings for context, then check what the exact row and its continuations establish. An example in an enclosing section cannot define an independent message merely by appearing in a local table. Reply 1 only if the row affirmatively assigns this identifier to a current message, command or reply that can be sent or received. A documented current message can have zero fields. A blank parameter cell or numeric zero on an allocated row does not establish a message. Reply 2 for slots held for future use, retired assignments, placeholders, status or parameter values, labels, examples, references, or uncertainty."#;
 
 const NUMBERED_TUPLE: &str = r#"The exact declaration contains a count and a list of explicitly numbered numeric fields. The supplied slots are original positional type observations in wire order. Decide whether this is the complete outgoing payload. A message being optional does not make its parameters optional. A value set to zero still occupies its slot. From the total count subtract only explicitly omittable trailing fields. A final field with a default when absent establishes that field alone as optional. Return {"minimum":N,"units":[null],"defaults":[null],"evidence":[1]} with a literal source unit and integer default or null entry for every supplied slot and exact original excerpt numbers. Return null if other positions, keyed fields, conditional shapes or unresolved value constraints matter."#;
@@ -215,6 +221,15 @@ struct Field {
     case_insensitive: bool,
 }
 
+fn parse_named_field(answer: &str, key: &str) -> Option<Field> {
+    let mut value: serde_json::Value = serde_json::from_str(&strip_code_fences(answer)).ok()?;
+    value
+        .as_object_mut()?
+        .entry("at")
+        .or_insert_with(|| serde_json::json!({"name": key, "separator": "="}));
+    serde_json::from_value(value).ok()
+}
+
 impl Field {
     fn normalize_closed_domain(&mut self) -> Option<FieldValue> {
         if self.values.is_empty() {
@@ -263,6 +278,23 @@ enum Whole {
 }
 
 pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
+    explicit_keys_with_labels(source, &parenthesized_keys(source))
+}
+
+pub(super) fn parenthesized_keys(source: &str) -> BTreeSet<&str> {
+    source
+        .match_indices('(')
+        .filter_map(|(offset, _)| {
+            let (label, _) = source[offset + 1..].split_once(')')?;
+            (assigned_key(label, label.len()) == Some(label)).then_some(label)
+        })
+        .collect()
+}
+
+pub(super) fn explicit_keys_with_labels<'a>(
+    source: &'a str,
+    labels: &BTreeSet<&str>,
+) -> BTreeSet<&'a str> {
     source
         .match_indices('=')
         .filter_map(|(offset, _)| {
@@ -276,7 +308,28 @@ pub(super) fn explicit_keys(source: &str) -> BTreeSet<&str> {
             if placeholder.trim().is_empty() || placeholder.contains(['\n', '<', '>', '|', '=']) {
                 return None;
             }
-            assigned_key(source, offset)
+            let key = assigned_key(source, offset)?;
+            if labels.contains(key) {
+                return Some(key);
+            }
+            // Converted type lists may run a positional field label into a following key.
+            // A separate exact label and the preceding type are both needed for retrieval.
+            let prefix = source[..offset - key.len()].trim_end();
+            let kind = prefix.rsplit(|c: char| !c.is_ascii_alphabetic()).next()?;
+            if !["int", "integer", "float", "decimal", "string"]
+                .iter()
+                .any(|label| kind.eq_ignore_ascii_case(label))
+            {
+                return Some(key);
+            }
+            let mut matching = labels
+                .iter()
+                .filter(|label| label.len() < key.len() && key.ends_with(**label))
+                .map(|label| &key[key.len() - label.len()..]);
+            match (matching.next(), matching.next()) {
+                (Some(corrected), None) => Some(corrected),
+                _ => Some(key),
+            }
         })
         .collect()
 }
@@ -877,6 +930,8 @@ fn record_issue(records: &mut BTreeMap<String, Record>, root: &str, scope: &str,
     );
 }
 
+type KeyLiteralWitnesses = BTreeMap<String, Vec<message_catalogue::LiteralWitness<Range<usize>>>>;
+
 pub(super) struct Offer<'a> {
     entity: &'a str,
     direction: PayloadDirection,
@@ -886,9 +941,15 @@ pub(super) struct Offer<'a> {
     selector_anchors: BTreeSet<String>,
     names: BTreeSet<String>,
     empty_rows: Vec<EmptyPayloadRow>,
+    named_cells: BTreeMap<String, Vec<Range<usize>>>,
+    fixed_values: KeyLiteralWitnesses,
+    named_defaults: KeyLiteralWitnesses,
     occurrences: BTreeMap<String, BTreeSet<String>>,
+    focused_occurrences: BTreeMap<String, BTreeSet<String>>,
+    focused_excerpts: BTreeSet<String>,
     section_paths: BTreeMap<String, Vec<Range<usize>>>,
     prior_authority_conflict: bool,
+    authority_challenge: Option<(String, Range<usize>)>,
     rejected_authority_anchors: BTreeSet<String>,
     source: &'a str,
 }
@@ -1089,7 +1150,7 @@ impl<'a> Offer<'a> {
                 for a in alternatives {
                     names.insert(a.name.as_str());
                     declaration_proof.insert(a.declaration_evidence.clone());
-                    if a.origin == DeclarationOrigin::ReviewedOriginalCatalogue {
+                    if a.origin.is_reviewed_catalogue() {
                         catalogue_proof.insert(a.declaration_evidence.clone());
                         catalogue_names
                             .insert(a.name_evidence.as_str(), a.declaration_evidence.as_str());
@@ -1120,7 +1181,26 @@ impl<'a> Offer<'a> {
                 }
             }
         }
+        let negative_span = negative_authority.flatten().and_then(evidence_span);
+        let authority_challenge = rejected_authority_anchors
+            .first()
+            .filter(|id| rejected_authority_anchors.len() == 1 && catalogue_proof.contains(*id))
+            .or_else(|| {
+                let anchor = catalogue_proof.first()?;
+                let row = evidence_span(anchor)?;
+                let negative = negative_span?;
+                (rejected_authority_anchors.is_empty()
+                    && catalogue_proof.len() == 1
+                    && (negative.end <= row.start || row.end <= negative.start))
+                    .then_some(anchor)
+            })
+            .zip(negative_span)
+            .map(|(anchor, negative)| (anchor.clone(), negative.clone()));
+        if let Some((anchor, _)) = &authority_challenge {
+            rejected_authority_anchors.remove(anchor);
+        }
         let prior_authority_conflict = negative_authority.is_some()
+            && authority_challenge.is_none()
             && (rejected_authority_anchors.len() != 1
                 || declaration_proof.len() == rejected_authority_anchors.len());
         let rejected_span = rejected_authority_anchors
@@ -1382,7 +1462,91 @@ impl<'a> Offer<'a> {
                 excerpts.insert(evidence_id(span), span.clone());
             }
         }
-        (excerpts.values().map(Range::len).sum::<usize>() <= 18000).then_some(Self {
+        let mut focused_occurrences = BTreeMap::new();
+        let mut focused_excerpts = BTreeSet::new();
+        let (named_cells, fixed_values, named_defaults) = if direction == PayloadDirection::Outgoing
+        {
+            let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+            for anchor in occurrences.keys() {
+                let cells = catalogue
+                    .owned_cells_at(message, anchor)
+                    .filter(|span| {
+                        let quote = &source[(*span).clone()];
+                        quote.len() <= 3000
+                            || (quote.contains("data:image/")
+                                && crate::utils::stringutils::compact_embedded_data_uris(quote)
+                                    .len()
+                                    <= 3000)
+                    })
+                    .map(|span| {
+                        let id = evidence_id(span);
+                        if !excerpts.contains_key(&id) {
+                            focused_excerpts.insert(id.clone());
+                            excerpts.insert(id.clone(), span.clone());
+                        }
+                        id
+                    })
+                    .collect::<BTreeSet<_>>();
+                if !cells.is_empty() {
+                    let mut selected = cells;
+                    selected.insert(anchor.clone());
+                    if let Some(headings) = section_paths.get(anchor) {
+                        selected.extend(
+                            headings
+                                .iter()
+                                .map(evidence_id)
+                                .filter(|id| excerpts.contains_key(id)),
+                        );
+                    }
+                    focused_occurrences.insert(anchor.clone(), selected);
+                }
+            }
+            let named_cells = catalogue
+                .named_witnesses(message)
+                .into_iter()
+                .map(|(key, spans)| (key.to_owned(), spans.into_iter().cloned().collect()))
+                .collect();
+            let own = |witnesses: BTreeMap<
+                &str,
+                Vec<message_catalogue::LiteralWitness<&Range<usize>>>,
+            >| {
+                witnesses
+                    .into_iter()
+                    .map(|(key, values)| {
+                        (
+                            key.to_owned(),
+                            values
+                                .into_iter()
+                                .map(|witness| message_catalogue::LiteralWitness {
+                                    value: witness.value,
+                                    evidence: witness.evidence.into_iter().cloned().collect(),
+                                })
+                                .collect(),
+                        )
+                    })
+                    .collect()
+            };
+            (
+                named_cells,
+                own(catalogue.fixed_values(message)),
+                own(catalogue.named_defaults(message)),
+            )
+        } else {
+            (BTreeMap::new(), BTreeMap::new(), BTreeMap::new())
+        };
+        let bytes = excerpts
+            .iter()
+            .filter(|(id, _)| !focused_excerpts.contains(*id))
+            .map(|(_, span)| {
+                let quote = &source[span.clone()];
+                if quote.contains("data:image/") {
+                    crate::utils::stringutils::compact_embedded_data_uris(quote).len()
+                } else {
+                    quote.len()
+                }
+            })
+            .sum::<usize>();
+        (bytes <= 18000).then_some(Self {
             entity,
             direction,
             excerpts,
@@ -1391,9 +1555,15 @@ impl<'a> Offer<'a> {
             selector_anchors,
             names: names.into_iter().map(str::to_owned).collect(),
             empty_rows,
+            named_cells,
+            fixed_values,
+            named_defaults,
             occurrences,
+            focused_occurrences,
+            focused_excerpts,
             section_paths,
             prior_authority_conflict,
+            authority_challenge,
             rejected_authority_anchors,
             source,
         })
@@ -1401,6 +1571,24 @@ impl<'a> Offer<'a> {
 
     pub(super) fn subject(&self) -> String {
         subject_for(self.entity, self.direction)
+    }
+
+    pub(super) fn has_explicit_response_payload(&self) -> bool {
+        self.occurrences
+            .iter()
+            .filter(|(anchor, _)| !self.rejected_authority_anchors.contains(*anchor))
+            .flat_map(|(_, excerpts)| excerpts)
+            .any(|id| {
+                let excerpt = self.source[self.excerpts[id].clone()].to_ascii_lowercase();
+                [
+                    "response payload",
+                    "response data",
+                    "reply payload",
+                    "reply data",
+                ]
+                .iter()
+                .any(|label| contains_token(&excerpt, label))
+            })
     }
 
     pub(super) fn indexed_offer(&self, prior: &Review) -> Option<indexed::Offer<'_, '_>> {
@@ -1491,7 +1679,9 @@ impl<'a> Offer<'a> {
             .iter()
             .map(|(id, span)| (id.as_str(), span))
             .collect();
-        excerpts.sort_unstable_by_key(|(_, span)| (span.start, span.end));
+        excerpts.sort_unstable_by_key(|(id, span)| {
+            (self.focused_excerpts.contains(*id), span.start, span.end)
+        });
         excerpts
     }
 
@@ -1543,11 +1733,11 @@ impl<'a> Offer<'a> {
             .ordered()
             .into_iter()
             .enumerate()
-            .filter(|(_, (id, _))| selected.is_none_or(|allowed| allowed.contains(*id)))
+            .filter(|(_, (id, _))| selected.map_or_else(|| !self.focused_excerpts.contains(*id), |allowed| allowed.contains(*id)))
             .filter_map(|(index, (_, span))| {
                 self.source
                     .get(span.clone())
-                    .map(|text| serde_json::json!({"n":index + 1,"text":text}))
+                    .map(|text| serde_json::json!({"n":index + 1,"text":crate::utils::stringutils::compact_embedded_data_uris(text)}))
             })
             .collect();
         let proofs = self
@@ -1555,6 +1745,7 @@ impl<'a> Offer<'a> {
             .iter()
             .filter(|id| selected.is_none() || !self.rejected_authority_anchors.contains(*id))
             .filter_map(|id| self.source.get(self.excerpts[id].clone()))
+            .map(crate::utils::stringutils::compact_embedded_data_uris)
             .collect::<Vec<_>>();
         serde_json::json!({"selected_declaration":proofs,"numbered_excerpts":excerpts}).to_string()
     }
@@ -1614,7 +1805,7 @@ impl<'a> Offer<'a> {
                 } else {
                     return None;
                 };
-                Some(serde_json::json!({"n": index + 1, "text": text}))
+                Some(serde_json::json!({"n": index + 1, "text": crate::utils::stringutils::compact_embedded_data_uris(&text)}))
             })
             .collect::<Vec<_>>();
         if excerpts.is_empty() {
@@ -1626,7 +1817,7 @@ impl<'a> Offer<'a> {
 
     pub(super) fn fingerprint(&self) -> String {
         if self.direction == PayloadDirection::Response {
-            return extraction_fingerprint(
+            let base = extraction_fingerprint(
                 &self.context(None),
                 &[
                     RESPONSE_PROPOSE,
@@ -1638,6 +1829,19 @@ impl<'a> Offer<'a> {
                     AUTHORITY,
                     &self.subject(),
                 ],
+            );
+            return self.authority_challenge.as_ref().map_or_else(
+                || base.clone(),
+                |(anchor, negative)| {
+                    extraction_fingerprint(
+                        &base,
+                        &[
+                            CONTRADICTED_AUTHORITY,
+                            anchor,
+                            &self.source[negative.clone()],
+                        ],
+                    )
+                },
             );
         }
         let base = extraction_fingerprint(
@@ -1673,6 +1877,13 @@ impl<'a> Offer<'a> {
             ],
         );
         let mut refinements = Vec::new();
+        if let Some((anchor, negative)) = &self.authority_challenge {
+            refinements.extend([
+                CONTRADICTED_AUTHORITY,
+                anchor,
+                &self.source[negative.clone()],
+            ]);
+        }
         if self.has_local_empty_row() {
             refinements.extend([EMPTY_SLOT_REVIEW, BLANK_TERMINATOR_REVIEW]);
         }
@@ -1726,6 +1937,8 @@ impl<'a> Offer<'a> {
         let Some(operative) = bind(&proposal.operative).filter(|_| decision.operative) else {
             let issue = if self.prior_authority_conflict {
                 "A previous authority review identified a non-operative occurrence"
+            } else if self.authority_challenge.is_some() {
+                "The opposing authority findings could not be resolved from the original occurrence"
             } else {
                 "No operative definition was established from the original occurrence"
             };
@@ -2170,6 +2383,11 @@ impl<'a> Offer<'a> {
         use simplelexer::tablelexer::RowKind;
         self.declaration_proof
             .iter()
+            .filter(|anchor| {
+                self.authority_challenge
+                    .as_ref()
+                    .is_none_or(|(selected, _)| selected != *anchor)
+            })
             .filter_map(|anchor| {
                 let span = &self.excerpts[anchor];
                 let (table, row) = analysis.source_row_at(span.start)?;
@@ -2343,7 +2561,7 @@ impl<'a> Offer<'a> {
         let mut prompts = vec![PAYLOAD_REFINEMENT, prior.as_str()];
         let named = serde_json::json!(keys).to_string();
         if !keys.is_empty() {
-            prompts.extend([MIXED_PAYLOAD_REFINEMENT, &named]);
+            prompts.extend([MIXED_PAYLOAD_REFINEMENT, NAMED_QUALIFICATION_AUDIT, &named]);
         }
         if self.numbered_numeric_hint().is_some() {
             prompts.extend([
@@ -2359,17 +2577,42 @@ impl<'a> Offer<'a> {
     pub(super) fn refine(
         &self,
         prior: &Review,
+        optional_positions: &BTreeSet<String>,
         llm: &LlmCall<'_>,
     ) -> Result<Review, LlmCallResult> {
+        let missing = self.unbound_explicit_keys(prior);
+        if missing.len() == 1
+            && let Some(key) = missing.first()
+            && let Some((selected, context)) = self.named_field_context(prior, key)
+            && let Some((id, candidate)) = self.qualify_named_field(prior, key, &selected)
+        {
+            let input = format!(
+                "{context}\nEarlier: {}\nProposed: {}",
+                serde_json::json!(prior.records[&id]),
+                serde_json::json!(candidate.records[&id])
+            );
+            let answer = blank_as_empty(llm.run_semantic_text_step(
+                NAMED_QUALIFICATION_AUDIT,
+                &input,
+                llm.max_tokens().min(120),
+                true,
+            ))?;
+            if serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
+                .is_ok_and(|verdict| verdict.entailed)
+            {
+                return Ok(candidate);
+            }
+        }
         let keys = self.named_refinement_keys(prior);
         if keys.is_empty()
+            && optional_positions.is_empty()
             && let Some(hint) = self.numbered_numeric_hint()
         {
             return self
-                .refine_numbered_tuple(prior, llm, hint)
+                .refine_numbered_tuple(prior, llm, hint, false)
                 .map(|result| result.unwrap_or_else(|| prior.clone()));
         }
-        let context = if keys.is_empty() {
+        let mut context = if keys.is_empty() {
             serde_json::json!(prior.records).to_string()
         } else {
             format!(
@@ -2378,7 +2621,390 @@ impl<'a> Offer<'a> {
                 serde_json::json!(keys)
             )
         };
+        if !optional_positions.is_empty() {
+            context.push_str(&format!(
+                "\nOriginal declaration cells describe these uncovered optional positional obligations: {}. Recover each from its own source clause and cite that clause. An optional position is not a named key.",
+                serde_json::json!(optional_positions)
+            ));
+        }
         self.interpret_with_prior(llm, Some(&context), true, None, None)
+    }
+
+    pub(super) fn unbound_explicit_keys(&self, prior: &Review) -> BTreeSet<&str> {
+        let subject = self.subject();
+        let contract = prior
+            .records
+            .get(&format!("{subject}:payload_contract"))
+            .and_then(|record| record.finding.supported_fact())
+            .and_then(|fact| match fact {
+                Fact::PayloadContract { parameters, .. } => Some(parameters),
+                _ => None,
+            });
+        prior
+            .records
+            .get(&format!("{subject}:operative"))
+            .into_iter()
+            .flat_map(|record| &record.evidence)
+            .filter_map(|anchor| self.occurrences.get(anchor))
+            .flatten()
+            .flat_map(|id| {
+                let span = &self.excerpts[id];
+                let named = self.named_cells.iter().filter_map(|(key, witnesses)| {
+                    witnesses
+                        .iter()
+                        .any(|witness| span_contains(span, witness))
+                        .then_some(key.as_str())
+                });
+                let located = if self.named_cells.is_empty() {
+                    explicit_keys(&self.source[span.clone()])
+                } else {
+                    BTreeSet::new()
+                };
+                named.chain(located)
+            })
+            .filter(|key| {
+                !prior.records.iter().any(|(id, record)| {
+                    contract.is_none_or(|parameters| parameters.contains(id))
+                        && record
+                            .finding
+                            .supported_fact()
+                            .is_some_and(|fact| self.covers_key_obligations(key, fact))
+                })
+            })
+            .collect()
+    }
+
+    fn qualify_named_field(
+        &self,
+        prior: &Review,
+        key: &str,
+        selected: &BTreeSet<String>,
+    ) -> Option<(String, Review)> {
+        let subject = self.subject();
+        let Fact::PayloadContract { parameters, .. } = prior
+            .records
+            .get(&format!("{subject}:payload_contract"))?
+            .finding
+            .supported_fact()?
+        else {
+            return None;
+        };
+        let mut fields = parameters
+            .iter()
+            .filter_map(|id| Some((id, prior.records.get(id)?)))
+            .filter(|(_, field)| {
+                matches!(field.finding.supported_fact(),
+                Some(Fact::Parameter { binding: Binding::Key { name, .. }, .. }) if name == key)
+            });
+        let (id, current) = fields.next().filter(|_| fields.next().is_none())?;
+        if current.finding.is_reviewed() {
+            return None;
+        }
+        let mut next = current.finding.supported_fact()?.clone();
+        let Fact::Parameter {
+            value,
+            presence,
+            default,
+            ..
+        } = &mut next
+        else {
+            return None;
+        };
+        let fixed = self
+            .fixed_values
+            .get(key)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let defaults = self
+            .named_defaults
+            .get(key)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        if let Some(first) = fixed.first() {
+            *value = match (&first.value, &*value) {
+                (
+                    Literal::Integer(literal),
+                    ValueType::LogicalInteger {} | ValueType::IntegerEnumeration { .. },
+                ) => ValueType::IntegerEnumeration {
+                    values: BTreeSet::from([*literal]),
+                },
+                (
+                    Literal::Text(literal),
+                    ValueType::LogicalText {} | ValueType::CanonicalEnumeration { .. },
+                ) => ValueType::CanonicalEnumeration {
+                    values: BTreeSet::from([literal.clone()]),
+                },
+                _ => return None,
+            };
+        }
+        if let Some(first) = defaults.first() {
+            if !matches!(presence, Presence::Optional {}) || !value.contains_literal(&first.value) {
+                return None;
+            }
+            *default = Some(first.value.clone());
+        }
+        if !self.covers_key_obligations(key, &next)
+            || current.finding.supported_fact() == Some(&next)
+        {
+            return None;
+        }
+        let mut proposed = current.clone();
+        for witness in fixed.iter().chain(defaults) {
+            for span in &witness.evidence {
+                let proof = selected
+                    .iter()
+                    .filter(|id| span_contains(&self.excerpts[*id], span))
+                    .min_by_key(|id| self.excerpts[*id].len())?;
+                proposed.evidence.insert(proof.clone());
+            }
+        }
+        proposed.finding = Finding::ModelSupported { fact: next };
+        let mut candidate = prior.clone();
+        candidate.records.insert(id.clone(), proposed);
+        Some((id.clone(), candidate))
+    }
+
+    pub(super) fn covers_key_obligations(&self, key: &str, fact: &Fact) -> bool {
+        let Fact::Parameter {
+            binding,
+            value,
+            presence,
+            default,
+            ..
+        } = fact
+        else {
+            return false;
+        };
+        message_wire_rust::named_binding_covers(binding, key)
+            && self.fixed_values.get(key).is_none_or(|witnesses| {
+                witnesses
+                    .iter()
+                    .all(|witness| message_catalogue::represents_fixed_value(value, &witness.value))
+            })
+            && self.named_defaults.get(key).is_none_or(|witnesses| {
+                matches!(presence, Presence::Optional {})
+                    && witnesses
+                        .iter()
+                        .all(|witness| default.as_ref() == Some(&witness.value))
+            })
+    }
+
+    pub(super) fn preserves_other_named_qualifications(
+        &self,
+        key: &str,
+        prior: &Fact,
+        candidate: &Fact,
+    ) -> bool {
+        let Fact::Parameter {
+            binding: next_binding,
+            value: next_value,
+            presence: next_presence,
+            default: next_default,
+            ..
+        } = candidate
+        else {
+            return false;
+        };
+        let mut expected = prior.clone();
+        let Fact::Parameter {
+            binding,
+            value,
+            presence,
+            default,
+            ..
+        } = &mut expected
+        else {
+            return false;
+        };
+        if !matches!(binding, Binding::Position { .. } | Binding::Payload {})
+            && binding != next_binding
+        {
+            return false;
+        }
+        *binding = next_binding.clone();
+        if self.fixed_values.contains_key(key) {
+            *value = next_value.clone();
+        }
+        if self.named_defaults.contains_key(key) {
+            *presence = next_presence.clone();
+            *default = next_default.clone();
+        }
+        &expected == candidate && self.covers_key_obligations(key, candidate)
+    }
+
+    fn recovery_scope(&self, prior: &Review) -> BTreeSet<String> {
+        prior
+            .records
+            .get(&format!("{}:operative", self.subject()))
+            .into_iter()
+            .flat_map(|record| &record.evidence)
+            .filter_map(|anchor| {
+                self.focused_occurrences
+                    .get(anchor)
+                    .or_else(|| self.occurrences.get(anchor))
+            })
+            .flatten()
+            .cloned()
+            .collect()
+    }
+
+    pub(super) fn named_field_context(
+        &self,
+        prior: &Review,
+        key: &str,
+    ) -> Option<(BTreeSet<String>, String)> {
+        let operative = &prior
+            .records
+            .get(&format!("{}:operative", self.subject()))?
+            .evidence;
+        let selected = self
+            .recovery_scope(prior)
+            .into_iter()
+            .filter(|id| {
+                operative.contains(id)
+                    || contains_token(&self.source[self.excerpts[id].clone()], key)
+                    || self
+                        .fixed_values
+                        .get(key)
+                        .into_iter()
+                        .chain(self.named_defaults.get(key))
+                        .flatten()
+                        .flat_map(|witness| &witness.evidence)
+                        .any(|span| span_contains(&self.excerpts[id], span))
+                    || self.named_cells.get(key).is_some_and(|spans| {
+                        spans
+                            .iter()
+                            .any(|span| span_contains(&self.excerpts[id], span))
+                    })
+            })
+            .collect::<BTreeSet<_>>();
+        let source = self.context(Some(&selected));
+        Some((selected, format!("Exact requested key: {key:?}\n{source}")))
+    }
+
+    pub(super) fn named_field_fingerprint(context: &str) -> String {
+        extraction_fingerprint(
+            context,
+            &[
+                NAMED_FIELD_PROPOSAL,
+                NAMED_FIELD_JSON_REPAIR,
+                NAMED_FIELD_AUDIT,
+            ],
+        )
+    }
+
+    pub(super) fn recover_named_field(
+        &self,
+        key: &str,
+        prior: &Review,
+        selected: &BTreeSet<String>,
+        context: &str,
+        llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
+    ) -> Result<Option<Review>, LlmCallResult> {
+        let ask = |prompt| {
+            blank_as_empty(llm.run_text_step_limited_with_temperature(
+                prompt,
+                context,
+                llm.max_tokens().min(512),
+                0.0,
+            ))
+        };
+        let answer = ask(NAMED_FIELD_PROPOSAL)?;
+        if strip_code_fences(&answer).trim() == "null" {
+            issues.push("named_parameter_source_unresolved".into());
+            return Ok(None);
+        }
+        let mut field = if let Some(field) = parse_named_field(&answer, key) {
+            field
+        } else {
+            issues.push("named_parameter_response_schema".into());
+            let prompt = format!("{NAMED_FIELD_PROPOSAL}\n{NAMED_FIELD_JSON_REPAIR}");
+            let Some(repaired) = parse_named_field(&ask(&prompt)?, key) else {
+                issues.push("named_parameter_repair_unadmitted".into());
+                return Ok(None);
+            };
+            repaired
+        };
+        let ordered = self.ordered();
+        let citations: Vec<_> = field
+            .evidence
+            .iter()
+            .filter_map(|number| {
+                let (id, span) = ordered.get(number.checked_sub(1)?)?;
+                selected
+                    .contains(*id)
+                    .then(|| &self.source[(*span).clone()])
+            })
+            .collect();
+        if field.condition.is_some()
+            || !matches!(&field.at, FieldBinding::Key { name, separator } if name == key && separator == "=")
+            || citations.len() != field.evidence.len()
+            || !(citations
+                .iter()
+                .any(|source| explicit_keys(source).contains(key))
+                || self.named_cells.get(key).is_some_and(|spans| {
+                    spans.iter().all(|witness| {
+                        field.evidence.iter().any(|number| {
+                            ordered
+                                .get(number.saturating_sub(1))
+                                .is_some_and(|(_, span)| span_contains(span, witness))
+                        })
+                    })
+                }))
+            || field.default.as_ref().is_some_and(|value| {
+                !citations.iter().any(|quote| {
+                    if matches!(field.value, FieldValue::Decimal) {
+                        decimal_default_witness(quote, value)
+                    } else {
+                        contains_token(quote, &value.spelling())
+                    }
+                })
+            })
+        {
+            issues.push("named_parameter_proposal_unbound_or_unsupported".into());
+            return Ok(None);
+        }
+        field.normalize_closed_domain();
+        let review_input = format!("{context}\nProposed field: {}", serde_json::json!(field));
+        let answer = blank_as_empty(llm.run_semantic_text_step(
+            NAMED_FIELD_AUDIT,
+            &review_input,
+            llm.max_tokens().min(120),
+            true,
+        ))?;
+        if !serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
+            .is_ok_and(|verdict| verdict.entailed)
+        {
+            issues.push("named_parameter_review_rejected".into());
+            return Ok(None);
+        }
+        let operative = &prior.records[&format!("{}:operative", self.subject())].evidence;
+        let proof = ordered
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, _))| operative.contains(*id))
+            .map(|(index, _)| index + 1)
+            .collect();
+        let accepted = BTreeSet::from([field.id.clone()]);
+        let proposal = Proposal {
+            operative: proof,
+            payload: PayloadCoverage::Partial,
+            fields: vec![field],
+            rule: None,
+            gate: None,
+            blank_terminator: None,
+            fields_well_formed: true,
+        };
+        let decision = Decision {
+            operative: true,
+            complete_payload: false,
+            accepted,
+        };
+        Ok(Some(Review {
+            fingerprint: self.fingerprint(),
+            records: self.finish(proposal, decision),
+        }))
     }
 
     fn named_refinement_keys(&self, prior: &Review) -> BTreeSet<&str> {
@@ -2400,6 +3026,7 @@ impl<'a> Offer<'a> {
                     .flatten()
                 })
             })
+            .chain(self.unbound_explicit_keys(prior))
             .collect()
     }
 
@@ -2408,6 +3035,7 @@ impl<'a> Offer<'a> {
         prior: &Review,
         llm: &LlmCall<'_>,
         hint: NumericTupleHint,
+        replacing_qualifications: bool,
     ) -> Result<Option<Review>, LlmCallResult> {
         let NumericTupleHint {
             definition,
@@ -2435,18 +3063,61 @@ impl<'a> Offer<'a> {
         }
         let source =
             crate::utils::stringutils::mask_embedded_data_uris(&self.context(Some(&selected)));
-        let input = format!(
+        let mut input = format!(
             "{source}\nTotal positional slots: {}. The excerpt numbered {definition} contains the count and original type list.\nOriginal types in position order: {}",
             types.len(),
             serde_json::json!(types)
         );
+        let mut existing_names = BTreeMap::new();
+        if replacing_qualifications {
+            let subject = self.subject();
+            let Some(Fact::PayloadContract { parameters, .. }) = prior
+                .records
+                .get(&format!("{subject}:payload_contract"))
+                .and_then(|record| record.finding.supported_fact())
+            else {
+                return Ok(None);
+            };
+            for id in parameters {
+                let Some(Fact::Parameter {
+                    binding: Binding::Position { index },
+                    ..
+                }) = prior
+                    .records
+                    .get(id)
+                    .and_then(|record| record.finding.supported_fact())
+                else {
+                    return Ok(None);
+                };
+                let Some(name) = id.strip_prefix(&format!("{subject}:")) else {
+                    return Ok(None);
+                };
+                if local_id(&subject, name).as_ref() != Some(id)
+                    || existing_names.insert(*index, name.to_owned()).is_some()
+                {
+                    return Ok(None);
+                }
+            }
+            if existing_names.keys().copied().ne(0..types.len()) {
+                return Ok(None);
+            }
+            let previous: BTreeMap<_, _> = parameters
+                .iter()
+                .map(|id| (id, &prior.records[id]))
+                .collect();
+            input.push_str(&format!(
+                "\nPreviously accepted parameters: {}. If a previous unit denotes a related quantity rather than the field itself, give the actual source unit. Check each omission default and prior qualification against the exact source clauses.",
+                serde_json::json!(previous)
+            ));
+        }
         let source_excerpts = ordered
             .iter()
             .enumerate()
             .filter(|(_, (id, _))| selected.contains(*id))
             .map(|(index, (_, span))| (index + 1, &self.source[(*span).clone()]));
-        let qualifications = if let Some(qualification) =
-            explicit_final_omission(types.len(), definition, &cell, source_excerpts)
+        let qualifications = if let Some(qualification) = (!replacing_qualifications)
+            .then(|| explicit_final_omission(types.len(), definition, &cell, source_excerpts))
+            .flatten()
         {
             qualification
         } else {
@@ -2522,7 +3193,9 @@ impl<'a> Offer<'a> {
             .zip(qualifications.defaults)
             .enumerate()
             .map(|(position, ((value, unit), default))| Field {
-                id: format!("field_{}", position + 1),
+                id: existing_names
+                    .remove(&position)
+                    .unwrap_or_else(|| format!("field_{}", position + 1)),
                 at: FieldBinding::Position(position),
                 value,
                 values: BTreeSet::new(),
@@ -2553,6 +3226,17 @@ impl<'a> Offer<'a> {
             fingerprint: self.fingerprint(),
             records: self.finish(proposal, decision),
         }))
+    }
+
+    pub(super) fn refine_positional_qualifications(
+        &self,
+        prior: &Review,
+        llm: &LlmCall<'_>,
+    ) -> Result<Option<Review>, LlmCallResult> {
+        let Some(hint) = self.numbered_numeric_hint() else {
+            return Ok(None);
+        };
+        self.refine_numbered_tuple(prior, llm, hint, true)
     }
 
     fn numbered_numeric_hint(&self) -> Option<NumericTupleHint> {
@@ -2767,7 +3451,17 @@ impl<'a> Offer<'a> {
             } else {
                 AUTHORITY
             };
-            let accepted = if let Some(rows) = authority_rows.filter(|_| own) {
+            let accepted = if let Some((_, negative)) = self
+                .authority_challenge
+                .as_ref()
+                .filter(|(candidate, _)| candidate == anchor)
+            {
+                input.push_str("\nEnclosing section (context only)\n");
+                input.push_str(&self.section_path(anchor));
+                input.push_str("\nExact source cited in the previous negative authority finding\n");
+                input.push_str(&self.source[negative.clone()]);
+                ask(CONTRADICTED_AUTHORITY, &input)?.trim() == "1"
+            } else if let Some(rows) = authority_rows.filter(|_| own) {
                 match rows.get(anchor) {
                     Some(row) => ask(TABLE_ROW_AUTHORITY, row)?.trim() == "1",
                     None => false,
@@ -3329,16 +4023,10 @@ impl<'a> Offer<'a> {
                                 .collect::<Vec<_>>()
                         )
                     );
-                    if proposal.fields.iter().any(|field| {
-                        field.condition.is_some()
-                            || field.default.is_some()
-                            || matches!(field.at, FieldBinding::Key { .. })
-                    }) {
-                        input.push_str(&format!(
-                            "\nVerify the actual positional or keyed binding, conditional presence and default rules: {}",
-                            serde_json::json!(proposal.fields)
-                        ));
-                    }
+                    input.push_str(&format!(
+                        "\nVerify each field against its own source clause. Check the positional or keyed binding, units or dimension, conditional presence, and effective value on omission. A null default is a claim that no effective default is specified for that field. The unit of a quantity mentioned in a field description may differ from the unit of the field itself. Reject a qualified or omitted requirement even if these fields could be serialized.\nProposed field claims with their citations: {}",
+                        serde_json::json!(proposal.fields)
+                    ));
                     decision.complete_payload = ask(
                         if response {
                             RESPONSE_COVERAGE_REVIEW
@@ -3777,31 +4465,51 @@ fn contains_token(text: &str, value: &str) -> bool {
         })
 }
 
+fn integer_default_literal(text: &str) -> Option<i64> {
+    let literal = text
+        .split_ascii_whitespace()
+        .next()?
+        .trim_end_matches(['.', ',', ';', ')']);
+    literal
+        .parse()
+        .ok()
+        .or_else(|| i64::try_from(message_wire::unsigned_number(literal)?).ok())
+}
+
+fn integer_default_clauses(source: &str) -> impl Iterator<Item = i64> + '_ {
+    source
+        .match_indices("default")
+        .filter_map(|(start, keyword)| {
+            if source[..start]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_alphanumeric() || c == '_')
+            {
+                return None;
+            }
+            let tail = &source[start + keyword.len()..];
+            let value = tail
+                .strip_prefix("s to ")
+                .or_else(|| tail.strip_prefix(" is "))
+                .or_else(|| tail.strip_prefix(':').map(str::trim_start))
+                .or_else(|| {
+                    let (name, value) = tail.strip_prefix(' ')?.split_once(" is ")?;
+                    name.chars()
+                        .all(|c| {
+                            c.is_alphanumeric()
+                                || matches!(c, ' ' | '_' | '-' | '"' | '\'' | '`' | '“' | '”')
+                        })
+                        .then_some(value)
+                })?;
+            integer_default_literal(value)
+        })
+}
+
 fn decimal_default_witness(source: &str, value: &Scalar) -> bool {
     let Scalar::Integer(value) = value else {
         return false;
     };
-    let text = source.to_ascii_lowercase();
-    ["defaults to ", "default is "].iter().any(|clause| {
-        text.match_indices(clause).any(|(start, _)| {
-            if text[..start]
-                .chars()
-                .next_back()
-                .is_some_and(char::is_alphanumeric)
-            {
-                return false;
-            }
-            let literal = text[start + clause.len()..]
-                .split_ascii_whitespace()
-                .next()
-                .unwrap_or_default()
-                .trim_end_matches(['.', ',', ';']);
-            literal.parse::<i64>().ok() == Some(*value)
-                || u64::try_from(*value).ok().is_some_and(|expected| {
-                    message_wire::unsigned_number(literal) == Some(expected)
-                })
-        })
-    })
+    integer_default_clauses(&source.to_ascii_lowercase()).any(|literal| literal == *value)
 }
 
 fn packed_decimal_ids(cell: &str) -> Option<Vec<String>> {
@@ -3878,30 +4586,31 @@ fn numeric_slot(token: &str) -> Option<(FieldValue, Option<usize>)> {
     Some((value, index))
 }
 
+pub(super) fn final_default_clause(count: usize, source: &str) -> Option<i64> {
+    let ordinals = [
+        "", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+    ];
+    let ordinal = format!("{} parameter", ordinals.get(count)?);
+    let lower = source.to_ascii_lowercase();
+    let (_, clause) = lower.split_once(&ordinal)?;
+    let (_, default) = clause.split_once("default ")?;
+    let (_, value) = default.split_once(" is ")?;
+    let value = integer_default_literal(value)?;
+    witnessed_numeric_default(&lower, value).then_some(value)
+}
+
+pub(super) fn numbered_numeric_count(cell: &str) -> Option<usize> {
+    indexed_numeric_fields(cell).map(|types| types.len())
+}
+
 fn explicit_final_omission<'a>(
     count: usize,
     definition: usize,
     type_cell: &str,
     passages: impl Iterator<Item = (usize, &'a str)>,
 ) -> Option<TupleQualification> {
-    let ordinals = [
-        "", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
-    ];
-    let ordinal = format!("{} parameter", ordinals.get(count)?);
-    let mut witnesses = passages.filter_map(|(id, source)| {
-        let lower = source.to_ascii_lowercase();
-        let (_, clause) = lower.split_once(&ordinal)?;
-        let (_, default) = clause.split_once("default ")?;
-        let (_, value) = default.split_once(" is ")?;
-        let literal = value
-            .split_once(|ch: char| ch.is_whitespace() || ch == '.')
-            .map_or(value, |(literal, _)| literal);
-        let value = match literal {
-            "zero" => 0,
-            value => value.parse::<i64>().ok()?,
-        };
-        witnessed_numeric_default(&lower, value).then_some((id, value))
-    });
+    let mut witnesses =
+        passages.filter_map(|(id, source)| Some((id, final_default_clause(count, source)?)));
     let (witness, value) = witnesses.next()?;
     if witnesses.next().is_some() {
         return None;
@@ -3930,12 +4639,10 @@ fn explicit_final_omission<'a>(
 
 fn witnessed_numeric_default(source: &str, value: i64) -> bool {
     let source = source.to_ascii_lowercase();
-    source.contains("default")
-        && ["absent", "omit", "not present", "not supplied"]
-            .iter()
-            .any(|word| source.contains(word))
-        && (contains_token(&source, &value.to_string())
-            || value == 0 && contains_token(&source, "zero"))
+    ["absent", "omit", "not present", "not supplied"]
+        .iter()
+        .any(|word| source.contains(word))
+        && integer_default_clauses(&source).any(|literal| literal == value)
 }
 
 fn named_decimal_default(source: &str, label: &str) -> Option<i64> {

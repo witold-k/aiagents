@@ -50,9 +50,15 @@ fn an_existing_indexed_family_does_not_block_completion_of_another_family() {
         selector_anchors: BTreeSet::new(),
         names: BTreeSet::from(["Readings".into()]),
         empty_rows: Vec::new(),
+        named_cells: BTreeMap::new(),
+        fixed_values: BTreeMap::new(),
+        named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(evidence, proof.clone())]),
+        focused_occurrences: BTreeMap::new(),
+        focused_excerpts: BTreeSet::new(),
         section_paths: BTreeMap::new(),
         prior_authority_conflict: false,
+        authority_challenge: None,
         rejected_authority_anchors: BTreeSet::new(),
         source,
     };
@@ -180,4 +186,91 @@ fn observed_indexes_preserve_all_example_extremes_without_declaring_a_bound() {
         open_patterns(source.into_iter()),
         BTreeMap::from([("input".into(), 2)])
     );
+}
+
+#[test]
+fn an_independently_rejected_indexed_draft_can_use_a_distinct_source_review() {
+    let source = "Readings has at least one field. The first field is an integer. Optional probe2= probe3= ... have no upper limit. Values for a probe are A, B, or C.";
+    let span = 0..source.len();
+    let evidence = evidence_id(&span);
+    let proof = BTreeSet::from([evidence.clone()]);
+    let base = super::super::Offer {
+        entity: "entity:0",
+        direction: PayloadDirection::Outgoing,
+        excerpts: BTreeMap::from([(evidence.clone(), span)]),
+        declaration_proof: proof.clone(),
+        catalogue_proof: BTreeSet::new(),
+        selector_anchors: BTreeSet::new(),
+        names: BTreeSet::from(["Readings".into()]),
+        empty_rows: Vec::new(),
+        named_cells: BTreeMap::new(),
+        fixed_values: BTreeMap::new(),
+        named_defaults: BTreeMap::new(),
+        occurrences: BTreeMap::from([(evidence, proof.clone())]),
+        focused_occurrences: BTreeMap::new(),
+        focused_excerpts: BTreeSet::new(),
+        section_paths: BTreeMap::new(),
+        prior_authority_conflict: false,
+        authority_challenge: None,
+        rejected_authority_anchors: BTreeSet::new(),
+        source,
+    };
+    let subject = base.subject();
+    let prior = Review {
+        fingerprint: base.fingerprint(),
+        records: BTreeMap::from([
+            (
+                subject.clone(),
+                Record {
+                    evidence: proof.clone(),
+                    requires: BTreeSet::new(),
+                    finding: Finding::Structural {
+                        fact: Fact::Subject {
+                            entity: base.entity.into(),
+                            direction: base.direction,
+                        },
+                    },
+                },
+            ),
+            (
+                format!("{subject}:operative"),
+                Record {
+                    evidence: proof,
+                    requires: BTreeSet::from([subject.clone()]),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::OperativeDefinition {
+                            message: subject.clone(),
+                        },
+                    },
+                },
+            ),
+        ]),
+    };
+    let offer = Offer::new(&base, &prior).unwrap();
+    let mut calls = Vec::new();
+    let mut issues = Vec::new();
+    let candidate = offer.interpret_with(&prior, &mut issues, |prompt, context, _, _| {
+        calls.push(prompt.to_owned());
+        Ok::<_, ()>(match prompt {
+            INTERPRET => serde_json::json!({
+                "positions":[{"index":0,"value":{"kind":"logical_integer"},"unit":null,"evidence":[1]}],
+                "groups":[{"prefix":"probe","minimum_index":2,"value":{"kind":"canonical_enumeration","values":["A","B","C"]},"unit":null,"evidence":[1]}],
+                "cardinality_evidence":[1]
+            }).to_string(),
+            VERIFY if context.contains(r#""kind":"logical_integer""#) => r#"{"entailed":true}"#.into(),
+            VERIFY | VERIFY_LAYOUT => r#"{"entailed":false}"#.into(),
+            _ => panic!("unexpected indexed review: {prompt}"),
+        })
+    }).unwrap().unwrap();
+    assert_eq!(calls, [VERIFY, VERIFY_LAYOUT, INTERPRET, VERIFY]);
+    assert_eq!(issues, ["indexed_draft_review_rejected"]);
+    assert!(matches!(
+        candidate.records[&format!("{subject}:indexed_layout:position:0")]
+            .finding
+            .supported_fact(),
+        Some(Fact::Parameter {
+            value: ValueType::LogicalInteger {},
+            ..
+        })
+    ));
 }

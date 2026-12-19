@@ -24,6 +24,14 @@ impl MessageProjection {
         (self.identity == Identity::Resolved).then_some(&self.declarations)
     }
 
+    pub(super) fn identity_status(&self) -> RequirementStatus {
+        match self.identity {
+            Identity::Resolved => RequirementStatus::Resolved,
+            Identity::Unresolved => RequirementStatus::Unresolved,
+            Identity::Conflicting => RequirementStatus::Conflicting,
+        }
+    }
+
     pub(super) fn identifier_offer<'a>(
         &self,
         graph: &'a SemanticGraph,
@@ -96,7 +104,7 @@ pub(super) fn project(graph: &SemanticGraph) -> BTreeMap<String, MessageProjecti
         {
             message.declarations.insert(node.id.clone());
             let catalogue_role = alternatives.iter().any(|alternative| {
-                alternative.origin == DeclarationOrigin::ReviewedOriginalCatalogue
+                alternative.origin.is_reviewed_catalogue()
                     && alternatives
                         .iter()
                         .all(|other| other.name == alternative.name)
@@ -153,7 +161,7 @@ pub(super) fn project(graph: &SemanticGraph) -> BTreeMap<String, MessageProjecti
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum RequirementStatus {
+pub(super) enum RequirementStatus {
     Resolved,
     Missing,
     Unresolved,
@@ -208,11 +216,7 @@ fn requirement_status(
     ownership: RequirementStatus,
 ) -> RequirementStatus {
     if requirement == "identity" {
-        match message.identity {
-            Identity::Resolved => RequirementStatus::Resolved,
-            Identity::Unresolved => RequirementStatus::Unresolved,
-            Identity::Conflicting => RequirementStatus::Conflicting,
-        }
+        message.identity_status()
     } else if requirement == "wire_discriminator" {
         match &message.wire_discriminator {
             Some(IdentifierAssessment::ModelSupported { .. }) if allow_model_supported => {
@@ -233,7 +237,7 @@ fn requirement_status(
     }
 }
 
-fn ownership_status(
+pub(super) fn ownership_status(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
@@ -249,8 +253,32 @@ fn ownership_status(
     }) {
         return RequirementStatus::Unresolved;
     }
+    if let Some(record) = ir
+        .message_semantics
+        .get(&format!("{subject}:source_payload_issue"))
+    {
+        return if matches!(
+            record.finding,
+            crate::workflows::message_semantics::Finding::Conflicting { .. }
+        ) {
+            RequirementStatus::Conflicting
+        } else {
+            RequirementStatus::Unresolved
+        };
+    }
+    let has_source_gap = || {
+        ir.message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+            .is_some_and(|message| {
+                !message_catalogue::Catalogue::from_graph(&ir.graph)
+                    .payload_gaps(ir, entity, message)
+                    .is_empty()
+            })
+    };
     if let Some((_, _, resolution)) = ir.payload_alternatives(&subject) {
         return match resolution {
+            VariantResolution::Disjoint if has_source_gap() => RequirementStatus::Unresolved,
             VariantResolution::Disjoint => packet_support(
                 ir,
                 &[format!("{subject}:payload_alternatives")],
@@ -269,6 +297,9 @@ fn ownership_status(
     {
         match record.finding.supported_fact() {
             Some(Fact::PayloadContract { message, .. }) if message == &subject => {
+                if has_source_gap() {
+                    return RequirementStatus::Unresolved;
+                }
                 return if record.finding.is_reviewed() || allow_model_supported {
                     RequirementStatus::Resolved
                 } else {
@@ -298,14 +329,10 @@ fn wire_statuses(
     };
     use RequirementStatus::*;
     let subject = message_formalization::subject(entity);
+    let ownership = ownership_status(ir, entity, allow);
     let mut result: BTreeMap<_, _> = WIRE
         .iter()
-        .map(|&name| {
-            (
-                name,
-                requirement_status(message, name, allow, ownership_status(ir, entity, allow)),
-            )
-        })
+        .map(|&name| (name, requirement_status(message, name, allow, ownership)))
         .collect();
     let shared = rust::fact(ir, message_wire::SYNTAX_RECORD);
     let framing = rust::fact(ir, message_framing::RECORD);
@@ -1470,8 +1497,10 @@ fn typed_by_entity(ir: &SemanticIr) -> BTreeMap<&str, BTreeMap<&str, &Record>> {
                 | Fact::OperativeDefinition { message }
                 | Fact::Relationship { from: message, .. },
             ) => Some(message.as_str()),
-            _ if matches!(record.finding, Finding::Unknown { .. })
-                && record.requires.len() == 1 =>
+            _ if matches!(
+                record.finding,
+                Finding::Unknown { .. } | Finding::Conflicting { .. }
+            ) && record.requires.len() == 1 =>
             {
                 record.requires.first().map(String::as_str)
             }

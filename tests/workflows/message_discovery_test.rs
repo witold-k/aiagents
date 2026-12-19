@@ -35,6 +35,7 @@ fn anchor(analysis: &DocumentAnalysis<'_>, name: &str) -> TableDeclaration {
         },
         row: row.span.start..row.span.end,
         category: "message".into(),
+        operative_row_review: false,
     }
 }
 
@@ -570,4 +571,152 @@ fn learns_transposed_detail_labels_and_reviews_new_numbered_definitions() {
         ["Query", "Set", "Update"]
             .map(|name| (name, source.find(&format!("| {name} |")).unwrap() + 2)),
     );
+}
+
+#[test]
+fn supplemental_review_recovers_exact_category_without_reassigning_a_conflicting_anchor() {
+    let source =
+        "# Settings\n\n| Label | Text |\n| --- | --- |\n| Read next | Report the next sample. |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: source,
+    };
+    let offset = source.find("Read next").unwrap();
+    let (_, row) = analysis.source_row_at(offset).unwrap();
+    let original = |name: &str, category: &str| TableDeclaration {
+        row: row.span.start..row.span.end,
+        name: EntityLocator {
+            name: name.into(),
+            offset,
+        },
+        category: category.into(),
+        operative_row_review: false,
+    };
+    let mut registry = EntityRegistry::default();
+    registry
+        .register_original_table_messages(&[original("Read", "parameter")], &view)
+        .unwrap();
+    let anchor = DeclarationId(offset);
+    let entity = registry.entity_for(anchor);
+    let conflicted = registry
+        .register_compatible_catalogue_additions(&[original("Read next", "message")], &view, &[])
+        .unwrap();
+    assert_eq!(conflicted, BTreeSet::from([anchor]));
+    assert_eq!(registry.entity_for(anchor), entity);
+    assert_eq!(registry.declarations[&anchor].len(), 1);
+    let recovered = registry
+        .register_compatible_catalogue_additions(&[original("Read", "message")], &view, &[])
+        .unwrap();
+    assert!(recovered.is_empty());
+    assert_eq!(registry.entity_for(anchor), entity);
+    assert!(registry.category_disagreements.contains(&anchor));
+    let categories: BTreeSet<_> = registry.declarations[&anchor]
+        .iter()
+        .map(|occurrence| occurrence.category.as_str())
+        .collect();
+    assert_eq!(categories, BTreeSet::from(["message", "parameter"]));
+}
+
+#[test]
+fn an_explicit_continuation_reuses_the_reviewed_column_only_inside_its_source_section() {
+    let source = concat!(
+        "# Commands sent by client\n\n",
+        "Table of operations\n\n",
+        "<table><tr><th>Label</th><th>Definition</th></tr>",
+        "<tr><td>READ</td><td>Read state</td></tr></table>\n\n",
+        "Table of operations (continued)\n\n",
+        "<table><tr><td rowspan=\"2\">WRITE</td><td>Update state</td></tr>",
+        "<tr><td>Optional flag may be reserved</td></tr></table>\n\n",
+        "# Commands sent by server\n\n",
+        "Table of operations (continued)\n\n",
+        "<table><tr><td>FUTURE</td><td>Reserved</td></tr></table>\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let mut classified = 0;
+    let admitted = discover_with(
+        &EntityRegistry::default(),
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        3,
+        6,
+        |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                TABLE_AUTHORITY if context.contains("READ") => {
+                    classified += 1;
+                    Authority::Catalogue {
+                        identifier_column: 0,
+                    }
+                }
+                TABLE_AUTHORITY if context.contains("FUTURE") => {
+                    classified += 1;
+                    Authority::Other
+                }
+                TABLE_CONFIRMATION => Authority::Catalogue {
+                    identifier_column: 0,
+                },
+                ROW_AUTHORITY if context.contains("READ") => Authority::Declaration,
+                CONTINUATION_ROW_AUTHORITY if context.contains("WRITE") => {
+                    assert!(context.contains("Optional flag may be reserved"));
+                    Authority::Declaration
+                }
+                _ => panic!("unexpected table or authority prompt {prompt}: {context}"),
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(classified, 2);
+    assert_eq!(
+        admitted
+            .iter()
+            .map(|d| d.name.name.as_str())
+            .collect::<Vec<_>>(),
+        ["READ", "WRITE"]
+    );
+}
+
+#[test]
+fn an_extracted_spanning_seed_is_reconsidered_as_an_exact_catalogue_occurrence() {
+    let analysis = DocumentAnalysis::parse(SOURCE);
+    let normalized = normalize_table_text(SOURCE);
+    let view = RegistrySource {
+        analysis: &analysis,
+        normalized: &normalized,
+        pre_normalized: SOURCE,
+    };
+    let mut registry = EntityRegistry::default();
+    let seed = anchor(&analysis, "SEED");
+    registry
+        .register_original_table_messages(std::slice::from_ref(&seed), &view)
+        .unwrap();
+    let entry = &mut registry
+        .declarations
+        .get_mut(&DeclarationId(seed.name.offset))
+        .unwrap()[0];
+    entry.origin = super::super::entity_registry::DeclarationOrigin::ExtractedAssertion;
+    let rows = discover_with(
+        &registry,
+        &logical_rows::reconstruct(&analysis),
+        &analysis,
+        1,
+        1,
+        |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                TABLE_AUTHORITY if context.contains("SEED") => Authority::Catalogue {
+                    identifier_column: 0,
+                },
+                ROW_AUTHORITY if context.contains(r#""candidate_cell":"SEED""#) => {
+                    assert!(context.contains("allowed value zero"));
+                    Authority::Declaration
+                }
+                ROW_AUTHORITY => Authority::Other,
+                _ => panic!("unexpected catalogue prompt {prompt}: {context}"),
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].name, seed.name);
 }

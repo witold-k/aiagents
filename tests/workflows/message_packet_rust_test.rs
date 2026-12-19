@@ -31,3 +31,70 @@ fn explicit_packet_slots_keep_whole_payload_shape() {
         &PacketPayload::Empty
     ));
 }
+
+#[test]
+fn independent_transport_verification_checks_all_octets_and_frame_boundaries() {
+    use crate::workflows::message_semantics::{EscapePlacement, OctetSubstitution, PacketRule};
+    use message_wire_rust::{CodecVerification, verify_codec};
+    const SOURCE: &str = "The receiver should silently ignore an END with no corresponding message. To receive a message:\n0x99 0xa2 becomes 0x83\n0x99 0xa3 becomes 0x82\n0x99 0xa4 becomes 0x99\nReceive the final END (0x82) byte.";
+    let mut builder = Builder::default();
+    let evidence = BTreeSet::from([builder.fragment(0..SOURCE.len(), SOURCE).unwrap()]);
+    let ir = SemanticIr {
+        schema_version: PACKET_STREAM_CODEC_SCHEMA_VERSION,
+        document: Document {
+            name: "transport.md".into(),
+            source_fingerprint: "source".into(),
+            source_bytes: SOURCE.len(),
+        },
+        graph: builder.finish(),
+        message_index: None,
+        message_semantics: BTreeMap::from([(
+            message_packet_rules::STREAM_RECORD.into(),
+            Record {
+                evidence: evidence.clone(),
+                requires: BTreeSet::new(),
+                finding: Finding::Reviewed {
+                    fact: Fact::PacketRules {
+                        subject: "document".into(),
+                        rules: vec![PacketRule {
+                            evidence,
+                            rule: PacketRuleKind::EscapedEnvelope {
+                                scheme: "byte envelope".into(),
+                                delimiter: 0x82,
+                                escape: 0x99,
+                                substitutions: [(0x83, 0xa2), (0x82, 0xa3), (0x99, 0xa4)]
+                                    .into_iter()
+                                    .map(|(original, escaped)| OctetSubstitution {
+                                        original,
+                                        escaped,
+                                    })
+                                    .collect(),
+                                initial_delimiter_optional: true,
+                                placement: Some(EscapePlacement::WholePacketThenDelimiter),
+                            },
+                        }],
+                    },
+                },
+            },
+        )]),
+    };
+    let outgoing = generate_envelope(&ir, true, false).unwrap();
+    assert_eq!(
+        verify_codec(&ir, "document", "escaped_stream_envelope", &outgoing),
+        CodecVerification::Verified
+    );
+    let codec = generate_envelope(&ir, true, true).unwrap();
+    let verify = |rust: &str| verify_codec(&ir, "document", "escaped_stream_frame_codec", rust);
+    assert_eq!(verify(&codec), CodecVerification::Verified);
+    for (contract, changed) in [
+        ("(130, 163)", "(130, 166)"),
+        ("if data.len() == maximum", "if data.len() > maximum"),
+        ("encoded.last() != Some(&DELIMITER)", "encoded.is_empty()"),
+    ] {
+        assert!(codec.contains(contract), "{contract}");
+        assert_eq!(
+            verify(&codec.replace(contract, changed)),
+            CodecVerification::BehaviorFailed
+        );
+    }
+}

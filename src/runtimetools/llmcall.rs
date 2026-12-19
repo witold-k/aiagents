@@ -62,16 +62,34 @@ struct TextBudget {
     evidence_reviews: usize,
     cache_hits: usize,
     usage: TextUsage,
-    responses: BTreeMap<TextRequestKey, String>,
+    responses: BTreeMap<TextRequestKey, (usize, String)>,
 }
 
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
 struct TextRequestKey {
     messages: String,
     tokens: u32,
     temperature_bits: u32,
     grammar: Option<String>,
     scope: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
+pub(crate) struct TextResponseReceipt {
+    key: TextRequestKey,
+    response: String,
+}
+
+const MAX_RESUMABLE_RESPONSES: usize = 48;
+const MAX_RESUMABLE_BYTES: usize = 2 * 1024 * 1024;
+
+impl TextRequestKey {
+    fn receipt_size(&self, response: &str) -> usize {
+        self.messages.len()
+            + self.grammar.as_ref().map_or(0, String::len)
+            + self.scope.as_ref().map_or(0, String::len)
+            + response.len()
+    }
 }
 
 #[derive(Clone, Copy, Debug, serde::Serialize)]
@@ -264,6 +282,47 @@ impl<'a> LlmCall<'a> {
         self.text_budget
             .as_ref()
             .map(|budget| budget.borrow().status())
+    }
+
+    pub(crate) fn restore_text_responses(&self, receipts: &[TextResponseReceipt]) {
+        let Some(budget) = &self.text_budget else {
+            return;
+        };
+        let mut budget = budget.borrow_mut();
+        let mut bytes = 0;
+        for receipt in receipts.iter().take(MAX_RESUMABLE_RESPONSES) {
+            bytes += receipt.key.receipt_size(&receipt.response);
+            if bytes > MAX_RESUMABLE_BYTES {
+                break;
+            }
+            let order = budget.responses.len();
+            budget
+                .responses
+                .insert(receipt.key.clone(), (order, receipt.response.clone()));
+        }
+    }
+
+    pub(crate) fn resumable_text_responses(&self) -> Vec<TextResponseReceipt> {
+        let Some(budget) = &self.text_budget else {
+            return Vec::new();
+        };
+        let budget = budget.borrow();
+        let mut bytes = 0;
+        let mut receipts = Vec::new();
+        let mut ordered: Vec<_> = budget.responses.iter().collect();
+        ordered.sort_unstable_by_key(|(_, (order, _))| std::cmp::Reverse(*order));
+        for (key, (_, response)) in ordered.into_iter().take(MAX_RESUMABLE_RESPONSES) {
+            bytes += key.receipt_size(response);
+            if bytes > MAX_RESUMABLE_BYTES {
+                break;
+            }
+            receipts.push(TextResponseReceipt {
+                key: key.clone(),
+                response: response.clone(),
+            });
+        }
+        receipts.reverse();
+        receipts
     }
 
     pub(crate) fn scoped_text_cache(&self, scope: &str) -> Self {
@@ -926,7 +985,7 @@ impl<'a> LlmCall<'a> {
         });
         if let Some((budget, key)) = self.text_budget.as_ref().zip(cache_key.as_ref()) {
             let mut budget = budget.borrow_mut();
-            if let Some(response) = budget.responses.get(key).cloned() {
+            if let Some((_, response)) = budget.responses.get(key).cloned() {
                 budget.cache_hits += 1;
                 return text_content(response);
             }
@@ -989,7 +1048,9 @@ impl<'a> LlmCall<'a> {
                 )))
             })?;
         if let Some((budget, key)) = self.text_budget.as_ref().zip(cache_key) {
-            budget.borrow_mut().responses.insert(key, content.into());
+            let mut budget = budget.borrow_mut();
+            let order = budget.responses.len();
+            budget.responses.insert(key, (order, content.into()));
         }
         text_content(content.into())
     }

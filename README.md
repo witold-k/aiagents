@@ -90,6 +90,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
+- [Autonomous semantic recovery and qualification](docs/reviews/autonomous_semantic_recovery.md)
 - [AIAGENTS9 end-to-end wire generation](docs/reviews/end_to_end_message_generation9.md) — readiness, deterministic Rust and independent verification
 - [Binary packet contract](docs/reviews/binary_packet_contract9.md) — header roles, packet constraints and readiness results
 - [AIAGENTS8 semantic consolidation](docs/reviews/semantic_message_consolidation8.md) — corrected request and response payloads, canonical ownership review and Rust verification
@@ -188,8 +189,21 @@ Select a single message by stable identity or an unambiguous exact-case name.
 The importer checks the manifest, original-source fingerprint, IR, and every
 message file before using the persisted policy to generate and verify Rust.
 
-`--catalogue-tables N` overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`, which
-overrides the document-wide default of eight. A limit of zero disables discovery.
+`--catalogue-tables N` overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. Without
+either limit, discovery can reach all structural tables within its call and
+time budgets. A table limit of zero disables discovery.
+Live continuation resumes unfinished catalogue reviews from the checkpoint,
+reusing exact completed requests and keeping inference exhaustion separate from
+a negative classification. Coverage signals prioritize remaining source regions.
+Local completion considers shared prerequisites first, prioritizes actionable
+authority and payload gaps, and gives less-served identities the next local
+turn. An interrupted round retains bounded exact-request responses so the next
+run can advance without repeating completed substeps.
+If the provider disconnects during catalogue review or semantic completion,
+the workflow publishes the validated partial JSON master and returns the
+request error. Completion reports are included in the Rust manifest and
+written to the audit sidecar when Rust generation is disabled or analysis-only
+mode is used.
 `AIFIX_OFFLINE_REPLAY=1` with `AIFIX_IDENTITY_REPLAY=1` overrides inherited
 inference flags and uses only saved extraction and semantic evidence.
 
@@ -227,11 +241,24 @@ chains as source context. A rejected selector occurrence is bound to its
 exact source anchor so a worked example cannot veto authority at a separate
 declaration of the same graph identity.
 
-Local shared text applicability
-can be reviewed once an operative declaration and shared syntax are
-established. Reviewed catalogue columns can supply discriminator evidence
-before shared framing is established. A complete directional payload remains
-required for generation.
+An operative declaration and admitted shared syntax can establish local text
+applicability independently of its payload. The workflow propagates exact
+literals from independently reviewed declaration cells when the original
+first-field rule establishes their wire role. This covers closed grammar
+literals and role-labelled catalogue columns. Case, occurrence authority,
+and applicable direction remain part of the proof. Illustrative occurrences
+remain visible in the JSON master without competing with normative wire
+identities.
+
+The workflow checks complete payload claims against fields and constraints
+visible in their original declaration cells and continuations. Named keys,
+optional positions, open index evidence, fixed values and omission defaults can reopen
+an accepted contract. A narrow repair preserves the old interpretation in
+the checkpoint and reassesses dependent facts. Unresolved or conflicting
+source obligations remain in the JSON master and block affected payload or
+wire scopes. Successful executable verification measures the generated
+codec against its wire contract and any explicitly applicable source vectors.
+
 When the receive separator alphabet remains unresolved, a separate source
 review can establish an outgoing frame for a payload-free message. The
 `text_empty_frame_encoder` scope requires a complete empty payload contract
@@ -242,8 +269,10 @@ receive rules remain unresolved. It uses the same source and assurance
 checks for the discriminator, framing, and complete payload contract.
 Publication uses local `rustc` to compile and run outgoing encoder checks
 derived from those contracts. A scope counts as independently verified
-after its wire and field-presence assertions pass. The manifest records
-unavailable cases and failed checks alongside generation readiness.
+after its wire and field-presence assertions pass. Explicitly valid or canonical
+wire frame examples can add independent decoder checks with original source
+spans in the manifest. A verification failure leaves the source contract
+assessment available and places the generated file in the diagnostic output.
 The bidirectional `text_frame_codec` also requires verified comment-body,
 missing-field, and trailing-field rules. Checkpoint schema 36 requires a
 fresh workspace for earlier checkpoints.
@@ -254,7 +283,8 @@ modules. The manifest reports framing and wire attempt outcomes, source
 applicability, scope blockers and the selected assurance and operator policy.
 [Document-wide workflow](docs/semantic_ir.md#document-wide-completion-and-generation) ·
 [AIAGENTS12 evaluation](docs/reviews/reliable_semantic_completion12.md) ·
-[AIAGENTS13 evaluation](docs/reviews/automatic_message_semantic_completeness13.md)
+[AIAGENTS13 evaluation](docs/reviews/automatic_message_semantic_completeness13.md) ·
+[Structure-grounded qualification](docs/reviews/structure_grounded_semantic_completion.md)
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

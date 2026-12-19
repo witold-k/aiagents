@@ -141,3 +141,502 @@ fn a_selector_containing_equals_does_not_create_a_payload_slot() {
         matches!(&node.data, NodeData::Evidence { quote, .. } if quote == "READ=STATUS")
     }));
 }
+
+#[test]
+fn an_example_section_does_not_make_another_occurrence_of_the_same_name_operative() {
+    let source = "# Example format\n\n<table><tr><td>READ</td><td>Read command</td></tr></table>\n\n# Worked Examples\n\n<table><tr><td>READ</td><td>Read 23</td></tr></table>\n";
+    let (graph, ids) = graph(source, &["READ"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Candidate);
+    assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Illustrative);
+    assert_eq!(message_projection::project(&graph).len(), 2);
+}
+
+#[test]
+fn a_payload_contract_does_not_cover_named_and_indexed_source_slots_with_orphan_fields() {
+    use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+    let source = "# Commands
+<table>
+<tr><td rowspan=\"2\">READ</td><td>Current reading</td></tr>
+<tr><td>delay=&lt;integer&gt; in the optional clause; probe2= probe3= ... There is no maximum index for probe.</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["READ"]);
+    let index = message_projection::project(&graph);
+    let entity = index.keys().next().unwrap().clone();
+    let subject = message_formalization::subject(&entity);
+    let parameter = format!("{subject}:orphan");
+    let make = |fact| Record {
+        evidence: BTreeSet::new(),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported { fact },
+    };
+    let ir = SemanticIr {
+        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: source.len(),
+        },
+        graph,
+        message_index: Some(index),
+        message_semantics: BTreeMap::from([
+            (
+                parameter,
+                make(Fact::Parameter {
+                    message: subject.clone(),
+                    binding: Binding::Key {
+                        name: "delay".into(),
+                        separator: "=".into(),
+                    },
+                    value: ValueType::LogicalInteger {},
+                    presence: Presence::Optional {},
+                    unit: None,
+                    default: None,
+                }),
+            ),
+            (
+                format!("{subject}:payload_contract"),
+                make(Fact::PayloadContract {
+                    message: subject.clone(),
+                    parameters: BTreeSet::new(),
+                    cardinality: format!("{subject}:cardinality"),
+                }),
+            ),
+        ]),
+    };
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let projection = &ir.message_index.as_ref().unwrap()[&entity];
+    let gaps = catalogue.payload_gaps(&ir, &entity, projection);
+    assert!(gaps.named.contains("delay"));
+    assert_eq!(gaps.indexed, BTreeSet::from(["probe".to_owned()]));
+    assert!(
+        message_projection::ownership_status(&ir, &entity, true)
+            == message_projection::RequirementStatus::Unresolved
+    );
+
+    let mut ir = ir;
+    let indexed = format!("{subject}:probe");
+    let family = |maximum| {
+        make(Fact::Parameter {
+            message: subject.clone(),
+            binding: Binding::IndexedKey {
+                prefix: "probe".into(),
+                separator: "=".into(),
+                domain: crate::workflows::message_semantics::IndexDomain {
+                    minimum: 2,
+                    maximum,
+                },
+            },
+            value: ValueType::LogicalInteger {},
+            presence: Presence::Optional {},
+            unit: None,
+            default: None,
+        })
+    };
+    let Fact::PayloadContract { parameters, .. } = (match &mut ir
+        .message_semantics
+        .get_mut(&format!("{subject}:payload_contract"))
+        .unwrap()
+        .finding
+    {
+        Finding::ModelSupported { fact } => fact,
+        _ => unreachable!(),
+    }) else {
+        unreachable!()
+    };
+    parameters.insert(indexed.clone());
+    ir.message_semantics
+        .insert(indexed.clone(), family(Some(50)));
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let projection = &ir.message_index.as_ref().unwrap()[&entity];
+    assert!(
+        catalogue
+            .payload_gaps(&ir, &entity, projection)
+            .indexed
+            .contains("probe")
+    );
+    ir.message_semantics.insert(indexed, family(None));
+    assert!(
+        catalogue
+            .payload_gaps(&ir, &entity, projection)
+            .indexed
+            .is_empty()
+    );
+}
+
+#[test]
+fn an_independent_cell_label_recovers_a_joined_assignment_candidate() {
+    let source = "# Replies
+<table>
+<tr><td>READ</td><td>Time before gate (gateTime)</td><td>int active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["READ"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let entry = projection.values().next().unwrap();
+    let witnesses = catalogue.named_witnesses(entry);
+    assert_eq!(catalogue.named_slots(entry), BTreeSet::from(["gateTime"]));
+    assert_eq!(witnesses["gateTime"].len(), 2);
+    assert_eq!(
+        message_formalization::explicit_keys("int active_channel_indexgateTime=<int seconds>"),
+        BTreeSet::from(["active_channel_indexgateTime"])
+    );
+}
+
+#[test]
+fn a_unique_literal_assignment_is_a_named_slot_and_keeps_its_original_cell() {
+    let source = "# Commands
+<table><tr><td>CACHE</td><td>enabled=1</td></tr></table>";
+    let (graph, _) = graph(source, &["CACHE"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let entry = projection.values().next().unwrap();
+    let witnesses = catalogue.named_witnesses(entry);
+    assert_eq!(&source[witnesses["enabled"][0].clone()], "enabled=1");
+}
+
+#[test]
+fn a_concrete_assignment_requires_an_explicit_fixed_value_clause() {
+    let source = "# Operations
+<table>
+<tr><td rowspan=\"3\">CACHE</td><td>Keep the current snapshot</td></tr>
+<tr><td>retain=1</td></tr>
+<tr><td>An operator can enable this option. If this key is used, the value is always ‘1’.</td></tr>
+<tr><td>OTHER</td><td>retain=4</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["CACHE", "OTHER"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let projection = message_projection::project(&graph);
+    let cache = &projection[&format!("entity:{}", source.find("CACHE").unwrap())];
+    let other = &projection[&format!("entity:{}", source.find("OTHER").unwrap())];
+    let values = catalogue.fixed_values(cache);
+    assert_eq!(values.len(), 1);
+    assert_eq!(values["retain"][0].value, Literal::Integer(1));
+    let quotes: Vec<_> = values["retain"][0]
+        .evidence
+        .iter()
+        .map(|span| &source[(*span).clone()])
+        .collect();
+    assert_eq!(
+        quotes,
+        [
+            "retain=1",
+            "An operator can enable this option. If this key is used, the value is always ‘1’."
+        ]
+    );
+    assert!(catalogue.fixed_values(other).is_empty());
+    use crate::workflows::message_semantics::ValueType;
+    assert!(!represents_fixed_value(
+        &ValueType::LogicalInteger {},
+        &values["retain"][0].value
+    ));
+    assert!(represents_fixed_value(
+        &ValueType::IntegerEnumeration {
+            values: BTreeSet::from([1])
+        },
+        &values["retain"][0].value
+    ));
+}
+
+#[test]
+fn an_explicit_ordinal_default_is_an_obligation_independent_of_the_parameter_list() {
+    let source = "# Sampling
+<table>
+<tr><td rowspan=\"2\">SCAN</td><td>Two epoch times and a reporting rate</td><td>3</td><td>float1 start, float2 end, int rate in Hertz</td></tr>
+<tr><td>Set the third parameter to request reports. Default rate is zero if not present.</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["SCAN"]);
+    let index = message_projection::project(&graph);
+    let entity = index.keys().next().unwrap();
+    let catalogue = Catalogue::from_graph(&graph);
+    let default = catalogue.positional_defaults(&index[entity]);
+    assert_eq!(default.len(), 1);
+    assert_eq!(default[&2][0].value, Literal::Integer(0));
+    assert_eq!(default[&2][0].evidence.len(), 3);
+}
+
+#[test]
+fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_cell_ids() {
+    use crate::workflows::message_semantics::{Fact, Finding};
+    let source = "# Operations
+<table>
+<tr><td>READ</td><td>Delay before reporting (gateTime)</td><td>int active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
+<tr><td>WRITE</td><td>A setting for the output</td><td>alien=&lt;integer&gt;</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["READ", "WRITE"]);
+    let index = message_projection::project(&graph);
+    let entity = format!("entity:{}", source.find("READ").unwrap());
+    let subject = message_formalization::subject(&entity);
+    let start = source.find("READ").unwrap();
+    let operative = Record {
+        evidence: BTreeSet::from([format!("evidence:{start}:{}", start + "READ".len())]),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported {
+            fact: Fact::OperativeDefinition {
+                message: subject.clone(),
+            },
+        },
+    };
+    let ir = SemanticIr {
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: source.len(),
+        },
+        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        graph,
+        message_index: Some(index),
+        message_semantics: BTreeMap::new(),
+    };
+    let offer = message_formalization::Offer::new(&ir, &entity, source).unwrap();
+    let prior = message_formalization::Review {
+        records: BTreeMap::from([(format!("{subject}:operative"), operative)]),
+        fingerprint: offer.fingerprint(),
+    };
+    let (selected, context) = offer.named_field_context(&prior, "gateTime").unwrap();
+    assert!(context.contains("int active_channel_indexgateTime=&lt;int seconds&gt;"));
+    assert!(context.contains("Delay before reporting (gateTime)"));
+    assert!(!context.contains("alien"));
+    assert!(selected.contains(&format!("evidence:{start}:{}", start + "READ".len())));
+}
+
+#[test]
+fn a_named_omission_default_is_bound_to_the_exact_owned_definition() {
+    let source = "# Operations
+<table>
+<tr><td rowspan=\"2\">SET</td><td>Set the destination</td></tr>
+<tr><td>Output Device (deviceId)If the caller has multiple devices, it may specify the target. If the device is not specified, it is assumed to be ‘1’.</td><td>deviceId=</td></tr>
+<tr><td>OTHER</td><td>Unrelated note. A prior configuration assumes zero.</td><td>deviceId=</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["SET", "OTHER"]);
+    let index = message_projection::project(&graph);
+    let catalogue = Catalogue::from_graph(&graph);
+    let set = &index[&format!("entity:{}", source.find("SET").unwrap())];
+    let other = &index[&format!("entity:{}", source.find("OTHER").unwrap())];
+    let values = catalogue.named_defaults(set);
+    assert_eq!(values.len(), 1);
+    assert_eq!(values["deviceId"][0].value, Literal::Integer(1));
+    assert_eq!(values["deviceId"][0].evidence.len(), 2);
+    assert!(catalogue.named_defaults(other).is_empty());
+}
+
+#[test]
+fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without_a_codec() {
+    use crate::workflows::message_semantics::{Fact, Finding, Relation};
+    let source = "# Operations
+<table>
+<tr><td>Run</td><td>The receiver responds immediately to each ‘Run’ command with a single ‘run’ response.</td></tr>
+<tr><td>run</td><td>Result for the current operation.</td></tr>
+<tr><td>RUN</td><td>The receiver never responds immediately to each ‘RUN’ command with a single ‘run’ response.</td></tr>
+</table>
+# Examples
+<table><tr><td>run</td><td>Illustrative duplicate.</td></tr></table>";
+    let (graph, _) = graph(source, &["Run", "run", "RUN"]);
+    let index = message_projection::project(&graph);
+    let mut ir = SemanticIr {
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: source.len(),
+        },
+        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        graph,
+        message_index: Some(index),
+        message_semantics: BTreeMap::new(),
+    };
+    for (entity, message) in ir.message_index.iter().flatten() {
+        let subject = message_formalization::subject(entity);
+        let evidence = ir
+            .graph
+            .nodes
+            .iter()
+            .find_map(|node| match &node.data {
+                NodeData::Declaration { alternatives, .. }
+                    if message.declarations.contains(&node.id) =>
+                {
+                    Some(alternatives[0].declaration_evidence.clone())
+                }
+                _ => None,
+            })
+            .unwrap();
+        ir.message_semantics.insert(
+            format!("{subject}:operative"),
+            Record {
+                evidence: BTreeSet::from([evidence]),
+                requires: BTreeSet::new(),
+                finding: Finding::ModelSupported {
+                    fact: Fact::OperativeDefinition { message: subject },
+                },
+            },
+        );
+    }
+    let findings = message_wire::immediate_relationships(&ir);
+    assert_eq!(findings.len(), 1);
+    let record = findings.values().next().unwrap();
+    let request =
+        message_formalization::subject(&format!("entity:{}", source.find("Run</td>").unwrap()));
+    let response =
+        message_formalization::subject(&format!("entity:{}", source.find("run</td>").unwrap()));
+    assert_eq!(
+        record.finding,
+        Finding::Structural {
+            fact: Fact::Relationship {
+                from: response,
+                to: request,
+                relation: Relation::RespondsImmediatelyTo,
+            }
+        }
+    );
+    assert_eq!(record.evidence.len(), 3);
+}
+
+#[test]
+fn opposing_original_omission_defaults_publish_a_conflict_with_both_witnesses() {
+    use crate::workflows::message_semantics::{Fact, Finding};
+    let source = "# Operations
+<table>
+<tr><td rowspan=\"2\">SET</td><td>gain=&lt;integer&gt;</td><td>gain defaults to 2.</td></tr>
+<tr><td>gain defaults to 3.</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["SET"]);
+    let index = message_projection::project(&graph);
+    let entity = index.keys().next().unwrap().clone();
+    let subject = message_formalization::subject(&entity);
+    let make = |fact| Record {
+        evidence: BTreeSet::new(),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported { fact },
+    };
+    let ir = SemanticIr {
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: source.len(),
+        },
+        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        graph,
+        message_index: Some(index),
+        message_semantics: BTreeMap::from([
+            (
+                format!("{subject}:operative"),
+                make(Fact::OperativeDefinition {
+                    message: subject.clone(),
+                }),
+            ),
+            (
+                format!("{subject}:payload_contract"),
+                make(Fact::PayloadContract {
+                    message: subject.clone(),
+                    parameters: BTreeSet::new(),
+                    cardinality: format!("{subject}:cardinality"),
+                }),
+            ),
+        ]),
+    };
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let issue = catalogue
+        .payload_issue(&ir, &entity, &ir.message_index.as_ref().unwrap()[&entity])
+        .unwrap();
+    assert!(matches!(issue.finding, Finding::Conflicting { .. }));
+    let evidence: BTreeSet<_> = ir
+        .graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Evidence { quote, .. } if issue.evidence.contains(&node.id) => {
+                Some(quote.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(evidence.contains("gain defaults to 2."));
+    assert!(evidence.contains("gain defaults to 3."));
+}
+
+#[test]
+fn an_optional_unnamed_slot_survives_recovery_of_an_adjacent_named_key() {
+    use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+    let source = "# Operations
+<table>
+<tr><td rowspan=\"3\">PROBE</td><td>Run the measurement</td><td>0(minimum)</td><td></td></tr>
+<tr><td>Optional sensor_number selects the device.</td><td></td><td>(optional) int sensor number</td></tr>
+<tr><td>Optional probe profile</td><td></td><td>profile=&lt;text&gt;</td></tr>
+</table>";
+    let (graph, _) = graph(source, &["PROBE"]);
+    let index = message_projection::project(&graph);
+    let entity = index.keys().next().unwrap();
+    let subject = message_formalization::subject(entity);
+    let named_id = format!("{subject}:profile");
+    let position_id = format!("{subject}:position");
+    let make = |fact| Record {
+        evidence: BTreeSet::new(),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported { fact },
+    };
+    let prepare = |parameters| {
+        make(Fact::PayloadContract {
+            message: subject.clone(),
+            parameters,
+            cardinality: format!("{subject}:cardinality"),
+        })
+    };
+    let mut records = BTreeMap::from([
+        (
+            format!("{subject}:payload_contract"),
+            prepare(BTreeSet::from([named_id.clone()])),
+        ),
+        (
+            named_id.clone(),
+            make(Fact::Parameter {
+                message: subject.clone(),
+                binding: Binding::Key {
+                    name: "profile".into(),
+                    separator: "=".into(),
+                },
+                value: ValueType::LogicalText {},
+                presence: Presence::Optional {},
+                unit: None,
+                default: None,
+            }),
+        ),
+    ]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let entry = &index[entity];
+    assert_eq!(
+        catalogue.uncovered_optional_positions(entry, &records, &subject),
+        BTreeSet::from(["optional unnamed int position".to_owned()])
+    );
+    let mut positional = make(Fact::Parameter {
+        message: subject.clone(),
+        binding: Binding::Position { index: 0 },
+        value: ValueType::LogicalInteger {},
+        presence: Presence::Optional {},
+        unit: None,
+        default: None,
+    });
+    let evidence = graph
+        .nodes
+        .iter()
+        .find(|node| {
+            matches!(&node.data,
+                NodeData::Evidence { quote, .. } if quote == "(optional) int sensor number"
+            )
+        })
+        .unwrap();
+    positional.evidence.insert(evidence.id.clone());
+    records.insert(position_id.clone(), positional);
+    assert!(
+        !catalogue
+            .uncovered_optional_positions(entry, &records, &subject)
+            .is_empty()
+    );
+    records.insert(
+        format!("{subject}:payload_contract"),
+        prepare(BTreeSet::from([named_id, position_id])),
+    );
+    assert!(
+        catalogue
+            .uncovered_optional_positions(entry, &records, &subject)
+            .is_empty()
+    );
+}

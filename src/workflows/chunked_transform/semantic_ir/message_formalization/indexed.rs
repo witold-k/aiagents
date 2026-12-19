@@ -59,13 +59,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         {
             return None;
         }
-        let operative = prior.records.get(&format!("{subject}:operative"))?;
-        let selected = base
-            .occurrences
-            .iter()
-            .filter(|(anchor, _)| operative.evidence.contains(*anchor))
-            .flat_map(|(_, spans)| spans.iter().cloned())
-            .collect::<BTreeSet<_>>();
+        let selected = base.recovery_scope(prior);
         let patterns = open_patterns(
             selected
                 .iter()
@@ -74,13 +68,14 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         if patterns.is_empty() {
             return None;
         }
-        if prior
+        if let Some(Fact::PayloadContract { parameters, .. }) = prior
             .records
-            .contains_key(&format!("{subject}:payload_contract"))
+            .get(&format!("{subject}:payload_contract"))
+            .and_then(|record| record.finding.supported_fact())
             && patterns.iter().all(|(prefix, &minimum)| {
-                prior.records.values().any(|record| {
+                parameters.iter().any(|id| {
                     matches!(
-                        record.finding.supported_fact(),
+                        prior.records.get(id).and_then(|record| record.finding.supported_fact()),
                         Some(Fact::Parameter {
                             binding: Binding::IndexedKey { prefix: known, separator, domain },
                             ..
@@ -121,7 +116,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 RECONCILE,
                 RECONCILE_POSITION,
                 &serde_json::json!(prior.records).to_string(),
-                "indexed payload review with partial family reuse",
+                "indexed payload review with independent alternative after draft rejection",
             ],
         )
     }
@@ -130,31 +125,75 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         &self,
         prior: &Review,
         llm: &LlmCall<'_>,
+        issues: &mut Vec<String>,
     ) -> Result<Option<Review>, LlmCallResult> {
-        let request = |prompt, context, max_tokens, review| match llm.run_semantic_text_step(
-            prompt,
-            context,
-            llm.max_tokens().min(max_tokens),
-            review,
-        ) {
-            Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
-            result => result,
-        };
-        let proposal = if let Some(proposal) = self
+        self.interpret_with(prior, issues, |prompt, context, max_tokens, review| {
+            let answer = if prompt == RECONCILE_POSITION {
+                llm.evidence_review(|| llm.run_text_choice_step(prompt, context, 2))
+            } else {
+                llm.run_semantic_text_step(
+                    prompt,
+                    context,
+                    llm.max_tokens().min(max_tokens),
+                    review,
+                )
+            };
+            match answer {
+                Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+                result => result,
+            }
+        })
+    }
+
+    fn interpret_with<E>(
+        &self,
+        prior: &Review,
+        issues: &mut Vec<String>,
+        mut request: impl FnMut(&str, &str, u32, bool) -> Result<String, E>,
+    ) -> Result<Option<Review>, E> {
+        let draft = self
             .draft_from_prior(prior)
             .or_else(|| self.draft_from_enum())
-        {
-            proposal
-        } else {
-            let answer = request(INTERPRET, &self.context, 900, false)?;
-            let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
-                return Ok(None);
-            };
-            proposal
-        };
-        let Some(candidate) = self.admit(prior, &proposal) else {
+            .and_then(|proposal| {
+                self.admit(prior, &proposal)
+                    .map(|candidate| (proposal, candidate))
+            });
+        if let Some((proposal, candidate)) = &draft {
+            if self.verify(prior, proposal, candidate, &mut request)? {
+                return Ok(Some(candidate.clone()));
+            }
+            issues.push("indexed_draft_review_rejected".into());
+        }
+        let answer = request(INTERPRET, &self.context, 900, false)?;
+        let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
+            issues.push("indexed_proposal_absent_or_malformed".into());
             return Ok(None);
         };
+        let Some(candidate) = self.admit(prior, &proposal) else {
+            issues.push("indexed_proposal_does_not_bind".into());
+            return Ok(None);
+        };
+        if draft
+            .as_ref()
+            .is_some_and(|(_, reviewed)| reviewed.records == candidate.records)
+        {
+            issues.push("indexed_proposal_repeats_rejected_draft".into());
+            return Ok(None);
+        }
+        if !self.verify(prior, &proposal, &candidate, &mut request)? {
+            issues.push("indexed_proposal_review_rejected".into());
+            return Ok(None);
+        }
+        Ok(Some(candidate))
+    }
+
+    fn verify<E>(
+        &self,
+        prior: &Review,
+        proposal: &Proposal,
+        candidate: &Review,
+        request: &mut impl FnMut(&str, &str, u32, bool) -> Result<String, E>,
+    ) -> Result<bool, E> {
         let input = format!(
             "{}\n{}",
             self.context,
@@ -168,7 +207,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             && !(accepted(request(VERIFY_LAYOUT, &input, 96, true)?)
                 && accepted(request(VERIFY_DOMAINS, &input, 96, true)?))
         {
-            return Ok(None);
+            return Ok(false);
         }
         let changes: Vec<_> = prior
             .records
@@ -206,21 +245,15 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                     ) && candidate.records.contains_key(id)
                 });
             let reconciled = if position_only {
-                match llm
-                    .evidence_review(|| llm.run_text_choice_step(RECONCILE_POSITION, &input, 2))
-                {
-                    Ok(answer) => answer.trim() == "1",
-                    Err(LlmCallResult::BlankTextCompletion) => false,
-                    Err(error) => return Err(error),
-                }
+                request(RECONCILE_POSITION, &input, 2, true)?.trim() == "1"
             } else {
                 accepted(request(RECONCILE, &input, 96, true)?)
             };
             if !reconciled {
-                return Ok(None);
+                return Ok(false);
             }
         }
-        Ok(Some(candidate))
+        Ok(true)
     }
 
     fn draft_from_prior(&self, prior: &Review) -> Option<Proposal> {
@@ -651,13 +684,18 @@ fn minimum_count_hint<'a>(quotes: impl Iterator<Item = &'a str>) -> Option<usize
     let mut hints = BTreeSet::new();
     for quote in quotes {
         let lower = quote.to_ascii_lowercase();
-        for (start, _) in lower.match_indices("minimum of ") {
-            let suffix = &lower[start + "minimum of ".len()..];
-            let Some((number, rest)) = suffix.split_once(' ') else {
-                continue;
-            };
-            if rest.starts_with("parameter") || rest.starts_with("field") {
-                hints.extend(number.parse::<usize>().ok());
+        for cue in ["minimum of ", "at least "] {
+            for (start, clue) in lower.match_indices(cue) {
+                let suffix = &lower[start + clue.len()..];
+                let Some((number, rest)) = suffix.split_once(' ') else {
+                    continue;
+                };
+                if rest.starts_with("parameter") || rest.starts_with("field") {
+                    hints.extend(
+                        message_wire::unsigned_number(number)
+                            .and_then(|value| usize::try_from(value).ok()),
+                    );
+                }
             }
         }
         for (end, _) in lower.match_indices("(minimum)") {

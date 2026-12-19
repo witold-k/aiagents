@@ -135,6 +135,7 @@ fn progress_recognizes_changes_in_finding_content_with_an_unchanged_count() {
                 finding,
             },
         )]),
+        attempts: BTreeMap::new(),
         discriminators: BTreeMap::new(),
     };
     let initial = make_progress(Finding::Unknown {
@@ -174,4 +175,27 @@ fn refinement_invalidates_only_consumers_of_changed_records() {
         dependent_records(&graph, ["contract_a"].into_iter()),
         BTreeSet::from(["contract_a".into(), "wire_a".into(), "scope_a".into()])
     );
+}
+
+#[test]
+fn finishing_an_indexed_review_counts_as_progress_before_trying_other_layouts() {
+    let before = CompletionProgress {
+        records: BTreeMap::new(),
+        discriminators: BTreeMap::new(),
+        attempts: BTreeMap::new(),
+    };
+    let after = CompletionProgress {
+        records: before.records.clone(),
+        discriminators: before.discriminators.clone(),
+        attempts: BTreeMap::from([(
+            "indexed_payload_review:entity:23".into(),
+            (
+                "evidence-fingerprint".into(),
+                AttemptOutcome::Exhausted {
+                    reason: "no_complete_compatible_refinement".into(),
+                },
+            ),
+        )]),
+    };
+    assert!(before != after);
 }
