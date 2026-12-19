@@ -315,11 +315,7 @@ pub(super) fn explicit_keys_with_labels<'a>(
             // Converted type lists may run a positional field label into a following key.
             // A separate exact label and the preceding type are both needed for retrieval.
             let prefix = source[..offset - key.len()].trim_end();
-            let kind = prefix.rsplit(|c: char| !c.is_ascii_alphabetic()).next()?;
-            if !["int", "integer", "float", "decimal", "string"]
-                .iter()
-                .any(|label| kind.eq_ignore_ascii_case(label))
-            {
+            if !has_preceding_type(prefix, key) {
                 return Some(key);
             }
             let mut matching = labels
@@ -332,6 +328,32 @@ pub(super) fn explicit_keys_with_labels<'a>(
             }
         })
         .collect()
+}
+
+fn has_preceding_type(prefix: &str, merged_key: &str) -> bool {
+    let types = ["int", "integer", "float", "decimal", "string"];
+    let Some(token) = prefix
+        .rsplit(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .next()
+    else {
+        return false;
+    };
+    if types.iter().any(|kind| token.eq_ignore_ascii_case(kind)) {
+        return true;
+    }
+    // Conversion can also remove the boundary between the previous
+    // positional label and the next type word. Require the code-like labels
+    // and an earlier intact type marker before using a separate key witness.
+    let lower = token.to_ascii_lowercase();
+    merged_key.contains('_')
+        && types.iter().any(|kind| {
+            lower
+                .strip_suffix(kind)
+                .is_some_and(|label| label.contains('_'))
+        })
+        && prefix[..prefix.len() - token.len()]
+            .split(|c: char| !c.is_ascii_alphabetic() && c != '_')
+            .any(|word| types.iter().any(|kind| word.eq_ignore_ascii_case(kind)))
 }
 
 pub(super) fn assigned_key(source: &str, offset: usize) -> Option<&str> {
@@ -3032,9 +3054,21 @@ impl<'a> Offer<'a> {
                     Binding::IndexedKey { .. } | Binding::Payload {} => return None,
                 };
                 (trigger != key
-                    && selected
-                        .iter()
-                        .any(|id| contains_token(&self.source[self.excerpts[id].clone()], trigger)))
+                    && selected.iter().any(|id| {
+                        self.source[self.excerpts[id].clone()]
+                            .split(['.', ';', '\n'])
+                            .any(|clause| {
+                                let lower = clause.to_ascii_lowercase();
+                                contains_token(clause, trigger)
+                                    && ["if", "when", "unless"]
+                                        .iter()
+                                        .any(|cue| contains_token(&lower, cue))
+                                    && (contains_token(clause, key)
+                                        || ["this field", "this parameter", "this key"]
+                                            .iter()
+                                            .any(|phrase| lower.contains(phrase)))
+                            })
+                    }))
                 .then_some((name, fact))
             })
             .collect()
@@ -3263,6 +3297,23 @@ impl<'a> Offer<'a> {
     }
 
     fn named_refinement_keys(&self, prior: &Review) -> BTreeSet<&str> {
+        if !self.named_cells.is_empty() {
+            let selected = self.recovery_scope(prior);
+            return self
+                .named_cells
+                .iter()
+                .filter_map(|(key, witnesses)| {
+                    selected
+                        .iter()
+                        .any(|id| {
+                            witnesses
+                                .iter()
+                                .any(|witness| span_contains(&self.excerpts[id], witness))
+                        })
+                        .then_some(key.as_str())
+                })
+                .collect();
+        }
         prior
             .records
             .get(&format!("{}:operative", self.subject()))

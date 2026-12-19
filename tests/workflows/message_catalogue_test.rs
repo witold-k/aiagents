@@ -377,9 +377,10 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     let source = "# Operations
 <table>
 <tr><td>READ</td><td>Delay before reporting (gateTime)</td><td>int active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
+<tr><td>WAIT</td><td>Delay before reporting (gateTime)</td><td>int flagsint active_channel_countint active_channel_indexgateTime=&lt;int seconds&gt;</td></tr>
 <tr><td>WRITE</td><td>A setting for the output</td><td>alien=&lt;integer&gt;</td></tr>
 </table>";
-    let (graph, _) = graph(source, &["READ", "WRITE"]);
+    let (graph, _) = graph(source, &["READ", "WAIT", "WRITE"]);
     let index = message_projection::project(&graph);
     let entity = format!("entity:{}", source.find("READ").unwrap());
     let subject = message_formalization::subject(&entity);
@@ -414,6 +415,12 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     assert!(context.contains("Delay before reporting (gateTime)"));
     assert!(!context.contains("alien"));
     assert!(selected.contains(&format!("evidence:{start}:{}", start + "READ".len())));
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let wait = format!("entity:{}", source.find("WAIT").unwrap());
+    assert_eq!(
+        catalogue.named_slots(&ir.message_index.as_ref().unwrap()[&wait]),
+        BTreeSet::from(["gateTime"])
+    );
 }
 
 #[test]
