@@ -893,6 +893,7 @@ pub(super) enum Relation {
     RespondsTo,
     RespondsImmediatelyTo,
     ControlsPeriodOf,
+    UsesConfigurationOf,
     RequiresPrior,
 }
 

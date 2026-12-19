@@ -366,6 +366,8 @@ impl SemanticIr {
         let cached = completion.checkpoint.message_formalization_reviews.len()
             + completion.checkpoint.message_identifier_reviews.len();
         let mut passes = 0;
+        let mut semantic_passes = 0;
+        let mut strategy_only_passes = 0;
         let mut interruption = catalogue.interruption;
         let mut stop = if interruption.is_some() {
             "catalogue_interrupted"
@@ -393,7 +395,14 @@ impl SemanticIr {
                     return Err(error);
                 }
             }
-            if completion.progress() == before_pass {
+            let after_pass = completion.progress();
+            if before_pass.records != after_pass.records
+                || before_pass.discriminators != after_pass.discriminators
+            {
+                semantic_passes += 1;
+            } else if before_pass.attempts != after_pass.attempts {
+                strategy_only_passes += 1;
+            } else {
                 stop = "no_progress";
                 break;
             }
@@ -430,6 +439,18 @@ impl SemanticIr {
             "catalogue_interrupted" | "inference_interrupted" => "provider_interrupted",
             _ => "inference_budget_exhausted",
         };
+        let mut exhausted_reasons = BTreeMap::<_, usize>::new();
+        let mut review_diagnostics = BTreeMap::<_, usize>::new();
+        for attempt in completion.checkpoint.message_completion_attempts.values() {
+            if let AttemptOutcome::Exhausted { reason } = &attempt.outcome
+                && let Some(kind) = reason.split([':', ',']).next()
+            {
+                *exhausted_reasons.entry(kind).or_default() += 1;
+            }
+            for issue in &attempt.issues {
+                *review_diagnostics.entry(issue).or_default() += 1;
+            }
+        }
         let admitted_with_note = |note: &str| {
             completion
                 .checkpoint
@@ -447,6 +468,9 @@ impl SemanticIr {
             "termination": {
                 "kind": termination,
                 "messages_by_primary_blocker": blockers,
+                "semantic_change_passes": semantic_passes,
+                "strategy_only_passes": strategy_only_passes,
+                "exhausted_attempts_by_reason": exhausted_reasons,
             },
             "typed_records_before": before,
             "typed_records_after": completion.ir.message_semantics.len(),
@@ -475,6 +499,7 @@ impl SemanticIr {
                 completion.checkpoint.message_completion_attempts.values().map(|attempt| &attempt.outcome)
             ),
             "attempts": completion.checkpoint.message_completion_attempts,
+            "review_diagnostics": review_diagnostics,
             "unavailable_stages": completion.blocked,
             "message_outcomes": remaining,
         });
@@ -696,6 +721,7 @@ impl<'document> Completion<'document, '_> {
 
     fn semantic_coverage(&self) -> Value {
         use message_projection::RequirementStatus;
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
         let messages: Vec<_> = self
             .ir
             .message_index
@@ -703,7 +729,35 @@ impl<'document> Completion<'document, '_> {
             .flatten()
             .map(|(_, entry)| entry)
             .collect();
-        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let mut obligations = BTreeMap::from([
+            ("named_slots", 0),
+            ("indexed_families", 0),
+            ("fixed_values", 0),
+            ("positional_defaults", 0),
+            ("named_defaults", 0),
+            ("optional_positions", 0),
+            ("numeric_positions", 0),
+            ("units", 0),
+        ]);
+        for (entity, entry) in self.ir.message_index.iter().flatten() {
+            let gaps = catalogue.payload_gaps(self.ir, entity, entry);
+            let subject = message_formalization::subject(entity);
+            let units = catalogue
+                .unit_conflict(entry, &self.ir.message_semantics, &subject)
+                .map_or(0, |conflict| conflict.fields.len());
+            for (name, count) in [
+                ("named_slots", gaps.named.len()),
+                ("indexed_families", gaps.indexed.len()),
+                ("fixed_values", gaps.fixed.len()),
+                ("positional_defaults", gaps.positional_defaults.len()),
+                ("named_defaults", gaps.named_defaults.len()),
+                ("optional_positions", gaps.optional_positions.len()),
+                ("numeric_positions", gaps.numeric_positions.len()),
+                ("units", units),
+            ] {
+                *obligations.get_mut(name).expect("known obligation") += count;
+            }
+        }
         let facts = self
             .ir
             .message_semantics
@@ -715,6 +769,7 @@ impl<'document> Completion<'document, '_> {
             "conflicting_identities": messages.iter().filter(|entry| entry.identity_status() == RequirementStatus::Conflicting).count(),
             "unresolved_identities": messages.iter().filter(|entry| entry.identity_status() == RequirementStatus::Unresolved).count(),
             "declaration_authority_gaps": messages.iter().filter(|entry| catalogue.authority_gap(entry).is_some()).count(),
+            "unresolved_source_obligations": obligations,
             "supported_discriminators": messages.iter().filter(|entry| matches!(
                 entry.wire_discriminator, Some(message_identifier::IdentifierAssessment::ModelSupported { .. })
             )).count(),
@@ -1292,31 +1347,23 @@ impl<'document> Completion<'document, '_> {
             .named_positional_defaults(message)
             .into_iter()
             .find_map(|(index, witnesses)| {
-                let Some(first) = witnesses
+                let first = witnesses
                     .first()
-                    .filter(|first| witnesses.iter().all(|other| other.value == first.value))
-                else {
-                    return None;
-                };
+                    .filter(|first| witnesses.iter().all(|other| other.value == first.value))?;
                 let evidence = witnesses
                     .iter()
                     .flat_map(|witness| &witness.evidence)
                     .map(|span| format!("evidence:{}:{}", span.start, span.end))
                     .collect::<BTreeSet<_>>();
-                let Some((id, candidate)) = message_payload_quality::restore_positional_default(
+                let (id, candidate) = message_payload_quality::restore_positional_default(
                     &prior,
                     subject,
                     index,
                     &first.value,
                     &evidence,
-                ) else {
-                    return None;
-                };
-                let Some(context) =
-                    offer.positional_default_context(&prior, &candidate, &id, &evidence)
-                else {
-                    return None;
-                };
+                )?;
+                let context =
+                    offer.positional_default_context(&prior, &candidate, &id, &evidence)?;
                 let target = format!("positional_default_review:{entity}:{index}");
                 if self.refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])) {
                     return None;

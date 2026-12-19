@@ -98,11 +98,9 @@ pub(super) fn periodic_relationship(ir: &SemanticIr, wire: &str) -> Option<(Stri
     ))
 }
 
-const IMMEDIATE_RELATION_SUFFIX: &str = ":relationship:responds_immediately_to";
-
-/// Recover an explicit response clause between unambiguous operative occurrences.
-/// This establishes the response relationship independently of codec readiness.
-pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> {
+/// Recover explicit same-document references between unambiguous operative
+/// occurrences, including relationships that impose no wire constraint.
+pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> {
     use crate::workflows::message_semantics::Relation;
     let Some(index) = ir.message_index.as_ref() else {
         return BTreeMap::new();
@@ -147,44 +145,52 @@ pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Recor
         }
     }
     let mut derived = BTreeMap::<_, Record>::new();
-    for (entity, (request_definition, request_subject, request_name)) in &eligible {
+    for (entity, (definition, subject, name)) in &eligible {
         let entry = &index[*entity];
         for (span, quote) in catalogue.payload_quotes(entry) {
             for clause in quote.split(". ").map(str::trim) {
-                let Some((request, response)) = immediate_response_clause(clause) else {
-                    continue;
+                let (peer, kind, outgoing) = match immediate_response_clause(clause) {
+                    Some((request, response)) if request == *name => {
+                        (response, Relation::RespondsImmediatelyTo, false)
+                    }
+                    _ => match configuration_match_clause(clause) {
+                        Some(target) => (target, Relation::UsesConfigurationOf, true),
+                        None => continue,
+                    },
                 };
-                if request != *request_name {
-                    continue;
-                }
-                let Some(response_entity) = identities
-                    .get(response)
+                let Some(peer_entity) = identities
+                    .get(peer)
                     .and_then(|entities| entities.first().filter(|_| entities.len() == 1))
-                    .filter(|response_entity| *response_entity != entity)
+                    .filter(|peer_entity| *peer_entity != entity)
                 else {
                     continue;
                 };
-                let (response_definition, response_subject, _) = &eligible[response_entity];
-                let key = format!("{response_subject}{IMMEDIATE_RELATION_SUFFIX}:{entity}");
-                let evidence = ir.message_semantics[request_definition]
+                let (peer_definition, peer_subject, _) = &eligible[peer_entity];
+                let (from, to, target, suffix) = if outgoing {
+                    (subject, peer_subject, peer_entity, "uses_configuration_of")
+                } else {
+                    (peer_subject, subject, entity, "responds_immediately_to")
+                };
+                let key = format!("{from}:relationship:{suffix}:{target}");
+                let evidence = ir.message_semantics[definition]
                     .evidence
-                    .union(&ir.message_semantics[response_definition].evidence)
+                    .union(&ir.message_semantics[peer_definition].evidence)
                     .cloned()
                     .chain(std::iter::once(evidence_id(span)))
                     .collect::<BTreeSet<_>>();
                 let relation = derived.entry(key).or_insert_with(|| Record {
                     evidence: BTreeSet::new(),
                     requires: BTreeSet::from([
-                        response_definition.clone(),
-                        response_subject.clone(),
-                        request_definition.clone(),
-                        request_subject.clone(),
+                        peer_definition.clone(),
+                        peer_subject.clone(),
+                        definition.clone(),
+                        subject.clone(),
                     ]),
                     finding: Finding::Structural {
                         fact: Fact::Relationship {
-                            from: response_subject.clone(),
-                            to: request_subject.clone(),
-                            relation: Relation::RespondsImmediatelyTo,
+                            from: from.clone(),
+                            to: to.clone(),
+                            relation: kind,
                         },
                     },
                 });
@@ -195,30 +201,84 @@ pub(super) fn immediate_relationships(ir: &SemanticIr) -> BTreeMap<String, Recor
     let mut replies = BTreeMap::new();
     for record in derived.values() {
         if let Finding::Structural {
-            fact: Fact::Relationship { to, .. },
+            fact:
+                Fact::Relationship {
+                    to,
+                    relation: Relation::RespondsImmediatelyTo,
+                    ..
+                },
         } = &record.finding
         {
             *replies.entry(to.clone()).or_insert(0) += 1;
         }
     }
     derived.retain(|_, record| {
-        matches!(&record.finding,
-            Finding::Structural { fact: Fact::Relationship { to, .. } } if replies[to] == 1
+        !matches!(&record.finding,
+            Finding::Structural { fact: Fact::Relationship { to, relation: Relation::RespondsImmediatelyTo, .. } } if replies[to] != 1
         )
     });
     derived
 }
 
+fn configuration_match_clause(clause: &str) -> Option<&str> {
+    let (context, rule) = clause
+        .trim_end_matches('.')
+        .split_once(" must match the number of ")
+        .or_else(|| {
+            clause
+                .trim_end_matches('.')
+                .split_once(" should match the number of ")
+        })?;
+    if context.is_empty()
+        || context
+            .to_ascii_lowercase()
+            .split(|ch: char| !ch.is_ascii_alphabetic())
+            .any(|token| {
+                matches!(
+                    token,
+                    "example" | "if" | "when" | "unless" | "not" | "never"
+                )
+            })
+    {
+        return None;
+    }
+    let (quantity, configuration) = rule.split_once(" configured in ")?;
+    actor_label(quantity).then_some(())?;
+    quoted_selector(configuration)
+}
+
 fn immediate_response_clause(clause: &str) -> Option<(&str, &str)> {
+    if let Some((condition, result)) = clause
+        .trim_end_matches('.')
+        .strip_prefix("When ")
+        .and_then(|clause| clause.split_once(", "))
+        && let Some((sender, request)) = condition.split_once(" issues a ")
+        && let Some((receiver, response)) = result.split_once(" immediately responds with a ")
+        && actor_label(sender)
+        && actor_label(receiver)
+    {
+        return Some((quoted_selector(request)?, quoted_selector(response)?));
+    }
     let (sender, clauses) = clause
         .trim_end_matches('.')
         .split_once(" responds immediately to each ")?;
-    if sender.is_empty()
-        || sender.split_whitespace().any(|token| {
-            !token
+    if !actor_label(sender) {
+        return None;
+    }
+    let (request, response) = clauses.split_once(" command with a single ")?;
+    let response = response
+        .strip_suffix(" response")
+        .or_else(|| response.strip_suffix(" reply"))?;
+    Some((quoted_selector(request)?, quoted_selector(response)?))
+}
+
+fn actor_label(label: &str) -> bool {
+    !label.is_empty()
+        && label.split_whitespace().all(|token| {
+            token
                 .chars()
                 .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
-                || [
+                && ![
                     "if",
                     "when",
                     "unless",
@@ -235,14 +295,6 @@ fn immediate_response_clause(clause: &str) -> Option<(&str, &str)> {
                 .iter()
                 .any(|word| token.eq_ignore_ascii_case(word))
         })
-    {
-        return None;
-    }
-    let (request, response) = clauses.split_once(" command with a single ")?;
-    let response = response
-        .strip_suffix(" response")
-        .or_else(|| response.strip_suffix(" reply"))?;
-    Some((quoted_selector(request)?, quoted_selector(response)?))
 }
 
 fn quoted_selector(text: &str) -> Option<&str> {

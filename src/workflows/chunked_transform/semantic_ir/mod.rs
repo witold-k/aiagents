@@ -2589,7 +2589,7 @@ impl SemanticIr {
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
-        let mut response_relationships = None;
+        let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
             if let Some(subject) = id.strip_suffix(message_payload_quality::UNIT_ISSUE) {
                 let expected = subject
@@ -2635,9 +2635,9 @@ impl SemanticIr {
                         message_wire::periodic_relationship(self, &format!("{from}:text_wire"))
                             .is_some_and(|(key, derived)| &key == id && &derived == record)
                     }
-                    Relation::RespondsImmediatelyTo => {
-                        response_relationships
-                            .get_or_insert_with(|| message_wire::immediate_relationships(self))
+                    Relation::RespondsImmediatelyTo | Relation::UsesConfigurationOf => {
+                        source_relationships
+                            .get_or_insert_with(|| message_wire::source_relationships(self))
                             .get(id)
                             == Some(record)
                     }
@@ -3381,8 +3381,8 @@ impl SemanticIr {
         for (id, relationship) in relationships {
             self.message_semantics.entry(id).or_insert(relationship);
         }
-        let immediate = message_wire::immediate_relationships(self);
-        self.message_semantics.extend(immediate);
+        let relationships = message_wire::source_relationships(self);
+        self.message_semantics.extend(relationships);
         let catalogue = message_catalogue::Catalogue::from_graph(&self.graph);
         let issues: Vec<_> = self
             .message_index

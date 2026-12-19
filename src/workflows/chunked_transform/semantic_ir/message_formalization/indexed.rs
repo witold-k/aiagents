@@ -466,11 +466,8 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         let selected = selected
             .iter()
             .enumerate()
-            .filter_map(|(index, (id, span))| {
-                self.selected
-                    .contains(*id)
-                    .then(|| (index + 1, &self.base.source[(*span).clone()]))
-            })
+            .filter(|(_, (id, _))| self.selected.contains(*id))
+            .map(|(index, (_, span))| (index + 1, &self.base.source[(*span).clone()]))
             .collect::<Vec<_>>();
         let cardinality_evidence = selected
             .iter()

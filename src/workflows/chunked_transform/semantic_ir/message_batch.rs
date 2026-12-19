@@ -735,6 +735,9 @@ impl Batch<'_> {
             "derived_immediate_response_relationships": counts(|finding| matches!(
                 finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::RespondsImmediatelyTo, .. } }
             )),
+            "derived_configuration_relationships": counts(|finding| matches!(
+                finding, Finding::Structural { fact: Fact::Relationship { relation: Relation::UsesConfigurationOf, .. } }
+            )),
             "ready_generated_message_scopes": self.ready_message_scopes,
             "source_ready_message_scopes": source_ready_scopes,
             "prepared_message_scopes": prepared_scopes,

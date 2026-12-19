@@ -444,10 +444,17 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
 <tr><td>Run</td><td>The receiver responds immediately to each ‘Run’ command with a single ‘run’ response.</td></tr>
 <tr><td>run</td><td>Result for the current operation.</td></tr>
 <tr><td>RUN</td><td>The receiver never responds immediately to each ‘RUN’ command with a single ‘run’ response.</td></tr>
+<tr><td>Setup</td><td>Configure the channels.</td></tr>
+<tr><td>Apply</td><td>These values should match the number of input and output channels configured in ‘Setup’. When the sender issues a ‘Apply’, the receiver immediately responds with a ‘apply’.</td></tr>
+<tr><td>apply</td><td>Apply result.</td></tr>
+<tr><td>Print</td><td>In this example, the values should match the number of channels configured in ‘Setup’.</td></tr>
 </table>
 # Examples
 <table><tr><td>run</td><td>Illustrative duplicate.</td></tr></table>";
-    let (graph, _) = graph(source, &["Run", "run", "RUN"]);
+    let (graph, _) = graph(
+        source,
+        &["Run", "run", "RUN", "Setup", "Apply", "apply", "Print"],
+    );
     let index = message_projection::project(&graph);
     let mut ir = SemanticIr {
         document: Document {
@@ -486,24 +493,42 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
             },
         );
     }
-    let findings = message_wire::immediate_relationships(&ir);
-    assert_eq!(findings.len(), 1);
-    let record = findings.values().next().unwrap();
+    let findings = message_wire::source_relationships(&ir);
+    assert_eq!(findings.len(), 3);
     let request =
         message_formalization::subject(&format!("entity:{}", source.find("Run</td>").unwrap()));
     let response =
         message_formalization::subject(&format!("entity:{}", source.find("run</td>").unwrap()));
-    assert_eq!(
-        record.finding,
-        Finding::Structural {
-            fact: Fact::Relationship {
-                from: response,
-                to: request,
-                relation: Relation::RespondsImmediatelyTo,
-            }
-        }
-    );
-    assert_eq!(record.evidence.len(), 3);
+    let assert_finding = |finding| {
+        let record = findings
+            .values()
+            .find(|record| record.finding == finding)
+            .unwrap();
+        assert_eq!(record.evidence.len(), 3);
+    };
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: response,
+            to: request,
+            relation: Relation::RespondsImmediatelyTo,
+        },
+    });
+    let subject =
+        |name| message_formalization::subject(&format!("entity:{}", source.find(name).unwrap()));
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: subject("Apply</td>"),
+            to: subject("Setup</td>"),
+            relation: Relation::UsesConfigurationOf,
+        },
+    });
+    assert_finding(Finding::Structural {
+        fact: Fact::Relationship {
+            from: subject("apply</td>"),
+            to: subject("Apply</td>"),
+            relation: Relation::RespondsImmediatelyTo,
+        },
+    });
 }
 
 #[test]
