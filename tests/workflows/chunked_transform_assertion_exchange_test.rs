@@ -5894,6 +5894,11 @@ fn an_explicitly_optional_key_can_recover_correct_presence_and_count() {
     check_required_payload_count(PresenceCase::Optional);
 }
 
+#[test]
+fn offline_replay_withholds_wire_reviews_when_their_local_semantic_context_is_stale() {
+    check_required_payload_count(PresenceCase::StaleReplay);
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PresenceCase {
     Rejected,
@@ -5902,6 +5907,7 @@ enum PresenceCase {
     Continuation,
     Partial,
     Optional,
+    StaleReplay,
 }
 
 fn check_required_payload_count(case: PresenceCase) {
@@ -5928,7 +5934,7 @@ fn check_required_payload_count(case: PresenceCase) {
         field_id.clone()
     };
     let resume_requested = requested.clone();
-    let (dir, first, output) = run_fixture_with_options(
+    let (dir, mut first, output) = run_fixture_with_options(
         &format!("required-source-count-{case:?}"),
         SOURCE,
         match case {
@@ -6154,6 +6160,32 @@ fn main() {{
                 .iter()
                 .any(|blocker| blocker["requirement"] == "source_payload_cardinality")
         );
+    }
+    if case == PresenceCase::StaleReplay {
+        let path = dir.join("source_messages.v10.checkpoint.json");
+        let mut checkpoint = read_json(&path);
+        assert!(
+            checkpoint["message_formalization_reviews"][&entity]["records"]
+                [format!("message_semantic:{entity}:operative")]
+            .is_object()
+        );
+        checkpoint["message_formalization_reviews"][&entity]["fingerprint"] =
+            json!("different original authority context");
+        let bytes = serde_json::to_vec(&checkpoint).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        let output = first
+            .env("AIFIX_IDENTITY_REPLAY", "1")
+            .env("AIFIX_OFFLINE_REPLAY", "1")
+            .env("AIFIX_LLM_STRUCTURE", "1")
+            .args(["--document-wide", "stale"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        let stale = read_json(&dir.join("stale/manifest.json"));
+        assert_eq!(stale["counts"]["generated_artifacts"], 0);
+        assert_eq!(stale["messages"][&entity]["operative"]["outgoing"], false);
+        assert!(read_json(&publication.join("manifest.json"))["messages"][&entity].is_string());
     }
     fs::remove_dir_all(dir).unwrap();
 }

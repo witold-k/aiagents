@@ -3310,6 +3310,7 @@ impl SemanticIr {
         source: &str,
     ) -> Result<(), String> {
         let mut evidence = BTreeMap::new();
+        let mut stale = BTreeSet::new();
         for (entity, review) in reviews
             .iter()
             .filter(|(target, review)| !target.starts_with("wire:") && !review.records.is_empty())
@@ -3323,6 +3324,14 @@ impl SemanticIr {
                     .bind(review)?
             } else {
                 let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                    let owner = entity.strip_suffix("@response").unwrap_or(entity);
+                    if self
+                        .message_index
+                        .as_ref()
+                        .is_some_and(|index| index.contains_key(owner))
+                    {
+                        stale.extend(review.records.keys().cloned());
+                    }
                     continue;
                 };
                 if self.has_formalized_subject(&offer.subject()) {
@@ -3336,6 +3345,7 @@ impl SemanticIr {
                 offer.bind(review)?
             };
             if bound.is_empty() {
+                stale.extend(review.records.keys().cloned());
                 continue;
             }
             evidence.extend(bound.into_iter().map(|n| (n.id.clone(), n)));
@@ -3352,7 +3362,6 @@ impl SemanticIr {
                         .contains_key(&message_wire::record_id(target))
             })
             .collect::<Vec<_>>();
-        let mut stale = BTreeSet::new();
         while !pending.is_empty() {
             let count = pending.len();
             let mut deferred = Vec::new();
@@ -3360,10 +3369,11 @@ impl SemanticIr {
                 if attempts
                     .get(target)
                     .is_some_and(|attempt| !attempt.admitted())
-                    || review
-                        .records
-                        .values()
-                        .any(|record| record.requires.iter().any(|id| stale.contains(id)))
+                    || review.records.values().any(|record| {
+                        record.requires.iter().any(|id| {
+                            stale.contains(id) && !self.message_semantics.contains_key(id)
+                        })
+                    })
                 {
                     stale.extend(review.records.keys().cloned());
                     continue;
