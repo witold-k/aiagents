@@ -145,6 +145,7 @@ struct SourceBlockers<'a> {
     selector_peers: &'a [&'a str],
     authority: Option<message_catalogue::DeclarationRole>,
     payload_gaps: Option<&'a message_catalogue::PayloadGaps<'a>>,
+    unit_conflict: Option<&'a message_payload_quality::UnitConflict<'a>>,
     examples: &'a [FrameExample<'a>],
     format_exclusions: Option<&'a FormatExclusions<'a>>,
 }
@@ -453,6 +454,7 @@ impl Batch<'_> {
         let mut unresolved_positional_defaults = 0;
         let mut unresolved_named_defaults = 0;
         let mut unresolved_optional_positions = 0;
+        let mut unresolved_source_units = 0;
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
         let mut unresolved_variants = 0;
@@ -580,10 +582,15 @@ impl Batch<'_> {
                         .get(&value.to_string())
                         .is_some_and(|ids| ids.len() == 1)
             });
+            let unit_conflict = catalogue.unit_conflict(entry, &ir.message_semantics, &subject);
+            unresolved_source_units += unit_conflict
+                .as_ref()
+                .map_or(0, |conflict| conflict.fields.len());
             let source_blockers = SourceBlockers {
                 selector_peers: &selector_peers,
                 authority: authority_gap,
                 payload_gaps: Some(&source_gaps),
+                unit_conflict: unit_conflict.as_ref(),
                 examples: if unique_example_owner {
                     &source_examples
                 } else {
@@ -714,6 +721,7 @@ impl Batch<'_> {
             "unresolved_source_positional_defaults": unresolved_positional_defaults,
             "unresolved_source_named_defaults": unresolved_named_defaults,
             "unresolved_source_optional_positions": unresolved_optional_positions,
+            "unresolved_source_units": unresolved_source_units,
             "complete_directional_payload_contracts": complete_payloads,
             "confirmed_relationships": ir.graph.nodes.iter().filter(|node| matches!(
                 node.data, NodeData::Relationship { status: RelationshipStatus::Supported, .. }
@@ -853,6 +861,23 @@ impl Batch<'_> {
                     }
                     .into(),
                 detail: Some(format!("{authority:?}")),
+            });
+        }
+        if direction == "outgoing"
+            && scope != "behavior"
+            && let Some(conflict) = source_blockers.unit_conflict
+        {
+            blockers.push(Blocker {
+                requirement: "source_payload_units".into(),
+                status: "unresolved".into(),
+                detail: Some(
+                    conflict
+                        .fields
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
             });
         }
         if direction == "outgoing"

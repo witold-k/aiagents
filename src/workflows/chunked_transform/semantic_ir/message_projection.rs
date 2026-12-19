@@ -271,9 +271,11 @@ pub(super) fn ownership_status(
             .as_ref()
             .and_then(|index| index.get(entity))
             .is_some_and(|message| {
-                !message_catalogue::Catalogue::from_graph(&ir.graph)
-                    .payload_gaps(ir, entity, message)
-                    .is_empty()
+                let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+                !catalogue.payload_gaps(ir, entity, message).is_empty()
+                    || catalogue
+                        .unit_conflict(message, &ir.message_semantics, &subject)
+                        .is_some()
             })
     };
     if let Some((_, _, resolution)) = ir.payload_alternatives(&subject) {

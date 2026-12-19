@@ -718,6 +718,48 @@ impl<'a> Catalogue<'a> {
         })
     }
 
+    pub(super) fn unit_conflict<'ir>(
+        &self,
+        message: &MessageProjection,
+        records: &'ir BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<message_payload_quality::UnitConflict<'ir>> {
+        let mut observations = self.payload_rows(message).filter_map(|row| {
+            let mut types = row.cells.iter().filter_map(|cell| {
+                Some((
+                    message_formalization::numbered_decimal_prefix(cell.quote)?,
+                    cell.span,
+                ))
+            });
+            let (count, type_span) = types.next().filter(|_| types.next().is_none())?;
+            let mut quantity = row.cells.iter().flat_map(|cell| {
+                cell.quote.split(". ").filter_map(move |clause| {
+                    let (described, unit) = message_payload_quality::time_quantity(clause)?;
+                    (described == count).then_some((unit, cell.span))
+                })
+            });
+            let (documented_unit, quantity_span) =
+                quantity.next().filter(|_| quantity.next().is_none())?;
+            Some((count, documented_unit, type_span, quantity_span))
+        });
+        let (count, documented_unit, type_span, quantity_span) = observations
+            .next()
+            .filter(|_| observations.next().is_none())?;
+        let fields = message_payload_quality::conflicting_fields(records, subject, count);
+        if fields.is_empty() {
+            return None;
+        }
+        let evidence = [type_span, quantity_span]
+            .into_iter()
+            .map(|span| format!("evidence:{}:{}", span.start, span.end))
+            .collect();
+        Some(message_payload_quality::UnitConflict {
+            fields,
+            evidence,
+            documented_unit,
+        })
+    }
+
     pub(super) fn indexed_slots(
         &self,
         message: &MessageProjection,
@@ -765,26 +807,22 @@ impl<'a> Catalogue<'a> {
         entity: &str,
         message: &MessageProjection,
     ) -> PayloadGaps<'a> {
+        self.contract_gaps(
+            &ir.message_semantics,
+            &message_formalization::subject(entity),
+            message,
+        )
+    }
+
+    pub(super) fn contract_gaps(
+        &self,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+        message: &MessageProjection,
+    ) -> PayloadGaps<'a> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence};
-        let subject = message_formalization::subject(entity);
-        let direct = format!("{subject}:payload_contract");
-        let contracts = std::iter::once(direct.as_str()).chain(
-            ir.payload_alternatives(&subject)
-                .into_iter()
-                .flat_map(|(_, variants, _)| variants)
-                .filter_map(|variant| variant.contract.as_deref()),
-        );
-        let bindings: Vec<_> = contracts
-            .filter_map(|id| match message_wire_rust::fact(ir, id) {
-                Some(Fact::PayloadContract {
-                    message,
-                    parameters,
-                    ..
-                }) if message == &subject => Some(parameters),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|id| match message_wire_rust::fact(ir, id) {
+        let bindings: Vec<_> = contract_fields(records, subject)
+            .filter_map(|record| match record.finding.supported_fact() {
                 Some(Fact::Parameter {
                     message,
                     binding,
@@ -792,17 +830,13 @@ impl<'a> Catalogue<'a> {
                     presence,
                     default,
                     ..
-                }) if message == &subject => Some((binding, value, presence, default)),
+                }) if message == subject => Some((binding, value, presence, default)),
                 _ => None,
             })
             .collect();
         let open_indexes = self.open_index_witnesses(message);
         PayloadGaps {
-            optional_positions: self.uncovered_optional_positions(
-                message,
-                &ir.message_semantics,
-                &subject,
-            ),
+            optional_positions: self.uncovered_optional_positions(message, records, subject),
             named: self
                 .named_slots(message)
                 .into_iter()
@@ -873,33 +907,7 @@ impl<'a> Catalogue<'a> {
         subject: &str,
     ) -> BTreeSet<String> {
         use crate::workflows::message_semantics::{Binding, Fact, Presence, ValueType};
-        let fact = |id: &str| {
-            records
-                .get(id)
-                .and_then(|record| record.finding.supported_fact())
-        };
-        let alternatives = match fact(&format!("{subject}:payload_alternatives")) {
-            Some(Fact::PayloadAlternatives { variants, .. }) => variants.as_slice(),
-            _ => &[],
-        };
-        let direct = format!("{subject}:payload_contract");
-        let fields = std::iter::once(direct.as_str())
-            .chain(
-                alternatives
-                    .iter()
-                    .filter_map(|variant| variant.contract.as_deref()),
-            )
-            .filter_map(|id| match fact(id) {
-                Some(Fact::PayloadContract {
-                    parameters,
-                    message,
-                    ..
-                }) if message == subject => Some(parameters),
-                _ => None,
-            })
-            .flatten()
-            .filter_map(|id| records.get(id))
-            .collect::<Vec<_>>();
+        let fields = contract_fields(records, subject).collect::<Vec<_>>();
         self.optional_positions(message).into_iter().filter_map(|(slot, witnesses)| {
             let covered = fields.iter().any(|record| {
                 let Some(Fact::Parameter { binding: Binding::Position { index }, presence, value, .. }) = record.finding.supported_fact() else {
@@ -1322,6 +1330,41 @@ impl<'a> Catalogue<'a> {
             })
             .collect()
     }
+}
+
+fn contract_fields<'a>(
+    records: &'a BTreeMap<String, Record>,
+    subject: &str,
+) -> impl Iterator<Item = &'a Record> {
+    use crate::workflows::message_semantics::Fact;
+    let fact = |id: &str| {
+        records
+            .get(id)
+            .and_then(|record| record.finding.supported_fact())
+    };
+    let alternatives = match fact(&format!("{subject}:payload_alternatives")) {
+        Some(Fact::PayloadAlternatives { variants, .. }) => variants.as_slice(),
+        _ => &[],
+    };
+    let direct = format!("{subject}:payload_contract");
+    std::iter::once(direct.as_str())
+        .chain(
+            alternatives
+                .iter()
+                .filter_map(|variant| variant.contract.as_deref()),
+        )
+        .filter_map(|id| match fact(id) {
+            Some(Fact::PayloadContract {
+                parameters,
+                message,
+                ..
+            }) if message == subject => Some(parameters),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .flatten()
+        .filter_map(|id| records.get(id))
 }
 
 fn single_literal(text: &str) -> Option<Literal> {

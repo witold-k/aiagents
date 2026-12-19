@@ -2674,6 +2674,19 @@ impl<'a> Offer<'a> {
             .collect()
     }
 
+    pub(super) fn named_fields_needing_review<'b>(&'b self, prior: &Review) -> BTreeSet<&'b str> {
+        self.unbound_explicit_keys(prior)
+            .into_iter()
+            .filter(|key| {
+                !prior
+                    .records
+                    .values()
+                    .filter_map(|record| record.finding.supported_fact())
+                    .any(|fact| self.covers_key_obligations(key, fact))
+            })
+            .collect()
+    }
+
     fn qualify_named_field(
         &self,
         prior: &Review,
@@ -2761,6 +2774,11 @@ impl<'a> Offer<'a> {
         proposed.finding = Finding::ModelSupported { fact: next };
         let mut candidate = prior.clone();
         candidate.records.insert(id.clone(), proposed);
+        let (_, _, proof) = payload_parts(&candidate.records)?;
+        candidate
+            .records
+            .get_mut(&format!("{subject}:payload_contract"))?
+            .evidence = proof;
         Some((id.clone(), candidate))
     }
 
@@ -2830,6 +2848,57 @@ impl<'a> Offer<'a> {
             *default = next_default.clone();
         }
         &expected == candidate && self.covers_key_obligations(key, candidate)
+    }
+
+    pub(super) fn payload_composition_context(
+        &self,
+        prior: &Review,
+        candidate: &Review,
+    ) -> Option<String> {
+        let mut local = self.recovery_scope(prior);
+        // The coverage reviewer also needs the surrounding declaration passages,
+        // since a focused row can omit an applicable rule stated outside its cells.
+        let authority = prior
+            .records
+            .get(&format!("{}:operative", self.subject()))?;
+        for anchor in &authority.evidence {
+            local.extend(self.occurrences.get(anchor).into_iter().flatten().cloned());
+        }
+        let contract = candidate
+            .records
+            .get(&format!("{}:payload_contract", self.subject()))?;
+        let source = self.context(Some(&local));
+        let fields = candidate
+            .records
+            .iter()
+            .filter(|(id, _)| contract.requires.contains(*id))
+            .collect::<BTreeMap<_, _>>();
+        let context = format!(
+            "{source}\nProposed complete contract: {}\nPreviously reviewed fields and candidate cardinality: {}",
+            serde_json::json!(contract),
+            serde_json::json!(fields)
+        );
+        (context.len() <= 20_000).then_some(context)
+    }
+
+    pub(super) fn unit_repair_context(
+        &self,
+        prior: &Review,
+        conflict: &message_payload_quality::UnitConflict<'_>,
+        candidate: &Review,
+    ) -> Option<String> {
+        let selected = self.recovery_scope(prior);
+        if !conflict.evidence.is_subset(&selected) {
+            return None;
+        }
+        let fields = conflict.fields.iter().map(|id| {
+            serde_json::json!({"id": id, "accepted": prior.records[*id], "proposed": candidate.records[*id]})
+        }).collect::<Vec<_>>();
+        let source = self.context(Some(&selected));
+        Some(format!(
+            "{source}\nProposed field corrections: {}",
+            serde_json::json!(fields)
+        ))
     }
 
     fn recovery_scope(&self, prior: &Review) -> BTreeSet<String> {
@@ -4597,6 +4666,19 @@ pub(super) fn final_default_clause(count: usize, source: &str) -> Option<i64> {
     let (_, value) = default.split_once(" is ")?;
     let value = integer_default_literal(value)?;
     witnessed_numeric_default(&lower, value).then_some(value)
+}
+
+pub(super) fn numbered_decimal_prefix(cell: &str) -> Option<usize> {
+    let types = indexed_numeric_fields(cell)?;
+    let count = types
+        .iter()
+        .take_while(|kind| matches!(kind, FieldValue::Decimal))
+        .count();
+    (count != 0
+        && types[count..]
+            .iter()
+            .all(|kind| matches!(kind, FieldValue::Integer)))
+    .then_some(count)
 }
 
 pub(super) fn numbered_numeric_count(cell: &str) -> Option<usize> {

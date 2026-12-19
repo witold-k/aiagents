@@ -3618,6 +3618,114 @@ fn exercise_decomposed_named_parameter(affirmed: bool) {
 }
 
 #[test]
+fn independently_recovered_named_fields_can_replace_a_falsely_complete_payload() {
+    check_recovered_field_composition(true, true);
+}
+
+#[test]
+fn field_composition_requires_independent_confirmation_of_exhaustiveness() {
+    check_recovered_field_composition(false, false);
+}
+
+fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: bool) {
+    const SOURCE: &str = "Measure is a current report that carries the optional integer sample time as when=<integer> and the optional integer sample count as count=<integer>.";
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("compose-recovered-named-fields-{affirmed}"),
+        SOURCE,
+        13,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions") {
+                json!({"facts":[{"statement": SOURCE, "segment_id": "S1",
+                    "declaration":{"name":"Measure","category":"message"}}]})
+                .to_string()
+            } else if prompt.contains("Find relevant atomic assertions missing") {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("PROPOSED ENTITY DECLARATIONS") {
+                entity_review(SOURCE, "definition")
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                let key = if prompt.contains(r#"Exact requested key: "count""#) {
+                    "count"
+                } else {
+                    assert!(prompt.contains(r#"Exact requested key: "when""#));
+                    "when"
+                };
+                json!({"id": key, "at":{"name":key,"separator":"="},
+                    "type":"integer","optional":true,"evidence":[1]})
+                .to_string()
+            } else if prompt
+                .contains("Independently verify that the supplied already reviewed fields exhaust")
+            {
+                assert!(prompt.contains("message_semantic:entity:0:count"));
+                assert!(prompt.contains("message_semantic:entity:0:when"));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let fields = if accepted_initial_field {
+                    json!([{"id":"count","at":{"name":"count","separator":"="},
+                        "type":"integer","optional":true,"evidence":[1]}])
+                } else {
+                    json!([])
+                };
+                json!({"payload":"complete","fields":fields}).to_string()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                "null".into()
+            } else if prompt.contains("Independently verify the proposed single named field")
+                || prompt.contains("Check the complete logical payload")
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    assert_eq!(batch["counts"]["typed_parameter_records"], 2);
+    let attempts = &batch["completion"]["attempts"];
+    for key in if accepted_initial_field {
+        &["when"][..]
+    } else {
+        &["count", "when"][..]
+    } {
+        assert_eq!(
+            attempts[format!("named_parameter_refinement:entity:0:{key}")]["outcome"]["status"],
+            "admitted"
+        );
+    }
+    let composition = &attempts["payload_composition:entity:0"];
+    assert_eq!(composition["provider_calls"], 1);
+    assert_eq!(
+        composition["outcome"]["status"],
+        if affirmed { "admitted" } else { "exhausted" }
+    );
+    if accepted_initial_field {
+        let checkpoint = read_json(&dir.join("source_messages.v10.checkpoint.json"));
+        assert!(checkpoint["message_formalization_reviews"]
+            .as_object().unwrap().iter().any(|(id, review)| {
+                id.starts_with("superseded_automatic_review:entity:0:")
+                    && review["records"]["message_semantic:entity:0:payload_contract"]
+                        ["finding"]["fact"]["parameters"] == json!(["message_semantic:entity:0:count"])
+            }));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn default_workflow_publishes_valid_partial_json_when_completion_provider_disconnects() {
     check_partial_publication_after_provider_disconnect(false);
 }
@@ -4571,15 +4679,25 @@ fn default_catalogue_reviews_continuation_rows_independently() {
 
 #[test]
 fn the_default_workflow_reaudits_an_apparently_complete_tuple_with_an_omission_clause() {
-    check_tuple_reaudit(true);
+    check_tuple_reaudit(true, false);
 }
 
 #[test]
 fn a_rejected_tuple_correction_still_publishes_the_original_evidence_and_gap() {
-    check_tuple_reaudit(false);
+    check_tuple_reaudit(false, false);
 }
 
-fn check_tuple_reaudit(affirmed: bool) {
+#[test]
+fn the_default_workflow_reaudits_units_even_when_the_omission_default_is_already_correct() {
+    check_tuple_reaudit(true, true);
+}
+
+#[test]
+fn a_rejected_units_only_review_keeps_the_source_conflict_visible() {
+    check_tuple_reaudit(false, true);
+}
+
+fn check_tuple_reaudit(affirmed: bool, default_known: bool) {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
         "| Selector | Description | Count | Fields |\n| --- | --- | --- | --- |\n",
@@ -4587,10 +4705,20 @@ fn check_tuple_reaudit(affirmed: bool) {
         "The first two fields are times in seconds of excursions measured in degrees. | ",
         "3 | float1 start, float2 end, int rate in Hertz |\n",
     );
+    let source = if default_known {
+        SOURCE
+            .replace("Default rate is zero", "Default rate is 0")
+            .replace(
+                "The first two fields are times in seconds of excursions measured in degrees.",
+                "The two floating point values represent the times in seconds of excursions measured in degrees.",
+            )
+    } else {
+        SOURCE.to_owned()
+    };
     let (dir, _, output) = run_fixture_with_options(
-        &format!("independent-tuple-reaudit-{affirmed}"),
-        SOURCE,
-        17,
+        &format!("independent-tuple-reaudit-{affirmed}-{default_known}"),
+        &source,
+        if default_known { 16 } else { 17 },
         false,
         &[],
         &[],
@@ -4612,8 +4740,13 @@ fn check_tuple_reaudit(affirmed: bool) {
                 json!({"payload":"complete","fields":[
                     {"id":"start","at":0,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
                     {"id":"end","at":1,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
-                    {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":false,"evidence":[3]},
+                    {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":default_known,"default":default_known.then_some(0),"evidence":[3]},
                 ]}).to_string()
+            } else if prompt.contains("Independently review these proposed changes to the units") {
+                assert!(default_known);
+                assert!(prompt.contains("float1 start, float2 end"));
+                assert!(prompt.contains("times in seconds of excursions measured in degrees"));
+                json!({"entailed":affirmed}).to_string()
             } else if prompt.contains("The exact declaration contains a count") {
                 assert!(prompt.contains("Previously accepted parameters"));
                 r#"{"minimum":2,"units":["seconds","seconds","Hertz"],"defaults":[null,null,0],"evidence":[3]}"#.into()
@@ -4675,6 +4808,17 @@ fn check_tuple_reaudit(affirmed: bool) {
                 .unwrap()
                 .keys()
                 .any(|id| id.starts_with(&format!("superseded_automatic_review:{entity}:")))
+        );
+    } else if default_known {
+        assert_eq!(fact("rate")["default"], json!({"kind":"integer","value":0}));
+        let finding =
+            &message["message_semantics"][format!("message_semantic:{entity}:source_unit_issue")];
+        assert_eq!(finding["evidence"].as_array().unwrap().len(), 2);
+        assert!(
+            finding["finding"]["issue"]
+                .as_str()
+                .unwrap()
+                .contains("angular units")
         );
     } else {
         assert!(fact("rate")["default"].is_null());

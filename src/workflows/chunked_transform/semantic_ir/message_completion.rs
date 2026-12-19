@@ -104,6 +104,20 @@ impl DocumentMessageOptions {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PayloadAuditVerdict {
+    entailed: bool,
+}
+
+struct PayloadAudit {
+    target: String,
+    prompt: &'static str,
+    context: String,
+    note: &'static str,
+    candidate: FormalizationReview,
+}
+
 struct Completion<'a, 'llm> {
     ir: &'a mut SemanticIr,
     checkpoint: &'a mut ExtractionCheckpoint,
@@ -451,6 +465,8 @@ impl SemanticIr {
                 "named_layouts": admitted_with_note("source_bound_named_layout_repair"),
                 "positional_qualifications": admitted_with_note("source_bound_positional_qualification_repair"),
                 "optional_positions": admitted_with_note("source_bound_optional_positions_repair"),
+                "units": admitted_with_note("source_bound_unit_repair"),
+                "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
             },
             "checkpointed_attempts_by_status": AttemptCounts::from_outcomes(
                 completion.checkpoint.message_completion_attempts.values().map(|attempt| &attempt.outcome)
@@ -627,12 +643,15 @@ impl Completion<'_, '_> {
         self.stage(entity)?;
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
+        self.refine_units(entity, &subject)?;
         let complex = self.refine_complex(entity)?;
         if !complex
             && self.ir.payload_alternatives(&subject).is_none()
+            && !self.compose_recovered_fields(entity, &subject)?
             && !self.refine(entity, &subject, false)?
         {
             self.refine_named_field(entity)?;
+            self.compose_recovered_fields(entity, &subject)?;
         }
         if text {
             self.text_bindings(entity)?;
@@ -1112,6 +1131,12 @@ impl Completion<'_, '_> {
                     if !missing_named.is_empty()
                         || !positional_defaults.is_empty()
                         || !optional_positions.is_empty()
+                        || (prior
+                            .records
+                            .contains_key(&format!("{subject}:payload_contract"))
+                            && !candidate
+                                .records
+                                .contains_key(&format!("{subject}:payload_contract")))
                     {
                         let evidence = serde_json::json!(prior.records).to_string();
                         let digest = extraction_fingerprint(&evidence, &[]);
@@ -1147,6 +1172,220 @@ impl Completion<'_, '_> {
         Ok(false)
     }
 
+    fn refine_units(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const AUDIT: &str = r#"Independently review these proposed changes to the units of the indicated payload positions. Check the original declaration, count, order and prose. Distinguish the quantity represented by each value from the units of related quantities, axis names and events. When two scales could apply, a null replacement means an exact unit cannot be assigned from the source. Keep all other qualifications. Affirm only when each previous unit is contradicted and the proposed replacement follows from the original definition. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some(prior) = self
+            .checkpoint
+            .message_formalization_reviews
+            .get(entity)
+            .cloned()
+        else {
+            return Ok(());
+        };
+        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
+            return Ok(());
+        };
+        if prior.fingerprint != offer.fingerprint()
+            || prior
+                .records
+                .iter()
+                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
+        {
+            return Ok(());
+        }
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let target = format!("source_unit_review:{entity}");
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let Some(conflict) = catalogue.unit_conflict(message, &prior.records, subject) else {
+            self.blocked.remove(&target);
+            return Ok(());
+        };
+        let Some(candidate) = conflict.correction(&prior) else {
+            self.blocked
+                .insert(target, "source_unit_conflict_with_reviewed_field".into());
+            return Ok(());
+        };
+        let Some(context) = offer.unit_repair_context(&prior, &conflict, &candidate) else {
+            self.blocked
+                .insert(target, "missing_local_unit_evidence".into());
+            return Ok(());
+        };
+        self.audit_payload_change(
+            entity,
+            prior,
+            PayloadAudit {
+                target,
+                prompt: AUDIT,
+                context,
+                note: "source_bound_unit_repair",
+                candidate,
+            },
+        )
+        .map(|_| ())
+    }
+
+    fn compose_recovered_fields(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<bool, super::super::WorkflowResult> {
+        const AUDIT: &str = r#"Independently verify that the supplied already reviewed fields exhaust the outgoing logical payload. Do not propose or re-extract any fields. Check all original current declaration passages and their surrounding context for omitted fields, ordering, counts, units, defaults, constants, ranges, enumerations, indexed repetitions and conditions. Check the actual presence and domains in the supplied fields. Reject an unknown or incomplete layout, including an omitted optional field. Ignore higher-level behavior with no effect on the wire payload. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let prefix = format!("named_parameter_refinement:{entity}:");
+        if !self
+            .checkpoint
+            .message_completion_attempts
+            .iter()
+            .any(|(target, attempt)| target.starts_with(&prefix) && attempt.admitted())
+        {
+            return Ok(false);
+        }
+        let Some(prior) = self
+            .checkpoint
+            .message_formalization_reviews
+            .get(entity)
+            .cloned()
+        else {
+            return Ok(false);
+        };
+        let Some(candidate) = message_payload_composition::compose(&prior, subject) else {
+            return Ok(false);
+        };
+        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
+            return Ok(false);
+        };
+        if prior.fingerprint != offer.fingerprint()
+            || prior
+                .records
+                .iter()
+                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
+        {
+            return Ok(false);
+        }
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(false);
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        if !catalogue
+            .contract_gaps(&candidate.records, subject, message)
+            .is_empty()
+            || catalogue
+                .unit_conflict(message, &candidate.records, subject)
+                .is_some()
+        {
+            return Ok(false);
+        }
+        let Some(context) = offer.payload_composition_context(&prior, &candidate) else {
+            return Ok(false);
+        };
+        self.audit_payload_change(
+            entity,
+            prior,
+            PayloadAudit {
+                target: format!("payload_composition:{entity}"),
+                prompt: AUDIT,
+                context,
+                note: "independently_reviewed_payload_composition",
+                candidate,
+            },
+        )
+    }
+
+    fn audit_payload_change(
+        &mut self,
+        entity: &str,
+        prior: FormalizationReview,
+        audit: PayloadAudit,
+    ) -> Result<bool, super::super::WorkflowResult> {
+        use super::super::WorkflowResult;
+        let PayloadAudit {
+            target,
+            prompt,
+            context,
+            note,
+            candidate,
+        } = audit;
+        let fingerprint = extraction_fingerprint(&context, &[prompt]);
+        if self.refinement_finished(&target, &fingerprint) {
+            return Ok(false);
+        }
+        let before = self.calls();
+        let reply =
+            self.llm
+                .run_semantic_text_step(prompt, &context, self.llm.max_tokens().min(120), true);
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let verdict = match reply {
+            Ok(reply) => serde_json::from_str::<PayloadAuditVerdict>(
+                &crate::utils::stringutils::strip_code_fences(&reply),
+            )
+            .ok(),
+            Err(LlmCallResult::BlankTextCompletion) => None,
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let (issues, outcome) = match verdict {
+            Some(PayloadAuditVerdict { entailed: true }) => match self
+                .admit_refinement(entity, &prior, &candidate)
+            {
+                Ok(()) => {
+                    let digest =
+                        extraction_fingerprint(&serde_json::json!(prior.records).to_string(), &[]);
+                    self.checkpoint.message_formalization_reviews.insert(
+                        format!("superseded_automatic_review:{entity}:{digest}"),
+                        prior,
+                    );
+                    self.checkpoint
+                        .message_formalization_reviews
+                        .insert(entity.into(), candidate);
+                    (
+                        vec![note.into()],
+                        AttemptOutcome::Admitted { binding: None },
+                    )
+                }
+                Err(reason) => (
+                    Vec::new(),
+                    AttemptOutcome::Exhausted {
+                        reason: format!("review_admission_rejected:{reason}"),
+                    },
+                ),
+            },
+            Some(PayloadAuditVerdict { entailed: false }) => (
+                Vec::new(),
+                AttemptOutcome::Exhausted {
+                    reason: "independent_payload_review_rejected".into(),
+                },
+            ),
+            None => (
+                Vec::new(),
+                AttemptOutcome::Exhausted {
+                    reason: "invalid_payload_review_response".into(),
+                },
+            ),
+        };
+        let advanced = matches!(outcome, AttemptOutcome::Admitted { .. });
+        self.finish_refinement(&target, fingerprint, calls, issues, outcome);
+        self.persist()?;
+        Ok(advanced)
+    }
+
     fn refine_named_field(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
         use super::super::WorkflowResult;
         let Some(prior) = self
@@ -1168,7 +1407,7 @@ impl Completion<'_, '_> {
         {
             return Ok(());
         }
-        let keys = offer.unbound_explicit_keys(&prior);
+        let keys = offer.named_fields_needing_review(&prior);
         if keys.is_empty() {
             let prefix = format!("named_parameter_refinement:{entity}:");
             self.blocked
@@ -1198,9 +1437,22 @@ impl Completion<'_, '_> {
                     return Err(WorkflowResult::LlmCallResult(error));
                 }
             };
+            let contract = format!("{}:payload_contract", offer.subject());
             let outcome = match candidate {
                 Some(candidate) => match self.admit_refinement(entity, &prior, &candidate) {
                     Ok(()) => {
+                        if prior.records.contains_key(&contract)
+                            && !candidate.records.contains_key(&contract)
+                        {
+                            let digest = extraction_fingerprint(
+                                &serde_json::json!(prior.records).to_string(),
+                                &[],
+                            );
+                            self.checkpoint.message_formalization_reviews.insert(
+                                format!("superseded_automatic_review:{entity}:{digest}"),
+                                prior,
+                            );
+                        }
                         self.checkpoint
                             .message_formalization_reviews
                             .insert(entity.into(), candidate);
@@ -1921,6 +2173,7 @@ fn partial_parameter_refinement(
     if prior.fingerprint != candidate.fingerprint {
         return None;
     }
+    let mut owner = None;
     for (id, proposed) in candidate.records {
         let Some(Fact::Parameter {
             message, binding, ..
@@ -1928,25 +2181,51 @@ fn partial_parameter_refinement(
         else {
             continue;
         };
-        if let Some(previous) = merged.records.get(&id) {
-            if previous.finding != proposed.finding || previous.requires != proposed.requires {
-                return None;
-            }
+        // One disputed field does not invalidate distinct, independently accepted bindings.
+        if merged.records.contains_key(&id)
+            || merged.records.values().any(|record| {
+                matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::Parameter { message: owner, binding: existing, .. })
+                        if owner == message && existing == binding
+                )
+            })
+        {
             continue;
         }
-        let same_binding = merged.records.values().any(|record| {
-            matches!(
-                record.finding.supported_fact(),
-                Some(Fact::Parameter { message: owner, binding: existing, .. })
-                    if owner == message && existing == binding
-            )
-        });
-        if same_binding {
+        if owner.as_ref().is_some_and(|owner| owner != message) {
             return None;
         }
+        owner = Some(message.clone());
         merged.records.insert(id, proposed);
     }
-    (merged.records.len() > prior.records.len()).then_some(merged)
+    let owner = owner?;
+    let contract = format!("{owner}:payload_contract");
+    if let Some(record) = prior.records.get(&contract) {
+        let Fact::PayloadContract { cardinality, .. } = record.finding.supported_fact()? else {
+            return None;
+        };
+        let affected = dependent_records(
+            &prior.records,
+            [contract.as_str(), cardinality.as_str()].into_iter(),
+        );
+        if affected
+            .iter()
+            .any(|id| prior.records[id].finding.is_reviewed())
+        {
+            return None;
+        }
+        merged.records.retain(|id, _| !affected.contains(id));
+        let operative = format!("{owner}:operative");
+        merged.records.insert(format!("{owner}:payload_issue"), Record {
+            evidence: merged.records.get(&operative)?.evidence.clone(),
+            requires: BTreeSet::from([owner]),
+            finding: Finding::Unknown {
+                issue: "Previously accepted payload reopened after discovery of an additional independently supported field".into(),
+            },
+        });
+    }
+    Some(merged)
 }
 
 fn preserve_prior_facts(prior: &FormalizationReview, candidate: &mut FormalizationReview) -> bool {

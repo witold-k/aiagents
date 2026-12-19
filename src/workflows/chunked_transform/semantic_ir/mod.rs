@@ -24,6 +24,8 @@ use message_projection::MessageProjection;
 #[path = "message_batch.rs"]
 mod message_batch;
 mod message_json;
+mod message_payload_composition;
+mod message_payload_quality;
 pub use message_batch::generate_message_batch;
 pub(super) use message_json::generate_collection;
 pub use message_json::{
@@ -2582,10 +2584,27 @@ impl SemanticIr {
         let source_obligations = self
             .message_semantics
             .keys()
-            .any(|id| id.ends_with(":source_payload_issue"))
+            .any(|id| {
+                id.ends_with(":source_payload_issue")
+                    || id.ends_with(message_payload_quality::UNIT_ISSUE)
+            })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut response_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(subject) = id.strip_suffix(message_payload_quality::UNIT_ISSUE) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        let catalogue = source_obligations.as_ref()?;
+                        catalogue
+                            .unit_conflict(index.get(entity)?, &self.message_semantics, subject)
+                            .map(|conflict| conflict.record(subject.into()))
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid original unit witnesses for {id}"));
+                }
+                continue;
+            }
             if let Some(entity) = id
                 .strip_prefix("message_semantic:")
                 .and_then(|id| id.strip_suffix(":source_payload_issue"))
@@ -3089,6 +3108,10 @@ impl SemanticIr {
                 .then(|| {
                     self.message_semantics
                         .get(&format!("{subject}:source_payload_issue"))
+                        .or_else(|| {
+                            self.message_semantics
+                                .get(&format!("{subject}{}", message_payload_quality::UNIT_ISSUE))
+                        })
                 })
                 .flatten()
                 .and_then(|record| match &record.finding {
@@ -3375,6 +3398,20 @@ impl SemanticIr {
                 ))
             })
             .collect();
+        let unit_issues: Vec<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let conflict = catalogue.unit_conflict(entry, &self.message_semantics, &subject)?;
+                Some((
+                    format!("{subject}{}", message_payload_quality::UNIT_ISSUE),
+                    conflict.record(subject),
+                ))
+            })
+            .collect();
+        self.message_semantics.extend(unit_issues);
         self.message_semantics.extend(issues);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
