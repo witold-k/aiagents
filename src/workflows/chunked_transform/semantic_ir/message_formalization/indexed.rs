@@ -200,7 +200,23 @@ impl<'a, 'doc> Offer<'a, 'doc> {
 
     fn attach_open_evidence(&self, proposal: &mut Proposal) {
         for group in &mut proposal.groups {
-            group.evidence.extend(self.open_evidence(&group.prefix));
+            let open = self.open_evidence(&group.prefix);
+            if open.is_empty() {
+                continue;
+            }
+            group.evidence.extend(open);
+            group.evidence.extend(
+                self.base
+                    .ordered()
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(_, (id, span))| {
+                        self.selected.contains(*id)
+                            && indexed_assignments(&self.base.source[(**span).clone()])
+                                .any(|(prefix, _)| prefix == group.prefix)
+                    })
+                    .map(|(index, _)| index + 1),
+            );
         }
     }
 
@@ -926,42 +942,54 @@ pub(in super::super) fn explicit_open_prefixes<'a>(
 pub(in super::super) fn observed_indexed_ranges<'a>(
     quotes: impl Iterator<Item = &'a str>,
 ) -> BTreeMap<String, std::ops::RangeInclusive<u64>> {
-    let mut result = BTreeMap::new();
-    for quote in quotes.filter(|quote| quote.contains("...") || quote.contains('…')) {
-        let mut observed = BTreeMap::<&str, BTreeSet<u64>>::new();
-        for (at, _) in quote.match_indices('=') {
-            let Some(token) = quote[..at]
-                .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '.'))
-                .next()
-            else {
-                continue;
-            };
-            let prefix = token.trim_end_matches(|ch: char| ch.is_ascii_digit());
-            if prefix
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_alphabetic)
-                && let Ok(index) = token[prefix.len()..].parse()
-            {
-                observed.entry(prefix).or_default().insert(index);
+    let quotes = quotes.collect::<Vec<_>>();
+    let mut collected = BTreeMap::<&str, BTreeSet<u64>>::new();
+    let mut result = BTreeMap::<_, std::ops::RangeInclusive<_>>::new();
+    let mut remember = |prefix: &str, indexes: &BTreeSet<u64>| {
+        if let Some((&first, &last)) = indexes.first().zip(indexes.last())
+            && first
+                .checked_add(1)
+                .is_some_and(|second| indexes.contains(&second))
+        {
+            result
+                .entry(prefix.to_owned())
+                .and_modify(|previous| {
+                    *previous = first.min(*previous.start())..=last.max(*previous.end());
+                })
+                .or_insert(first..=last);
+        }
+    };
+    for &quote in &quotes {
+        let mut adjacent = BTreeMap::<&str, BTreeSet<u64>>::new();
+        let ellipsis = quote.contains("...") || quote.contains('…');
+        for (prefix, index) in indexed_assignments(quote) {
+            collected.entry(prefix).or_default().insert(index);
+            if ellipsis {
+                adjacent.entry(prefix).or_default().insert(index);
             }
         }
-        for (prefix, indexes) in observed {
-            if let Some((&first, &last)) = indexes.first().zip(indexes.last())
-                && first
-                    .checked_add(1)
-                    .is_some_and(|second| indexes.contains(&second))
-            {
-                result
-                    .entry(prefix.to_owned())
-                    .and_modify(|previous: &mut std::ops::RangeInclusive<u64>| {
-                        *previous = first.min(*previous.start())..=last.max(*previous.end());
-                    })
-                    .or_insert(first..=last);
-            }
+        for (prefix, indexes) in adjacent {
+            remember(prefix, &indexes);
         }
     }
+    let explicit = quotes
+        .iter()
+        .flat_map(|quote| explicit_open_prefixes(quote, collected.keys().copied()))
+        .collect::<BTreeSet<_>>();
+    for prefix in explicit {
+        remember(prefix, &collected[prefix]);
+    }
     result
+}
+
+fn indexed_assignments(quote: &str) -> impl Iterator<Item = (&str, u64)> {
+    quote.match_indices('=').filter_map(|(offset, _)| {
+        let token = assigned_key(quote, offset)?;
+        let prefix = token.trim_end_matches(|ch: char| ch.is_ascii_digit());
+        let digits = &token[prefix.len()..];
+        let index = digits.parse::<u64>().ok()?;
+        (index.to_string() == digits).then_some((prefix, index))
+    })
 }
 
 pub(super) fn exact_binding(base: &super::Offer<'_>, record: &Record) -> bool {

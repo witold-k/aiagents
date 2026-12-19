@@ -14,6 +14,7 @@ fn finds_case_sensitive_index_patterns_without_an_inventory() {
         "input2= input3=",
         "input2= Input3= ...",
         "ready2= ready4= ...",
+        "input02= input03= ...",
     ] {
         assert!(open_patterns(std::iter::once(excerpt)).is_empty());
     }
@@ -53,6 +54,25 @@ fn open_index_clauses_need_a_family_witness_and_preserve_distinct_spellings() {
         assert!(explicit_open_prefixes(source, prefix).is_empty());
     }
     assert!(explicit_open_prefixes("No maximum number of Rx channels.", ["rx", "Rx"]).is_empty());
+}
+
+#[test]
+fn split_index_cells_require_an_explicit_open_clause_for_the_exact_family() {
+    let cells = ["input2=<integer>", "input3=<integer>"];
+    assert!(open_patterns(cells.into_iter()).is_empty());
+    assert!(open_patterns(cells.into_iter().chain(["No maximum index for output."])).is_empty());
+    assert_eq!(
+        open_patterns(cells.into_iter().chain(["No maximum index for input."])),
+        BTreeMap::from([("input".into(), 2)])
+    );
+    assert!(
+        open_patterns(
+            cells
+                .into_iter()
+                .chain(["Example: No maximum index for input."])
+        )
+        .is_empty()
+    );
 }
 
 #[test]
