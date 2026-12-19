@@ -52,6 +52,9 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Reconcile complete payload contracts with exact named fields, indexed domains, fixed values and omission defaults. Verify focused repairs and preserve earlier findings.
 - [x] Exclude illustrative declarations from selector collisions and execute explicitly valid source examples when the decoder owner is unique.
 - [x] Recover exact unconditional immediate response clauses independently of codec readiness.
+- [x] Check outgoing cardinality and field presence against owned source evidence. Preserve receiver tolerance and quarantine codecs that fail original rejection examples.
+- [x] Continue indexed and named-field recovery from partial facts, including after a compatible online checkpoint resumes.
+- [ ] Qualify the exact latest OpenAMIP checkpoint online. Compare source-backed changes for F, S, M, T and declarations with unresolved authority, then measure the production coverage on the same input.
 - [ ] Qualify disputed authority, discriminator and payload recovery on a matched clean OpenAMIP extraction. Extend retrieval for qualified responses, named scope-dependent defaults, and cross-message indexed configuration constraints.
 
 ### Semantic document model and coverage backlog
