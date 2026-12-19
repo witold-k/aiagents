@@ -369,6 +369,14 @@ pub(super) fn assigned_key(source: &str, offset: usize) -> Option<&str> {
 /// Retrieve literal candidate selectors in an explicit keyed enumeration.
 /// The grammar of an enumeration alone does not establish a payload variant.
 fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
+    parsed_keyed_enumerations(source, false)
+}
+
+pub(super) fn declared_keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
+    parsed_keyed_enumerations(source, true)
+}
+
+fn parsed_keyed_enumerations(source: &str, explicit_domain: bool) -> Vec<(&str, BTreeSet<&str>)> {
     let mut candidates = Vec::new();
     for (offset, _) in source.match_indices('=') {
         let Some(key) = assigned_key(source, offset) else {
@@ -381,9 +389,15 @@ fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
         let Some((choices, _)) = tail.split_once('}') else {
             continue;
         };
+        let label = lead.trim().to_ascii_lowercase();
         if lead.len() > 80
             || lead.contains(['<', '|', '='])
-            || (!lead.trim().is_empty() && !lead.to_ascii_lowercase().contains("one of"))
+            || (!label.is_empty() && !label.contains("one of"))
+            || (explicit_domain
+                && !matches!(
+                    label.as_str(),
+                    "one of" | "must be one of" | "shall be one of"
+                ))
             || (choices.contains(',') && choices.contains('|'))
         {
             continue;
@@ -2942,7 +2956,7 @@ impl<'a> Offer<'a> {
         ))
     }
 
-    pub(super) fn positional_default_context(
+    pub(super) fn field_repair_context(
         &self,
         prior: &Review,
         candidate: &Review,

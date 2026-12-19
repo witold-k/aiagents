@@ -525,6 +525,7 @@ impl SemanticIr {
                 "numeric_positions": admitted_with_note("source_bound_numeric_positions_repair"),
                 "units": admitted_with_note("source_bound_unit_repair"),
                 "named_qualifications": admitted_with_note("source_bound_named_qualification_repair"),
+                "named_enumerations": admitted_with_note("source_bound_named_enumeration_repair"),
                 "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
             },
             "checkpointed_attempts_by_status": AttemptCounts::from_outcomes(
@@ -791,6 +792,7 @@ impl<'document> Completion<'document, '_> {
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
         self.refine_units(entity, &subject)?;
+        self.refine_named_domain(entity, &subject)?;
         self.refine_named_positional_default(entity, &subject)?;
         self.refine_named_qualification(entity)?;
         let complex = self.refine_complex(entity)?;
@@ -856,6 +858,7 @@ impl<'document> Completion<'document, '_> {
             ("named_defaults", 0),
             ("optional_positions", 0),
             ("numeric_positions", 0),
+            ("named_enumerations", 0),
             ("units", 0),
         ]);
         for (entity, entry) in self.ir.message_index.iter().flatten() {
@@ -872,6 +875,7 @@ impl<'document> Completion<'document, '_> {
                 ("named_defaults", gaps.named_defaults.len()),
                 ("optional_positions", gaps.optional_positions.len()),
                 ("numeric_positions", gaps.numeric_positions.len()),
+                ("named_enumerations", gaps.named_enumerations.len()),
                 ("units", units),
             ] {
                 *obligations.get_mut(name).expect("known obligation") += count;
@@ -1483,8 +1487,7 @@ impl<'document> Completion<'document, '_> {
                     &first.value,
                     &evidence,
                 )?;
-                let context =
-                    offer.positional_default_context(&prior, &candidate, &id, &evidence)?;
+                let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
                 let target = format!("positional_default_review:{entity}:{index}");
                 if self.refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])) {
                     return None;
@@ -1497,6 +1500,63 @@ impl<'document> Completion<'document, '_> {
                     candidate,
                 })
             });
+        if let Some(audit) = audit {
+            self.audit_payload_change(entity, prior, audit)?;
+        }
+        Ok(())
+    }
+
+    fn refine_named_domain(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const AUDIT: &str = r#"Independently verify the proposed exact enumeration for this one named field. Check that the selected operative clauses define a closed exhaustive value set for this exact wire key. Confirm that examples, alternative layouts and later extension rules do not change the domain. Confirm all other field qualifications are preserved. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some((offer, prior)) = self.current_formalization(entity) else {
+            return Ok(());
+        };
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let audit =
+            catalogue
+                .named_enumerations(message)
+                .into_iter()
+                .find_map(|(name, witnesses)| {
+                    let first = witnesses.first().filter(|first| {
+                        witnesses.iter().all(|other| other.values == first.values)
+                    })?;
+                    let evidence = witnesses
+                        .iter()
+                        .map(|witness| {
+                            format!("evidence:{}:{}", witness.span.start, witness.span.end)
+                        })
+                        .collect::<BTreeSet<_>>();
+                    let (id, candidate) = message_payload_quality::restore_named_domain(
+                        &prior,
+                        subject,
+                        name,
+                        &first.values,
+                        &evidence,
+                    )?;
+                    let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
+                    let target = format!("named_enumeration_review:{entity}:{name}");
+                    (!self
+                        .refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])))
+                    .then_some(PayloadAudit {
+                        target,
+                        prompt: AUDIT,
+                        context,
+                        note: "source_bound_named_enumeration_repair",
+                        candidate,
+                    })
+                });
         if let Some(audit) = audit {
             self.audit_payload_change(entity, prior, audit)?;
         }

@@ -4102,6 +4102,132 @@ fn check_focused_passes(explicit_limit: bool) {
 }
 
 #[test]
+fn an_explicit_closed_domain_repairs_an_incomplete_enum() {
+    check_named_enum_review(true);
+}
+
+#[test]
+fn a_rejected_enum_review_publishes_all_original_values_as_an_obligation() {
+    check_named_enum_review(false);
+}
+
+fn check_named_enum_review(affirmed: bool) {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n| Type | Definition | Fields |\n| --- | --- | --- |\n",
+        "| SET | Set an optional mode. | mode=must be one of {one,two,three} |\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        &format!("recover-complete-named-enumeration-{affirmed}"),
+        SOURCE,
+        14,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+                || prompt
+                    .contains("Does the cited specification support the proposed logical field")
+            {
+                "1".into()
+            } else if prompt.contains(
+                "Independently verify the proposed exact enumeration for this one named field",
+            ) {
+                assert!(prompt.contains("mode=must be one of {one,two,three}"));
+                assert!(prompt.contains(r#"["one","three","two"]"#));
+                json!({"entailed":affirmed}).to_string()
+            } else if prompt.contains("Check the complete logical payload") {
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                json!({"payload":"complete","fields":[
+                    {"id":"mode","at":{"name":"mode","separator":"="},"type":"enumeration",
+                     "values":["one","two"],"optional":true,"evidence":[3]},
+                ]})
+                .to_string()
+            } else if prompt
+                .contains("Look for a request whose outgoing field selects a new setting")
+            {
+                "null".into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("SET").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("named_enumeration_review:{entity}:mode")]["outcome"]
+            ["status"],
+        if affirmed { "admitted" } else { "exhausted" }
+    );
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        usize::from(affirmed)
+    );
+    assert_eq!(
+        batch["counts"]["unresolved_source_named_enumerations"],
+        usize::from(!affirmed)
+    );
+    let publication = dir.join("source_messages-json-ir");
+    let master = read_json(&publication.join("manifest.json"));
+    let message = read_json(&publication.join(master["messages"][&entity].as_str().unwrap()));
+    let records = &message["message_semantics"];
+    let field = &records[format!("message_semantic:{entity}:mode")]["finding"]["fact"];
+    assert_eq!(
+        field["value"]["values"],
+        if affirmed {
+            json!(["one", "three", "two"])
+        } else {
+            json!(["one", "two"])
+        }
+    );
+    if !affirmed {
+        let issue = &records[format!("message_semantic:{entity}:source_payload_issue")];
+        assert!(
+            issue["finding"]["issue"]
+                .as_str()
+                .unwrap()
+                .contains("Missing or incompatible named enumerations")
+        );
+        let evidence = issue["evidence"][0].as_str().unwrap();
+        assert!(
+            message["graph"]["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| {
+                    node["id"] == evidence && node["quote"] == "mode=must be one of {one,two,three}"
+                })
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_positional_omission_default_is_recovered_by_the_original_label() {
     const SOURCE: &str = concat!(
         "# Commands\n\n",

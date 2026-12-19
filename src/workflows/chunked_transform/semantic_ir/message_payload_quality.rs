@@ -120,6 +120,93 @@ pub(super) fn restore_positional_default(
     Some((id.clone(), candidate))
 }
 
+pub(super) fn represents_domain(value: &ValueType, source: &BTreeSet<&str>) -> bool {
+    match value {
+        ValueType::CanonicalEnumeration { values } | ValueType::Enumeration { values, .. } => {
+            values.iter().map(String::as_str).eq(source.iter().copied())
+        }
+        ValueType::IntegerEnumeration { values } => numeric_domain(source).as_ref() == Some(values),
+        _ => false,
+    }
+}
+
+fn numeric_domain(source: &BTreeSet<&str>) -> Option<BTreeSet<i64>> {
+    source
+        .iter()
+        .map(|literal| {
+            let value: i64 = literal.parse().ok()?;
+            (value.to_string() == *literal).then_some(value)
+        })
+        .collect()
+}
+
+pub(super) fn restore_named_domain(
+    prior: &FormalizationReview,
+    subject: &str,
+    key: &str,
+    source: &BTreeSet<&str>,
+    evidence: &BTreeSet<String>,
+) -> Option<(String, FormalizationReview)> {
+    if prior
+        .records
+        .contains_key(&format!("{subject}:payload_alternatives"))
+    {
+        return None;
+    }
+    let mut fields = prior.records.iter().filter(|(_, field)| {
+        matches!(
+            field.finding.supported_fact(),
+            Some(Fact::Parameter { message, binding: Binding::Key { name, .. }, .. })
+                if message == subject && name == key
+        )
+    });
+    let (id, _) = fields.next().filter(|_| fields.next().is_none())?;
+    let mut candidate = prior.clone();
+    let field = candidate.records.get_mut(id)?;
+    let Finding::ModelSupported {
+        fact: Fact::Parameter { value, default, .. },
+    } = &mut field.finding
+    else {
+        return None;
+    };
+    if represents_domain(value, source) {
+        return None;
+    }
+    let values = || source.iter().map(|literal| (*literal).to_owned()).collect();
+    let domain = match value {
+        ValueType::LogicalText {} | ValueType::CanonicalEnumeration { .. } => {
+            ValueType::CanonicalEnumeration { values: values() }
+        }
+        ValueType::Enumeration { case_sensitive, .. } => ValueType::Enumeration {
+            values: values(),
+            case_sensitive: *case_sensitive,
+        },
+        ValueType::LogicalInteger {} | ValueType::IntegerEnumeration { .. } => {
+            ValueType::IntegerEnumeration {
+                values: numeric_domain(source)?,
+            }
+        }
+        _ => return None,
+    };
+    if default
+        .as_ref()
+        .is_some_and(|literal| !domain.contains_literal(literal))
+    {
+        return None;
+    }
+    *value = domain;
+    field.evidence.extend(evidence.iter().cloned());
+    let contract = format!("{subject}:payload_contract");
+    if let Some(record) = candidate.records.get(&contract) {
+        if record.finding.is_reviewed() {
+            return None;
+        }
+        let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
+        candidate.records.get_mut(&contract)?.evidence = proof;
+    }
+    Some((id.clone(), candidate))
+}
+
 /// Read the quantity assertion separately from quantities mentioned in the same prose.
 /// The count must agree with the explicit, leading decimal positions in the owned row.
 pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>)> {

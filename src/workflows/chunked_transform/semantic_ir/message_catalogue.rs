@@ -37,6 +37,11 @@ pub(super) struct LiteralWitness<Span> {
     pub(super) evidence: Vec<Span>,
 }
 
+pub(super) struct DomainWitness<'a> {
+    pub(super) values: BTreeSet<&'a str>,
+    pub(super) span: &'a Range<usize>,
+}
+
 pub(super) fn represents_fixed_value(
     value: &crate::workflows::message_semantics::ValueType,
     literal: &Literal,
@@ -82,6 +87,7 @@ pub(super) struct PayloadGaps<'a> {
     pub(super) named_defaults: BTreeSet<&'a str>,
     pub(super) optional_positions: BTreeSet<String>,
     pub(super) numeric_positions: BTreeSet<usize>,
+    pub(super) named_enumerations: BTreeSet<&'a str>,
 }
 
 impl PayloadGaps<'_> {
@@ -93,6 +99,7 @@ impl PayloadGaps<'_> {
             && self.named_defaults.is_empty()
             && self.optional_positions.is_empty()
             && self.numeric_positions.is_empty()
+            && self.named_enumerations.is_empty()
     }
 }
 
@@ -734,6 +741,7 @@ impl<'a> Catalogue<'a> {
         let optional_positions = self.optional_positions(message);
         let open_indexes = self.open_index_witnesses(message);
         let numeric = self.numeric_positions(message);
+        let domains = self.named_enumerations(message);
         let evidence: BTreeSet<_> = gaps
             .named
             .iter()
@@ -780,19 +788,32 @@ impl<'a> Catalogue<'a> {
                     .filter(|_| !gaps.numeric_positions.is_empty())
                     .flat_map(|positions| positions.evidence.iter().copied()),
             )
+            .chain(
+                gaps.named_enumerations
+                    .iter()
+                    .flat_map(|key| domains[key].iter().map(|witness| witness.span)),
+            )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
+        let domain_conflict = gaps.named_enumerations.iter().any(|key| {
+            domains[key].first().is_some_and(|first| {
+                domains[key]
+                    .iter()
+                    .any(|other| other.values != first.values)
+            })
+        });
         let conflict = ir.payload_alternatives(&subject).is_none()
             && evidence.len() >= 2
-            && fixed
-                .values()
-                .chain(named_defaults.values())
-                .chain(positional_defaults.values())
-                .any(|values| {
-                    values.first().is_some_and(|first| {
-                        values.iter().any(|witness| witness.value != first.value)
-                    })
-                });
+            && (domain_conflict
+                || fixed
+                    .values()
+                    .chain(named_defaults.values())
+                    .chain(positional_defaults.values())
+                    .any(|values| {
+                        values.first().is_some_and(|first| {
+                            values.iter().any(|witness| witness.value != first.value)
+                        })
+                    }));
         let mut issue = format!(
             "Source payload obligations lack contract coverage (named: {:?}, indexed: {:?}, fixed value: {:?}, positional default: {:?}, named default: {:?}, optional position: {:?})",
             gaps.named,
@@ -808,14 +829,23 @@ impl<'a> Catalogue<'a> {
                 gaps.numeric_positions
             ));
         }
+        if !gaps.named_enumerations.is_empty() {
+            issue.push_str(&format!(
+                ". Missing or incompatible named enumerations: {:?}",
+                gaps.named_enumerations
+            ));
+        }
         Some(Record {
             evidence,
             requires: BTreeSet::from([subject]),
             finding: if conflict {
+                let detail = if domain_conflict {
+                    "Original clauses specify different closed domains for the same field."
+                } else {
+                    "Original clauses give different literals for the same field."
+                };
                 Finding::Conflicting {
-                    issue: format!(
-                        "{issue}. Original clauses give different literals for the same field."
-                    ),
+                    issue: format!("{issue}. {detail}"),
                 }
             } else {
                 Finding::Unknown { issue }
@@ -946,9 +976,27 @@ impl<'a> Catalogue<'a> {
             })
             .collect();
         let open_indexes = self.open_index_witnesses(message);
+        let named_enumerations = if records.contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            BTreeSet::new()
+        } else {
+            self.named_enumerations(message)
+                .into_iter()
+                .filter_map(|(name, witnesses)| {
+                    let covered = bindings.iter().any(|(binding, value, ..)| {
+                        matches!(binding, Binding::Key { name: key, .. } if key == name)
+                            && witnesses.iter().all(|witness| {
+                                message_payload_quality::represents_domain(value, &witness.values)
+                            })
+                    });
+                    (!covered).then_some(name)
+                })
+                .collect()
+        };
         PayloadGaps {
             optional_positions: self.uncovered_optional_positions(message, records, subject),
             numeric_positions: self.uncovered_numeric_positions(message, records, subject),
+            named_enumerations,
             named: self
                 .named_slots(message)
                 .into_iter()
@@ -1010,6 +1058,33 @@ impl<'a> Catalogue<'a> {
                 })
                 .collect(),
         }
+    }
+
+    pub(super) fn named_enumerations(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
+        let known = self.named_slots(message);
+        let mut domains = BTreeMap::<_, Vec<_>>::new();
+        for cell in self.payload_cells(message) {
+            if cell
+                .quote
+                .trim_start()
+                .to_ascii_lowercase()
+                .starts_with("example")
+            {
+                continue;
+            }
+            for (key, values) in message_formalization::declared_keyed_enumerations(cell.quote) {
+                if known.contains(key) {
+                    domains.entry(key).or_default().push(DomainWitness {
+                        values,
+                        span: cell.span,
+                    });
+                }
+            }
+        }
+        domains
     }
 
     fn numeric_positions(&self, message: &MessageProjection) -> Option<NumericPositions<'a>> {
