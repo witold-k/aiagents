@@ -153,6 +153,22 @@ fn an_example_section_does_not_make_another_occurrence_of_the_same_name_operativ
 }
 
 #[test]
+fn example_authority_extends_to_a_numbered_child_after_flattened_heading_conversion() {
+    let source = concat!(
+        "## 2.7 Current definitions\n\n<table><tr><td>READ</td><td>Read command</td></tr></table>\n\n",
+        "## 2.8 Examples\n\nOnly illustrations follow.\n\n",
+        "## 2.8.1 Commands from client to server\n\n<table><tr><td>READ</td><td>Read 23</td></tr></table>\n\n",
+        "## 2.9 More definitions\n\n<table><tr><td>WRITE</td><td>Write command</td></tr></table>\n",
+    );
+    let (graph, ids) = graph(source, &["READ", "WRITE"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Candidate);
+    assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Illustrative);
+    assert_eq!(catalogue.role(&ids[2]), DeclarationRole::Candidate);
+    assert_eq!(message_projection::project(&graph).len(), 3);
+}
+
+#[test]
 fn a_payload_contract_does_not_cover_named_and_indexed_source_slots_with_orphan_fields() {
     use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
     let source = "# Commands

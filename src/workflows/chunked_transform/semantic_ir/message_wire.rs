@@ -1005,18 +1005,34 @@ impl<'a> Offer<'a> {
     }
 
     fn derived_codec_record(&self) -> Option<Record> {
+        use message_identifier::{IdentifierAssessment, IdentifierIssue, LiteralRole, SourceRole};
         let subject = self.subject.as_deref()?;
         let entity = subject.strip_prefix("message_semantic:")?;
         let entry = self.ir.message_index.as_ref()?.get(entity)?;
         let verified_column = match entry.wire_discriminator.as_ref() {
-            Some(message_identifier::IdentifierAssessment::ModelSupported {
+            Some(IdentifierAssessment::ModelSupported {
                 proposal,
                 header_evidence: Some(header),
                 ..
             }) => Some((header, &proposal.evidence)),
             None
-            | Some(message_identifier::IdentifierAssessment::Unresolved {
-                issue: message_identifier::IdentifierIssue::NoProposal,
+            | Some(IdentifierAssessment::Unresolved {
+                issue:
+                    IdentifierIssue::NoProposal
+                    | IdentifierIssue::InvalidLiteralEvidence
+                    | IdentifierIssue::InvalidVerification
+                    | IdentifierIssue::InvalidHeaderEvidence
+                    | IdentifierIssue::SourceAuthority {
+                        role: SourceRole::Unclear,
+                        ..
+                    }
+                    | IdentifierIssue::WireMeaning {
+                        role:
+                            LiteralRole::Count
+                            | LiteralRole::PayloadValue
+                            | LiteralRole::Label
+                            | LiteralRole::Unclear,
+                    },
             }) => None,
             _ => return None,
         };

@@ -1337,9 +1337,10 @@ impl Completion<'_, '_> {
             return Ok(false);
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
-        if !catalogue
-            .contract_gaps(&candidate.records, subject, message)
-            .is_empty()
+        if !offer.named_fields_needing_review(&candidate).is_empty()
+            || !catalogue
+                .contract_gaps(&candidate.records, subject, message)
+                .is_empty()
             || catalogue
                 .unit_conflict(message, &candidate.records, subject)
                 .is_some()

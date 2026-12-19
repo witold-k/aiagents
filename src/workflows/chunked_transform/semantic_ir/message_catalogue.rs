@@ -242,7 +242,7 @@ impl<'a> Catalogue<'a> {
                 .then_some(edge.to.as_str())
             })
             .collect();
-        let section_headings: Vec<_> = graph
+        let mut section_headings: Vec<_> = graph
             .edges
             .iter()
             .filter_map(|edge| {
@@ -261,35 +261,14 @@ impl<'a> Catalogue<'a> {
                 Some((span, quote.as_str()))
             })
             .collect();
+        section_headings.sort_unstable_by_key(|(span, _)| span.start);
         let revision_sections = section_headings
             .iter()
             .filter_map(|&(span, quote)| {
                 super::super::coverage_audit::exact_revision_heading(quote).then_some(span)
             })
             .collect();
-        let example_sections = section_headings
-            .iter()
-            .filter_map(|&(span, quote)| {
-                let heading = quote
-                    .trim()
-                    .trim_start_matches('#')
-                    .trim_start_matches(|c: char| {
-                        c.is_whitespace() || c.is_ascii_digit() || c == '.'
-                    })
-                    .trim_end();
-                [
-                    "Example",
-                    "Examples",
-                    "Worked Example",
-                    "Worked Examples",
-                    "Application Examples",
-                    "Usage Examples",
-                ]
-                .iter()
-                .any(|label| heading.eq_ignore_ascii_case(label))
-                .then_some(span)
-            })
-            .collect();
+        let example_sections = illustrative_sections(&section_headings);
         let sections = graph
             .nodes
             .iter()
@@ -1408,6 +1387,58 @@ impl<'a> Catalogue<'a> {
             })
             .collect()
     }
+}
+
+fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a Range<usize>> {
+    let mut current = None::<Vec<usize>>;
+    let mut examples = Vec::new();
+    for &(span, quote) in headings {
+        let quote = quote.trim().trim_start_matches('#').trim();
+        let numbered = quote
+            .split_once(char::is_whitespace)
+            .and_then(|(label, title)| {
+                let path = label
+                    .trim_end_matches('.')
+                    .split('.')
+                    .map(str::parse::<usize>)
+                    .collect::<Result<Vec<_>, _>>()
+                    .ok()?;
+                Some((path, title.trim_start()))
+            });
+        let title = numbered.as_ref().map_or(quote, |(_, title)| *title);
+        if [
+            "Example",
+            "Examples",
+            "Worked Example",
+            "Worked Examples",
+            "Application Examples",
+            "Usage Examples",
+            "Example Message Sets",
+        ]
+        .iter()
+        .any(|label| title.eq_ignore_ascii_case(label))
+        {
+            examples.push(span);
+            current = numbered.map(|(path, _)| path);
+        } else if let Some((path, _)) = numbered {
+            // Some document conversions print all levels with the same Markdown
+            // marker. An explicit numbered child still belongs to the example.
+            if current
+                .as_ref()
+                .is_some_and(|parent| path.len() > parent.len() && path.starts_with(parent))
+            {
+                examples.push(span);
+            } else {
+                current = None;
+            }
+        } else if !examples
+            .iter()
+            .any(|parent| parent.start <= span.start && span.end <= parent.end)
+        {
+            current = None;
+        }
+    }
+    examples
 }
 
 fn payload_fields<'a>(
