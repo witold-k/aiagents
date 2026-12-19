@@ -5540,15 +5540,20 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool) {
 
 #[test]
 fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
-    check_catalogue_text_codec(false);
+    check_catalogue_text_codec(false, false);
 }
 
 #[test]
 fn a_recovered_packed_key_is_generated_and_verified_from_its_exact_cell_witnesses() {
-    check_catalogue_text_codec(true);
+    check_catalogue_text_codec(true, false);
 }
 
-fn check_catalogue_text_codec(mixed: bool) {
+#[test]
+fn a_continued_catalogue_caption_preserves_the_abbreviated_selector_role() {
+    check_catalogue_text_codec(false, true);
+}
+
+fn check_catalogue_text_codec(mixed: bool, continued: bool) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n",
@@ -5576,8 +5581,16 @@ fn check_catalogue_text_codec(mixed: bool) {
     } else {
         SOURCE.to_owned()
     };
+    let source = if continued {
+        source.replace(
+            "## Message Types, Sender (Control)\n",
+            "## Previously unassigned range\n\nTable 1-3. Message Types, Sender (Control) (continued)\n\n",
+        )
+    } else {
+        source
+    };
     let (dir, _, output) = run_fixture_with_options(
-        &format!("exact-catalogue-role-to-verified-codec-{mixed}"),
+        &format!("exact-catalogue-role-to-verified-codec-{mixed}-{continued}"),
         &source,
         if mixed { 24 } else { 16 },
         false,

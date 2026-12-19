@@ -650,6 +650,7 @@ pub(super) struct Offer<'a> {
     subject: Option<String>,
     names: BTreeMap<String, Range<usize>>,
     excerpts: Vec<Range<usize>>,
+    structural_excerpts: Vec<Range<usize>>,
     framing_excerpts: BTreeSet<RangeKey>,
     declarations: BTreeSet<RangeKey>,
     reports: BTreeMap<String, (String, Range<usize>)>,
@@ -764,6 +765,53 @@ fn section_names_selector_role(heading: &str, role: &str) -> bool {
     })
 }
 
+fn table_caption(source: &str, table_start: usize) -> Option<Range<usize>> {
+    let before = source.get(..table_start)?.trim_end();
+    let caption = before.lines().next_back()?;
+    let (label, _) = caption.strip_prefix("Table ")?.split_once(". ")?;
+    if label.is_empty()
+        || !label.chars().any(|ch| ch.is_ascii_digit())
+        || !label
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || matches!(ch, '-' | '.'))
+    {
+        return None;
+    }
+    Some(before.len() - caption.len()..before.len())
+}
+
+fn containing_section(ir: &SemanticIr, evidence: &Range<usize>) -> Option<Range<usize>> {
+    ir.graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.data {
+            NodeData::Section { span, .. }
+                if span.start <= evidence.start && evidence.end <= span.end =>
+            {
+                Some(span)
+            }
+            _ => None,
+        })
+        .min_by_key(|span| span.len())
+        .cloned()
+}
+
+fn declaration_caption(
+    ir: &SemanticIr,
+    source: &str,
+    declaration: &Range<usize>,
+) -> Option<Range<usize>> {
+    let table = ir.graph.nodes.iter().find_map(|node| match &node.data {
+        NodeData::Table { span, .. }
+            if span.start <= declaration.start && declaration.end <= span.end =>
+        {
+            Some(span)
+        }
+        _ => None,
+    })?;
+    table_caption(source, table.start)
+}
+
 impl<'a> Offer<'a> {
     pub(super) fn new(ir: &'a SemanticIr, source: &'a str, target: &str) -> Option<Self> {
         let frame_only = target.starts_with(CODEC_PREFIX);
@@ -775,6 +823,7 @@ impl<'a> Offer<'a> {
             .map(|n| (n.id.as_str(), &n.data))
             .collect();
         let mut framing_excerpts = BTreeSet::new();
+        let mut structural_excerpts = BTreeSet::new();
         let mut declarations = BTreeSet::new();
         let mut names = BTreeMap::new();
         for evidence in &framing.evidence {
@@ -849,26 +898,16 @@ impl<'a> Offer<'a> {
                     }
                     declarations.insert(key(span));
                     excerpts.insert(key(span));
+                    if frame_only && let Some(caption) = declaration_caption(ir, source, span) {
+                        structural_excerpts.insert(key(&caption));
+                    }
                     let NodeData::Evidence { span: name, .. } =
                         nodes.get(alternative.name_evidence.as_str())?
                     else {
                         return None;
                     };
                     names.insert(alternative.name.clone(), name.clone());
-                    if let Some(heading) = ir
-                        .graph
-                        .nodes
-                        .iter()
-                        .filter_map(|node| match &node.data {
-                            NodeData::Section { span: section, .. }
-                                if section.start <= span.start && section.end >= span.end =>
-                            {
-                                Some(section)
-                            }
-                            _ => None,
-                        })
-                        .min_by_key(|section| section.len())
-                    {
+                    if let Some(heading) = containing_section(ir, span) {
                         let line = source.get(heading.clone())?.lines().next()?;
                         excerpts.insert((heading.start, heading.start + line.len()));
                     }
@@ -913,6 +952,37 @@ impl<'a> Offer<'a> {
             }
         }
         reports.retain(|name, _| !ambiguous_reports.contains(name));
+        if frame_only {
+            // A framing review can cite only line delimiters and syntax can cite only
+            // a grammar block. Reuse an explicit first-field sentence in their shared
+            // section without changing the prompts or fingerprints of stored reviews.
+            let syntax = ir.message_semantics.get(SYNTAX_RECORD)?;
+            let framing_sections = framing_excerpts
+                .iter()
+                .filter_map(|&(start, end)| containing_section(ir, &(start..end)))
+                .collect::<Vec<_>>();
+            let mut possible = ir.graph.nodes.iter().filter_map(|node| match &node.data {
+                NodeData::Block {
+                    block_kind: StructuralBlock::Prose,
+                    span,
+                } if span.len() <= 2_500
+                    && message_wire_rust::declares_single_letter_selector(
+                        &source[span.clone()],
+                    ) =>
+                {
+                    let section = containing_section(ir, span)?;
+                    (framing_sections.contains(&section) && syntax.evidence.iter().any(|id| {
+                        matches!(nodes.get(id.as_str()), Some(NodeData::Evidence { span, .. }) if
+                                containing_section(ir, span).as_ref() == Some(&section))
+                    }))
+                    .then_some(key(span))
+                }
+                _ => None,
+            });
+            if let Some(span) = possible.next().filter(|_| possible.next().is_none()) {
+                structural_excerpts.insert(span);
+            }
+        }
         let excerpts: Vec<_> = excerpts
             .into_iter()
             .map(|(start, end)| start..end)
@@ -923,6 +993,10 @@ impl<'a> Offer<'a> {
             subject,
             names,
             excerpts,
+            structural_excerpts: structural_excerpts
+                .into_iter()
+                .map(|(start, end)| start..end)
+                .collect(),
             framing_excerpts,
             declarations,
             reports,
@@ -1013,20 +1087,7 @@ impl<'a> Offer<'a> {
     }
 
     fn enclosing_heading(&self, declaration: &Range<usize>) -> Option<Range<usize>> {
-        let span = self
-            .ir
-            .graph
-            .nodes
-            .iter()
-            .filter_map(|node| match &node.data {
-                NodeData::Section { span, .. }
-                    if span.start <= declaration.start && declaration.end <= span.end =>
-                {
-                    Some(span)
-                }
-                _ => None,
-            })
-            .min_by_key(|span| span.len())?;
+        let span = containing_section(self.ir, declaration)?;
         let heading = self.source[span.clone()].lines().next()?;
         let exact = span.start..span.start + heading.len();
         self.excerpts.contains(&exact).then_some(exact)
@@ -1067,6 +1128,11 @@ impl<'a> Offer<'a> {
                 header_evidence: Some(header),
                 ..
             }) => Some((header, &proposal.evidence)),
+            Some(IdentifierAssessment::ModelSupported {
+                value: Literal::Text(_),
+                header_evidence: None,
+                ..
+            }) => None,
             None
             | Some(IdentifierAssessment::Unresolved {
                 issue:
@@ -1085,6 +1151,13 @@ impl<'a> Offer<'a> {
                             | LiteralRole::Label
                             | LiteralRole::Unclear,
                     },
+            }) => None,
+            Some(IdentifierAssessment::Unresolved {
+                issue: IdentifierIssue::SourceAuthority { evidence: Some(id), .. },
+            }) if self.ir.graph.nodes.iter().any(|node| {
+                node.id == *id
+                    && matches!(&node.data, NodeData::Evidence { span, .. } if !self.declarations.iter()
+                        .any(|&(start,end)| span.start < end && start < span.end))
             }) => None,
             _ => return None,
         };
@@ -1141,6 +1214,9 @@ impl<'a> Offer<'a> {
             .excerpts
             .iter()
             .filter(|span| self.framing_excerpts.contains(&key(span)))
+            .chain(self.structural_excerpts.iter().filter(|span| {
+                message_wire_rust::declares_single_letter_selector(&self.source[(*span).clone()])
+            }))
             .find_map(|span| {
                 let quote = &self.source[span.clone()];
                 let shared = evidence_id(span);
@@ -1155,7 +1231,12 @@ impl<'a> Offer<'a> {
                 }
                 let section = self
                     .enclosing_heading(declaration)
-                    .filter(|span| section_names_selector_role(&self.source[span.clone()], role));
+                    .filter(|span| section_names_selector_role(&self.source[span.clone()], role))
+                    .or_else(|| {
+                        declaration_caption(self.ir, self.source, declaration).filter(|span| {
+                            section_names_selector_role(&self.source[span.clone()], role)
+                        })
+                    });
                 let (header, row) = message_identifier::catalogue_text_role_evidence(
                     &self.ir.graph,
                     &reviewed_rows,
@@ -1262,11 +1343,19 @@ impl<'a> Offer<'a> {
     }
 
     fn witness(&self, record: &Record) -> Vec<&Range<usize>> {
-        self.excerpts
+        let derived = self.derived_codec_record().as_ref() == Some(record);
+        let mut spans = Vec::new();
+        for span in self
+            .excerpts
             .iter()
             .chain(self.reports.values().map(|(_, span)| span))
-            .filter(|span| record.evidence.contains(&evidence_id(span)))
-            .collect()
+            .chain(self.structural_excerpts.iter().filter(|_| derived))
+        {
+            if record.evidence.contains(&evidence_id(span)) && !spans.contains(&span) {
+                spans.push(span);
+            }
+        }
+        spans
     }
 
     fn requirements(&self) -> BTreeSet<String> {
