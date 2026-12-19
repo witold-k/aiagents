@@ -739,7 +739,8 @@ impl<'a> Catalogue<'a> {
         {
             return None;
         }
-        let gaps = self.payload_gaps(ir, entity, message);
+        let mut gaps = self.payload_gaps(ir, entity, message);
+        gaps.named_presence.clear();
         if gaps.is_empty() {
             return None;
         }
@@ -751,7 +752,6 @@ impl<'a> Catalogue<'a> {
         let open_indexes = self.open_index_witnesses(message);
         let numeric = self.numeric_positions(message);
         let domains = self.named_enumerations(message);
-        let presence = self.named_presence(message);
         let evidence: BTreeSet<_> = gaps
             .named
             .iter()
@@ -803,11 +803,6 @@ impl<'a> Catalogue<'a> {
                     .iter()
                     .flat_map(|key| domains[key].iter().map(|witness| witness.span)),
             )
-            .chain(
-                gaps.named_presence
-                    .iter()
-                    .flat_map(|key| presence[key].iter().map(|(_, span)| *span)),
-            )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
         let domain_conflict = gaps.named_enumerations.iter().any(|key| {
@@ -848,12 +843,6 @@ impl<'a> Catalogue<'a> {
             issue.push_str(&format!(
                 ". Missing or incompatible named enumerations: {:?}",
                 gaps.named_enumerations
-            ));
-        }
-        if !gaps.named_presence.is_empty() {
-            issue.push_str(&format!(
-                ". Missing or incompatible named field presence: {:?}",
-                gaps.named_presence
             ));
         }
         Some(Record {
@@ -1158,7 +1147,7 @@ impl<'a> Catalogue<'a> {
         }
     }
 
-    fn named_presence(
+    pub(super) fn named_presence(
         &self,
         message: &MessageProjection,
     ) -> BTreeMap<&'a str, Vec<(bool, &'a Range<usize>)>> {
@@ -1218,6 +1207,43 @@ impl<'a> Catalogue<'a> {
                 (!covered).then_some(name)
             })
             .collect()
+    }
+
+    pub(super) fn named_presence_issue(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> Option<Record> {
+        use crate::workflows::message_semantics::Finding;
+        if !records.contains_key(&format!("{subject}:operative")) {
+            return None;
+        }
+        let gaps = self.uncovered_named_presence(message, records, subject);
+        if gaps.is_empty() {
+            return None;
+        }
+        let annotated = self.named_presence(message);
+        let evidence = gaps
+            .iter()
+            .flat_map(|name| &annotated[name])
+            .map(|(_, span)| format!("evidence:{}:{}", span.start, span.end))
+            .collect::<BTreeSet<_>>();
+        let contradictory = gaps.iter().any(|name| {
+            annotated[name]
+                .windows(2)
+                .any(|pair| pair[0].0 != pair[1].0)
+        });
+        let issue = format!("Explicit named field presence remains unresolved: {gaps:?}");
+        Some(Record {
+            finding: if contradictory && evidence.len() >= 2 {
+                Finding::Conflicting { issue }
+            } else {
+                Finding::Unknown { issue }
+            },
+            requires: BTreeSet::from([subject.to_owned()]),
+            evidence,
+        })
     }
 
     pub(super) fn named_enumerations(

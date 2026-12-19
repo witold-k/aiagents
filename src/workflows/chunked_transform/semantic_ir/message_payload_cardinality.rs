@@ -352,6 +352,75 @@ pub(super) fn require_fields(
     Some(candidate)
 }
 
+pub(super) fn revise_key_presence(
+    prior: &FormalizationReview,
+    subject: &str,
+    name: &str,
+    optional: bool,
+    evidence: &BTreeSet<String>,
+) -> Option<(String, FormalizationReview)> {
+    if prior
+        .records
+        .contains_key(&format!("{subject}:payload_alternatives"))
+    {
+        return None;
+    }
+    let mut fields = prior.records.iter().filter(|(_, field)| {
+        matches!(field.finding.supported_fact(),
+            Some(Fact::Parameter { message, binding: Binding::Key { name: key, .. }, .. }) if message == subject && key == name)
+    });
+    let (id, _) = fields.next().filter(|_| fields.next().is_none())?;
+    let mut candidate = prior.clone();
+    let field = candidate.records.get_mut(id)?;
+    let Finding::ModelSupported {
+        fact: Fact::Parameter {
+            presence, default, ..
+        },
+    } = &mut field.finding
+    else {
+        return None;
+    };
+    match (optional, &presence) {
+        (true, Presence::Required {}) => *presence = Presence::Optional {},
+        (false, Presence::Optional {}) if default.is_none() => *presence = Presence::Required {},
+        _ => return None,
+    }
+    field.evidence.extend(evidence.iter().cloned());
+    let contract = format!("{subject}:payload_contract");
+    if let Some(record) = candidate.records.get(&contract) {
+        let Finding::ModelSupported {
+            fact:
+                Fact::PayloadContract {
+                    parameters,
+                    cardinality,
+                    ..
+                },
+        } = &record.finding
+        else {
+            return None;
+        };
+        if !parameters.contains(id) {
+            return None;
+        }
+        let count = candidate.records.get_mut(&cardinality.clone())?;
+        let Finding::ModelSupported {
+            fact: Fact::Cardinality { minimum, .. } | Fact::OpenCardinality { minimum, .. },
+        } = &mut count.finding
+        else {
+            return None;
+        };
+        *minimum = if optional {
+            minimum.checked_sub(1)?
+        } else {
+            minimum.checked_add(1)?
+        };
+        count.evidence.extend(evidence.iter().cloned());
+        let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
+        candidate.records.get_mut(&contract)?.evidence = proof;
+    }
+    Some((id.clone(), candidate))
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/workflows/message_payload_cardinality_test.rs"]
 mod tests;

@@ -3819,20 +3819,29 @@ fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: boo
 
 #[test]
 fn a_fixed_named_slot_uses_its_owned_html_continuation_without_a_proposal_call() {
-    check_fixed_named_html_slot(false, false);
+    check_fixed_named_html_slot(false, false, false);
 }
 
 #[test]
 fn an_admitted_field_can_acquire_a_fixed_domain_before_its_payload_is_complete() {
-    check_fixed_named_html_slot(true, false);
+    check_fixed_named_html_slot(true, false, false);
 }
 
 #[test]
 fn composition_can_use_qualified_fields_from_the_broad_partial_contract() {
-    check_fixed_named_html_slot(false, true);
+    check_fixed_named_html_slot(false, true, false);
 }
 
-fn check_fixed_named_html_slot(admitted_without_constraint: bool, already_qualified: bool) {
+#[test]
+fn rejected_composition_can_pass_separate_layout_and_domain_reviews() {
+    check_fixed_named_html_slot(false, true, true);
+}
+
+fn check_fixed_named_html_slot(
+    admitted_without_constraint: bool,
+    already_qualified: bool,
+    split_audit: bool,
+) {
     const SOURCE: &str = concat!(
         "# Commands\n\n",
         "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
@@ -3843,10 +3852,14 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool, already_qualif
         "</table>\n",
     );
     let (dir, _, output) = run_fixture_with_options(
-        &format!("fixed-named-html-slot-{admitted_without_constraint}-{already_qualified}"),
+        &format!(
+            "fixed-named-html-slot-{admitted_without_constraint}-{already_qualified}-{split_audit}"
+        ),
         SOURCE,
         if admitted_without_constraint {
             15
+        } else if split_audit {
+            16
         } else if already_qualified {
             14
         } else {
@@ -3893,6 +3906,13 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool, already_qualif
                 .contains("Independently verify that the supplied already reviewed fields exhaust")
             {
                 assert!(prompt.contains("integer_enumeration"));
+                json!({"entailed":!split_audit}).to_string()
+            } else if prompt.contains("Independently audit only outgoing layout and exhaustiveness")
+                || prompt.contains("Independently audit only the proposed outgoing field domains")
+            {
+                assert!(split_audit);
+                assert!(prompt.contains("the value is always ‘1’"));
+                assert!(prompt.contains("flag=1"));
                 r#"{"entailed":true}"#.into()
             } else if prompt.contains("Check the complete logical payload") {
                 assert!(admitted_without_constraint || already_qualified);
@@ -3938,8 +3958,20 @@ fn check_fixed_named_html_slot(admitted_without_constraint: bool, already_qualif
         assert!(attempt.is_null());
         assert_eq!(
             report["completion"]["attempts"][format!("payload_composition:{entity}")]["outcome"]["status"],
-            "admitted"
+            if split_audit { "exhausted" } else { "admitted" }
         );
+        if split_audit {
+            assert_eq!(
+                report["completion"]["attempts"][format!("payload_composition_layout:{entity}")]["outcome"]
+                    ["status"],
+                "admitted"
+            );
+            assert_eq!(
+                report["completion"]["attempts"][format!("payload_composition_domains:{entity}")]["outcome"]
+                    ["status"],
+                "admitted"
+            );
+        }
     } else {
         assert_eq!(attempt["provider_calls"], 1);
         assert_eq!(attempt["outcome"]["status"], "admitted");
@@ -5601,20 +5633,35 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
 
 #[test]
 fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
-    check_catalogue_text_codec(false, false);
+    check_catalogue_text_codec(false, false, false, false);
 }
 
 #[test]
 fn a_recovered_packed_key_is_generated_and_verified_from_its_exact_cell_witnesses() {
-    check_catalogue_text_codec(true, false);
+    check_catalogue_text_codec(true, false, false, false);
 }
 
 #[test]
 fn a_continued_catalogue_caption_preserves_the_abbreviated_selector_role() {
-    check_catalogue_text_codec(false, true);
+    check_catalogue_text_codec(false, true, false, false);
 }
 
-fn check_catalogue_text_codec(mixed: bool, continued: bool) {
+#[test]
+fn a_named_field_proposal_can_cite_the_description_using_an_independent_wire_binding() {
+    check_catalogue_text_codec(true, false, true, false);
+}
+
+#[test]
+fn an_explicit_receive_rejection_example_withholds_a_source_inconsistent_codec() {
+    check_catalogue_text_codec(true, false, false, true);
+}
+
+fn check_catalogue_text_codec(
+    mixed: bool,
+    continued: bool,
+    description_only: bool,
+    rejected_example: bool,
+) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n",
@@ -5650,8 +5697,16 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
     } else {
         source
     };
+    let source = if rejected_example {
+        source
+            + "\n## Wire frame bodies rejected by the receiver\n\n```text\nM -1 4 gateTime=-5\n```\n"
+    } else {
+        source
+    };
     let (dir, _, output) = run_fixture_with_options(
-        &format!("exact-catalogue-role-to-verified-codec-{mixed}-{continued}"),
+        &format!(
+            "exact-catalogue-role-to-verified-codec-{mixed}-{continued}-{description_only}-{rejected_example}"
+        ),
         &source,
         if mixed { 24 } else { 16 },
         false,
@@ -5709,12 +5764,12 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
                     .filter(|excerpt| {
                         excerpt["text"].as_str().is_some_and(|text| {
                             text.starts_with("Measure report")
-                                || text.starts_with("int status_flagsint")
+                                || (!description_only && text.starts_with("int status_flagsint"))
                         })
                     })
                     .map(|excerpt| excerpt["n"].clone())
                     .collect::<Vec<_>>();
-                assert_eq!(evidence.len(), 2);
+                assert_eq!(evidence.len(), if description_only { 1 } else { 2 });
                 json!({"id":"delay","at":{"name":"gateTime","separator":"="},
                     "type":"integer","unit":"seconds","optional":true,"evidence":evidence})
                 .to_string()
@@ -5767,8 +5822,14 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
     );
     assert!(output.status.success(), "{output:?}");
     let manifest = read_json(&dir.join("generated/manifest.json"));
-    assert_eq!(manifest["counts"]["generated_artifacts"], 1);
-    assert_eq!(manifest["counts"]["independently_verified_scopes"], 1);
+    assert_eq!(
+        manifest["counts"]["generated_artifacts"],
+        usize::from(!rejected_example)
+    );
+    assert_eq!(
+        manifest["counts"]["independently_verified_scopes"],
+        usize::from(!rejected_example)
+    );
     assert_eq!(
         manifest["completion"]["source_grounded_repairs"]["propagated_text_selectors"],
         1
@@ -5780,7 +5841,15 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
         .next()
         .unwrap();
     let codec = &entry["scopes"]["text_frame_codec"];
-    assert_eq!(codec["independent_verification"], "verified");
+    if rejected_example {
+        assert_eq!(codec["independent_verification"], "behavior_failed");
+        assert_eq!(manifest["counts"]["failed_verification_scopes"], 1);
+        assert!(codec["artifact"].is_null());
+        assert!(codec["diagnostic_artifact"]["file"].is_string());
+        assert_eq!(codec["source_example_spans"].as_array().unwrap().len(), 2);
+    } else {
+        assert_eq!(codec["independent_verification"], "verified");
+    }
     let example = &codec["source_example_spans"][0];
     let span =
         example["start"].as_u64().unwrap() as usize..example["end"].as_u64().unwrap() as usize;
@@ -5797,25 +5866,45 @@ fn check_catalogue_text_codec(mixed: bool, continued: bool) {
 
 #[test]
 fn a_source_minimum_blocks_an_independently_reviewed_all_optional_contract() {
-    check_required_payload_count(false, false, false);
+    check_required_payload_count(PresenceCase::Rejected);
 }
 
 #[test]
 fn the_default_workflow_repairs_required_presence_without_changing_incoming_tolerance() {
-    check_required_payload_count(true, false, false);
+    check_required_payload_count(PresenceCase::Repaired);
 }
 
 #[test]
 fn a_count_repair_cannot_make_an_explicitly_optional_key_required() {
-    check_required_payload_count(false, true, false);
+    check_required_payload_count(PresenceCase::WrongKey);
 }
 
 #[test]
 fn online_checkpoint_continuation_repairs_the_contract_after_a_call_limit() {
-    check_required_payload_count(true, false, true);
+    check_required_payload_count(PresenceCase::Continuation);
 }
 
-fn check_required_payload_count(affirmed: bool, wrong_key: bool, continue_online: bool) {
+#[test]
+fn presence_can_be_repaired_before_the_independent_coverage_review() {
+    check_required_payload_count(PresenceCase::Partial);
+}
+
+#[test]
+fn an_explicitly_optional_key_can_recover_correct_presence_and_count() {
+    check_required_payload_count(PresenceCase::Optional);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PresenceCase {
+    Rejected,
+    Repaired,
+    WrongKey,
+    Continuation,
+    Partial,
+    Optional,
+}
+
+fn check_required_payload_count(case: PresenceCase) {
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n<message>::=<selector><fields><optional_spacing>\n",
@@ -5831,21 +5920,22 @@ fn check_required_payload_count(affirmed: bool, wrong_key: bool, continue_online
     );
     let entity = format!("entity:{}", SOURCE.find("U | Set output").unwrap());
     let field_id = format!("message_semantic:{entity}:state");
-    let requested = if wrong_key {
+    let affirmed = !matches!(case, PresenceCase::Rejected | PresenceCase::WrongKey);
+    let continue_online = case == PresenceCase::Continuation;
+    let requested = if case == PresenceCase::WrongKey {
         format!("message_semantic:{entity}:delay")
     } else {
         field_id.clone()
     };
     let resume_requested = requested.clone();
     let (dir, first, output) = run_fixture_with_options(
-        &format!("required-source-count-{affirmed}-{wrong_key}-{continue_online}"),
+        &format!("required-source-count-{case:?}"),
         SOURCE,
-        if continue_online {
-            20
-        } else if wrong_key {
-            21
-        } else {
-            22
+        match case {
+            PresenceCase::Continuation => 20,
+            PresenceCase::WrongKey | PresenceCase::Optional => 21,
+            PresenceCase::Partial => 22,
+            _ => 22,
         },
         false,
         &[],
@@ -5885,10 +5975,18 @@ fn check_required_payload_count(affirmed: bool, wrong_key: bool, continue_online
                     })
                     .unwrap()["n"]
                     .clone();
-                json!({"payload":"complete","fields":[
-                    {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":true,"evidence":[number]},
-                    {"id":"delay","at":{"name":"delay","separator":"="},"type":"integer","optional":true,"evidence":[number]},
+                json!({"payload":if case == PresenceCase::Partial { "partial" } else { "complete" },"fields":[
+                    {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":case != PresenceCase::Optional,"evidence":[number]},
+                    {"id":"delay","at":{"name":"delay","separator":"="},"type":"integer","optional":case != PresenceCase::Optional,"evidence":[number]},
                 ]}).to_string()
+            } else if prompt.contains("Independently verify the explicit presence marker for this exact named outgoing field") {
+                assert_eq!(case, PresenceCase::Optional);
+                assert!(prompt.contains("(optional) delay="));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Independently verify that the supplied already reviewed fields exhaust") {
+                assert_eq!(case, PresenceCase::Partial);
+                assert!(prompt.contains(r#""minimum":1"#));
+                r#"{"entailed":true}"#.into()
             } else if prompt.contains("The original document gives an outgoing payload count") {
                 assert!(prompt.contains("1(minimum)"));
                 json!({"required":[requested]}).to_string()
@@ -6001,6 +6099,10 @@ fn check_required_payload_count(affirmed: bool, wrong_key: bool, continue_online
     assert_eq!(
         facts[&field_id]["finding"]["fact"]["presence"]["kind"],
         if affirmed { "required" } else { "optional" }
+    );
+    assert_eq!(
+        facts[format!("message_semantic:{entity}:delay")]["finding"]["fact"]["presence"]["kind"],
+        "optional"
     );
     if affirmed {
         assert_eq!(scope["independent_verification"], "verified");

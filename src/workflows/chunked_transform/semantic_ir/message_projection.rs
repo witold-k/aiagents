@@ -247,12 +247,21 @@ pub(super) fn ownership_status(
         return RequirementStatus::Missing;
     }
     let subject = message_formalization::subject(entity);
-    if ir
+    let catalogue = std::cell::OnceCell::new();
+    let source_catalogue =
+        || catalogue.get_or_init(|| message_catalogue::Catalogue::from_graph(&ir.graph));
+    let entry = ir
         .message_index
         .as_ref()
-        .and_then(|index| index.get(entity))
-        .is_some_and(|entry| {
-            message_catalogue::Catalogue::from_graph(&ir.graph)
+        .and_then(|index| index.get(entity));
+    if (ir
+        .message_semantics
+        .contains_key(&format!("{subject}:payload_contract"))
+        || ir
+            .message_semantics
+            .contains_key(&format!("{subject}:payload_alternatives")))
+        && entry.is_some_and(|entry| {
+            source_catalogue()
                 .cardinality_issue(entry, &ir.message_semantics, &subject)
                 .is_some()
         })
@@ -279,16 +288,13 @@ pub(super) fn ownership_status(
         };
     }
     let has_source_gap = || {
-        ir.message_index
-            .as_ref()
-            .and_then(|index| index.get(entity))
-            .is_some_and(|message| {
-                let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
-                !catalogue.payload_gaps(ir, entity, message).is_empty()
-                    || catalogue
-                        .unit_conflict(message, &ir.message_semantics, &subject)
-                        .is_some()
-            })
+        entry.is_some_and(|message| {
+            let catalogue = source_catalogue();
+            !catalogue.payload_gaps(ir, entity, message).is_empty()
+                || catalogue
+                    .unit_conflict(message, &ir.message_semantics, &subject)
+                    .is_some()
+        })
     };
     if let Some((_, _, resolution)) = ir.payload_alternatives(&subject) {
         return match resolution {

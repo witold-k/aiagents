@@ -458,6 +458,7 @@ impl Batch<'_> {
         let mut source_cardinality_conflicts = 0;
         let mut unresolved_numeric_positions = 0;
         let mut unresolved_named_enumerations = 0;
+        let mut unresolved_named_presence = 0;
         let mut unresolved_source_units = 0;
         let mut authority_blocked = 0;
         let mut resolved_variants = 0;
@@ -582,6 +583,7 @@ impl Batch<'_> {
             unresolved_optional_positions += source_gaps.optional_positions.len();
             unresolved_numeric_positions += source_gaps.numeric_positions.len();
             unresolved_named_enumerations += source_gaps.named_enumerations.len();
+            unresolved_named_presence += source_gaps.named_presence.len();
             let unique_example_owner = wire_selector.as_ref().is_some_and(|value| {
                 value["kind"] == "text"
                     && discriminators
@@ -709,7 +711,15 @@ impl Batch<'_> {
                 .copied()
                 .unwrap_or_default()
         };
-        let counts = json!({
+        let source_time_quantities = counts(|finding| {
+            matches!(
+                finding,
+                Finding::Structural {
+                    fact: Fact::TimeQuantity { .. }
+                }
+            )
+        });
+        let mut counts = json!({
             "typed_wire_discriminators": typed_selectors,
             "typed_semantic_records": ir.message_semantics.len(),
             "typed_parameter_records": counts(|finding| matches!(finding.supported_fact(), Some(Fact::Parameter { .. }))),
@@ -767,6 +777,8 @@ impl Batch<'_> {
             "verification_by_status": self.verification_counts,
             "llm_code_generation_calls": 0,
         });
+        counts["unresolved_source_named_presence"] = json!(unresolved_named_presence);
+        counts["source_time_quantities"] = json!(source_time_quantities);
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -967,6 +979,14 @@ impl Batch<'_> {
                 (
                     "source_named_enumerations",
                     gaps.named_enumerations
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                (
+                    "source_named_presence",
+                    gaps.named_presence
                         .iter()
                         .copied()
                         .collect::<Vec<_>>()

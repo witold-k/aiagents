@@ -3110,6 +3110,7 @@ impl<'a> Offer<'a> {
                 NAMED_FIELD_PROPOSAL,
                 NAMED_FIELD_JSON_REPAIR,
                 NAMED_FIELD_AUDIT,
+                "attach exact owned binding evidence before field review",
             ],
         )
     }
@@ -3203,30 +3204,51 @@ impl<'a> Offer<'a> {
             }
         };
         let ordered = self.ordered();
+        let numbered_source = |number: usize| {
+            let (id, span) = ordered.get(number.checked_sub(1)?)?;
+            selected
+                .contains(*id)
+                .then(|| &self.source[(*span).clone()])
+        };
+        if field.evidence.is_empty()
+            || field
+                .evidence
+                .iter()
+                .any(|number| numbered_source(*number).is_none())
+        {
+            issues.push("named_parameter_proposal_invalid_evidence".into());
+            return Ok(None);
+        }
+        if let Some(spans) = self.named_cells.get(key) {
+            let Some(bindings) = spans
+                .iter()
+                .map(|witness| {
+                    ordered
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, (id, span))| {
+                            selected.contains(*id) && span_contains(span, witness)
+                        })
+                        .min_by_key(|(_, (_, span))| span.len())
+                        .map(|(index, _)| index + 1)
+                })
+                .collect::<Option<BTreeSet<_>>>()
+            else {
+                issues.push("named_parameter_binding_context_unavailable".into());
+                return Ok(None);
+            };
+            field.evidence.extend(bindings);
+        }
         let citations: Vec<_> = field
             .evidence
             .iter()
-            .filter_map(|number| {
-                let (id, span) = ordered.get(number.checked_sub(1)?)?;
-                selected
-                    .contains(*id)
-                    .then(|| &self.source[(*span).clone()])
-            })
+            .filter_map(|number| numbered_source(*number))
             .collect();
         if !matches!(&field.at, FieldBinding::Key { name, separator } if name == key && separator == "=")
-            || citations.len() != field.evidence.len()
-            || !(citations
-                .iter()
-                .any(|source| explicit_keys(source).contains(key))
-                || self.named_cells.get(key).is_some_and(|spans| {
-                    spans.iter().all(|witness| {
-                        field.evidence.iter().any(|number| {
-                            ordered
-                                .get(number.saturating_sub(1))
-                                .is_some_and(|(_, span)| span_contains(span, witness))
-                        })
-                    })
-                }))
+            || (!self.named_cells.contains_key(key)
+                && !citations
+                    .iter()
+                    .any(|source| explicit_keys(source).contains(key)))
             || field.default.as_ref().is_some_and(|value| {
                 !citations.iter().any(|quote| {
                     if matches!(field.value, FieldValue::Decimal) {

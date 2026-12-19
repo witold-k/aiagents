@@ -2612,11 +2612,27 @@ impl SemanticIr {
                 id.ends_with(":source_payload_issue")
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
                     || id.ends_with(message_payload_quality::TIME_QUANTITY)
+                    || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if let Some(subject) = id.strip_suffix(":source_named_presence_issue") {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations.as_ref()?.named_presence_issue(
+                            index.get(entity)?,
+                            &self.message_semantics,
+                            subject,
+                        )
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid named field presence witnesses for {id}"));
+                }
+                continue;
+            }
             if let Some(parameter) = id.strip_suffix(message_payload_quality::TIME_QUANTITY) {
                 let expected = (|| {
                     let Fact::Parameter { message, .. } = self
@@ -3498,6 +3514,18 @@ impl SemanticIr {
             })
             .collect::<Vec<_>>();
         self.message_semantics.extend(cardinality_issues);
+        let presence_issues = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let issue =
+                    catalogue.named_presence_issue(entry, &self.message_semantics, &subject)?;
+                Some((format!("{subject}:source_named_presence_issue"), issue))
+            })
+            .collect::<Vec<_>>();
+        self.message_semantics.extend(presence_issues);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
     }
