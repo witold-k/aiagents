@@ -832,7 +832,14 @@ impl Batch<'_> {
             source_blockers.format_exclusions,
             &mut requirements,
         );
-        if source_blockers.authority == Some(message_catalogue::DeclarationRole::Illustrative) {
+        let declared_non_operative = matches!(
+            source_blockers.authority,
+            Some(
+                message_catalogue::DeclarationRole::Illustrative
+                    | message_catalogue::DeclarationRole::Reserved
+            )
+        );
+        if declared_non_operative {
             requirements["scope_applicability"] = json!("not_applicable");
         }
         let applicability = scope_status(scope, &requirements, false);
@@ -856,7 +863,10 @@ impl Batch<'_> {
                 detail: Some(issue.into()),
             });
         }
-        if let Some(authority) = source_blockers.authority {
+        if let Some(authority) = source_blockers
+            .authority
+            .filter(|_| !declared_non_operative)
+        {
             blockers.push(Blocker {
                 requirement: "operative_declaration_authority".into(),
                 status:

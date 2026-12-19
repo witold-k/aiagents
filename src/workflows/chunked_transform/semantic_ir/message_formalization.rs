@@ -3262,11 +3262,16 @@ impl<'a> Offer<'a> {
             llm.max_tokens().min(120),
             true,
         ))?;
-        if !serde_json::from_str::<Entailment>(&strip_code_fences(&answer))
-            .is_ok_and(|verdict| verdict.entailed)
-        {
-            issues.push("named_parameter_review_rejected".into());
-            return Ok(None);
+        match serde_json::from_str::<Entailment>(&strip_code_fences(&answer)) {
+            Ok(Entailment { entailed: true }) => {}
+            Ok(Entailment { entailed: false }) => {
+                issues.push("named_parameter_review_rejected".into());
+                return Ok(None);
+            }
+            Err(_) => {
+                issues.push("named_parameter_review_invalid_response".into());
+                return Ok(None);
+            }
         }
         let operative = &prior.records[&format!("{}:operative", self.subject())].evidence;
         let proof = ordered

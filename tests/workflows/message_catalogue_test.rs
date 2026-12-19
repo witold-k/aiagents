@@ -169,6 +169,21 @@ fn example_authority_extends_to_a_numbered_child_after_flattened_heading_convers
 }
 
 #[test]
+fn a_standalone_reserved_declaration_does_not_make_reserved_parameter_values_inoperative() {
+    let source = concat!(
+        "# Commands\n\n<table>",
+        "<tr><td>R</td><td>Reserved</td><td></td></tr>",
+        "<tr><td>S</td><td>Send the current state.</td><td>enum state. Value 4 is reserved.</td></tr>",
+        "</table>",
+    );
+    let (graph, ids) = graph(source, &["R", "S"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(catalogue.role(&ids[0]), DeclarationRole::Reserved);
+    assert_eq!(catalogue.role(&ids[1]), DeclarationRole::Candidate);
+    assert_eq!(message_projection::project(&graph).len(), 2);
+}
+
+#[test]
 fn a_payload_contract_does_not_cover_named_and_indexed_source_slots_with_orphan_fields() {
     use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
     let source = "# Commands

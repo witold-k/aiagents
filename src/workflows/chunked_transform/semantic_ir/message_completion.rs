@@ -944,6 +944,8 @@ impl<'document> Completion<'document, '_> {
             let gap = match identity {
                 RequirementStatus::Conflicting => Some("conflicting_local_identity"),
                 RequirementStatus::Unresolved => Some("unresolved_local_identity"),
+                _ if authority == Some(message_catalogue::DeclarationRole::Reserved) => Some("reserved_declaration"),
+                _ if authority == Some(message_catalogue::DeclarationRole::Illustrative) => Some("illustrative_occurrence"),
                 _ if authority.is_some() => Some("operative_declaration_authority"),
                 _ => None,
             }.or_else(|| {

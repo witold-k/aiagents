@@ -121,6 +121,7 @@ pub(super) enum DeclarationRole {
     ConflictingDeclaration,
     Historical,
     Illustrative,
+    Reserved,
 }
 
 impl<'a> Catalogue<'a> {
@@ -523,6 +524,23 @@ impl<'a> Catalogue<'a> {
                 )
         }) {
             DeclarationRole::Header
+        } else if locations.iter().all(|(index, identifier)| {
+            if self.owned_rows(*index, identifier).len() != 1 {
+                return false;
+            }
+            let mut meaning = self.rows[*index]
+                .cells
+                .iter()
+                .filter(|cell| cell.span != identifier.span)
+                .map(|cell| cell.quote.trim())
+                .filter(|quote| !quote.is_empty());
+            meaning.next().is_some_and(|quote| {
+                ["reserved", "reserved for future use", "unassigned"]
+                    .iter()
+                    .any(|label| quote.trim_end_matches('.').eq_ignore_ascii_case(label))
+            }) && meaning.next().is_none()
+        }) {
+            DeclarationRole::Reserved
         } else if locations
             .iter()
             .all(|(index, _)| self.repeated_leading.contains(index))
@@ -554,6 +572,8 @@ impl<'a> Catalogue<'a> {
             Some(DeclarationRole::Historical)
         } else if roles.contains(&DeclarationRole::Illustrative) {
             Some(DeclarationRole::Illustrative)
+        } else if roles.contains(&DeclarationRole::Reserved) {
+            Some(DeclarationRole::Reserved)
         } else {
             Some(DeclarationRole::Header)
         }
@@ -994,33 +1014,46 @@ impl<'a> Catalogue<'a> {
 
     fn numeric_positions(&self, message: &MessageProjection) -> Option<NumericPositions<'a>> {
         let mut observed = self.payload_rows(message).filter_map(|row| {
-            let mut columns = self
-                .rows
-                .iter()
-                .filter(|header| header.table == row.table && header.grid_row == 0)
-                .flat_map(|header| &header.cells)
-                .filter(|cell| {
-                    matches!(
-                        cell.quote.trim().to_ascii_lowercase().as_str(),
-                        "count"
-                            | "parameter count"
-                            | "field count"
-                            | "number of parameters"
-                            | "no. of parameter(s)"
-                            | "no. of parameters"
-                    )
-                });
+            let headers = || {
+                self.rows
+                    .iter()
+                    .filter(|header| header.table == row.table && header.grid_row == 0)
+                    .flat_map(|header| &header.cells)
+            };
+            let mut columns = headers().filter(|cell| {
+                matches!(
+                    cell.quote.trim().to_ascii_lowercase().as_str(),
+                    "count"
+                        | "parameter count"
+                        | "field count"
+                        | "number of parameters"
+                        | "no. of parameter(s)"
+                        | "no. of parameters"
+                )
+            });
             let header = columns.next().filter(|_| columns.next().is_none())?;
+            let mut field_columns = headers().filter(|cell| {
+                matches!(
+                    cell.quote.trim().to_ascii_lowercase().as_str(),
+                    "fields" | "parameters" | "parameter types" | "name of the parameters"
+                )
+            });
+            let field_column = field_columns
+                .next()
+                .filter(|_| field_columns.next().is_none())?;
             let count = row.cells.iter().find(|cell| cell.column == header.column)?;
             let size = count.quote.trim().parse::<usize>().ok()?;
-            let mut typed = row.cells.iter().filter_map(|cell| {
-                let values = message_formalization::declared_numeric_types(cell.quote)?;
-                (values.len() == size).then_some((cell, values))
-            });
-            let (cell, values) = typed.next().filter(|_| typed.next().is_none())?;
+            let cell = row
+                .cells
+                .iter()
+                .find(|cell| cell.column == field_column.column)?;
+            let values = message_formalization::declared_numeric_types(cell.quote)?;
+            if values.len() != size {
+                return None;
+            }
             Some(NumericPositions {
                 values,
-                evidence: [header.span, count.span, cell.span],
+                evidence: [header.span, count.span, field_column.span, cell.span],
             })
         });
         observed.next().filter(|_| observed.next().is_none())
@@ -1548,7 +1581,7 @@ impl<'a> Catalogue<'a> {
 
 struct NumericPositions<'a> {
     values: Vec<crate::workflows::message_semantics::ValueType>,
-    evidence: [&'a Range<usize>; 3],
+    evidence: [&'a Range<usize>; 4],
 }
 
 fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a Range<usize>> {
