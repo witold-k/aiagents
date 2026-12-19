@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"role\":\"other\"}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1797495051,
+  "id": "chatcmpl-pgkdvPxARAy9w79lI4kuD9yZ1H6qf98Q",
+  "model": "/data/codex-workspace/aiagents/target/aiagents12/qualified-model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b11632-62df1815b",
+  "timings": {
+    "cache_n": 180,
+    "predicted_ms": 29.39,
+    "predicted_n": 6,
+    "predicted_per_second": 170.12589316093909,
+    "predicted_per_token_ms": 5.878,
+    "prompt_ms": 38.741,
+    "prompt_n": 347,
+    "prompt_per_second": 8956.919026354508,
+    "prompt_per_token_ms": 0.11164553314121035
+  },
+  "usage": {
+    "completion_tokens": 6,
+    "prompt_tokens": 527,
+    "prompt_tokens_details": {
+      "cached_tokens": 180
+    },
+    "total_tokens": 533
+  }
+}

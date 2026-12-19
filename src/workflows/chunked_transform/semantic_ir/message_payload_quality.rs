@@ -13,6 +13,7 @@ pub(super) struct TimeWitness {
     pub(super) count: usize,
     pub(super) unit: Option<&'static str>,
     pub(super) epoch_based: bool,
+    pub(super) source_reference: Option<String>,
     pub(super) evidence: BTreeSet<String>,
 }
 
@@ -33,6 +34,7 @@ impl TimeWitness {
                             fact: Fact::TimeQuantity {
                                 parameter: id.to_owned(),
                                 epoch_based: self.epoch_based,
+                                source_reference: self.source_reference.clone(),
                             },
                         },
                     },
@@ -242,10 +244,18 @@ pub(super) fn restore_named_domain(
     Some((id.clone(), candidate))
 }
 
-/// Read the quantity assertion separately from quantities mentioned in the same prose.
-/// The count must agree with the explicit, leading decimal positions in the owned row.
-pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>, bool)> {
-    let lower = clause.trim().to_ascii_lowercase();
+pub(super) struct TimeDescription<'a> {
+    pub(super) count: usize,
+    pub(super) unit: Option<&'static str>,
+    pub(super) epoch_based: bool,
+    pub(super) source_reference: Option<&'a str>,
+}
+
+/// Only parse the quantity immediately governed by the tuple declaration.
+/// Units in a subsequent description of the measured event do not qualify its timestamp.
+pub(super) fn time_quantity(clause: &str) -> Option<TimeDescription<'_>> {
+    let clause = clause.trim();
+    let lower = clause.to_ascii_lowercase();
     let (signature, quantity) = lower.split_once(" values represent ")?;
     let signature = signature.strip_prefix("the ").unwrap_or(signature);
     let (count, kind) = signature.split_once(' ')?;
@@ -253,36 +263,46 @@ pub(super) fn time_quantity(clause: &str) -> Option<(usize, Option<&'static str>
         return None;
     }
     let quantity = quantity.strip_prefix("the ").unwrap_or(quantity);
-    if !quantity
-        .strip_prefix("times")
-        .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', ',', '.', '(']))
-    {
-        return None;
-    }
+    let tail = ["times", "timestamps", "time stamps"]
+        .into_iter()
+        .find_map(|noun| {
+            quantity
+                .strip_prefix(noun)
+                .filter(|tail| tail.is_empty() || tail.starts_with([' ', ',', '.', '(']))
+        })?;
     let unit = ["seconds", "milliseconds", "microseconds", "nanoseconds"]
         .into_iter()
         .find(|unit| {
-            quantity
-                .strip_prefix("times in ")
-                .or_else(|| quantity.strip_prefix("times ("))
+            tail.strip_prefix(" in ")
+                .or_else(|| tail.strip_prefix(" ("))
                 .and_then(|rest| rest.strip_prefix(unit))
-                .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', ')', ',', '.']))
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', ')', ',', '.']))
         });
-    let epoch_based = quantity
-        .strip_prefix("times (")
-        .and_then(|tail| tail.split_once(')'))
-        .is_some_and(|(reference, _)| {
-            reference
-                .split_whitespace()
-                .any(|token| matches!(token, "epoch" | "epochal"))
+    let parenthetical = tail
+        .strip_prefix(" (")
+        .and_then(|rest| rest.split_once(')'))
+        .map(|(reference, _)| reference);
+    let source_reference = parenthetical
+        .filter(|reference| {
+            reference.len() <= 100
+                && reference
+                    .split_whitespace()
+                    .any(|token| matches!(token, "epoch" | "epochal"))
         })
-        || quantity.starts_with("times since the epoch")
-        || quantity.starts_with("times measured from the epoch");
-    Some((
-        message_wire::unsigned_number(count)?.try_into().ok()?,
+        .and_then(|reference| {
+            // ASCII case folding preserves byte offsets, including non-ASCII source text.
+            let start = clause.len() - tail.len() + 2;
+            clause.get(start..start + reference.len())
+        });
+    let epoch_based = source_reference.is_some()
+        || tail.starts_with(" since the epoch")
+        || tail.starts_with(" measured from the epoch");
+    Some(TimeDescription {
+        count: message_wire::unsigned_number(count)?.try_into().ok()?,
         unit,
         epoch_based,
-    ))
+        source_reference,
+    })
 }
 
 fn decimal_positions<'a>(

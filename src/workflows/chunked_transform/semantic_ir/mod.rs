@@ -2622,12 +2622,40 @@ impl SemanticIr {
                 id.ends_with(":source_payload_issue")
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
                     || id.ends_with(message_payload_quality::TIME_QUANTITY)
+                    || id.contains(":source_named_default:")
+                    || id.contains(":source_named_group:")
                     || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if id.contains(":source_named_default:")
+                || id.contains(":source_named_group:")
+                || matches!(
+                    record.finding,
+                    Finding::Structural {
+                        fact: Fact::NamedOmissionDefault { .. } | Fact::NamedPresenceGroup { .. }
+                    }
+                )
+            {
+                let expected = id
+                    .rsplit_once(":source_named_default:")
+                    .or_else(|| id.rsplit_once(":source_named_group:"))
+                    .and_then(|(subject, _)| {
+                        let entry = index.get(subject.strip_prefix("message_semantic:")?)?;
+                        source_obligations
+                            .as_ref()?
+                            .named_source_records(entry, subject, &self.message_semantics)
+                            .remove(id)
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!(
+                        "Invalid named field omission or group witness for {id}"
+                    ));
+                }
+                continue;
+            }
             if let Some(subject) = id.strip_suffix(":source_named_presence_issue") {
                 let expected = subject
                     .strip_prefix("message_semantic:")
@@ -2654,7 +2682,20 @@ impl SemanticIr {
                         return None;
                     };
                     let entry = index.get(message.strip_prefix("message_semantic:")?)?;
-                    let witness = source_obligations.as_ref()?.time_witness(entry)?;
+                    let mut witness = source_obligations.as_ref()?.time_witness(entry)?;
+                    // Older published records assert only the epoch quantity.
+                    // Verify an attributed reference literally whenever one is supplied.
+                    if matches!(
+                        record.finding,
+                        Finding::Structural {
+                            fact: Fact::TimeQuantity {
+                                source_reference: None,
+                                ..
+                            }
+                        }
+                    ) {
+                        witness.source_reference = None;
+                    }
                     witness.records(&self.message_semantics, message).remove(id)
                 })();
                 if expected.as_ref() != Some(record) {
@@ -2694,15 +2735,12 @@ impl SemanticIr {
                 .strip_prefix("message_semantic:")
                 .and_then(|id| id.strip_suffix(":source_payload_issue"))
             {
-                if index
+                if !index
                     .get(entity)
-                    .and_then(|entry| {
-                        source_obligations
-                            .as_ref()?
-                            .payload_issue(self, entity, entry)
+                    .zip(source_obligations.as_ref())
+                    .is_some_and(|(entry, catalogue)| {
+                        catalogue.validates_payload_issue(self, entity, entry, record)
                     })
-                    .as_ref()
-                    != Some(record)
                 {
                     return Err(format!(
                         "Invalid original payload obligation witnesses for {id}"
@@ -3309,6 +3347,19 @@ impl SemanticIr {
         attempts: &BTreeMap<String, CompletionAttempt>,
         source: &str,
     ) -> Result<(), String> {
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.graph);
+        let illustrative: BTreeSet<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter(|(_, message)| {
+                !message.declarations.is_empty()
+                    && message.declarations.iter().all(|id| {
+                        catalogue.role(id) == message_catalogue::DeclarationRole::Illustrative
+                    })
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
         let mut evidence = BTreeMap::new();
         let mut stale = BTreeSet::new();
         for (entity, review) in reviews
@@ -3348,7 +3399,24 @@ impl SemanticIr {
                 stale.extend(review.records.keys().cloned());
                 continue;
             }
+            stale.extend(review.withheld_prerequisites());
             evidence.extend(bound.into_iter().map(|n| (n.id.clone(), n)));
+            let owner = entity.strip_suffix("@response").unwrap_or(entity);
+            if illustrative.contains(owner)
+                && let Some(records) =
+                    review.without_example_authority(&message_formalization::subject_for(
+                        owner,
+                        if entity.ends_with("@response") {
+                            crate::workflows::message_semantics::PayloadDirection::Response
+                        } else {
+                            crate::workflows::message_semantics::PayloadDirection::Outgoing
+                        },
+                    ))
+            {
+                stale.extend(review.records.keys().cloned());
+                self.message_semantics.extend(records);
+                continue;
+            }
             self.message_semantics.extend(review.records.clone());
         }
         self.add_formalization_evidence(evidence);
@@ -3493,6 +3561,19 @@ impl SemanticIr {
             })
             .flatten()
             .collect::<BTreeMap<_, _>>();
+        let defaults = self
+            .message_index
+            .iter()
+            .flatten()
+            .flat_map(|(id, entry)| {
+                catalogue.named_source_records(
+                    entry,
+                    &message_formalization::subject(id),
+                    &self.message_semantics,
+                )
+            })
+            .collect::<BTreeMap<_, _>>();
+        self.message_semantics.extend(defaults);
         self.message_semantics.extend(quantities);
         let issues: Vec<_> = self
             .message_index

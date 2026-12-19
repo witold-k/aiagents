@@ -516,6 +516,39 @@ impl SemanticIr {
             })
             .map(|(_, count)| count)
             .sum();
+        let mut requirement_statuses = BTreeMap::<&str, usize>::new();
+        let mut findings_by_state = BTreeMap::<&str, usize>::new();
+        for row in remaining
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(_, row)| row)
+        {
+            for (_, status) in row["operative_requirements"]
+                .as_object()
+                .into_iter()
+                .flatten()
+            {
+                if let Some(status) = status.as_str() {
+                    *requirement_statuses.entry(status).or_default() += 1;
+                }
+            }
+            for (state, ids) in row["open_findings"].as_object().into_iter().flatten() {
+                *findings_by_state.entry(state).or_default() += ids.as_array().map_or(0, Vec::len);
+            }
+        }
+        let open_requirements: usize = requirement_statuses
+            .iter()
+            .filter(|(state, _)| !matches!(**state, "resolved" | "not_applicable"))
+            .map(|(_, count)| count)
+            .sum();
+        let tracked_state = if requirement_statuses.is_empty() {
+            "no_applicable_requirements_measured"
+        } else if open_requirements > 0 {
+            "open_requirements"
+        } else {
+            "tracked_operative_requirements_resolved"
+        };
         let mut exhausted_reasons = BTreeMap::<_, usize>::new();
         let mut review_diagnostics = BTreeMap::<_, usize>::new();
         for attempt in completion.checkpoint.message_completion_attempts.values() {
@@ -527,6 +560,39 @@ impl SemanticIr {
             for issue in &attempt.issues {
                 *review_diagnostics.entry(issue).or_default() += 1;
             }
+        }
+        let mut failure_classes = BTreeMap::<_, usize>::new();
+        for (target, attempt) in &completion.checkpoint.message_completion_attempts {
+            let AttemptOutcome::Exhausted { reason } = &attempt.outcome else {
+                continue;
+            };
+            let category = if reason.contains("invalid_response_schema")
+                || reason.contains("invalid_payload_review_response")
+                || attempt
+                    .issues
+                    .iter()
+                    .any(|issue| issue.contains("response_schema"))
+            {
+                "response_schema_failure"
+            } else if reason.contains("review_reject")
+                || attempt
+                    .issues
+                    .iter()
+                    .any(|issue| issue.contains("review_reject"))
+            {
+                "independent_review_rejection"
+            } else if reason.contains("missing_source_evidence") {
+                "missing_source_evidence"
+            } else if reason.contains("unsupported_family_value_domain")
+                || reason.contains("unsupported_layout")
+            {
+                "unsupported_representation"
+            } else if target.starts_with("source_cardinality") {
+                "unresolved_cardinality_repair"
+            } else {
+                "strategy_exhausted"
+            };
+            *failure_classes.entry(category).or_default() += 1;
         }
         let admitted_with_note = |note: &str| {
             completion
@@ -544,6 +610,12 @@ impl SemanticIr {
             "passes": passes,
             "termination": {
                 "kind": termination,
+                "tracked_requirement_state": tracked_state,
+                "operative_requirements_by_status": requirement_statuses,
+                "open_operative_requirements": open_requirements,
+                "message_findings_by_state": findings_by_state,
+                "explicit_resource_exhaustion": matches!(termination, "adaptive_pass_budget_exhausted" | "pass_budget_exhausted" | "inference_budget_exhausted"),
+                "pending_focused_entities": completion.pending_focused_entities(),
                 "messages_by_primary_blocker": blockers,
                 "messages_with_open_requirements": unresolved_messages,
                 "semantic_change_passes": semantic_passes,
@@ -551,6 +623,11 @@ impl SemanticIr {
                 "focused_continuation_passes": focused_passes,
                 "local_dependency_rescan_passes": local_rescans,
                 "exhausted_attempts_by_reason": exhausted_reasons,
+                "exhausted_attempts_by_failure_class": failure_classes,
+                "shared_text_framing": {
+                    "complete": matches!(message_wire_rust::fact(completion.ir,message_framing::RECORD), Some(Fact::Framing { .. })),
+                    "retained_properties": completion.ir.message_semantics.keys().filter(|id|message_framing::is_property(id)).collect::<Vec<_>>(),
+                },
             },
             "semantic_record_changes_across_completed_passes": {
                 "added": added_records,
@@ -572,16 +649,20 @@ impl SemanticIr {
             "source_grounded_repairs": {
                 "propagated_text_selectors": admitted_with_note("selector_propagated_from_catalogue_and_grammar"),
                 "named_layouts": admitted_with_note("source_bound_named_layout_repair"),
+                "reconciled_named_positions": admitted_with_note("source_reconciled_named_position"),
                 "positional_qualifications": admitted_with_note("source_bound_positional_qualification_repair"),
                 "positional_defaults": admitted_with_note("source_bound_positional_default_repair"),
                 "optional_positions": admitted_with_note("source_bound_optional_positions_repair"),
                 "numeric_positions": admitted_with_note("source_bound_numeric_positions_repair"),
                 "units": admitted_with_note("source_bound_unit_repair"),
                 "required_presence": admitted_with_note("source_bound_required_presence_repair"),
+                "partitioned_presence": admitted_with_note("source_partitioned_presence_repair") + admitted_with_note("independently_confirmed_primary_field_list") + admitted_with_note("independently_reviewed_presence_counterexamples"),
                 "explicit_named_presence": admitted_with_note("source_bound_named_presence_repair"),
                 "named_qualifications": admitted_with_note("source_bound_named_qualification_repair"),
                 "named_enumerations": admitted_with_note("source_bound_named_enumeration_repair"),
-                "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
+                "structurally_bound_field_values": admitted_with_note("value_interpreted_for_structurally_bound_field"),
+                "indexed_family_fragments": admitted_with_note("independently_reviewed_indexed_family"),
+                "composed_payloads": admitted_with_note("independently_reviewed_payload_composition") + admitted_with_note("composed_from_independent_field_domains"),
             },
             "checkpointed_attempts_by_status": AttemptCounts::from_outcomes(
                 completion.checkpoint.message_completion_attempts.values().map(|attempt| &attempt.outcome)
@@ -638,7 +719,6 @@ impl<'document> Completion<'document, '_> {
             .iter()
             .flatten()
             .filter_map(|(entity, message)| {
-                let prefix = format!("named_parameter_refinement:{entity}:");
                 let qualification = format!("named_parameter_qualification:{entity}:");
                 if message.resolved_declarations().is_none()
                     || self
@@ -653,16 +733,7 @@ impl<'document> Completion<'document, '_> {
                     .named_fields_needing_review(&prior)
                     .into_iter()
                     .any(|key| {
-                        let named =
-                            offer
-                                .named_field_context(&prior, key)
-                                .is_some_and(|(_, context)| {
-                                    !self.refinement_finished(
-                                        &format!("{prefix}{key}"),
-                                        &FormalizationOffer::named_field_fingerprint(&context),
-                                    )
-                                });
-                        named
+                        self.named_field_task(entity, key, &offer, &prior).is_some()
                             || offer
                                 .named_qualification(&prior, key)
                                 .is_some_and(|(context, _)| {
@@ -744,6 +815,13 @@ impl<'document> Completion<'document, '_> {
                 .refine_named_qualification(&entity)
                 .and_then(|()| self.refine_named_field(&entity))
                 .and_then(|()| self.refine_complex(&entity))
+                .and_then(|advanced| {
+                    if advanced {
+                        Ok(true)
+                    } else {
+                        self.refine_indexed_family(&entity)
+                    }
+                })
                 .and_then(|_| self.refine_cardinality(&entity, &subject))
                 .and_then(|()| self.compose_recovered_fields(&entity, &subject));
             self.save_local_turn(entity, before)?;
@@ -866,6 +944,204 @@ impl<'document> Completion<'document, '_> {
         Ok(())
     }
 
+    fn review_disputed_selector(
+        &mut self,
+        entity: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const AUDIT: &str = r#"An earlier independent classification called this exact row non-operative. Check its actual original caption, the definition in the selected row, all owned continuation cells, and the shared first-field grammar. Does this row explicitly allocate a current operative message with this exact case-sensitive selector in the identified column? Check the prior adverse finding. Reject a reserved identity, illustrative table, historical assignment, parameter value, or unresolved scope. A peer in this column alone cannot establish that this row is operative. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let evidence = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+            .filter(|message| {
+                matches!(
+                    message.wire_discriminator,
+                    Some(message_identifier::IdentifierAssessment::Unresolved {
+                        issue: message_identifier::IdentifierIssue::SourceAuthority { .. }
+                    })
+                )
+            })
+            .and_then(|message| {
+                message
+                    .identifier_offer(&self.ir.graph, self.source)?
+                    .disputed_catalogue_cell(self.ir, self.source, message)
+            });
+        let Some((context, review)) = evidence else {
+            return Ok(());
+        };
+        let target = format!("disputed_selector_authority:{entity}");
+        if !self.confirm_payload_check(&target, AUDIT, &context)? {
+            if !matches!(
+                self.exhausted_reason(&target, &extraction_fingerprint(&context, &[AUDIT]))
+                    .as_deref(),
+                Some("independent_payload_review_rejected" | "invalid_payload_review_response")
+            ) {
+                return Ok(());
+            }
+            let comparison = self
+                .ir
+                .message_index
+                .as_ref()
+                .and_then(|index| index.get(entity))
+                .and_then(|msg| {
+                    message_catalogue::Catalogue::from_graph(&self.ir.graph)
+                        .allocation_comparison(msg, self.source)
+                });
+            let Some((context, expected)) = comparison else {
+                return Ok(());
+            };
+            if !self.confirm_row_allocations(entity, &context, &expected)? {
+                return Ok(());
+            }
+        }
+        let reviews = &mut self.checkpoint.message_identifier_reviews;
+        if let Some(prior) = reviews.insert(entity.into(), review.clone()) {
+            let digest = extraction_fingerprint(&serde_json::json!(prior).to_string(), &[]);
+            reviews.insert(format!("superseded_discriminator:{entity}:{digest}"), prior);
+        }
+        if let Some(message) = self
+            .ir
+            .message_index
+            .as_mut()
+            .and_then(|index| index.get_mut(entity))
+        {
+            message.wire_discriminator = Some(review.assessment);
+        }
+        self.persist()
+    }
+
+    /// Reopen a disputed classification using other independently identified
+    /// rows in the physical table. The model sees only the original table data.
+    fn confirm_row_allocations(
+        &mut self,
+        entity: &str,
+        context: &str,
+        expected: &BTreeMap<usize, String>,
+    ) -> Result<bool, super::super::WorkflowResult> {
+        use super::super::message_discovery::{ROW_GROUP_AUTHORITY, row_allocations};
+        let target = format!("catalogue_allocation_crosscheck:{entity}");
+        let fingerprint = extraction_fingerprint(
+            context,
+            &[ROW_GROUP_AUTHORITY, &json!(expected).to_string()],
+        );
+        if self.refinement_finished(&target, &fingerprint) {
+            if self.exhausted_reason(&target, &fingerprint).as_deref()
+                == Some("catalogue_row_name_includes_description")
+            {
+                return self.confirm_allocation_roles(entity, context, expected);
+            }
+            return Ok(self
+                .checkpoint
+                .message_completion_attempts
+                .get(&target)
+                .is_some_and(CompletionAttempt::admitted));
+        }
+        let before = self.calls();
+        let reply = row_allocations(self.llm, context);
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let (accepted, outcome) = match reply {
+            Ok(Some(actual)) if &actual == expected => {
+                (true, AttemptOutcome::Admitted { binding: None })
+            }
+            Ok(Some(actual)) if descriptive_allocation_labels(&actual, expected) => (
+                false,
+                AttemptOutcome::Exhausted {
+                    reason: "catalogue_row_name_includes_description".into(),
+                },
+            ),
+            Ok(Some(_)) => (
+                false,
+                AttemptOutcome::Exhausted {
+                    reason: "original_table_allocations_disagree".into(),
+                },
+            ),
+            Ok(None) => (
+                false,
+                AttemptOutcome::Exhausted {
+                    reason: "invalid_allocation_review_response".into(),
+                },
+            ),
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(super::super::WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let retry_roles = matches!(&outcome,AttemptOutcome::Exhausted{reason} if reason=="catalogue_row_name_includes_description");
+        self.finish_refinement(&target, fingerprint, calls, Vec::new(), outcome);
+        self.persist()?;
+        if retry_roles {
+            return self.confirm_allocation_roles(entity, context, expected);
+        }
+        Ok(accepted)
+    }
+
+    /// The earlier review returned description words inside an identifier.
+    /// Keep the exact cell binding fixed and independently classify all rows.
+    fn confirm_allocation_roles(
+        &mut self,
+        entity: &str,
+        context: &str,
+        expected: &BTreeMap<usize, String>,
+    ) -> Result<bool, super::super::WorkflowResult> {
+        use super::super::message_discovery::{
+            ALLOCATION_ROLES as REVIEW, ALLOCATION_ROLES_GRAMMAR as GRAMMAR,
+        };
+        let target = format!("catalogue_allocation_roles:{entity}");
+        let fingerprint =
+            extraction_fingerprint(context, &[REVIEW, GRAMMAR, &json!(expected).to_string()]);
+        if self.refinement_finished(&target, &fingerprint) {
+            return Ok(self
+                .checkpoint
+                .message_completion_attempts
+                .get(&target)
+                .is_some_and(CompletionAttempt::admitted));
+        }
+        let rows: Value = serde_json::from_str(context).expect("catalogue comparison is JSON");
+        let labels = rows["candidates"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| {
+                Some(
+                    if expected.contains_key(&usize::try_from(row["row"].as_u64()?).ok()?) {
+                        "allocated"
+                    } else {
+                        "reserved"
+                    },
+                )
+            })
+            .collect::<Vec<_>>();
+        let before = self.calls();
+        let reply = self.llm.evidence_review(|| {
+            self.llm
+                .run_text_grammar_step(REVIEW, context, self.llm.max_tokens().min(128), GRAMMAR)
+        });
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let accepted = match reply {
+            Ok(raw) => parse_stage_response::<[String; 3]>(&raw)
+                .ok()
+                .is_some_and(|roles| roles.as_slice() == labels.as_slice()),
+            Err(LlmCallResult::BlankTextCompletion) => false,
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(super::super::WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let outcome = if accepted {
+            AttemptOutcome::Admitted { binding: None }
+        } else {
+            AttemptOutcome::Exhausted {
+                reason: "source_row_roles_disagree".into(),
+            }
+        };
+        self.finish_refinement(&target, fingerprint, calls, Vec::new(), outcome);
+        self.persist()?;
+        Ok(accepted)
+    }
+
     fn complete_local(
         &mut self,
         entity: &str,
@@ -921,6 +1197,7 @@ impl<'document> Completion<'document, '_> {
         }
         result.map_err(WorkflowResult::LlmCallResult)?;
 
+        self.review_disputed_selector(entity)?;
         self.stage(entity)?;
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
@@ -930,7 +1207,7 @@ impl<'document> Completion<'document, '_> {
         self.refine_named_domain(entity, &subject)?;
         self.refine_named_positional_default(entity, &subject)?;
         self.refine_named_qualification(entity)?;
-        let complex = self.refine_complex(entity)?;
+        let complex = self.refine_complex(entity)? || self.refine_indexed_family(entity)?;
         if !complex
             && self.ir.payload_alternatives(&subject).is_none()
             && !self.compose_recovered_fields(entity, &subject)?
@@ -987,6 +1264,8 @@ impl<'document> Completion<'document, '_> {
             .collect();
         let mut obligations = BTreeMap::from([
             ("named_slots", 0),
+            ("open_key_extensions", 0),
+            ("named_presence_groups", 0),
             ("indexed_families", 0),
             ("fixed_values", 0),
             ("positional_defaults", 0),
@@ -1006,6 +1285,11 @@ impl<'document> Completion<'document, '_> {
                 .map_or(0, |conflict| conflict.fields.len());
             for (name, count) in [
                 ("named_slots", gaps.named.len()),
+                ("named_presence_groups", gaps.named_presence_groups.len()),
+                (
+                    "open_key_extensions",
+                    usize::from(!gaps.open_key_extensions.is_empty()),
+                ),
                 ("indexed_families", gaps.indexed.len()),
                 ("fixed_values", gaps.fixed.len()),
                 ("positional_defaults", gaps.positional_defaults.len()),
@@ -1091,6 +1375,7 @@ impl<'document> Completion<'document, '_> {
             let priority = local_priority(self.ir, &catalogue, id, projection);
             let authority = catalogue.authority_gap(projection);
             let identity = projection.identity_status();
+            let cardinality=catalogue.cardinality_issue(projection,&self.ir.message_semantics,&subject);
             let gap = match identity {
                 RequirementStatus::Conflicting => Some("conflicting_local_identity"),
                 RequirementStatus::Unresolved => Some("unresolved_local_identity"),
@@ -1104,7 +1389,7 @@ impl<'document> Completion<'document, '_> {
                 } else if matches!(ownership, RequirementStatus::Missing | RequirementStatus::Unresolved) {
                     Some("payload_contract")
                 } else if ownership == RequirementStatus::Conflicting
-                    && catalogue.cardinality_issue(projection, &self.ir.message_semantics, &subject).is_some()
+                    && cardinality.is_some()
                 {
                     Some("source_cardinality_conflict")
                 } else if ownership == RequirementStatus::Conflicting {
@@ -1118,6 +1403,47 @@ impl<'document> Completion<'document, '_> {
                     None
                 }
             }).or_else(|| self.blocked.get(id).map(String::as_str));
+            let mut requirements = BTreeMap::new();
+            if !matches!(authority,Some(message_catalogue::DeclarationRole::Reserved | message_catalogue::DeclarationRole::Illustrative | message_catalogue::DeclarationRole::Historical | message_catalogue::DeclarationRole::Header)) {
+                let operative = has(&format!("{subject}:operative"));
+                requirements.insert("local_identity", identity);
+                requirements.insert("operative_declaration", if authority.is_none() && operative { RequirementStatus::Resolved } else { RequirementStatus::Unresolved });
+                requirements.insert("outgoing_payload", ownership);
+                let selector = if effective_text_selector.is_some() || matches!(projection.wire_discriminator, Some(message_identifier::IdentifierAssessment::ModelSupported { .. })) {
+                    RequirementStatus::Resolved
+                } else if projection.wire_discriminator.is_none() {
+                    RequirementStatus::Missing
+                } else {
+                    RequirementStatus::Unresolved
+                };
+                requirements.insert("wire_selector", selector);
+            }
+            let mut findings = BTreeMap::<_,Vec<_>>::new();
+            for (record_id,record) in &self.ir.message_semantics {
+                if !belongs(record_id) {continue;}
+                let state = match record.finding {
+                    Finding::Missing { .. } => "missing",
+                    Finding::Unknown { .. } => "unresolved",
+                    Finding::UnsupportedAssumption { .. } => "unsupported_assumption",
+                    Finding::ImplementationDecision { .. } => "implementation_decision",
+                    Finding::Conflicting { .. } if record_id.ends_with(":source_payload_issue") => "contradictory_source_clauses",
+                    Finding::Conflicting { .. } if record_id.ends_with(message_payload_cardinality::ISSUE_SUFFIX) => "source_cardinality_disagreement",
+                    Finding::Conflicting { .. } => "conflicting",
+                    _ => continue,
+                };
+                findings.entry(state).or_default().push(record_id.clone());
+            }
+            // The final publication materializes these derived records after
+            // this report has been computed. Use the same source assessment.
+            if cardinality.is_some() {
+                let key=format!("{subject}{}",message_payload_cardinality::ISSUE_SUFFIX);
+                let ids=findings.entry("source_cardinality_disagreement").or_default();
+                if !ids.contains(&key) { ids.push(key); }
+            }
+            let gaps=catalogue.contract_gaps(&self.ir.message_semantics,&subject,projection);
+            if !gaps.open_key_extensions.is_empty() {
+                findings.entry("unsupported_representation").or_default().extend(gaps.open_key_extensions);
+            }
             (id, json!({
                 "source_declarations": projection.declarations,
                 "locally_resolved": projection.resolved_declarations().is_some(),
@@ -1136,6 +1462,9 @@ impl<'document> Completion<'document, '_> {
                     "payload_contract": has(&format!("{response}:payload_contract")),
                     "packet_binding": has(&message_packet_payload::record_id(&format!("{}{id}", message_packet_payload::RESPONSE_PREFIX))),
                 },
+                "operative_requirements": requirements,
+                "open_findings": findings,
+                "source_obligations_still_open": catalogue.payload_gaps(self.ir,id,projection),
                 "local_priority": priority,
                 "primary_blocker": gap,
                 "local_turns": self.checkpoint.local_completion_turns.get(id).copied().unwrap_or_default(),
@@ -1164,6 +1493,106 @@ impl<'document> Completion<'document, '_> {
         self.llm
             .text_budget_status()
             .map_or(0, |status| status.calls)
+    }
+
+    fn refine_indexed_family(
+        &mut self,
+        entity: &str,
+    ) -> Result<bool, super::super::WorkflowResult> {
+        const BINDING: &str = r#"Independently verify one indexed family's outgoing binding, without considering the value type. Check the exact case-sensitive prefix, equals separator, numeric first index, explicit open upper bound and optional presence against the original declaration. An example sequence cannot establish either bound. Reject contradictory specifications and example-only occurrences. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const VALUE: &str = r#"Extract only the values of this one outgoing indexed family. Return {"value":{"kind":"logical_decimal"},"unit":null,"evidence":[1]} using actual citation numbers. Use logical_integer, logical_decimal, logical_text, canonical_enumeration with all literal string values, or integer_enumeration with all literal integers. Preserve documented units. If a distinct restriction or omission default cannot be represented, or the value is uncertain, return null. Do not reconstruct the primary fields or the whole contract."#;
+        const DOMAIN: &str = r#"Independently verify the proposed single family's value and citations. Is that exact domain exhaustive for the indicated prefix in the original outgoing declaration? Check all enumerated values, unit, operative ownership and any applicable default or further restriction. Check that every earlier concrete member is an instance of this family with identical qualifications and no special case. Examples or another family's primary field alone are insufficient. Answer exactly {"entailed":true} or {"entailed":false}."#;
+        let target = format!("indexed_payload_review:{entity}");
+        if !self
+            .checkpoint
+            .message_completion_attempts
+            .get(&target)
+            .is_some_and(|attempt| matches!(attempt.outcome, AttemptOutcome::Exhausted { .. }))
+        {
+            return Ok(false);
+        }
+        let Some((base, prior)) = self.current_formalization(entity) else {
+            return Ok(false);
+        };
+        if base.variant_offer(&prior).is_some_and(|offer| {
+            !self.refinement_finished(
+                &format!("variant_review:{entity}"),
+                &offer.fingerprint(&prior),
+            )
+        }) {
+            return Ok(false);
+        }
+        let Some(offer) = base.indexed_offer(&prior) else {
+            return Ok(false);
+        };
+        if self
+            .exhausted_reason(&target, &offer.fingerprint(&prior))
+            .is_none()
+        {
+            return Ok(false);
+        }
+        for (prefix, binding) in offer.family_bindings(&prior) {
+            let shape = format!("indexed_binding:{entity}:{prefix}");
+            if !self.confirm_payload_check(&shape, BINDING, &binding)? {
+                continue;
+            }
+            let target = format!("indexed_value:{entity}:{prefix}");
+            let context = offer.family_value_context(&prior, &prefix);
+            let fingerprint = extraction_fingerprint(&context, &[VALUE, DOMAIN]);
+            if self.refinement_finished(&target, &fingerprint) {
+                continue;
+            }
+            let before = self.calls();
+            let request = |prompt, context: &str, tokens, audit| match self
+                .llm
+                .run_semantic_text_step(prompt, context, self.llm.max_tokens().min(tokens), audit)
+            {
+                Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+                result => result,
+            };
+            let result = (|| {
+                let value = request(VALUE, &context, 260, false)?;
+                let checked = match offer.family_value(&prior, &prefix, &value) {
+                    Ok((candidate, context)) => {
+                        let answer = request(DOMAIN, &context, 96, true)?;
+                        match parse_stage_response::<PayloadAuditVerdict>(&answer) {
+                            Ok(verdict) if verdict.entailed => Ok(candidate),
+                            Ok(_) => Err("indexed_value_domain_rejected"),
+                            Err(_) => Err("invalid_family_domain_review"),
+                        }
+                    }
+                    Err(reason) => Err(reason),
+                };
+                Ok(checked)
+            })();
+            let calls = self.calls() - before;
+            *self.stage_calls.entry(target.clone()).or_default() += calls;
+            let (issues, outcome) = match result {
+                Ok(Ok(candidate)) => self.accept_payload_change(
+                    entity,
+                    prior.clone(),
+                    candidate,
+                    "independently_reviewed_indexed_family",
+                ),
+                Ok(Err(reason)) => (
+                    Vec::new(),
+                    AttemptOutcome::Exhausted {
+                        reason: reason.into(),
+                    },
+                ),
+                Err(error) => {
+                    self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                    return Err(super::super::WorkflowResult::LlmCallResult(error));
+                }
+            };
+            let advanced = matches!(outcome, AttemptOutcome::Admitted { .. });
+            self.finish_refinement(&target, fingerprint, calls, issues, outcome);
+            self.persist()?;
+            if advanced {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn refine_complex(&mut self, entity: &str) -> Result<bool, super::super::WorkflowResult> {
@@ -1594,6 +2023,9 @@ impl<'document> Completion<'document, '_> {
             return Ok(());
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        if !catalogue.named_presence_groups(message, subject).is_empty() {
+            return Ok(());
+        }
         let contract = format!("{subject}:payload_contract");
         let partial_layout = if prior.records.contains_key(&contract) {
             None
@@ -1631,6 +2063,12 @@ impl<'document> Completion<'document, '_> {
         let target = format!("source_cardinality_review:{entity}");
         let fingerprint = extraction_fingerprint(&input, &[PROPOSE, AUDIT]);
         if self.refinement_finished(&target, &fingerprint) {
+            if self
+                .exhausted_reason(&target, &fingerprint)
+                .is_some_and(|reason| reason != "presence_audit_did_not_admit")
+            {
+                self.review_partitioned_presence(entity, subject, &issue, &prior, layout)?;
+            }
             return Ok(());
         }
         let before = self.calls();
@@ -1674,21 +2112,13 @@ impl<'document> Completion<'document, '_> {
                 return Err(super::super::WorkflowResult::LlmCallResult(error));
             }
         };
+        let proposed = candidate.is_some();
         let accepted = if let Some(mut candidate) = candidate {
             let context = format!("{input}\nProposed records: {}", json!(candidate.records));
-            if partial_layout.is_some() {
-                let count = format!("{subject}:cardinality");
-                candidate.records.remove(&contract);
-                candidate.records.remove(&count);
-                for id in [count, format!("{subject}:payload_issue")] {
-                    if let Some(original) = prior.records.get(&id) {
-                        candidate.records.insert(id, original.clone());
-                    }
-                }
-            }
+            keep_unreviewed_envelope(&prior, &mut candidate, subject);
             self.audit_payload_change(
                 entity,
-                prior,
+                prior.clone(),
                 PayloadAudit {
                     target: format!("source_cardinality_audit:{entity}"),
                     prompt: AUDIT,
@@ -1704,11 +2134,315 @@ impl<'document> Completion<'document, '_> {
             AttemptOutcome::Admitted { binding: None }
         } else {
             AttemptOutcome::Exhausted {
-                reason: failure.into(),
+                reason: if proposed {
+                    "presence_audit_did_not_admit"
+                } else {
+                    failure
+                }
+                .into(),
             }
         };
         self.finish_refinement(&target, fingerprint, calls, Vec::new(), outcome);
-        self.persist()
+        self.persist()?;
+        if !proposed {
+            self.review_partitioned_presence(entity, subject, &issue, &prior, layout)?;
+        }
+        Ok(())
+    }
+
+    /// The count does not identify a mandatory slot. A complete named inventory
+    /// with explicit optional markers can, however, isolate a hypothesis for
+    /// independent review without asking for internal record identifiers.
+    fn review_partitioned_presence(
+        &mut self,
+        entity: &str,
+        subject: &str,
+        issue: &message_payload_cardinality::Issue,
+        prior: &FormalizationReview,
+        layout: &FormalizationReview,
+    ) -> Result<(), super::super::WorkflowResult> {
+        use crate::workflows::message_semantics::{Binding, Presence};
+        const AUDIT: &str = r#"Independently decide whether the original outgoing declaration requires the proposed literal keys on every transmission. Check the actual division between the primary field list and the explicitly optional fields, the count and the meanings of all fields. A minimum alone cannot identify any field. Reject alternative groups, conditional presence, examples, incomplete inventories, or ambiguous wording. Ignore receiver tolerance. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let mut keys = catalogue.named_slots(message);
+        let annotations = catalogue.named_presence(message);
+        let mut primary = BTreeSet::new();
+        let mut proposed = BTreeSet::new();
+        let mut field_ids = BTreeSet::new();
+        let mut optional = BTreeSet::new();
+        let Some(Fact::PayloadContract { parameters, .. }) = layout
+            .records
+            .get(&format!("{subject}:payload_contract"))
+            .and_then(|record| record.finding.supported_fact())
+        else {
+            return Ok(());
+        };
+        for id in parameters {
+            let Some(Fact::Parameter {
+                binding: Binding::Key { name, .. },
+                presence,
+                ..
+            }) = prior
+                .records
+                .get(id)
+                .and_then(|record| record.finding.supported_fact())
+            else {
+                return Ok(());
+            };
+            if !keys.remove(name.as_str()) {
+                return Ok(());
+            }
+            match (presence, annotations.get(name.as_str())) {
+                (Presence::Optional {}, Some(marks))
+                    if marks.iter().all(|(optional, _)| *optional) =>
+                {
+                    optional.insert(name.clone());
+                }
+                (Presence::Optional {}, None) => {
+                    primary.insert(name.clone());
+                    proposed.insert(name.clone());
+                    field_ids.insert(id.clone());
+                }
+                (Presence::Required {}, None) => {
+                    primary.insert(name.clone());
+                }
+                _ => return Ok(()),
+            }
+        }
+        if !keys.is_empty() || optional.is_empty() {
+            return Ok(());
+        }
+        let Some(mut candidate) =
+            message_payload_cardinality::require_fields(layout, subject, &field_ids, issue)
+        else {
+            return Ok(());
+        };
+        if catalogue
+            .cardinality_issue(message, &candidate.records, subject)
+            .is_some()
+        {
+            return Ok(());
+        }
+        let cells = catalogue
+            .payload_quotes(message)
+            .map(|(span, quote)| (format!("evidence:{}:{}", span.start, span.end), quote))
+            .collect::<BTreeMap<_, _>>();
+        let count = self
+            .ir
+            .graph
+            .nodes
+            .iter()
+            .filter_map(|node| match &node.data {
+                NodeData::Evidence { quote, .. } if issue.evidence.contains(&node.id) => {
+                    Some((&node.id, quote))
+                }
+                _ => None,
+            })
+            .collect::<BTreeMap<_, _>>();
+        let context = json!({"declaration_cells": cells, "source_count": count,
+            "proposed_required_keys": proposed, "explicit_optional_keys": optional,
+            "earlier_fields": parameters.iter().map(|id| (id, &prior.records[id])).collect::<BTreeMap<_,_>>()}).to_string();
+        keep_unreviewed_envelope(prior, &mut candidate, subject);
+        if context.len() > 20_000 {
+            return Ok(());
+        }
+        let partition = catalogue.partition_witnesses(message, &primary, &optional);
+        let target = format!("source_partitioned_presence:{entity}");
+        let fingerprint = extraction_fingerprint(&context, &[AUDIT]);
+        if self.audit_payload_change(
+            entity,
+            prior.clone(),
+            PayloadAudit {
+                target: target.clone(),
+                prompt: AUDIT,
+                context,
+                note: "source_partitioned_presence_repair",
+                candidate: candidate.clone(),
+            },
+        )? || !matches!(
+            self.exhausted_reason(&target, &fingerprint).as_deref(),
+            Some("independent_payload_review_rejected" | "invalid_payload_review_response")
+        ) {
+            return Ok(());
+        }
+        let Some(partition) = partition else {
+            return Ok(());
+        };
+        const CLASSIFY: &str = "Classify the outgoing construction rule using the two original source columns. Before, marker and after are exact consecutive substrings in one cell. Decide the role of the keys printed before the optional marker in both the field list and the descriptions. Reply 1 if these are required primary keys and the remaining keys are optional additions. Reply 2 if the source requires a choice but allows different keys to satisfy it. Reply 3 if any primary key may be omitted or the definition is unclear. Do not treat receive-side tolerance or an example as a construction rule. Check the purpose of the command as well as the minimum count.";
+        let context = json!({"columns":partition,"declared_minimum":issue.minimum}).to_string();
+        let fingerprint = extraction_fingerprint(&context, &[CLASSIFY]);
+        let target = format!("source_presence_marker_scope:{entity}");
+        let cases = (issue.minimum == Some(1))
+            .then(|| {
+                message_payload_cardinality::PresenceCases::for_disputed_choice(
+                    &prior.records,
+                    subject,
+                    &primary,
+                    &optional,
+                    &partition,
+                )
+            })
+            .flatten();
+        if self.refinement_finished(&target, &fingerprint) {
+            if self.exhausted_reason(&target, &fingerprint).as_deref()
+                == Some("source_requires_alternative_group")
+                && let Some(cases) = cases
+            {
+                self.review_presence_cases(entity, prior, candidate, cases)?;
+            }
+            return Ok(());
+        }
+        let before = self.calls();
+        let answer = self
+            .llm
+            .evidence_review(|| self.llm.run_text_choice_step(CLASSIFY, &context, 3));
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let verdict = match answer {
+            Ok(raw) => raw.trim().to_owned(),
+            Err(LlmCallResult::BlankTextCompletion) => String::new(),
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(super::super::WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let (issues, outcome) = if verdict == "1" {
+            self.accept_payload_change(
+                entity,
+                prior.clone(),
+                candidate.clone(),
+                "independently_confirmed_primary_field_list",
+            )
+        } else {
+            let reason = match verdict.as_str() {
+                "2" => "source_requires_alternative_group",
+                "3" => "source_primary_membership_unclear",
+                _ => "invalid_presence_scope_review",
+            };
+            (
+                Vec::new(),
+                AttemptOutcome::Exhausted {
+                    reason: reason.into(),
+                },
+            )
+        };
+        self.finish_refinement(&target, fingerprint, calls, issues, outcome);
+        self.persist()?;
+        if verdict == "2"
+            && let Some(cases) = cases
+        {
+            self.review_presence_cases(entity, prior, candidate, cases)?;
+        }
+        Ok(())
+    }
+
+    fn review_presence_cases(
+        &mut self,
+        entity: &str,
+        prior: &FormalizationReview,
+        candidate: FormalizationReview,
+        cases: message_payload_cardinality::PresenceCases,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const REVIEW: &str = r#"Independently check the listed hypothetical outgoing payloads against the original declaration, including what the primary field selects and what the optional section qualifies. For each supplied set of fields, can a sender construct that command? Treat the sample values as hypothetical, not defaults. Determine what the choice in the declaration is between: values_of_one_field, different_fields or unclear. Classify every numbered set exactly once as valid, invalid or uncertain. Use uncertain if the field selection or completeness is not established by the source. Receiver tolerance is a separate rule. Reply only {"choice_role":"...","valid":[numbers],"invalid":[numbers],"uncertain":[numbers]}."#;
+        let target = format!("source_presence_counterexamples:{entity}");
+        let fingerprint = extraction_fingerprint(&cases.context, &[REVIEW]);
+        if self.refinement_finished(&target, &fingerprint) {
+            if self.exhausted_reason(&target, &fingerprint).as_deref()
+                == Some("key_choice_not_resolved_by_counterexamples")
+            {
+                self.review_labelled_operand(entity, prior, candidate, cases.labelled_choice)?;
+            }
+            return Ok(());
+        }
+        let before = self.calls();
+        let answer = self.llm.run_semantic_text_step(
+            REVIEW,
+            &cases.context,
+            self.llm.max_tokens().min(384),
+            true,
+        );
+        let calls = self.calls() - before;
+        *self.stage_calls.entry(target.clone()).or_default() += calls;
+        let verdict = match answer {
+            Ok(raw) => cases.assess(&raw),
+            Err(LlmCallResult::BlankTextCompletion) => Err("empty_model_response"),
+            Err(error) => {
+                self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                return Err(super::super::WorkflowResult::LlmCallResult(error));
+            }
+        };
+        let disputed = verdict == Err("key_choice_not_resolved_by_counterexamples");
+        let (issues, outcome) = match verdict {
+            Ok(()) => self.accept_payload_change(
+                entity,
+                prior.clone(),
+                candidate.clone(),
+                "independently_reviewed_presence_counterexamples",
+            ),
+            Err(reason) => (
+                Vec::new(),
+                AttemptOutcome::Exhausted {
+                    reason: reason.into(),
+                },
+            ),
+        };
+        self.finish_refinement(&target, fingerprint, calls, issues, outcome);
+        self.persist()?;
+        if disputed {
+            self.review_labelled_operand(entity, prior, candidate, cases.labelled_choice)?;
+        }
+        Ok(())
+    }
+
+    fn review_labelled_operand(
+        &mut self,
+        entity: &str,
+        prior: &FormalizationReview,
+        candidate: FormalizationReview,
+        labelled_choice: Option<serde_json::Value>,
+    ) -> Result<(), super::super::WorkflowResult> {
+        const REVIEW: &str = r#"Independently assess the disputed single-operand construction. Read the original wire column, descriptive column and any shared omission rule. Check the exact left-hand key, the alternatives printed on its right, and what the separately optional argument supplies. Does the command require its operand even when the optional argument is present? A preceding reviewer accepted the optional argument alone. Reject the correction if the source permits that construction, supplies an implicit operand, allows a choice of keys, or the general rule conflicts with the specific declaration. A minimum count and the list of literal values alone cannot establish presence. Reply only {"entailed":true} or {"entailed":false}."#;
+        let Some(mut evidence) = labelled_choice else {
+            return Ok(());
+        };
+        let rules: Vec<_> = self
+            .source
+            .lines()
+            .filter(|line| {
+                let lower = line.to_ascii_lowercase();
+                line.len() <= 1500
+                    && lower.contains("transmit")
+                    && lower.contains("mandatory")
+                    && lower.contains("optional")
+                    && lower.contains("omit")
+            })
+            .take(5)
+            .collect();
+        if rules.len() > 4 {
+            return Ok(());
+        }
+        evidence["shared_omission_passages"] = json!(rules);
+        evidence["source_minimum"] = json!(1);
+        self.audit_payload_change(
+            entity,
+            prior.clone(),
+            PayloadAudit {
+                target: format!("source_labelled_operand:{entity}"),
+                prompt: REVIEW,
+                context: evidence.to_string(),
+                note: "independently_reviewed_labelled_operand",
+                candidate,
+            },
+        )?;
+        Ok(())
     }
 
     fn refine_units(
@@ -1978,9 +2712,6 @@ impl<'document> Completion<'document, '_> {
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(false);
         };
-        let Some(candidate) = message_payload_composition::compose(&prior, subject) else {
-            return Ok(false);
-        };
         let Some(message) = self
             .ir
             .message_index
@@ -1990,6 +2721,58 @@ impl<'document> Completion<'document, '_> {
             return Ok(false);
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        let mut counted_complete = None;
+        // A broad partial proposal plus its exhausted refinement can leave a
+        // single position from a counted list. Review the original column once.
+        if self
+            .checkpoint
+            .message_completion_attempts
+            .get(&format!("refinement:{entity}"))
+            .is_some_and(|attempt| matches!(attempt.outcome, AttemptOutcome::Exhausted { .. }))
+            && let Some(prefix) = catalogue.counted_numeric_prefix(message)
+            && let Some((candidate, context)) = offer.counted_position_candidate(&prior, &prefix)
+        {
+            if prior.records != candidate.records {
+                const PREFIX_AUDIT: &str = r#"Independently verify these outgoing positional fields against the original count, type column and descriptions. Check each label, wire order, type, unit, required presence and all value restrictions. Does the count and position list require exactly this prefix? A minimum count alone cannot identify required fields. Reject alternatives, swapped fields, an omitted unit or constraint, or an optional position mistaken for required. Named extensions and complete contract coverage are assessed separately. Reply exactly {"entailed":true} or {"entailed":false}."#;
+                return self.audit_payload_change(
+                    entity,
+                    prior,
+                    PayloadAudit {
+                        target: format!("counted_position_prefix:{entity}"),
+                        prompt: PREFIX_AUDIT,
+                        context,
+                        note: "source_counted_position_prefix",
+                        candidate,
+                    },
+                );
+            }
+            if prefix.exact {
+                counted_complete =
+                    message_payload_composition::compose_counted_positions(&prior, subject);
+            }
+        }
+        let counted_layout = counted_complete.is_some();
+        let Some(candidate) =
+            counted_complete.or_else(|| message_payload_composition::compose(&prior, subject))
+        else {
+            const BINDING_AUDIT: &str = r#"Independently decide whether these two earlier records describe one outgoing wire field. Check every original owned row and the exact slot and column. Does the source define only this named key, exclude a separate positional field here, and entail the proposed presence, units, value domain, default and qualifications? Check any differences in time reference or unit explicitly. A missing position number alone proves nothing. Reject unclear ownership, a second role, alternative layouts, competing unit interpretations or omitted restrictions. Reply exactly {"entailed":true} or {"entailed":false}."#;
+            for (id, context, candidate) in offer.misplaced_named_positions(&prior) {
+                if self.audit_payload_change(
+                    entity,
+                    prior.clone(),
+                    PayloadAudit {
+                        target: format!("duplicate_named_position:{id}"),
+                        prompt: BINDING_AUDIT,
+                        context,
+                        candidate,
+                        note: "source_reconciled_named_position",
+                    },
+                )? {
+                    return Ok(true);
+                }
+            }
+            return Ok(false);
+        };
         let focused_prefixes = [
             format!("named_parameter_refinement:{entity}:"),
             format!("named_parameter_qualification:{entity}:"),
@@ -2006,7 +2789,7 @@ impl<'document> Completion<'document, '_> {
                 })
         };
         let structured_slots = !catalogue.named_slots(message).is_empty();
-        if (!structured_slots && !has_field_review())
+        if (!counted_layout && !structured_slots && !has_field_review())
             || !offer.named_fields_needing_review(&candidate).is_empty()
             || catalogue
                 .cardinality_issue(message, &candidate.records, subject)
@@ -2039,15 +2822,14 @@ impl<'document> Completion<'document, '_> {
             return Ok(true);
         }
         let fingerprint = extraction_fingerprint(&context, &[AUDIT]);
-        if !structured_slots
-            || !self
-                .exhausted_reason(&target, &fingerprint)
-                .is_some_and(|reason| {
-                    matches!(
-                        reason.as_str(),
-                        "independent_payload_review_rejected" | "invalid_payload_review_response"
-                    )
-                })
+        if !self
+            .exhausted_reason(&target, &fingerprint)
+            .is_some_and(|reason| {
+                matches!(
+                    reason.as_str(),
+                    "independent_payload_review_rejected" | "invalid_payload_review_response"
+                )
+            })
             || !self.confirm_payload_check(
                 &format!("payload_composition_layout:{entity}"),
                 LAYOUT_AUDIT,
@@ -2056,17 +2838,75 @@ impl<'document> Completion<'document, '_> {
         {
             return Ok(false);
         }
-        self.audit_payload_change(
+        let domains = format!("payload_composition_domains:{entity}");
+        let domain_fingerprint = extraction_fingerprint(&context, &[DOMAIN_AUDIT]);
+        if self.audit_payload_change(
             entity,
-            prior,
+            prior.clone(),
             PayloadAudit {
-                target: format!("payload_composition_domains:{entity}"),
+                target: domains.clone(),
                 prompt: DOMAIN_AUDIT,
                 context,
                 note,
-                candidate,
+                candidate: candidate.clone(),
             },
-        )
+        )? {
+            return Ok(true);
+        }
+        if !matches!(
+            self.exhausted_reason(&domains, &domain_fingerprint)
+                .as_deref(),
+            Some("independent_payload_review_rejected" | "invalid_payload_review_response")
+        ) {
+            return Ok(false);
+        }
+        const FIELD_AUDIT: &str = r#"Independently verify one field against its original citations and the owned declaration. Are the proposed binding, value type, unit, presence, full enumeration, range, constant and omission default all justified? Reject any missing material qualification, contradictory source clause or mismatched citation. The layout and other fields are reviewed separately. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some(Fact::PayloadContract { parameters, .. }) = candidate
+            .records
+            .get(&format!("{subject}:payload_contract"))
+            .and_then(|record| record.finding.supported_fact())
+        else {
+            return Ok(false);
+        };
+        if !(2..=16).contains(&parameters.len()) {
+            return Ok(false);
+        }
+        // Audit all fields even after one rejection: a continuation can reuse
+        // the unaffected decisions when a disputed field is later repaired.
+        let mut supported = true;
+        for id in parameters {
+            let Some(context) = offer.field_domain_context(&prior, id) else {
+                self.blocked.insert(
+                    format!("composed_field_domain:{id}"),
+                    "missing_owned_field_evidence".into(),
+                );
+                supported = false;
+                continue;
+            };
+            supported &= self.confirm_payload_check(
+                &format!("composed_field_domain:{id}"),
+                FIELD_AUDIT,
+                &context,
+            )?;
+        }
+        if !supported {
+            return Ok(false);
+        }
+        let target = format!("payload_composition_from_fields:{entity}");
+        let fingerprint = extraction_fingerprint(&domain_fingerprint, &[FIELD_AUDIT]);
+        if self.refinement_finished(&target, &fingerprint) {
+            return Ok(false);
+        }
+        let (issues, outcome) = self.accept_payload_change(
+            entity,
+            prior,
+            candidate,
+            "composed_from_independent_field_domains",
+        );
+        let advanced = matches!(outcome, AttemptOutcome::Admitted { .. });
+        self.finish_refinement(&target, fingerprint, 0, issues, outcome);
+        self.persist()?;
+        Ok(advanced)
     }
 
     fn confirm_payload_check(
@@ -2157,31 +2997,9 @@ impl<'document> Completion<'document, '_> {
         let (verdict, calls) =
             self.request_payload_audit(&target, &fingerprint, prompt, &context)?;
         let (issues, outcome) = match verdict {
-            Some(PayloadAuditVerdict { entailed: true }) => match self
-                .admit_refinement(entity, &prior, &candidate)
-            {
-                Ok(()) => {
-                    let digest =
-                        extraction_fingerprint(&serde_json::json!(prior.records).to_string(), &[]);
-                    self.checkpoint.message_formalization_reviews.insert(
-                        format!("superseded_automatic_review:{entity}:{digest}"),
-                        prior,
-                    );
-                    self.checkpoint
-                        .message_formalization_reviews
-                        .insert(entity.into(), candidate);
-                    (
-                        vec![note.into()],
-                        AttemptOutcome::Admitted { binding: None },
-                    )
-                }
-                Err(reason) => (
-                    Vec::new(),
-                    AttemptOutcome::Exhausted {
-                        reason: format!("review_admission_rejected:{reason}"),
-                    },
-                ),
-            },
+            Some(PayloadAuditVerdict { entailed: true }) => {
+                self.accept_payload_change(entity, prior, candidate, note)
+            }
             Some(PayloadAuditVerdict { entailed: false }) => (
                 Vec::new(),
                 AttemptOutcome::Exhausted {
@@ -2201,6 +3019,101 @@ impl<'document> Completion<'document, '_> {
         Ok(advanced)
     }
 
+    fn accept_payload_change(
+        &mut self,
+        entity: &str,
+        prior: FormalizationReview,
+        candidate: FormalizationReview,
+        note: &str,
+    ) -> (Vec<String>, AttemptOutcome) {
+        match self.admit_refinement(entity, &prior, &candidate) {
+            Ok(()) => {
+                let digest =
+                    extraction_fingerprint(&serde_json::json!(prior.records).to_string(), &[]);
+                self.checkpoint.message_formalization_reviews.insert(
+                    format!("superseded_automatic_review:{entity}:{digest}"),
+                    prior,
+                );
+                self.checkpoint
+                    .message_formalization_reviews
+                    .insert(entity.into(), candidate);
+                (
+                    vec![note.into()],
+                    AttemptOutcome::Admitted { binding: None },
+                )
+            }
+            Err(reason) => (
+                Vec::new(),
+                AttemptOutcome::Exhausted {
+                    reason: format!("review_admission_rejected:{reason}"),
+                },
+            ),
+        }
+    }
+
+    fn named_field_task(
+        &self,
+        entity: &str,
+        key: &str,
+        offer: &FormalizationOffer<'_>,
+        prior: &FormalizationReview,
+    ) -> Option<message_formalization::NamedFieldTask> {
+        use message_formalization::{NamedFieldStrategy, NamedFieldTask};
+        let (selected, context) = offer.named_field_context(prior, key)?;
+        let target = format!("named_parameter_refinement:{entity}:{key}");
+        let fingerprint = FormalizationOffer::named_field_fingerprint(&context);
+        if !self.refinement_finished(&target, &fingerprint) {
+            return Some(NamedFieldTask {
+                target,
+                fingerprint,
+                selected,
+                context,
+                strategy: NamedFieldStrategy::Focused,
+            });
+        }
+        let attempt = self.checkpoint.message_completion_attempts.get(&target)?;
+        attempt.exhausted_reason(&fingerprint, &self.inference_profile)?;
+        if !attempt.issues.iter().any(|issue| {
+            matches!(
+                issue.as_str(),
+                "named_parameter_proposal_unbound_or_unsupported"
+                    | "named_parameter_response_schema"
+                    | "named_parameter_proposal_invalid_evidence"
+            )
+        }) {
+            return None;
+        }
+        let (context, fingerprint) = offer.bound_field_context(key, &selected, &context)?;
+        let target = format!("bound_named_field_value:{entity}:{key}");
+        if !self.refinement_finished(&target, &fingerprint) {
+            return Some(NamedFieldTask {
+                target,
+                fingerprint,
+                selected,
+                context,
+                strategy: NamedFieldStrategy::BoundValue,
+            });
+        }
+        let prior = self.checkpoint.message_completion_attempts.get(&target)?;
+        prior.exhausted_reason(&fingerprint, &self.inference_profile)?;
+        if !prior
+            .issues
+            .iter()
+            .any(|issue| issue == "named_parameter_review_rejected")
+        {
+            return None;
+        }
+        let fingerprint = offer.source_text_fingerprint(key, &selected, &context)?;
+        let target = format!("source_typed_named_field:{entity}:{key}");
+        (!self.refinement_finished(&target, &fingerprint)).then_some(NamedFieldTask {
+            target,
+            fingerprint,
+            selected,
+            context,
+            strategy: NamedFieldStrategy::SourceText,
+        })
+    }
+
     fn refine_named_field(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
         use super::super::WorkflowResult;
         let Some((offer, prior)) = self.current_formalization(entity) else {
@@ -2213,18 +3126,14 @@ impl<'document> Completion<'document, '_> {
                 .retain(|attempt, _| !attempt.starts_with(&prefix));
         }
         for key in keys {
-            let Some((selected, context)) = offer.named_field_context(&prior, key) else {
+            let Some(task) = self.named_field_task(entity, key, &offer, &prior) else {
                 continue;
             };
-            let attempt = format!("named_parameter_refinement:{entity}:{key}");
-            let fingerprint = FormalizationOffer::named_field_fingerprint(&context);
-            if self.refinement_finished(&attempt, &fingerprint) {
-                continue;
-            }
             let before = self.calls();
             let mut issues = Vec::new();
-            let candidate =
-                offer.recover_named_field(key, &prior, &selected, &context, self.llm, &mut issues);
+            let candidate = offer.recover_named_field(key, &prior, &task, self.llm, &mut issues);
+            let attempt = task.target;
+            let fingerprint = task.fingerprint;
             let calls = self.calls() - before;
             *self.stage_calls.entry(attempt.clone()).or_default() += calls;
             let candidate = match candidate {
@@ -2327,6 +3236,16 @@ impl<'document> Completion<'document, '_> {
                 return Ok(());
             };
             let fingerprint = offer.attempt_fingerprint();
+            let pending = self
+                .checkpoint
+                .message_completion_attempts
+                .get(target)
+                .filter(|attempt| {
+                    attempt.fingerprint == fingerprint
+                        && attempt.matches_inference_profile(&self.inference_profile)
+                })
+                .and_then(|attempt| attempt.pending_framing.as_ref());
+            let resume_atom = pending.is_some_and(|progress| offer.pending_atom_review(progress));
             if matches!(
                 message_wire_rust::fact(self.ir, message_framing::RECORD),
                 Some(Fact::EmptyTextOutboundFraming { .. })
@@ -2336,15 +3255,16 @@ impl<'document> Completion<'document, '_> {
                 .keys()
                 .any(|id| message_framing::is_property(id))
             {
-                if self
-                    .checkpoint
-                    .message_completion_attempts
-                    .get(target)
-                    .is_some_and(|attempt| {
-                        attempt.fingerprint == fingerprint
-                            && attempt.matches_inference_profile(&self.inference_profile)
-                            && attempt.admitted()
-                    })
+                if !resume_atom
+                    && self
+                        .checkpoint
+                        .message_completion_attempts
+                        .get(target)
+                        .is_some_and(|attempt| {
+                            attempt.fingerprint == fingerprint
+                                && attempt.matches_inference_profile(&self.inference_profile)
+                                && attempt.admitted()
+                        })
                 {
                     self.blocked.remove(target);
                     return Ok(());
@@ -2355,21 +3275,12 @@ impl<'document> Completion<'document, '_> {
                     .get(target)
                     .cloned();
             }
-            if let Some(reason) = self.exhausted_reason(target, &fingerprint) {
+            if !resume_atom && let Some(reason) = self.exhausted_reason(target, &fingerprint) {
                 self.blocked.insert(target.into(), reason);
                 return Ok(());
             }
             println!("## [CHUNKED] DOCUMENT MESSAGE STAGE: {target}");
-            let mut progress = self
-                .checkpoint
-                .message_completion_attempts
-                .get(target)
-                .filter(|attempt| {
-                    attempt.fingerprint == fingerprint
-                        && attempt.matches_inference_profile(&self.inference_profile)
-                })
-                .and_then(|attempt| attempt.pending_framing.clone())
-                .unwrap_or_default();
+            let mut progress = pending.cloned().unwrap_or_default();
             let review = offer.interpret_resumable(self.llm, &mut progress, &mut issues);
             pending_framing = Some(progress);
             (fingerprint, None, review)
@@ -2428,7 +3339,26 @@ impl<'document> Completion<'document, '_> {
                 offer.interpret_with_issues(target, llm, &mut issues),
             )
         } else {
-            let Some(offer) = FormalizationOffer::new(self.ir, target, self.source) else {
+            let offer = FormalizationOffer::new(self.ir, target, self.source);
+            if let Some(prior) = self.checkpoint.message_formalization_reviews.get(target)
+                && !prior.records.is_empty()
+                && prior
+                    .records
+                    .iter()
+                    .all(|(id, record)| self.ir.message_semantics.get(id) == Some(record))
+                && offer
+                    .as_ref()
+                    .is_none_or(|o| o.fingerprint() != prior.fingerprint)
+            {
+                let affected = stale_automatic_records(&self.ir.message_semantics, prior)
+                    .map_err(WorkflowResult::Error)?;
+                self.ir
+                    .message_semantics
+                    .retain(|id, _| !affected.contains(id));
+                self.ir.schema_version = self.ir.expected_schema();
+                self.invalidate_wire_reviews(&affected);
+            }
+            let Some(offer) = offer else {
                 self.blocked
                     .insert(target.into(), "missing_operative_source_evidence".into());
                 return Ok(());
@@ -2742,6 +3672,51 @@ impl<'document> Completion<'document, '_> {
     }
 }
 
+fn descriptive_allocation_labels(
+    actual: &BTreeMap<usize, String>,
+    expected: &BTreeMap<usize, String>,
+) -> bool {
+    let mut descriptive = false;
+    for (row, label) in actual {
+        let Some(name) = expected.get(row) else {
+            return false;
+        };
+        if name != label {
+            if !label
+                .strip_prefix(name)
+                .is_some_and(|rest| rest.starts_with(char::is_whitespace))
+            {
+                return false;
+            }
+            descriptive = true;
+        }
+    }
+    descriptive
+}
+
+/// Remove only records that still originate from the stale automatic receipt and
+/// their dependents. Never withdraw independent evidence to make a review fit.
+fn stale_automatic_records(
+    records: &BTreeMap<String, Record>,
+    prior: &FormalizationReview,
+) -> Result<BTreeSet<String>, String> {
+    let owned = prior
+        .records
+        .iter()
+        .filter(|(id, record)| records.get(*id) == Some(*record) && !record.finding.is_reviewed())
+        .map(|(id, _)| id.as_str());
+    let affected = dependent_records(records, owned);
+    if let Some(id) = affected
+        .iter()
+        .find(|id| records[*id].finding.is_reviewed())
+    {
+        return Err(format!(
+            "Independent review {id} requires a superseded automatic interpretation"
+        ));
+    }
+    Ok(affected)
+}
+
 fn dependent_records<'a>(
     records: &'a BTreeMap<String, Record>,
     changed: impl Iterator<Item = &'a str>,
@@ -2999,6 +3974,29 @@ fn repair_positional_qualifications(
 
 /// Admit independently affirmed fields even when the evidence does not yet
 /// establish the whole payload. Leave the unresolved contract in place.
+/// A presence audit approves field changes only. Whole-layout coverage must
+/// still be reviewed if the original receipt contained only partial fields.
+fn keep_unreviewed_envelope(
+    prior: &FormalizationReview,
+    candidate: &mut FormalizationReview,
+    subject: &str,
+) {
+    let contract = format!("{subject}:payload_contract");
+    if prior.records.contains_key(&contract) {
+        return;
+    }
+    candidate.records.remove(&contract);
+    for id in [
+        format!("{subject}:cardinality"),
+        format!("{subject}:payload_issue"),
+    ] {
+        candidate.records.remove(&id);
+        if let Some(record) = prior.records.get(&id) {
+            candidate.records.insert(id, record.clone());
+        }
+    }
+}
+
 fn partial_parameter_refinement(
     prior: &FormalizationReview,
     candidate: FormalizationReview,

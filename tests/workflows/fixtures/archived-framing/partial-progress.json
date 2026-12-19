@@ -1,0 +1,32 @@
+{
+        "failed_joint_proposals": 1,
+        "proposal": {
+          "value": {
+            "encoding": "ASCII",
+            "delimiters": [
+              "\n",
+              "\r\n"
+            ],
+            "comment_prefix": "#"
+          },
+          "evidence": [
+            1,
+            2
+          ]
+        },
+        "terminators": null,
+        "encoding": {
+          "value": "ASCII",
+          "evidence": [
+            1,
+            2
+          ]
+        },
+        "separators": null,
+        "separator_recovery": true,
+        "unresolved_separator_rule": "<whitespace>",
+        "separator_role_recovery": false,
+        "confirmed_comment_absence": false,
+        "review_recovery": false,
+        "full_framing_unresolved": true
+      }

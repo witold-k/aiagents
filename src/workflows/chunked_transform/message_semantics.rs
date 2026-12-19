@@ -128,9 +128,23 @@ pub(super) enum Fact {
     OperativeDefinition {
         message: String,
     },
+    /// The literal in an owned omission clause, independent of whether the
+    /// value domain or a complete field interpretation has been established.
+    NamedOmissionDefault {
+        message: String,
+        key: String,
+        spelling: String,
+    },
+    NamedPresenceGroup {
+        message: String,
+        keys: BTreeSet<String>,
+        exactly_one: bool,
+    },
     TimeQuantity {
         parameter: String,
         epoch_based: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_reference: Option<String>,
     },
     PayloadContract {
         message: String,
@@ -1017,6 +1031,18 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
                 true
             }
+            Self::NamedOmissionDefault {
+                message,
+                key,
+                spelling,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !key.is_empty() && !spelling.is_empty()
+            }
+            Self::NamedPresenceGroup { message, keys, .. } => {
+                ids.insert((message, ReferenceKind::Message));
+                keys.len() >= 2 && keys.iter().all(|key| !key.is_empty())
+            }
             Self::TimeQuantity { parameter, .. } => {
                 ids.insert((parameter, ReferenceKind::Parameter));
                 true
@@ -1565,6 +1591,8 @@ fn validate_record(
                     | Fact::PacketIntegrity { .. }
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
+                    | Fact::NamedOmissionDefault { .. }
+                    | Fact::NamedPresenceGroup { .. }
                     | Fact::TimeQuantity { .. }
                     | Fact::Relationship { .. }
             ) && fact.references(&mut implicit)

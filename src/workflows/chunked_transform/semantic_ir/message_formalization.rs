@@ -4,6 +4,8 @@
 //! Bounded formalization over already extracted message identities.
 
 use super::*;
+#[path = "message_formalization/counted_prefix.rs"]
+mod counted_prefix;
 #[path = "message_formalization/indexed.rs"]
 mod indexed;
 use crate::{
@@ -13,6 +15,7 @@ use crate::{
         PayloadVariant, Predicate, Presence, ValueType, VariantSelector,
     },
 };
+pub(super) use counted_prefix::CountedPrefix;
 pub(super) use indexed::{explicit_open_prefixes, observed_indexed_ranges};
 
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
@@ -26,6 +29,32 @@ const MIXED_PAYLOAD_REFINEMENT: &str = "Review the complete layout of this messa
 const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted. If it is required when a previously accepted field equals a source literal, give condition with parameter (the accepted local id), equals (the exact literal) and otherwise (optional or forbidden). Cite the source conditional clause. If no accepted field establishes the necessary dependency or the source specifies a different kind of condition, return null."#;
 const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
 const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
+const BOUND_FIELD_VALUE: &str = r#"The exact on-wire name and equals separator are already bound to the marked original cell. Extract only that field's outgoing value properties. Use integer, decimal, text or enumeration, with all exact enumeration values or an empty array, the documented unit or null, whether this particular key is optional, the omission default or null and original excerpt numbers. A later optional marker need not apply to a preceding mandatory key. A default is not an enumeration. Check the original count, grouping and alternatives. Return null if a material property, conditional presence or alternative cannot be represented."#;
+const BOUND_FIELD_GRAMMAR: &str = r#"
+root ::= ws ("null" | "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"values\"" ws ":" ws "[" ws (scalar (ws "," ws scalar)*)? ws "]" ws "," ws "\"unit\"" ws ":" ws (string | "null") ws "," ws "\"optional\"" ws ":" ws boolean ws "," ws "\"default\"" ws ":" ws (scalar | "null") ws "," ws "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]" ws "}") ws
+kind ::= "\"integer\"" | "\"decimal\"" | "\"text\"" | "\"enumeration\""
+number ::= [1-9] [0-9]*
+boolean ::= "true" | "false"
+scalar ::= string | "-"? ("0" | number) | boolean
+string ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt])* "\""
+ws ::= [ \t\r\n]*
+"#;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum NamedFieldStrategy {
+    Focused,
+    BoundValue,
+    SourceText,
+}
+
+pub(super) struct NamedFieldTask {
+    pub(super) target: String,
+    pub(super) fingerprint: String,
+    pub(super) selected: BTreeSet<String>,
+    pub(super) context: String,
+    pub(super) strategy: NamedFieldStrategy,
+}
+
 pub(super) const NAMED_QUALIFICATION_AUDIT: &str = r#"Independently verify the proposed change to this exact named wire field. Check the original clause and binding, confirm the revised fixed value or omission default applies to this field, and confirm the earlier interpretation is incompatible with the source. Preserve its other qualifications. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 const VARIANT_SELECTOR_REVIEW: &str = r#"Independently verify the proposed case-sensitive key and value lists using only the numbered original excerpts of this current message. Does this exact key select explicitly distinguished message forms, with different payload layouts or different request or response contracts? An enumerated data value, example, or optional value without a selected form does not establish a variant selector. Allow evidence with competing lists only when the source explicitly assigns the same key that role and prints both lists. A yes does not claim that all forms or any complete branch payload are known. Reply with exactly {"entailed":true} or {"entailed":false}."#;
@@ -74,7 +103,8 @@ const COVERAGE_REVIEW: &str = r#"Check the complete logical payload of the selec
 const PAYLOAD_REFINEMENT: &str = r#"Reconcile the current outgoing payload against the exact declaration and its continuation cells. Enumerate every separately typed field in original position order. A word like optional qualifying the message itself says nothing about whether an individual value may be omitted. For a list of positions, distinguish a minimum count from the maximum documented positions. An explicitly omitted trailing field can be optional even if the table shows total field count. Include a default only when its own omission clause establishes the value. Preserve known bindings and units, leave unspecified units absent, and bind each type, position and presence to the actual numbered excerpts. Mark the payload partial if a choice, open-ended key pattern or source conflict prevents a closed layout. Follow the same JSON output contract."#;
 const DOCUMENT_AUTHORITY: &str = r#"Check this original occurrence itself. Reply 1 only when it affirmatively defines or lists a current application message, command or reply that a participant can send or receive. A printed identifier or an entry in an otherwise normative table does not establish that it is usable. Examine the description for assignment, availability and scope. Use the enclosing section path as context from outermost to innermost. The headings alone do not establish the candidate passage’s authority. A worked scenario can have descriptive subheadings, normative-sounding language and a table with all fields filled in. Those features do not give its message occurrences independent declaration authority. Reply 2 for an unused or administratively allocated slot, an extension placeholder, a retired or historical definition, a worked example, a reference, a table heading, a payload value or uncertainty. An empty parameter list establishes no authority by itself. A current message that is explicitly defined to carry no parameters still qualifies. Earlier source is context only."#;
 const CONTRADICTED_AUTHORITY: &str = "Independently adjudicate the two authority findings for this same case-sensitive message occurrence. A catalogue review identified a current whole-message declaration and a discriminator review classified the cited passage as non-operative. Locate the exact name cell and its original definition. Reply 1 only when the source explicitly assigns a current message, and the negative finding does not apply to that exact occurrence. Reply 2 for a genuine reservation, historical or illustrative occurrence, uncertainty, or a remaining source contradiction.";
-const TABLE_ROW_AUTHORITY: &str = r#"The selected cell is a candidate identifier. Use the full section path and table headings for context, then check what the exact row and its continuations establish. An example in an enclosing section cannot define an independent message merely by appearing in a local table. Reply 1 only if the row affirmatively assigns this identifier to a current message, command or reply that can be sent or received. A documented current message can have zero fields. A blank parameter cell or numeric zero on an allocated row does not establish a message. Reply 2 for slots held for future use, retired assignments, placeholders, status or parameter values, labels, examples, references, or uncertainty."#;
+const MAX_FIELDS_PER_PAYLOAD_REVIEW: usize = 8;
+const TABLE_ROW_AUTHORITY: &str = r#"Assess the authority of the declaration independently of the size or completeness of its payload description. The selected cell is a candidate identifier. Use the full section path and table headings for context, then check what the exact row and its continuations establish. An example in an enclosing section cannot define an independent message merely by appearing in a local table. Reply 1 only if the row affirmatively assigns this identifier to a current message, command or reply that can be sent or received. A documented current message can have zero fields. A blank parameter cell or numeric zero on an allocated row does not establish a message. Reply 2 for slots held for future use, retired assignments, placeholders, status or parameter values, labels, examples, references, or uncertainty."#;
 
 const NUMBERED_TUPLE: &str = r#"The exact declaration contains a count and a list of explicitly numbered numeric fields. The supplied slots are original positional type observations in wire order. Decide whether this is the complete outgoing payload. A message being optional does not make its parameters optional. A value set to zero still occupies its slot. From the total count subtract only explicitly omittable trailing fields. A final field with a default when absent establishes that field alone as optional. Return {"minimum":N,"units":[null],"defaults":[null],"evidence":[1]} with a literal source unit and integer default or null entry for every supplied slot and exact original excerpt numbers. Return null if other positions, keyed fields, conditional shapes or unresolved value constraints matter."#;
 const NUMBERED_TUPLE_REVIEW: &str = r#"Compare this exact positional tuple to the declared numeric field order and the full source continuation. Confirm the documented total, minimum, each type, default and unit. Distinguish an optional message from an optional value and distinguish a zero value from an omitted position. A final explicitly absent value with a default can be omitted. Reject a missing field, conditional constraint, unsupported unit, type or rule. Reply 1 if supported and 2 otherwise."#;
@@ -92,8 +122,27 @@ ws ::= [ \t\r\n]*
 #[derive(Serialize)]
 pub(super) struct AuthorityRow {
     table_context: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    reviewed_catalogue_cell: bool,
     row_context: String,
     column: usize,
+}
+
+impl AuthorityRow {
+    fn select<E>(
+        rows: &BTreeMap<String, Self>,
+        mut catalogue_column: impl FnMut(&str) -> Result<Option<usize>, E>,
+    ) -> Result<BTreeMap<String, String>, E> {
+        let mut selected = BTreeMap::new();
+        for (anchor, row) in rows {
+            if row.reviewed_catalogue_cell
+                || catalogue_column(&row.table_context)? == Some(row.column)
+            {
+                selected.insert(anchor.clone(), row.row_context.clone());
+            }
+        }
+        Ok(selected)
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -117,6 +166,70 @@ pub(in super::super) struct Review {
     pub(super) fingerprint: String,
     #[serde(deserialize_with = "unique_records")]
     pub(super) records: BTreeMap<String, Record>,
+}
+
+impl Review {
+    pub(super) fn without_example_authority(
+        &self,
+        subject: &str,
+    ) -> Option<BTreeMap<String, Record>> {
+        let root = self.records.get(subject)?;
+        if !matches!(
+            root.finding,
+            Finding::Structural {
+                fact: Fact::Subject { .. }
+            }
+        ) || !matches!(&self.records.get(&format!("{subject}:operative"))?.finding,
+                Finding::ModelSupported { fact: Fact::OperativeDefinition { message } } if message == subject)
+        {
+            return None;
+        }
+        let mut records = BTreeMap::from([(subject.to_owned(), root.clone())]);
+        record_issue(
+            &mut records,
+            subject,
+            "authority",
+            "The cached automatic definition cites an illustrative occurrence. All available declarations of this identity are within worked examples",
+        );
+        Some(records)
+    }
+
+    /// A valid replacement receipt may explicitly withhold a prerequisite
+    /// that an earlier cached wire review required. Only its dependents go stale.
+    pub(super) fn withheld_prerequisites(&self) -> BTreeSet<String> {
+        self.records
+            .iter()
+            .filter(|(_, r)| {
+                matches!(
+                    r.finding,
+                    Finding::Structural {
+                        fact: Fact::Subject { .. }
+                    }
+                )
+            })
+            .flat_map(|(subject, _)| {
+                [
+                    ("authority_issue", "operative"),
+                    ("payload_issue", "payload_contract"),
+                ]
+                .into_iter()
+                .filter_map(move |(issue, prerequisite)| {
+                    let id = format!("{subject}:{prerequisite}");
+                    (!self.records.contains_key(&id)
+                        && self
+                            .records
+                            .get(&format!("{subject}:{issue}"))
+                            .is_some_and(|r| {
+                                matches!(
+                                    r.finding,
+                                    Finding::Unknown { .. } | Finding::Conflicting { .. }
+                                )
+                            }))
+                    .then_some(id)
+                })
+            })
+            .collect()
+    }
 }
 
 #[derive(Serialize)]
@@ -861,6 +974,16 @@ impl Scalar {
             Self::Integer(value) => value.to_string(),
             Self::Text(value) => value.clone(),
             Self::Boolean(value) => value.to_string(),
+        }
+    }
+}
+
+impl From<&Literal> for Scalar {
+    fn from(value: &Literal) -> Self {
+        match value {
+            Literal::Integer(value) => Self::Integer(*value),
+            Literal::Text(value) => Self::Text(value.clone()),
+            Literal::Boolean(value) => Self::Boolean(*value),
         }
     }
 }
@@ -2059,6 +2182,7 @@ impl<'a> Offer<'a> {
             },
         );
         records.extend(accepted_parameters);
+        let proposed_field_count = proposal.fields.len();
         let mut counts = BTreeMap::new();
         for field in &proposal.fields {
             *counts.entry(field.id.clone()).or_insert(0) += 1;
@@ -2409,7 +2533,14 @@ impl<'a> Offer<'a> {
             );
         }
         if !records.contains_key(&contract) {
-            let issue = if fields.is_empty() {
+            let limit_issue;
+            let issue = if proposed_field_count > MAX_FIELDS_PER_PAYLOAD_REVIEW && fields.is_empty()
+            {
+                limit_issue = format!(
+                    "The proposed {proposed_field_count} fields exceed the per-review limit of {MAX_FIELDS_PER_PAYLOAD_REVIEW}. Individual payload fields remain unverified"
+                );
+                &limit_issue
+            } else if fields.is_empty() {
                 "Neither an explicit empty payload nor supported input fields were established"
             } else if self.direction == PayloadDirection::Response {
                 "The proposed fields do not establish exhaustive successful-response payload semantics"
@@ -2491,18 +2622,10 @@ impl<'a> Offer<'a> {
         use simplelexer::tablelexer::RowKind;
         self.declaration_proof
             .iter()
-            .filter(|anchor| {
-                self.authority_challenge
-                    .as_ref()
-                    .is_none_or(|(selected, _)| selected != *anchor)
-            })
             .filter_map(|anchor| {
                 let span = &self.excerpts[anchor];
                 let (table, row) = analysis.source_row_at(span.start)?;
-                if row.kind != RowKind::Body
-                    || row.span.end != span.end
-                    || row.span.start != span.start
-                {
+                if row.kind != RowKind::Body {
                     return None;
                 }
                 let mut candidates = row.cells.iter().enumerate().filter(|(_, cell)| {
@@ -2513,13 +2636,13 @@ impl<'a> Offer<'a> {
                             .any(|name| catalogue_name_offset(cell.text, name).is_some())
                 });
                 let (cell_index, cell) = candidates.next()?;
-                if candidates.next().is_some() {
+                let exact_row = (row.span.start..row.span.end) == *span;
+                let exact_name = (cell.span.start..cell.span.end) == *span
+                    && self.names.contains(cell.text.trim());
+                if candidates.next().is_some() || (!exact_row && !exact_name) {
                     return None;
                 }
-                let position = table
-                    .rows
-                    .iter()
-                    .position(|row| row.span.start == span.start)?;
+                let position = table.rows.iter().position(|other| other.span == row.span)?;
                 let has_inherited_cells =
                     table.rows[..position]
                         .iter()
@@ -2533,14 +2656,17 @@ impl<'a> Offer<'a> {
                     .and_then(|table| {
                         table.rows.iter().find(|row| {
                             row.status == RowStatus::ExplicitRowspan
-                                && row.source_rows.iter().any(|row| row.source.span == *span)
+                                && row
+                                    .source_rows
+                                    .iter()
+                                    .any(|physical| physical.source.span.contains(&span.start))
                         })
                     });
                 let (column, continuation) = if let Some(group) = span_group {
                     let physical = group
                         .source_rows
                         .iter()
-                        .find(|row| row.source.span == *span)?;
+                        .find(|physical| physical.source.span == (row.span.start..row.span.end))?;
                     let selected = physical.cells.iter().find(|candidate| {
                         candidate.source.span == (cell.span.start..cell.span.end)
                     })?;
@@ -2600,7 +2726,27 @@ impl<'a> Offer<'a> {
                     row_context["source_rows_covered_by_selected_cell"] =
                         serde_json::json!(continuation);
                 }
-                let row_context = row_context.to_string();
+                let caption = message_wire::table_caption(self.source, table.span.start);
+                if let Some(span) = &caption {
+                    row_context["attached_caption"] = serde_json::json!({
+                        "start":span.start, "end":span.end, "text": &self.source[span.clone()]
+                    });
+                }
+                let reviewed_catalogue_cell = self.catalogue_proof.contains(anchor)
+                    && self.names.contains(cell.text.trim())
+                    && caption.is_some();
+                // For an authority contradiction require an exact catalogue
+                // witness before presenting the narrower context for adjudication.
+                if !reviewed_catalogue_cell
+                    && self
+                        .authority_challenge
+                        .as_ref()
+                        .is_some_and(|(selected, _)| selected == anchor)
+                {
+                    return None;
+                }
+                let row_context =
+                    crate::utils::stringutils::compact_embedded_data_uris(&row_context.to_string());
                 let start = first.span.start;
                 let intro_start = self.source.ceil_char_boundary(start.saturating_sub(600));
                 let sample = table
@@ -2617,7 +2763,7 @@ impl<'a> Offer<'a> {
                     .collect::<Vec<_>>();
                 let table_context = serde_json::json!({
                     "sections": sections,
-                    "introduction": &self.source[intro_start..start],
+                    "introduction": &self.source[caption.unwrap_or(intro_start..start)],
                     "first_row_in_column_order": first_row,
                     "body_sample_in_column_order": sample,
                 })
@@ -2626,6 +2772,7 @@ impl<'a> Offer<'a> {
                     (
                         anchor.clone(),
                         AuthorityRow {
+                            reviewed_catalogue_cell,
                             table_context,
                             row_context,
                             column,
@@ -2652,14 +2799,9 @@ impl<'a> Offer<'a> {
         llm: &LlmCall<'_>,
         rows: &BTreeMap<String, AuthorityRow>,
     ) -> Result<Review, LlmCallResult> {
-        let mut selected = BTreeMap::new();
-        for (anchor, row) in rows {
-            if super::super::message_discovery::catalogue_column(llm, &row.table_context)?
-                == Some(row.column)
-            {
-                selected.insert(anchor.clone(), row.row_context.clone());
-            }
-        }
+        let selected = AuthorityRow::select(rows, |context| {
+            super::super::message_discovery::catalogue_column(llm, context)
+        })?;
         self.interpret_with_prior(llm, None, true, Some(&selected), None)
     }
 
@@ -2958,6 +3100,157 @@ impl<'a> Offer<'a> {
         &expected == candidate && self.covers_key_obligations(key, candidate)
     }
 
+    /// Reconcile an isolated positional index only when both records point
+    /// into the same owned named-slot witness. A contiguous positional prefix
+    /// may be genuine in a mixed layout and is never proposed for removal.
+    pub(super) fn misplaced_named_positions(
+        &self,
+        prior: &Review,
+    ) -> Vec<(String, String, Review)> {
+        let subject = self.subject();
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+            || prior
+                .records
+                .contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            return Vec::new();
+        }
+        let positions = prior
+            .records
+            .values()
+            .filter_map(|record| match record.finding.supported_fact()? {
+                Fact::Parameter {
+                    binding: Binding::Position { index },
+                    message,
+                    ..
+                } if message == &subject => Some(*index),
+                _ => None,
+            })
+            .collect::<BTreeSet<_>>();
+        let mut results = Vec::new();
+        for (old_id, old) in &prior.records {
+            let Finding::ModelSupported {
+                fact:
+                    Fact::Parameter {
+                        message,
+                        binding: Binding::Position { index },
+                        value: old_value,
+                        presence: old_presence,
+                        unit: old_unit,
+                        default: old_default,
+                        ..
+                    },
+            } = &old.finding
+            else {
+                continue;
+            };
+            if message != &subject
+                || positions.range(..*index).count() == *index
+                || matches!(old_presence, Presence::Conditional { .. })
+                || prior
+                    .records
+                    .values()
+                    .any(|record| record.requires.contains(old_id))
+            {
+                continue;
+            }
+            let mut matches = prior.records.iter().filter_map(|(id, record)| {
+                let Finding::ModelSupported {
+                    fact:
+                        Fact::Parameter {
+                            binding: Binding::Key { name, separator },
+                            value,
+                            default,
+                            ..
+                        },
+                } = &record.finding
+                else {
+                    return None;
+                };
+                let witnesses = self.named_cells.get(name)?;
+                let cited = |r: &Record, span: &Range<usize>| {
+                    r.evidence.iter().any(|proof| {
+                        self.excerpts
+                            .get(proof)
+                            .is_some_and(|source| span_contains(source, span))
+                    })
+                };
+                (separator == "="
+                    && value == old_value
+                    && default == old_default
+                    && witnesses
+                        .iter()
+                        .any(|span| cited(old, span) && cited(record, span)))
+                .then_some((id, name, record))
+            });
+            let Some((id, name, named)) = matches.next().filter(|_| matches.next().is_none())
+            else {
+                continue;
+            };
+            let mut corrected = named.clone();
+            let Finding::ModelSupported {
+                fact: Fact::Parameter { unit, presence, .. },
+            } = &mut corrected.finding
+            else {
+                continue;
+            };
+            if matches!(presence, Presence::Conditional { .. }) {
+                continue;
+            }
+            let mut scope = self.recovery_scope(prior);
+            let section = self.named_contexts.get(name);
+            let optional = section
+                .filter(|section| !section.required_header && !section.optional_headers.is_empty());
+            if let Some(marker) = optional {
+                let proof = marker
+                    .optional_headers
+                    .iter()
+                    .map(|span| {
+                        scope
+                            .iter()
+                            .filter(|id| span_contains(&self.excerpts[*id], span))
+                            .min_by_key(|id| self.excerpts[*id].len())
+                            .cloned()
+                    })
+                    .collect::<Option<BTreeSet<_>>>();
+                let Some(proof) = proof else { continue };
+                corrected.evidence.extend(proof);
+                *presence = Presence::Optional {};
+            } else if presence != old_presence {
+                continue;
+            }
+            if unit.is_none() {
+                unit.clone_from(old_unit);
+            }
+            corrected.evidence.extend(old.evidence.iter().cloned());
+            scope.extend(corrected.evidence.iter().cloned());
+            let context = format!(
+                "{}\n{}",
+                self.context(Some(&scope)),
+                serde_json::json!({
+                    "disputed_position":old,"admitted_named_field":named,"proposed_only_field":corrected,
+                    "admitted_position_indices":positions, "literal_key":name
+                })
+            );
+            if context.len() > 20_000 {
+                continue;
+            }
+            let mut candidate = prior.clone();
+            candidate.records.remove(old_id);
+            candidate.records.insert(id.clone(), corrected);
+            if validate_records(&candidate.records, |proof| {
+                self.excerpts.contains_key(proof)
+            })
+            .is_ok()
+            {
+                results.push((old_id.clone(), context, candidate));
+            }
+        }
+        results
+    }
+
     pub(super) fn payload_composition_context(
         &self,
         prior: &Review,
@@ -2996,6 +3289,37 @@ impl<'a> Offer<'a> {
             focused.extend(field.evidence.iter().cloned());
         }
         let context = self.context(Some(&focused)) + &contract_summary;
+        (context.len() <= 20_000).then_some(context)
+    }
+
+    pub(super) fn field_domain_context(&self, prior: &Review, id: &str) -> Option<String> {
+        let field = prior.records.get(id)?;
+        let scope = self.recovery_scope(prior);
+        let mut citations = BTreeMap::new();
+        for proof in &field.evidence {
+            let span = self.excerpts.get(proof)?;
+            // A domain audit must be able to trace every citation to the
+            // declaration under review, including individually admitted cells.
+            if !scope
+                .iter()
+                .any(|local| span_contains(&self.excerpts[local], span))
+            {
+                return None;
+            }
+            citations.insert(
+                proof,
+                crate::utils::stringutils::compact_embedded_data_uris(
+                    self.source.get(span.clone())?,
+                ),
+            );
+        }
+        let source = self.context(Some(&scope));
+        let context = format!(
+            "{source}\n{}",
+            serde_json::json!({
+                "field_id":id, "field":field.finding.supported_fact()?, "field_source_evidence":citations
+            })
+        );
         (context.len() <= 20_000).then_some(context)
     }
 
@@ -3168,6 +3492,109 @@ impl<'a> Offer<'a> {
         )
     }
 
+    pub(super) fn bound_field_context(
+        &self,
+        key: &str,
+        selected: &BTreeSet<String>,
+        context: &str,
+    ) -> Option<(String, String)> {
+        let spans = self.named_cells.get(key)?;
+        let mut proofs = BTreeSet::new();
+        for span in spans {
+            let proof = selected
+                .iter()
+                .filter(|id| span_contains(&self.excerpts[*id], span))
+                .min_by_key(|id| self.excerpts[*id].len())?;
+            proofs.insert(proof);
+        }
+        let context = format!(
+            "{context}\nExact binding witnesses: {}",
+            serde_json::json!({"key":key,"separator":"=","passages":proofs.iter().map(|id| &self.source[self.excerpts[*id].clone()]).collect::<Vec<_>>()})
+        );
+        let fingerprint = extraction_fingerprint(
+            &context,
+            &[BOUND_FIELD_VALUE, BOUND_FIELD_GRAMMAR, NAMED_FIELD_AUDIT],
+        );
+        Some((context, fingerprint))
+    }
+
+    pub(super) fn source_text_fingerprint(
+        &self,
+        key: &str,
+        selected: &BTreeSet<String>,
+        context: &str,
+    ) -> Option<String> {
+        let field = self.source_text_field(key, selected)?;
+        Some(extraction_fingerprint(
+            context,
+            &[NAMED_FIELD_AUDIT, &serde_json::json!(field).to_string()],
+        ))
+    }
+
+    /// The binding and the value type occur in different cells. A type word
+    /// adjacent to the field's label is evidence for a candidate, while the
+    /// independent field audit still checks for constraints in all owned rows.
+    fn source_text_field(&self, key: &str, selected: &BTreeSet<String>) -> Option<Field> {
+        let section = self.named_contexts.get(key)?;
+        if section.required_header
+            || self.fixed_values.contains_key(key)
+            || self.named_defaults.contains_key(key)
+        {
+            return None;
+        }
+        let header = section.optional_headers.first()?;
+        let label = format!("({key})");
+        let descriptor = section.cells.iter().find(|cell| {
+            self.source[(*cell).clone()]
+                .split_once(&label)
+                .is_some_and(|(_, tail)| {
+                    let text = tail.trim_start().to_ascii_lowercase();
+                    [
+                        "string defining ",
+                        "string specifying ",
+                        "string containing ",
+                        "text defining ",
+                    ]
+                    .iter()
+                    .any(|cue| text.starts_with(cue))
+                })
+        })?;
+        let binding = self
+            .named_cells
+            .get(key)?
+            .iter()
+            .find(|cell| self.source[(*cell).clone()].trim() == format!("{key}="))?;
+        let ordered = self.ordered();
+        let evidence = [header, descriptor, binding]
+            .into_iter()
+            .map(|witness| {
+                ordered
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (id, span))| {
+                        selected.contains(*id) && span_contains(span, witness)
+                    })
+                    .min_by_key(|(_, (_, span))| span.len())
+                    .map(|(index, _)| index + 1)
+            })
+            .collect::<Option<_>>()?;
+        Some(Field {
+            id: key.into(),
+            at: FieldBinding::Key {
+                name: key.into(),
+                separator: "=".into(),
+            },
+            value: FieldValue::Text,
+            values: BTreeSet::new(),
+            unit: None,
+            optional: true,
+            default: None,
+            condition: None,
+            evidence,
+            case_insensitive: false,
+        })
+    }
+
     fn optional_constant_field(&self, key: &str, selected: &BTreeSet<String>) -> Option<Field> {
         let context = self.named_contexts.get(key)?;
         let header = context.optional_headers.first()?;
@@ -3180,11 +3607,7 @@ impl<'a> Offer<'a> {
         {
             return None;
         }
-        let scalar = match &witness.value {
-            Literal::Integer(value) => Scalar::Integer(*value),
-            Literal::Text(value) => Scalar::Text(value.clone()),
-            Literal::Boolean(value) => Scalar::Boolean(*value),
-        };
+        let scalar = Scalar::from(&witness.value);
         let ordered = self.ordered();
         let evidence = witness
             .evidence
@@ -3222,11 +3645,12 @@ impl<'a> Offer<'a> {
         &self,
         key: &str,
         prior: &Review,
-        selected: &BTreeSet<String>,
-        context: &str,
+        task: &NamedFieldTask,
         llm: &LlmCall<'_>,
         issues: &mut Vec<String>,
     ) -> Result<Option<Review>, LlmCallResult> {
+        let selected = &task.selected;
+        let context = &task.context;
         let ask = |prompt| {
             blank_as_empty(llm.run_text_step_limited_with_temperature(
                 prompt,
@@ -3235,7 +3659,38 @@ impl<'a> Offer<'a> {
                 0.0,
             ))
         };
-        let mut field = if let Some(field) = self.optional_constant_field(key, selected) {
+        let mut field = if task.strategy == NamedFieldStrategy::SourceText {
+            let Some(field) = self.source_text_field(key, selected) else {
+                return Ok(None);
+            };
+            issues.push("typed_named_value_from_owned_source".into());
+            field
+        } else if task.strategy == NamedFieldStrategy::BoundValue {
+            let answer = blank_as_empty(llm.run_text_grammar_step(
+                BOUND_FIELD_VALUE,
+                context,
+                llm.max_tokens().min(384),
+                BOUND_FIELD_GRAMMAR,
+            ))?;
+            let Ok(mut properties) =
+                parse_stage_response::<serde_json::Map<String, serde_json::Value>>(&answer)
+            else {
+                issues.push("bound_field_value_not_established".into());
+                return Ok(None);
+            };
+            if properties.contains_key("at") || properties.contains_key("id") {
+                issues.push("bound_field_response_redefined_binding".into());
+                return Ok(None);
+            }
+            properties.insert("id".into(), serde_json::json!(key));
+            properties.insert("at".into(), serde_json::json!({"name":key,"separator":"="}));
+            let Ok(field) = serde_json::from_value(serde_json::Value::Object(properties)) else {
+                issues.push("invalid_bound_field_value_properties".into());
+                return Ok(None);
+            };
+            issues.push("value_interpreted_for_structurally_bound_field".into());
+            field
+        } else if let Some(field) = self.optional_constant_field(key, selected) {
             issues.push("named_constant_candidate_from_source".into());
             field
         } else {
@@ -3291,6 +3746,36 @@ impl<'a> Offer<'a> {
                 return Ok(None);
             };
             field.evidence.extend(bindings);
+        }
+        if task.strategy == NamedFieldStrategy::BoundValue
+            && let Some(witnesses) = self.named_defaults.get(key)
+            && let Some(first) = witnesses.first()
+        {
+            if !field.optional
+                || witnesses.iter().any(|w| w.value != first.value)
+                || field
+                    .default
+                    .clone()
+                    .is_some_and(|value| Literal::from(value) != first.value)
+            {
+                issues.push("bound_field_conflicting_source_default".into());
+                return Ok(None);
+            }
+            for span in witnesses.iter().flat_map(|w| &w.evidence) {
+                let proof = ordered
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (id, excerpt))| {
+                        selected.contains(*id) && span_contains(excerpt, span)
+                    })
+                    .min_by_key(|(_, (_, excerpt))| excerpt.len());
+                let Some((index, _)) = proof else {
+                    issues.push("bound_field_default_context_unavailable".into());
+                    return Ok(None);
+                };
+                field.evidence.insert(index + 1);
+            }
+            field.default = Some(Scalar::from(&first.value));
         }
         let citations: Vec<_> = field
             .evidence
@@ -3357,6 +3842,16 @@ impl<'a> Offer<'a> {
                 required.extend(record.requires.iter().cloned());
                 accepted_parameters.insert(id, record.clone());
             }
+        }
+        if task.strategy == NamedFieldStrategy::BoundValue
+            && field.values.iter().any(|value| {
+                !citations
+                    .iter()
+                    .any(|quote| contains_token(quote, &value.spelling()))
+            })
+        {
+            issues.push("bound_field_domain_literal_missing_from_citations".into());
+            return Ok(None);
         }
         field.normalize_closed_domain();
         let review_input = format!("{context}\nProposed field: {}", serde_json::json!(field));
@@ -3871,6 +4366,9 @@ impl<'a> Offer<'a> {
                 .as_ref()
                 .filter(|(candidate, _)| candidate == anchor)
             {
+                if let Some(row) = authority_rows.and_then(|rows| rows.get(anchor)) {
+                    input = row.clone();
+                }
                 input.push_str("\nEnclosing section (context only)\n");
                 input.push_str(&self.section_path(anchor));
                 input.push_str("\nExact source cited in the previous negative authority finding\n");
@@ -4104,9 +4602,9 @@ impl<'a> Offer<'a> {
             }
         }
         let mut decision = Decision::default();
-        if !proposal.operative.is_empty() && proposal.fields.len() <= 8 {
+        if !proposal.operative.is_empty() {
             decision.operative = true;
-            if decision.operative {
+            if proposal.fields.len() <= MAX_FIELDS_PER_PAYLOAD_REVIEW {
                 for field in &mut proposal.fields {
                     if matches!(field.value, FieldValue::Decimal)
                         && let Some((evidence, ids)) = &decimal_hint

@@ -279,6 +279,73 @@ pub(super) enum StagingRejectionReason {
 
 pub(super) type StagedAssertions = Result<(Vec<AssertionCandidate>, Vec<StagingRejection>), String>;
 
+/// A malformed interpretation can still identify a real source segment.
+pub(super) fn schema_recovery_segments(
+    window: &str,
+    rejected: &[StagingRejection],
+) -> Vec<super::EvidenceSegment> {
+    let ids = rejected
+        .iter()
+        .filter(|entry| entry.reason == StagingRejectionReason::MalformedEntry)
+        .filter_map(|entry| entry.proposed_segment.as_deref())
+        .collect::<std::collections::BTreeSet<_>>();
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    super::evidence_segments(window)
+        .into_iter()
+        .filter(|segment| ids.contains(segment.id.as_str()))
+        .take(8)
+        .collect()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceQuote {
+    segment_id: String,
+    statement: String,
+}
+
+/// Restage only literal text from the indicated segment. Earlier rejected
+/// ownership, applicability and semantic qualifications never enter this path.
+pub(super) fn recover_verbatim(
+    response: &str,
+    segments: &[super::EvidenceSegment],
+    found: &[AssertionCandidate],
+) -> Option<String> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Selection {
+        facts: Vec<SourceQuote>,
+    }
+    let selection: Selection =
+        serde_json::from_str(crate::utils::stringutils::strip_code_fences(response.trim()).trim())
+            .ok()?;
+    let mut existing = found
+        .iter()
+        .flat_map(|candidate| &candidate.facts)
+        .map(|fact| (fact.segment_id.as_str(), fact.statement.as_str()))
+        .collect::<std::collections::BTreeSet<_>>();
+    let facts = selection
+        .facts
+        .iter()
+        .take(24)
+        .filter_map(|entry| {
+            let quote = entry.statement.trim();
+            if quote.is_empty()
+                || !segments
+                    .iter()
+                    .any(|segment| segment.id == entry.segment_id && segment.text.contains(quote))
+                || !existing.insert((&entry.segment_id, quote))
+            {
+                return None;
+            }
+            Some(serde_json::json!({"segment_id":entry.segment_id,"statement":quote}))
+        })
+        .collect::<Vec<_>>();
+    Some(serde_json::json!({"facts":facts}).to_string())
+}
+
 /// Recover valid siblings from a complete envelope. Only evidence from the
 /// numbered window can enter staging. Scope neither supplies evidence nor
 /// influences whether a valid locator can be staged.
@@ -315,6 +382,13 @@ pub(super) fn stage_window_assertions(
                 ));
             }
             let entry: WindowAssertion<'_> = serde_json::from_str(value.get()).map_err(|err| {
+                #[derive(Deserialize)]
+                struct Locator {
+                    segment_id: String,
+                }
+                proposed_segment = serde_json::from_str::<Locator>(value.get())
+                    .ok()
+                    .map(|locator| locator.segment_id);
                 (
                     StageReject::MalformedEntry,
                     format!("Invalid assertion fields: {err}"),

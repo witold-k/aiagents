@@ -7,6 +7,21 @@ use super::*;
 use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence};
 
 pub(super) fn compose(prior: &FormalizationReview, subject: &str) -> Option<FormalizationReview> {
+    compose_fields(prior, subject, false)
+}
+
+pub(super) fn compose_counted_positions(
+    prior: &FormalizationReview,
+    subject: &str,
+) -> Option<FormalizationReview> {
+    compose_fields(prior, subject, true)
+}
+
+fn compose_fields(
+    prior: &FormalizationReview,
+    subject: &str,
+    positions_witnessed: bool,
+) -> Option<FormalizationReview> {
     let contract = format!("{subject}:payload_contract");
     if prior.records.contains_key(&contract)
         || prior
@@ -32,9 +47,10 @@ pub(super) fn compose(prior: &FormalizationReview, subject: &str) -> Option<Form
         .collect::<Vec<_>>();
     // This path is for composing independent fields in one ordinary, finite payload.
     // Specialized variant and indexed assemblers handle their own cardinalities.
-    if !fields
-        .iter()
-        .any(|(binding, _)| matches!(binding, Binding::Key { .. }))
+    if !positions_witnessed
+        && !fields
+            .iter()
+            .any(|(binding, _)| matches!(binding, Binding::Key { .. }))
         || fields
             .iter()
             .any(|(binding, _)| matches!(binding, Binding::IndexedKey { .. }))

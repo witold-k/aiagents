@@ -1,0 +1,83 @@
+{
+  "fingerprint": "400a434e8ac240ea",
+  "records": {
+    "message_semantic:entity:84157": {
+      "evidence": [
+        "evidence:84137:84568"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:84157"
+        }
+      }
+    },
+    "message_semantic:entity:84157:behavior_issue": {
+      "evidence": [
+        "evidence:84137:84568"
+      ],
+      "requires": [
+        "message_semantic:entity:84157"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "No supported bounded behavior with a grounded condition and effect was established"
+      }
+    },
+    "message_semantic:entity:84157:operative": {
+      "evidence": [
+        "evidence:84137:84568"
+      ],
+      "requires": [
+        "message_semantic:entity:84157"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "operative_definition",
+          "message": "message_semantic:entity:84157"
+        }
+      }
+    },
+    "message_semantic:entity:84157:payload_issue": {
+      "evidence": [
+        "evidence:84137:84568"
+      ],
+      "requires": [
+        "message_semantic:entity:84157"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "The proposed fields do not establish exhaustive outgoing payload semantics"
+      }
+    },
+    "message_semantic:entity:84157:tx_frequency_mhz": {
+      "evidence": [
+        "evidence:84137:84568"
+      ],
+      "requires": [
+        "message_semantic:entity:84157",
+        "message_semantic:entity:84157:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:84157",
+          "binding": {
+            "kind": "position",
+            "index": 0
+          },
+          "value": {
+            "kind": "logical_decimal"
+          },
+          "presence": {
+            "kind": "optional"
+          },
+          "unit": "MHz"
+        }
+      }
+    }
+  }
+}

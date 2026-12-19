@@ -456,6 +456,7 @@ impl Batch<'_> {
         let mut unresolved_named_defaults = 0;
         let mut unresolved_optional_positions = 0;
         let mut source_cardinality_conflicts = 0;
+        let mut unresolved_open_key_extensions = 0;
         let mut unresolved_numeric_positions = 0;
         let mut unresolved_named_enumerations = 0;
         let mut unresolved_named_presence = 0;
@@ -581,6 +582,8 @@ impl Batch<'_> {
             unresolved_positional_defaults += source_gaps.positional_defaults.len();
             unresolved_named_defaults += source_gaps.named_defaults.len();
             unresolved_optional_positions += source_gaps.optional_positions.len();
+            unresolved_open_key_extensions +=
+                usize::from(!source_gaps.open_key_extensions.is_empty());
             unresolved_numeric_positions += source_gaps.numeric_positions.len();
             unresolved_named_enumerations += source_gaps.named_enumerations.len();
             unresolved_named_presence += source_gaps.named_presence.len();
@@ -711,6 +714,14 @@ impl Batch<'_> {
                 .copied()
                 .unwrap_or_default()
         };
+        let counts_of_omission_defaults = counts(|finding| {
+            matches!(
+                finding,
+                Finding::Structural {
+                    fact: Fact::NamedOmissionDefault { .. }
+                }
+            )
+        });
         let source_time_quantities = counts(|finding| {
             matches!(
                 finding,
@@ -777,13 +788,42 @@ impl Batch<'_> {
             "verification_by_status": self.verification_counts,
             "llm_code_generation_calls": 0,
         });
+        counts["unsupported_open_key_extension_contracts"] = json!(unresolved_open_key_extensions);
         counts["unresolved_source_named_presence"] = json!(unresolved_named_presence);
+        counts["source_named_omission_defaults"] = json!(counts_of_omission_defaults);
         counts["source_time_quantities"] = json!(source_time_quantities);
+        let unqualified_epoch_parameters = ir
+            .message_semantics
+            .values()
+            .filter_map(|record| {
+                let Finding::Structural {
+                    fact:
+                        Fact::TimeQuantity {
+                            parameter,
+                            epoch_based: true,
+                            ..
+                        },
+                } = &record.finding
+                else {
+                    return None;
+                };
+                matches!(
+                    ir.message_semantics
+                        .get(parameter)?
+                        .finding
+                        .supported_fact(),
+                    Some(Fact::Parameter { unit: None, .. })
+                )
+                .then_some(parameter)
+            })
+            .collect::<BTreeSet<_>>();
+        counts["epoch_time_parameters_without_unit"] = json!(unqualified_epoch_parameters.len());
         Ok(json!({
             "schema_version": 1,
             "kind": MANIFEST_KIND,
             "source_fingerprint": ir.document.source_fingerprint,
             "fingerprint_algorithm": "aifix_length_prefixed_fnv1a64",
+            "epoch_time_parameters_without_unit": unqualified_epoch_parameters,
             "assurance_policy": if self.allow { "model_supported" } else { "reviewed" },
             "operator_policy": {
                 "application_request_status": self.status_policy,
@@ -935,6 +975,32 @@ impl Batch<'_> {
             && scope != "behavior"
             && let Some(gaps) = source_blockers.payload_gaps
         {
+            if !gaps.named_presence_groups.is_empty() {
+                blockers.push(Blocker {
+                    requirement: "source_named_presence_group".into(),
+                    status: "unsupported_representation".into(),
+                    detail: Some(
+                        gaps.named_presence_groups
+                            .iter()
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
+                });
+            }
+            if !gaps.open_key_extensions.is_empty() {
+                blockers.push(Blocker {
+                    requirement: "open_key_extension_namespace".into(),
+                    status: "unsupported_representation".into(),
+                    detail: Some(
+                        gaps.open_key_extensions
+                            .iter()
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
+                });
+            }
             for (requirement, detail) in [
                 (
                     "literal_named_payload_bindings",

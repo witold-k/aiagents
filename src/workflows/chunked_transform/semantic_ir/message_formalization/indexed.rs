@@ -277,30 +277,191 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             if !parse_stage_response::<Entailment>(&answer).is_ok_and(|verdict| verdict.entailed) {
                 continue;
             }
-            let mut partial = prior.clone();
-            partial.records.insert(id.clone(), field.clone());
-            // A previously accepted coverage statement can no longer be exhaustive.
-            // Keep the accepted fields and leave full layout to a separate review.
-            if partial
-                .records
-                .remove(&format!("{subject}:payload_contract"))
-                .is_some()
-            {
-                partial.records.insert(format!("{subject}:payload_issue"), Record {
-                    evidence: field.evidence.clone(),
-                    requires: BTreeSet::from([subject.clone(), operative.clone()]),
-                    finding: Finding::Unknown {
-                        issue: "A source-backed indexed parameter reopens outgoing payload coverage".into(),
-                    },
-                });
-            }
-            if validate_records(&partial.records, |id| self.base.excerpts.contains_key(id)).is_ok()
-            {
+            if let Some(partial) = self.with_fragment(prior, id, field) {
                 issues.push("indexed_parameter_fragment_independently_reviewed".into());
                 return Ok(Some(partial));
             }
         }
         Ok(None)
+    }
+
+    fn with_fragment(&self, prior: &Review, id: &str, field: &Record) -> Option<Review> {
+        let subject = self.base.subject();
+        let contract = format!("{subject}:payload_contract");
+        if prior.records.contains_key(id)
+            || prior
+                .records
+                .get(&contract)
+                .is_some_and(|record| record.finding.is_reviewed())
+        {
+            return None;
+        }
+        let mut partial = prior.clone();
+        partial.records.insert(id.to_owned(), field.clone());
+        if partial.records.remove(&contract).is_some() {
+            partial.records.insert(
+                format!("{subject}:payload_issue"),
+                Record {
+                    evidence: field.evidence.clone(),
+                    requires: BTreeSet::from([subject.clone(), format!("{subject}:operative")]),
+                    finding: Finding::Unknown {
+                        issue:
+                            "A source-backed indexed parameter reopens outgoing payload coverage"
+                                .into(),
+                    },
+                },
+            );
+        }
+        validate_records(&partial.records, |id| self.base.excerpts.contains_key(id)).ok()?;
+        Some(partial)
+    }
+
+    /// Keep a family eligible even when no complete draft could bind the other
+    /// families or the primary positional fields.
+    pub(in super::super) fn family_bindings(&self, prior: &Review) -> Vec<(String, String)> {
+        let mut bindings = Vec::new();
+        for (prefix, minimum) in &self.patterns {
+            let open = self.open_evidence(prefix);
+            let established = prior.records.values().any(|record| matches!(
+                record.finding.supported_fact(), Some(Fact::Parameter { binding: Binding::IndexedKey { prefix: known, .. }, .. }) if known == prefix
+            ));
+            if open.is_empty() || established {
+                continue;
+            }
+            let shape = serde_json::json!({
+                "prefix":prefix,"separator":"=","minimum_index":minimum,"maximum_index":null,
+                "presence":"optional", "open_domain_passages":open
+            });
+            bindings.push((
+                prefix.clone(),
+                format!("{}\nProposed family binding: {shape}", self.context),
+            ));
+        }
+        bindings
+    }
+
+    fn concrete_members<'r>(
+        &self,
+        prior: &'r Review,
+        prefix: &str,
+    ) -> BTreeMap<&'r String, &'r Record> {
+        prior.records.iter().filter(|(_,record)| {
+            matches!(record.finding.supported_fact(),Some(Fact::Parameter { binding: Binding::Key { name, .. }, .. })
+                if name.strip_prefix(prefix).is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())))
+        }).collect()
+    }
+
+    pub(in super::super) fn family_value_context(&self, prior: &Review, prefix: &str) -> String {
+        format!(
+            "{}\nReview only the values of the exact key prefix {}. Earlier concrete members: {}",
+            self.context,
+            serde_json::json!(prefix),
+            serde_json::json!(self.concrete_members(prior, prefix))
+        )
+    }
+
+    pub(in super::super) fn family_value(
+        &self,
+        prior: &Review,
+        prefix: &str,
+        reply: &str,
+    ) -> Result<(Review, String), &'static str> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Answer {
+            value: ValueType,
+            unit: Option<String>,
+            evidence: BTreeSet<usize>,
+        }
+        let answer = parse_stage_response::<Answer>(reply)?;
+        if answer.evidence.is_empty()
+            || !matches!(
+                answer.value,
+                ValueType::CanonicalEnumeration { .. }
+                    | ValueType::IntegerEnumeration { .. }
+                    | ValueType::LogicalInteger {}
+                    | ValueType::LogicalDecimal {}
+                    | ValueType::LogicalText {}
+            )
+        {
+            return Err("unsupported_family_value_domain");
+        }
+        let minimum = *self.patterns.get(prefix).ok_or("missing_indexed_binding")?;
+        let domain = IndexDomain {
+            minimum,
+            maximum: None,
+        };
+        let ordered = self.base.ordered();
+        let mut proof = self.open_evidence(prefix);
+        if proof.is_empty() {
+            return Err("missing_explicit_open_index_clause");
+        }
+        proof.extend(answer.evidence);
+        proof.extend(
+            ordered
+                .iter()
+                .enumerate()
+                .filter(|(_, (id, span))| {
+                    self.selected.contains(*id)
+                        && indexed_assignments(&self.base.source[(**span).clone()])
+                            .any(|(name, index)| name == prefix && index == minimum)
+                })
+                .map(|(index, _)| index + 1),
+        );
+        let mut evidence = proof
+            .into_iter()
+            .map(|number| {
+                let (id, _) = ordered.get(number.checked_sub(1)?)?;
+                self.selected.contains(*id).then(|| (*id).to_owned())
+            })
+            .collect::<Option<BTreeSet<_>>>()
+            .ok_or("invalid_family_source_citation")?;
+        let subject = self.base.subject();
+        let mut revised = prior.clone();
+        let concrete = self.concrete_members(prior, prefix);
+        for (id, field) in &concrete {
+            // A family can subsume a literal instance only when every admitted
+            // qualification is preserved and its original evidence is traceable.
+            if !matches!(&field.finding, Finding::ModelSupported {fact:Fact::Parameter {
+                message,binding:Binding::Key { name,separator },value,unit,presence: Presence::Optional {}, default:None
+            }} if message==&subject && separator=="=" && value==&answer.value && unit==&answer.unit
+                  && name.strip_prefix(prefix).is_some_and(|suffix|domain.contains(suffix)))
+                || !field.evidence.is_subset(&self.selected)
+            {
+                return Err("concrete_indexed_key_needs_reconciliation");
+            }
+            evidence.extend(field.evidence.iter().cloned());
+            revised.records.remove(*id);
+        }
+        let id = format!("{subject}:indexed_layout:key:{prefix}");
+        let record = Record {
+            requires: BTreeSet::from([subject.clone(), format!("{subject}:operative")]),
+            evidence,
+            finding: Finding::ModelSupported {
+                fact: Fact::Parameter {
+                    message: subject,
+                    binding: Binding::IndexedKey {
+                        prefix: prefix.into(),
+                        separator: "=".into(),
+                        domain,
+                    },
+                    presence: Presence::Optional {},
+                    default: None,
+                    unit: answer.unit,
+                    value: answer.value,
+                },
+            },
+        };
+        let candidate = self
+            .with_fragment(&revised, &id, &record)
+            .ok_or("incompatible_family_fragment")?;
+        let context = format!(
+            "{}\nProposed single family: {}\nExact cited passages:\n{}",
+            self.family_value_context(prior, prefix),
+            serde_json::json!(record),
+            self.base.context(Some(&record.evidence))
+        );
+        Ok((candidate, context))
     }
 
     fn attach_open_evidence(&self, proposal: &mut Proposal) {

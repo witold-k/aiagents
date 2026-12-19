@@ -199,3 +199,66 @@ fn finishing_an_indexed_review_counts_as_progress_before_trying_other_layouts() 
     };
     assert!(before != after);
 }
+
+#[test]
+fn live_withdrawal_of_changed_review_context_rechecks_wire_dependents() {
+    let prior: FormalizationReview = serde_json::from_str(include_str!(
+        "fixtures/disputed-selector/operative-row.json"
+    ))
+    .unwrap();
+    let wire: FormalizationReview = serde_json::from_str(include_str!(
+        "fixtures/disputed-selector/dependent-wire.json"
+    ))
+    .unwrap();
+    let mut records = prior.records.clone();
+    records.extend(wire.records.clone());
+    let unrelated = "unrelated".to_owned();
+    records.insert(
+        unrelated.clone(),
+        Record {
+            requires: BTreeSet::new(),
+            evidence: BTreeSet::new(),
+            finding: Finding::Unknown {
+                issue: "still unresolved".into(),
+            },
+        },
+    );
+    let affected = stale_automatic_records(&records, &prior).unwrap();
+    assert!(wire.records.keys().all(|key| affected.contains(key)));
+    assert!(prior.records.keys().all(|key| affected.contains(key)));
+    assert!(!affected.contains(&unrelated));
+    let entry = wire.records.keys().next().unwrap();
+    let fact = records[entry].finding.supported_fact().unwrap().clone();
+    records.get_mut(entry).unwrap().finding = Finding::Reviewed { fact };
+    assert!(stale_automatic_records(&records, &prior).is_err());
+}
+
+#[test]
+fn role_only_crosscheck_is_limited_to_a_misbound_descriptive_label() {
+    let reply: Value = serde_json::from_str(include_str!(
+        "fixtures/disputed-selector/comparison.reply.json"
+    ))
+    .unwrap();
+    let data: Value =
+        serde_json::from_str(reply["choices"][0]["message"]["content"].as_str().unwrap()).unwrap();
+    let actual = data["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["row"].as_u64().unwrap() as usize,
+                r["name"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let expected = BTreeMap::from([(2, "B".into()), (7, "E".into())]);
+    assert!(descriptive_allocation_labels(&actual, &expected));
+    for rejected in [
+        BTreeMap::from([(7, "e expected power".to_owned())]),
+        BTreeMap::from([(6, "D reserved".into())]),
+        BTreeMap::new(),
+    ] {
+        assert!(!descriptive_allocation_labels(&rejected, &expected));
+    }
+}

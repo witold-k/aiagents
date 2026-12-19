@@ -159,8 +159,8 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                 .iter()
                 .any(|marker| lower.starts_with(marker))
             });
-            for clause in clauses {
-                let (peer, kind, outgoing, field) = match immediate_response_clause(clause) {
+            let references = clauses.filter_map(|clause| {
+                Some(match immediate_response_clause(clause) {
                     Some((request, response)) if request == *name => {
                         (response, Relation::RespondsImmediatelyTo, false, None)
                     }
@@ -170,10 +170,14 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                             Some((controller, field)) => {
                                 (controller, Relation::ControlsPeriodOf, false, Some(field))
                             }
-                            None => continue,
+                            None => return None,
                         },
                     },
-                };
+                })
+            });
+            let direct_period = local_report_period_controller(quote)
+                .map(|peer| (peer, Relation::ControlsPeriodOf, false, None));
+            for (peer, kind, outgoing, field) in references.chain(direct_period) {
                 let Some(peer_entity) = identities
                     .get(peer)
                     .and_then(|entities| entities.first().filter(|_| entities.len() == 1))
@@ -192,18 +196,19 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                     Relation::UsesConfigurationOf => "uses_configuration_of",
                     Relation::RespondsImmediatelyTo => "responds_immediately_to",
                     Relation::ControlsPeriodOf => {
-                        let Some(field) = field else { continue };
-                        let mut slots = catalogue.named_witnesses(&index[*peer_entity]);
-                        let Some(witnesses) = slots.remove(field) else {
-                            continue;
-                        };
+                        if let Some(field) = field {
+                            let mut slots = catalogue.named_witnesses(&index[*peer_entity]);
+                            let Some(witnesses) = slots.remove(field) else {
+                                continue;
+                            };
+                            field_evidence.extend(witnesses.into_iter().map(evidence_id));
+                        }
                         if let Some((_, relationship)) =
                             periodic_relationship(ir, &format!("{from}:text_wire"))
                             && matches!(relationship.finding, Finding::Structural { fact: Fact::Relationship { to: existing, .. } } if &existing == to)
                         {
                             continue;
                         }
-                        field_evidence.extend(witnesses.into_iter().map(evidence_id));
                         "controls_period_of"
                     }
                     _ => continue,
@@ -256,6 +261,41 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
         )
     });
     derived
+}
+
+/// Bind "the period" only to an explicit periodic transmission of *this*
+/// message in the immediately preceding sentence of the same owned cell.
+fn local_report_period_controller(quote: &str) -> Option<&str> {
+    let mut previous = "";
+    for sentence in quote.split('.').map(str::trim) {
+        let lower = sentence.to_ascii_lowercase();
+        if lower.contains("example") || lower.contains("illustration") {
+            break;
+        }
+        if let Some(rule) = sentence.strip_prefix("The period is set by the ")
+            && let Some((peer, sender)) = rule.split_once(" command from the ")
+            && actor_label(sender)
+            && !peer.is_empty()
+            && peer
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+            && let Some((actor, action)) = previous.split_once(" sends this ")
+            && actor_label(actor)
+            && (action == "periodically"
+                || action
+                    .strip_prefix("to ")
+                    .and_then(|tail| tail.strip_suffix(" periodically"))
+                    .is_some_and(actor_label)
+                || action.ends_with(", or periodically"))
+            && !action
+                .split_whitespace()
+                .any(|word| matches!(word, "not" | "never" | "unless" | "except" | "if" | "only"))
+        {
+            return Some(peer);
+        }
+        previous = sentence;
+    }
+    None
 }
 
 fn reporting_period_controller(clause: &str) -> Option<(&str, &str)> {
@@ -799,26 +839,9 @@ fn contains_endpoint(text: &str, endpoint: &str) -> bool {
         })
 }
 
-fn section_names_selector_role(heading: &str, role: &str) -> bool {
-    let words = heading
-        .split(|ch: char| !ch.is_ascii_alphabetic())
-        .filter(|word| !word.is_empty())
-        .map(str::to_ascii_lowercase)
-        .collect::<Vec<_>>();
-    let role = role.split_whitespace().collect::<Vec<_>>();
-    words.windows(role.len()).any(|window| {
-        window
-            .iter()
-            .zip(&role)
-            .enumerate()
-            .all(|(index, (word, expected))| {
-                word == expected
-                    || (index + 1 == role.len() && word.strip_suffix('s') == Some(expected))
-            })
-    })
-}
+pub(super) use super::super::message_discovery::section_names_selector_role;
 
-fn table_caption(source: &str, table_start: usize) -> Option<Range<usize>> {
+pub(super) fn table_caption(source: &str, table_start: usize) -> Option<Range<usize>> {
     let before = source.get(..table_start)?.trim_end();
     let caption = before.lines().next_back()?;
     let (label, _) = caption.strip_prefix("Table ")?.split_once(". ")?;
@@ -849,7 +872,7 @@ fn containing_section(ir: &SemanticIr, evidence: &Range<usize>) -> Option<Range<
         .cloned()
 }
 
-fn declaration_caption(
+pub(super) fn declaration_caption(
     ir: &SemanticIr,
     source: &str,
     declaration: &Range<usize>,
@@ -1245,8 +1268,20 @@ impl<'a> Offer<'a> {
             .ir
             .message_semantics
             .get(&format!("{subject}:operative"))?;
-        if reviewed_rows.is_empty()
-            || local.is_disjoint(&operative.evidence)
+        let peer = if reviewed_rows.is_empty() {
+            let mut declarations = entry.declarations.iter();
+            let id = declarations
+                .next()
+                .filter(|_| declarations.next().is_none())?;
+            Some(catalogue.catalogue_peer(
+                id,
+                &candidate.selector,
+                self.names.get(&candidate.selector)?,
+            )?)
+        } else {
+            None
+        };
+        if local.is_disjoint(&operative.evidence)
             || !message_wire_rust::selector_agrees(self.ir, entity, &candidate.selector)
             || !message_wire_rust::standard_selector_allows(self.ir, &candidate.selector)
         {
@@ -1273,13 +1308,16 @@ impl<'a> Offer<'a> {
             .find_map(|span| {
                 let quote = &self.source[span.clone()];
                 let shared = evidence_id(span);
-                if syntax.evidence.contains(&shared)
+                if peer.is_none() && syntax.evidence.contains(&shared)
                     && message_framing::bnf_declares_first_literal(quote, &candidate.selector)
                 {
                     return Some(BTreeSet::from([shared]));
                 }
                 let role = message_wire_rust::single_letter_selector_role(quote)?;
-                if verified_column.is_some() {
+                if !matches!(candidate.selector.as_bytes(), [letter] if letter.is_ascii_alphabetic()) {
+                    return None;
+                }
+                if verified_column.is_some() && peer.is_none() {
                     return Some(BTreeSet::from([shared]));
                 }
                 let section = self
@@ -1292,12 +1330,13 @@ impl<'a> Offer<'a> {
                     });
                 let (header, row) = message_identifier::catalogue_text_role_evidence(
                     &self.ir.graph,
-                    &reviewed_rows,
+                    &local.iter().map(String::as_str).collect(),
                     &candidate.selector,
                     role,
                     section.is_some(),
                 )?;
                 let mut evidence = BTreeSet::from([shared, header, row]);
+                evidence.extend(peer.map(str::to_owned));
                 evidence.extend(section.as_ref().map(evidence_id));
                 Some(evidence)
             })?;

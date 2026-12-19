@@ -246,62 +246,8 @@ fn an_exhausted_indexed_layout_keeps_an_independently_supported_family() {
 
 fn check_rejected_indexed_draft(malformed: bool, fragment: bool) {
     let source = "Readings has at least one field. The first field is an integer. Optional probe2= probe3= ... have no upper limit. Values for a probe are A, B, or C.";
-    let span = 0..source.len();
-    let evidence = evidence_id(&span);
-    let proof = BTreeSet::from([evidence.clone()]);
-    let base = super::super::Offer {
-        entity: "entity:0",
-        direction: PayloadDirection::Outgoing,
-        excerpts: BTreeMap::from([(evidence.clone(), span)]),
-        declaration_proof: proof.clone(),
-        catalogue_proof: BTreeSet::new(),
-        selector_anchors: BTreeSet::new(),
-        names: BTreeSet::from(["Readings".into()]),
-        empty_rows: Vec::new(),
-        named_cells: BTreeMap::new(),
-        named_contexts: BTreeMap::new(),
-        fixed_values: BTreeMap::new(),
-        named_defaults: BTreeMap::new(),
-        occurrences: BTreeMap::from([(evidence, proof.clone())]),
-        focused_occurrences: BTreeMap::new(),
-        focused_excerpts: BTreeSet::new(),
-        section_paths: BTreeMap::new(),
-        prior_authority_conflict: false,
-        authority_challenge: None,
-        rejected_authority_anchors: BTreeSet::new(),
-        source,
-    };
+    let (base, prior) = source_offer(source, "Readings");
     let subject = base.subject();
-    let prior = Review {
-        fingerprint: base.fingerprint(),
-        records: BTreeMap::from([
-            (
-                subject.clone(),
-                Record {
-                    evidence: proof.clone(),
-                    requires: BTreeSet::new(),
-                    finding: Finding::Structural {
-                        fact: Fact::Subject {
-                            entity: base.entity.into(),
-                            direction: base.direction,
-                        },
-                    },
-                },
-            ),
-            (
-                format!("{subject}:operative"),
-                Record {
-                    evidence: proof,
-                    requires: BTreeSet::from([subject.clone()]),
-                    finding: Finding::ModelSupported {
-                        fact: Fact::OperativeDefinition {
-                            message: subject.clone(),
-                        },
-                    },
-                },
-            ),
-        ]),
-    };
     let offer = Offer::new(&base, &prior).unwrap();
     let mut calls = Vec::new();
     let mut issues = Vec::new();
@@ -370,4 +316,168 @@ fn check_rejected_indexed_draft(malformed: bool, fragment: bool) {
             ..
         })
     ));
+}
+
+fn source_offer<'a>(source: &'a str, name: &str) -> (super::super::Offer<'a>, Review) {
+    let span = 0..source.len();
+    let evidence = evidence_id(&span);
+    let proof = BTreeSet::from([evidence.clone()]);
+    let base = super::super::Offer {
+        entity: "entity:0",
+        direction: PayloadDirection::Outgoing,
+        excerpts: BTreeMap::from([(evidence.clone(), span)]),
+        declaration_proof: proof.clone(),
+        catalogue_proof: BTreeSet::new(),
+        selector_anchors: BTreeSet::new(),
+        names: BTreeSet::from([name.into()]),
+        empty_rows: Vec::new(),
+        named_cells: BTreeMap::new(),
+        named_contexts: BTreeMap::new(),
+        fixed_values: BTreeMap::new(),
+        named_defaults: BTreeMap::new(),
+        occurrences: BTreeMap::from([(evidence, proof.clone())]),
+        focused_occurrences: BTreeMap::new(),
+        focused_excerpts: BTreeSet::new(),
+        section_paths: BTreeMap::new(),
+        prior_authority_conflict: false,
+        authority_challenge: None,
+        rejected_authority_anchors: BTreeSet::new(),
+        source,
+    };
+    let subject = base.subject();
+    let prior = Review {
+        fingerprint: base.fingerprint(),
+        records: BTreeMap::from([
+            (
+                subject.clone(),
+                Record {
+                    evidence: proof.clone(),
+                    requires: BTreeSet::new(),
+                    finding: Finding::Structural {
+                        fact: Fact::Subject {
+                            entity: base.entity.into(),
+                            direction: base.direction,
+                        },
+                    },
+                },
+            ),
+            (
+                format!("{subject}:operative"),
+                Record {
+                    evidence: proof,
+                    requires: BTreeSet::from([subject.clone()]),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::OperativeDefinition {
+                            message: subject.clone(),
+                        },
+                    },
+                },
+            ),
+        ]),
+    };
+    (base, prior)
+}
+
+#[test]
+fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_incomplete_contract() {
+    for (name, source, reply, value, unit) in [
+        (
+            "B",
+            include_str!("fixtures/archived-indexed/frequency.html"),
+            include_str!("fixtures/archived-indexed/frequency-reply.json"),
+            ValueType::LogicalDecimal {},
+            Some("MHz"),
+        ),
+        (
+            "P",
+            include_str!("fixtures/archived-indexed/polarization.html"),
+            include_str!("fixtures/archived-indexed/polarization-reply.json"),
+            ValueType::CanonicalEnumeration {
+                values: ["L", "R", "V", "H"].map(str::to_owned).into(),
+            },
+            None,
+        ),
+    ] {
+        let raw: serde_json::Value = serde_json::from_str(reply).unwrap();
+        let broad: serde_json::Value =
+            serde_json::from_str(raw["choices"][0]["message"]["content"].as_str().unwrap())
+                .unwrap();
+        let fields = broad["fields"].as_array().unwrap();
+        assert_eq!(fields[1]["optional"], true);
+        assert!(
+            fields
+                .iter()
+                .all(|field| field["at"].get("prefix").is_none())
+        );
+        let (base, mut prior) = source_offer(source, name);
+        let subject = base.subject();
+        for field in fields {
+            if let Some(key) = field["at"]["name"].as_str() {
+                assert_eq!(field["type"], "decimal");
+                assert_eq!(field["unit"], "MHz");
+                assert_eq!(field["optional"], true);
+                let mut record = prior.records[&format!("{subject}:operative")].clone();
+                record.finding = Finding::ModelSupported {
+                    fact: Fact::Parameter {
+                        message: subject.clone(),
+                        binding: Binding::Key {
+                            name: key.into(),
+                            separator: "=".into(),
+                        },
+                        value: ValueType::LogicalDecimal {},
+                        presence: Presence::Optional {},
+                        unit: Some("MHz".into()),
+                        default: None,
+                    },
+                };
+                prior.records.insert(format!("{subject}:{key}"), record);
+            }
+        }
+        let offer = Offer::new(&base, &prior).unwrap();
+        let bindings = offer.family_bindings(&prior);
+        assert_eq!(
+            bindings
+                .iter()
+                .map(|(key, _)| key.as_str())
+                .collect::<Vec<_>>(),
+            ["rx", "tx"]
+        );
+        let answer = serde_json::json!({"value":value,"unit":unit,"evidence":[1]}).to_string();
+        let (partial, context) = offer.family_value(&prior, "rx", &answer).unwrap();
+        assert!(context.contains(&serde_json::to_string(source).unwrap()));
+        assert!(matches!(
+            partial.records[&format!("{subject}:indexed_layout:key:rx")]
+                .finding
+                .supported_fact(),
+            Some(Fact::Parameter {
+                binding: Binding::IndexedKey {
+                    domain: IndexDomain {
+                        minimum: 2,
+                        maximum: None
+                    },
+                    ..
+                },
+                ..
+            })
+        ));
+        assert!(
+            !partial
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+        );
+        assert!(!partial.records.contains_key(&format!("{subject}:rx2")));
+        if name == "B" {
+            assert!(partial.records.contains_key(&format!("{subject}:tx2")));
+            let changed = serde_json::json!({"value":value,"unit":"Hz","evidence":[1]}).to_string();
+            assert_eq!(
+                offer.family_value(&prior, "rx", &changed).unwrap_err(),
+                "concrete_indexed_key_needs_reconciliation"
+            );
+        }
+        let invalid = serde_json::json!({"value":value,"unit":unit,"evidence":[888]}).to_string();
+        assert_eq!(
+            offer.family_value(&prior, "tx", &invalid).unwrap_err(),
+            "invalid_family_source_citation"
+        );
+    }
 }

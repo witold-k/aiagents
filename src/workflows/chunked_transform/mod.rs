@@ -1766,7 +1766,46 @@ impl<'a> ChunkedTransformWorkflow<'a> {
             )
         };
         let response = request(prompt)?;
-        let result = stage(&response);
+        let mut result = stage(&response);
+        if let Ok((found, rejected)) = &mut result {
+            let segments =
+                assertion_staging::schema_recovery_segments(&part.text[range.clone()], rejected);
+            if !segments.is_empty() {
+                const QUOTES: &str = r#"Select complete verbatim technical assertions from these original numbered segments. Keep each condition, exception, unit, scope and negation with its claim. Omit incomplete phrases, headings, examples presented as rules, and claims that need missing context. Return only {"facts":[{"segment_id":"S1","statement":"exact source wording"}]}, using the actual segment IDs. Return an empty array if no complete assertion can be quoted."#;
+                let passages = segments
+                    .iter()
+                    .map(|segment| serde_json::json!({"segment_id":segment.id,"text":segment.text}))
+                    .collect::<Vec<_>>();
+                let context = serde_json::json!({"original_segments":passages}).to_string();
+                let reply = match self.llm_call.run_text_step_limited_with_temperature(
+                    QUOTES,
+                    &context,
+                    self.llm_call.max_tokens().min(1200),
+                    0.0,
+                ) {
+                    Ok(reply) => reply,
+                    Err(LlmCallResult::BlankTextCompletion) => String::new(),
+                    Err(error) => return Err(WorkflowResult::LlmCallResult(error)),
+                };
+                if let Some(quoted) = assertion_staging::recover_verbatim(&reply, &segments, found)
+                {
+                    let recovered = assertion_staging::stage_window_assertions(
+                        &quoted,
+                        &part.text,
+                        range.clone(),
+                        id_prefix,
+                        offset + found.len(),
+                    );
+                    if let Ok((extra, _)) = recovered {
+                        println!(
+                            "## [CHUNKED] SCHEMA RECOVERY {id_prefix}: {} literal source assertions staged",
+                            extra.len()
+                        );
+                        found.extend(extra);
+                    }
+                }
+            }
+        }
         if let Err(reason) = &result {
             println!("## [CHUNKED] INVALID RESPONSE {id_prefix}: {reason}");
             let truncated = !response.is_empty()
@@ -4239,8 +4278,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             || !checkpoint.relationship_reviews.is_empty();
         if message_discovery_limit > 0
             && !aifix_identity_replay
-            && checkpoint.catalogue_discovery.stop
+            && (checkpoint.catalogue_discovery.stop
                 != Some(message_discovery::DiscoveryStop::Complete)
+                || (document_messages.is_some()
+                    && message_discovery::has_caption_recovery(
+                        &logical_tables,
+                        &source_analysis,
+                        &checkpoint.catalogue_discovery,
+                    )))
             && (document_messages.is_some() || !frozen_catalogue)
         {
             if document_messages.is_some() {

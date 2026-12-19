@@ -1,0 +1,56 @@
+{
+  "fingerprint": "f2d23f2024e0af30",
+  "records": {
+    "message_semantic:entity:146069": {
+      "evidence": [
+        "evidence:146032:146102"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:146069"
+        }
+      }
+    },
+    "message_semantic:entity:146069:behavior_issue": {
+      "evidence": [
+        "evidence:146032:146102"
+      ],
+      "requires": [
+        "message_semantic:entity:146069"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "No supported bounded behavior with a grounded condition and effect was established"
+      }
+    },
+    "message_semantic:entity:146069:operative": {
+      "evidence": [
+        "evidence:146032:146102"
+      ],
+      "requires": [
+        "message_semantic:entity:146069"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "operative_definition",
+          "message": "message_semantic:entity:146069"
+        }
+      }
+    },
+    "message_semantic:entity:146069:payload_issue": {
+      "evidence": [
+        "evidence:146032:146102"
+      ],
+      "requires": [
+        "message_semantic:entity:146069"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "Neither an explicit empty payload nor supported input fields were established"
+      }
+    }
+  }
+}

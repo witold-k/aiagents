@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"payload\": \"complete\",\n  \"fields\": [\n    {\n      \"id\": \"rx\",\n      \"at\": 0,\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": false,\n      \"evidence\": [2]\n    },\n    {\n      \"id\": \"tx\",\n      \"at\": 1,\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": true,\n      \"evidence\": [2]\n    },\n    {\n      \"id\": \"rx2\",\n      \"at\": {\"name\": \"rx2\", \"separator\": \"=\"},\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": true,\n      \"evidence\": [3]\n    },\n    {\n      \"id\": \"rx3\",\n      \"at\": {\"name\": \"rx3\", \"separator\": \"=\"},\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": true,\n      \"evidence\": [3]\n    },\n    {\n      \"id\": \"tx2\",\n      \"at\": {\"name\": \"tx2\", \"separator\": \"=\"},\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": true,\n      \"evidence\": [3]\n    },\n    {\n      \"id\": \"tx3\",\n      \"at\": {\"name\": \"tx3\", \"separator\": \"=\"},\n      \"type\": \"decimal\",\n      \"unit\": \"MHz\",\n      \"optional\": true,\n      \"evidence\": [3]\n    }\n  ],\n  \"rule\": {\n    \"id\": \"set_state\",\n    \"parameter\": \"rx\",\n    \"equals\": 18000.5,\n    \"modality\": \"should\",\n    \"effect\": \"set_state\",\n    \"state\": \"rx_frequency\",\n    \"state_value\": true,\n    \"witness\": \"Example: B 18000.500 28000.500 rx2=18200rx3=18500.750 tx2=28000.625 tx3=28000.750\",\n    \"evidence\": [4]\n  }\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1797495005,
+  "id": "chatcmpl-8mmKxrdHadKZs4mOhBGWjclYHtKADlEZ",
+  "model": "/data/codex-workspace/aiagents/target/aiagents12/qualified-model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b11632-62df1815b",
+  "timings": {
+    "cache_n": 514,
+    "predicted_ms": 2382.82,
+    "predicted_n": 481,
+    "predicted_per_second": 201.44198890390376,
+    "predicted_per_token_ms": 4.964208333333334,
+    "prompt_ms": 47.582,
+    "prompt_n": 520,
+    "prompt_per_second": 10928.50237484763,
+    "prompt_per_token_ms": 0.09150384615384616
+  },
+  "usage": {
+    "completion_tokens": 481,
+    "prompt_tokens": 1034,
+    "prompt_tokens_details": {
+      "cached_tokens": 514
+    },
+    "total_tokens": 1515
+  }
+}

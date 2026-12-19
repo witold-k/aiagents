@@ -1,0 +1,1 @@
+The first field is a message type, a single alphabetic character in the standard command set. Each type of message requires a minimum number of parameters. The last parameter may optionally be separated from the new line by a comment that begins with a #. The # can be followed by a string containing any characters other than a new line.

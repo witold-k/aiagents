@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"payload\":\"partial\",\"fields\":[{\"id\":\"rx_polarization\",\"at\":0,\"type\":\"text\",\"values\":[\"L\",\"R\",\"V\",\"H\"],\"optional\":false,\"evidence\":[2,3,8]},{\"id\":\"tx_polarization\",\"at\":1,\"type\":\"text\",\"values\":[\"L\",\"R\",\"V\",\"H\"],\"optional\":true,\"evidence\":[2,3,8]},{\"id\":\"rx2_polarization\",\"at\":2,\"type\":\"text\",\"values\":[\"L\",\"R\",\"V\",\"H\"],\"optional\":true,\"evidence\":[3,4,5,8]},{\"id\":\"tx2_polarization\",\"at\":3,\"type\":\"text\",\"values\":[\"L\",\"R\",\"V\",\"H\"],\"optional\":true,\"evidence\":[3,4,5,8]}],\"rule\":{\"id\":\"minimum_required\",\"parameter\":\"rx_polarization\",\"equals\":\"L\",\"modality\":\"must\",\"effect\":\"disable_periodic_sending\",\"witness\":\"Command must contain minimum of 2 parameters for primary Rx and Tx\",\"evidence\":[3]}}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1797495029,
+  "id": "chatcmpl-KL3Ckw49Ll8o9D7EKFBEug1m6DN4Ftza",
+  "model": "/data/codex-workspace/aiagents/target/aiagents12/qualified-model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b11632-62df1815b",
+  "timings": {
+    "cache_n": 516,
+    "predicted_ms": 1055.954,
+    "predicted_n": 224,
+    "predicted_per_second": 211.183441702953,
+    "predicted_per_token_ms": 4.7352197309417035,
+    "prompt_ms": 39.969,
+    "prompt_n": 479,
+    "prompt_per_second": 11984.287823062874,
+    "prompt_per_token_ms": 0.08344258872651357
+  },
+  "usage": {
+    "completion_tokens": 224,
+    "prompt_tokens": 995,
+    "prompt_tokens_details": {
+      "cached_tokens": 516
+    },
+    "total_tokens": 1219
+  }
+}

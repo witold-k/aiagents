@@ -31,6 +31,7 @@ const RECOVER_PROPOSAL: &str = r#"Extract shared text framing from the numbered 
 const RECOVER_SEPARATORS: &str = r#"Identify only the exact field separators established by the original numbered excerpts. Return a JSON object with tokens (an array containing each literal separator), rule (null), and evidence (an array of excerpt numbers). Do not treat frame terminators as field separators. An imperfect production is evidence for an exact, visibly present literal only when both the literal and its role are unambiguous. Do not repair ambiguous grammar or infer tokens from examples. Return null if the excerpts do not establish the complete list."#;
 pub(super) const PROPOSE_BNF_IDENTIFIER: &str = r#"The original grammar contains a malformed definition header and an unresolved reference. Given the graph-backed candidate, propose the replacement only when surrounding source distinguishes the intended definition from an unrelated rule. Return the exact candidate rule name as a JSON string or null. Do not invent identifiers."#;
 pub(super) const RECONSTRUCT_SEPARATOR_RULE: &str = r#"A selected grammar production contains narrowly diagnosed identifier or delimiter damage. Review the bounded reconstruction candidates against the original production and surrounding source. Select a candidate only if the exact reconstructed production is unambiguous, preserves every intact alternative, and is independently supported by applicable source context. Verify the repaired rule name and references as well as the expression. Return JSON with rule (the exact selected rule), reconstructed (the candidate expression exactly as supplied), evidence (excerpt numbers), and entailed:true; return null otherwise."#;
+const REVIEW_REPEATED_ATOM: &str = "Check the proposed single quote insertion against the original grammar and its use between ordinary message fields. Does the selected rule repeat this literal rule one or more times, and does the original evidence unambiguously support exactly the proposed literal alphabet after the indicated typographical correction? Reject ambiguous damage, alternative definitions and line endings mistaken for field separators. Reply 1 only if all are established, otherwise reply 2.";
 const INDEPENDENT_SEPARATOR_RULE: &str = r#"The selected separator evidence contains an incomplete literal production. Choose a different rule only if the original excerpts explicitly establish that it independently defines every permitted field separator for the same scope. Do not repair the original rule or drop any of its intact alternatives. Cite the independent source excerpt. Return either its exact rule name with an empty tokens array, or its complete literal tokens with rule set to null. Return null if there is no such rule."#;
 const RECOVER_SEPARATOR_ROLES: &str = r#"Read only the original rule for whitespace or delimiters BETWEEN ordinary fields. The supplied frame endings and comment introducer have different roles. Exclude those complete tokens from the separator list. An independently shown separator can be a prefix of a longer frame ending. Use exact literal strings and cite the numbered original excerpts. Return only {"tokens":[" "],"rule":null,"evidence":[1]} with the actual tokens and excerpt numbers, or null if the complete list is unresolved. Do not repair ambiguous grammar."#;
 const TERMINATORS: &str = r#"Identify only the complete text frame endings shared by ordinary messages. Return JSON with delimiters, an array of complete strings using JSON escapes, and evidence, an array of original excerpt numbers. Include each explicitly allowed alternative. Use clear operative prose if a production is damaged. Return null if the evidence is incomplete, contradictory or limited to a narrower scope."#;
@@ -146,6 +147,8 @@ pub(super) struct FramingProgress {
     confirmed_comment_absence: bool,
     review_recovery: bool,
     full_framing_unresolved: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    repeated_atom_reviewed: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -398,6 +401,47 @@ impl<'a> Offer<'a> {
         })
     }
 
+    fn repeated_atom_candidate(
+        &self,
+        wrapper: &str,
+    ) -> Option<(Cited<Vec<String>>, serde_json::Value)> {
+        let rules = self.literal_rules();
+        let (wrapper_number, production) = rules.get(wrapper)?.as_ref()?;
+        let repetition = production.repetition.as_ref()?;
+        if repetition.complete_alphabet {
+            return None;
+        }
+        let atom = &repetition.repeated_rule;
+        let (atom_number, damaged) = rules.get(atom)?.as_ref()?;
+        let (offset, expression, repaired) = self.reconstruct_rule(atom, damaged)?;
+        let mut evidence = repaired.dependencies;
+        evidence.extend([*wrapper_number, *atom_number]);
+        let proposal = serde_json::json!({
+            "selected_repetition": wrapper, "repeated_rule":atom, "rule_excerpts":evidence,
+            "source_byte_offset":offset, "insertion":damaged.unconfirmed_quote_insertions[0],
+            "reconstructed_expression":expression, "field_separators":repaired.tokens,
+        });
+        Some((
+            Cited {
+                value: repaired.tokens,
+                evidence,
+            },
+            proposal,
+        ))
+    }
+
+    pub(super) fn pending_atom_review(&self, progress: &FramingProgress) -> bool {
+        progress.full_framing_unresolved
+            && progress.valid(self.excerpts.len())
+            && !progress.repeated_atom_reviewed
+            && progress.separators.is_none()
+            && progress
+                .unresolved_separator_rule
+                .as_deref()
+                .and_then(|rule| self.repeated_atom_candidate(rule))
+                .is_some()
+    }
+
     pub(super) fn attempt_fingerprint(&self) -> String {
         extraction_fingerprint(
             &self.context(),
@@ -587,7 +631,9 @@ impl<'a> Offer<'a> {
     ) -> Result<FormalizationReview, LlmCallResult> {
         let mut ask = |prompt: &str, data: &str| {
             let tokens = llm.max_tokens().min(512);
-            let response = if let Some(grammar) = response_grammar(prompt, self.excerpts.len()) {
+            let response = if prompt == REVIEW_REPEATED_ATOM {
+                llm.evidence_review(|| llm.run_text_choice_step(prompt, data, 2))
+            } else if let Some(grammar) = response_grammar(prompt, self.excerpts.len()) {
                 let run = || llm.run_text_grammar_step(prompt, data, tokens, &grammar);
                 if matches!(
                     prompt,
@@ -619,6 +665,14 @@ impl<'a> Offer<'a> {
         issues: &mut Vec<String>,
         ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
+        if self.pending_atom_review(progress) {
+            // Previous property reviews are already checkpointed. Only the new
+            // separator hypothesis and the full contract need a decision.
+            progress.full_framing_unresolved = false;
+            let result = self.interpret_from(progress, issues, &mut *ask)?;
+            progress.full_framing_unresolved = result.records.is_empty();
+            return Ok(result);
+        }
         let mut review =
             if !progress.full_framing_unresolved || !progress.valid(self.excerpts.len()) {
                 let review = self.interpret_from(progress, issues, &mut *ask)?;
@@ -987,6 +1041,26 @@ impl<'a> Offer<'a> {
                         progress.separator_recovery = true;
                         issues.push(format!("separators/1/{reason}"));
                     }
+                }
+            }
+            if progress.separators.is_none()
+                && !progress.repeated_atom_reviewed
+                && let Some((separators, proposal)) = progress
+                    .unresolved_separator_rule
+                    .as_deref()
+                    .and_then(|rule| self.repeated_atom_candidate(rule))
+            {
+                let request =
+                    format!("{separator_roles}\nProposed repair to the repeated atom\n{proposal}");
+                let verdict = ask(REVIEW_REPEATED_ATOM, &request)?;
+                progress.repeated_atom_reviewed = true;
+                if verdict.trim() == "1"
+                    && let Ok(accepted) = check_roles(separators)
+                {
+                    issues.push(format!("separators/verified_repeated_atom/{proposal}"));
+                    progress.separators = Some(accepted);
+                } else {
+                    issues.push("separators/repeated_atom_not_confirmed".into());
                 }
             }
             if progress.separators.is_none()

@@ -3724,7 +3724,7 @@ fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: boo
     let (dir, _, output) = run_fixture_with_options(
         &format!("compose-recovered-named-fields-{affirmed}"),
         SOURCE,
-        13,
+        if affirmed { 13 } else { 14 },
         false,
         &[],
         &[],
@@ -3776,6 +3776,10 @@ fn check_recovered_field_composition(affirmed: bool, accepted_initial_field: boo
                 || prompt.contains("Check the complete logical payload")
             {
                 r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Independently audit only outgoing layout and exhaustiveness")
+            {
+                assert!(!affirmed);
+                r#"{"entailed":false}"#.into()
             } else {
                 panic!("unexpected fixture request {prompt}");
             }
@@ -3995,11 +3999,25 @@ fn check_fixed_named_html_slot(
 
 #[test]
 fn a_focused_condition_is_reconsidered_after_its_trigger_is_independently_admitted() {
+    check_conditional_composition(None);
+}
+
+#[test]
+fn rejected_joint_domain_review_preserves_supported_fields_and_checks_each_citation() {
+    check_conditional_composition(Some(true));
+    check_conditional_composition(Some(false));
+}
+
+fn check_conditional_composition(field_supported: Option<bool>) {
     const SOURCE: &str = "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.";
     let (dir, _, output) = run_fixture_with_options(
-        "focused-condition-dependency",
+        &format!("focused-condition-dependency-{field_supported:?}"),
         SOURCE,
-        14,
+        match field_supported {
+            Some(false) => 19,
+            Some(true) => 18,
+            None => 14,
+        },
         false,
         &[],
         &[],
@@ -4042,7 +4060,20 @@ fn a_focused_condition_is_reconsidered_after_its_trigger_is_independently_admitt
                             .contains("Previously accepted parameters mentioned in these clauses")
                     );
                 }
+                json!({"entailed": field_supported.is_none() || prompt.contains("verify the proposed single named field")}).to_string()
+            } else if prompt.contains("Independently audit only outgoing layout and exhaustiveness")
+            {
                 r#"{"entailed":true}"#.into()
+            } else if prompt
+                .contains("Independently audit only the proposed outgoing field domains")
+            {
+                r#"{"entailed":false}"#.into()
+            } else if prompt
+                .contains("Independently verify one field against its original citations")
+            {
+                assert!(prompt.contains("field_source_evidence"));
+                assert!(prompt.contains(SOURCE));
+                json!({"entailed":field_supported.unwrap() || !prompt.contains(r#""field_id":"message_semantic:entity:0:detail""#)}).to_string()
             } else {
                 panic!("unexpected fixture request {prompt}");
             }
@@ -4061,8 +4092,22 @@ fn a_focused_condition_is_reconsidered_after_its_trigger_is_independently_admitt
         3
     );
     assert_eq!(detail["outcome"]["status"], "admitted");
-    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
-    assert_eq!(batch["counts"]["conditional_payload_contracts"], 1);
+    let complete = usize::from(field_supported != Some(false));
+    assert_eq!(
+        batch["counts"]["complete_directional_payload_contracts"],
+        complete
+    );
+    if let Some(supported) = field_supported {
+        for (field, admitted) in [("detail", supported), ("mode", true)] {
+            let task = format!("composed_field_domain:message_semantic:entity:0:{field}");
+            assert_eq!(attempts[&task]["provider_calls"], 1);
+            assert_eq!(
+                attempts[&task]["outcome"]["status"],
+                if admitted { "admitted" } else { "exhausted" }
+            );
+        }
+    }
+    assert_eq!(batch["counts"]["conditional_payload_contracts"], complete);
     let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
     let detail = &ir["message_semantics"]["message_semantic:entity:0:detail"];
     assert_eq!(
@@ -5570,10 +5615,11 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
             let id = format!("message_semantic:{entity}:{field}");
             let quantity = &message["message_semantics"][format!("{id}:source_time_quantity")];
             assert_eq!(quantity["finding"]["status"], "structural");
-            assert_eq!(
-                quantity["finding"]["fact"],
-                json!({"kind":"time_quantity","parameter":id,"epoch_based":epochal})
-            );
+            let mut expected = json!({"kind":"time_quantity","parameter":id,"epoch_based":epochal});
+            if epochal {
+                expected["source_reference"] = json!("UTC or GPS epochal");
+            }
+            assert_eq!(quantity["finding"]["fact"], expected);
             assert_eq!(quantity["evidence"].as_array().unwrap().len(), 2);
         }
     }
@@ -5582,6 +5628,40 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
         report["counts"]["complete_directional_payload_contracts"],
         usize::from(affirmed)
     );
+    assert_eq!(
+        report["counts"]["epoch_time_parameters_without_unit"],
+        if epochal && affirmed { 2 } else { 0 }
+    );
+    if epochal && affirmed && !focused_epoch {
+        let path = dir.join("archived-time-ir.json");
+        let mut ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+        let quantity = format!("message_semantic:{entity}:start:source_time_quantity");
+        for (reference, accepted) in [(None, true), (Some("invented reference"), false)] {
+            let fact = ir["message_semantics"][&quantity]["finding"]["fact"]
+                .as_object_mut()
+                .unwrap();
+            fact.remove("source_reference");
+            if let Some(reference) = reference {
+                fact.insert("source_reference".into(), json!(reference));
+            }
+            fs::write(&path, serde_json::to_vec(&ir).unwrap()).unwrap();
+            let publish = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+                .current_dir(&dir)
+                .args([
+                    "--batch-json",
+                    "source.md",
+                    "archived-time-ir.json",
+                    if accepted {
+                        "legacy-master"
+                    } else {
+                        "invalid-master"
+                    },
+                ])
+                .output()
+                .unwrap();
+            assert_eq!(publish.status.success(), accepted, "{publish:?}");
+        }
+    }
     if affirmed {
         assert_eq!(fact("rate")["default"], json!({"kind":"integer","value":0}));
         assert_eq!(fact("rate")["presence"]["kind"], "optional");
@@ -5880,6 +5960,11 @@ fn a_count_repair_cannot_make_an_explicitly_optional_key_required() {
 }
 
 #[test]
+fn a_malformed_internal_id_proposal_can_recover_from_the_owned_field_partition() {
+    check_required_payload_count(PresenceCase::Malformed);
+}
+
+#[test]
 fn online_checkpoint_continuation_repairs_the_contract_after_a_call_limit() {
     check_required_payload_count(PresenceCase::Continuation);
 }
@@ -5887,6 +5972,11 @@ fn online_checkpoint_continuation_repairs_the_contract_after_a_call_limit() {
 #[test]
 fn presence_can_be_repaired_before_the_independent_coverage_review() {
     check_required_payload_count(PresenceCase::Partial);
+}
+
+#[test]
+fn rejected_internal_ids_on_partial_fields_do_not_bypass_the_whole_layout_review() {
+    check_required_payload_count(PresenceCase::PartialMalformed);
 }
 
 #[test]
@@ -5899,11 +5989,19 @@ fn offline_replay_withholds_wire_reviews_when_their_local_semantic_context_is_st
     check_required_payload_count(PresenceCase::StaleReplay);
 }
 
+#[test]
+fn an_explicit_choice_group_is_published_and_a_flat_all_optional_codec_is_withheld() {
+    check_required_payload_count(PresenceCase::ChoiceGroup);
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PresenceCase {
+    ChoiceGroup,
     Rejected,
     Repaired,
     WrongKey,
+    Malformed,
+    PartialMalformed,
     Continuation,
     Partial,
     Optional,
@@ -5924,9 +6022,17 @@ fn check_required_payload_count(case: PresenceCase) {
         "| U | Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional. | 1(minimum) | state=where 0 disables or 1 enables (optional) delay=<integer> |\n\n",
         "## Valid wire frame examples\n\n```text\nU state=1\n```\n",
     );
-    let entity = format!("entity:{}", SOURCE.find("U | Set output").unwrap());
+    let source = if case == PresenceCase::ChoiceGroup {
+        SOURCE.replace("Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional.","Exactly one of state or delay must be present.").replace(" (optional) delay="," delay=")
+    } else {
+        SOURCE.to_owned()
+    };
+    let entity = format!("entity:{}", source.find("| U |").unwrap() + 2);
     let field_id = format!("message_semantic:{entity}:state");
-    let affirmed = !matches!(case, PresenceCase::Rejected | PresenceCase::WrongKey);
+    let affirmed = !matches!(
+        case,
+        PresenceCase::Rejected | PresenceCase::WrongKey | PresenceCase::ChoiceGroup
+    );
     let continue_online = case == PresenceCase::Continuation;
     let requested = if case == PresenceCase::WrongKey {
         format!("message_semantic:{entity}:delay")
@@ -5936,10 +6042,11 @@ fn check_required_payload_count(case: PresenceCase) {
     let resume_requested = requested.clone();
     let (dir, mut first, output) = run_fixture_with_options(
         &format!("required-source-count-{case:?}"),
-        SOURCE,
+        &source,
         match case {
+            PresenceCase::ChoiceGroup => 20,
             PresenceCase::Continuation => 20,
-            PresenceCase::WrongKey | PresenceCase::Optional => 21,
+            PresenceCase::Optional => 21,
             PresenceCase::Partial => 22,
             _ => 22,
         },
@@ -5981,7 +6088,7 @@ fn check_required_payload_count(case: PresenceCase) {
                     })
                     .unwrap()["n"]
                     .clone();
-                json!({"payload":if case == PresenceCase::Partial { "partial" } else { "complete" },"fields":[
+                json!({"payload":if matches!(case,PresenceCase::Partial|PresenceCase::PartialMalformed) { "partial" } else { "complete" },"fields":[
                     {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":case != PresenceCase::Optional,"evidence":[number]},
                     {"id":"delay","at":{"name":"delay","separator":"="},"type":"integer","optional":case != PresenceCase::Optional,"evidence":[number]},
                 ]}).to_string()
@@ -5990,12 +6097,20 @@ fn check_required_payload_count(case: PresenceCase) {
                 assert!(prompt.contains("(optional) delay="));
                 r#"{"entailed":true}"#.into()
             } else if prompt.contains("Independently verify that the supplied already reviewed fields exhaust") {
-                assert_eq!(case, PresenceCase::Partial);
+                assert!(matches!(case, PresenceCase::Partial|PresenceCase::PartialMalformed));
                 assert!(prompt.contains(r#""minimum":1"#));
                 r#"{"entailed":true}"#.into()
             } else if prompt.contains("The original document gives an outgoing payload count") {
                 assert!(prompt.contains("1(minimum)"));
+                if matches!(case,PresenceCase::Malformed|PresenceCase::PartialMalformed) {
+                    return r#"{"required_keys":["state"]}"#.into();
+                }
                 json!({"required":[requested]}).to_string()
+            } else if prompt.contains("Independently decide whether the original outgoing declaration requires the proposed literal keys") {
+                assert!(matches!(case, PresenceCase::WrongKey | PresenceCase::Malformed | PresenceCase::PartialMalformed));
+                assert!(prompt.contains(r#""proposed_required_keys":["state"]"#));
+                assert!(prompt.contains(r#""explicit_optional_keys":["delay"]"#));
+                json!({"entailed":matches!(case,PresenceCase::Malformed|PresenceCase::PartialMalformed)}).to_string()
             } else if prompt.contains(
                 "Independently verify the proposed repair to outgoing required field presence",
             ) {
@@ -6097,6 +6212,28 @@ fn check_required_payload_count(case: PresenceCase) {
         batch["counts"]["source_cardinality_conflicts"],
         usize::from(!affirmed)
     );
+    let termination = &batch["completion"]["termination"];
+    let requirements = &batch["completion"]["message_outcomes"][&entity]["operative_requirements"];
+    assert_eq!(requirements["operative_declaration"], "resolved");
+    assert_eq!(requirements["wire_selector"], "resolved");
+    assert_eq!(
+        requirements["outgoing_payload"],
+        if affirmed { "resolved" } else { "conflicting" }
+    );
+    assert_eq!(
+        termination["tracked_requirement_state"],
+        if affirmed {
+            "tracked_operative_requirements_resolved"
+        } else {
+            "open_requirements"
+        }
+    );
+    assert_eq!(
+        termination["message_findings_by_state"]["source_cardinality_disagreement"]
+            .as_u64()
+            .unwrap_or_default(),
+        u64::from(!affirmed)
+    );
     let scope = &batch["messages"][&entity]["scopes"]["text_frame_codec"];
     let publication = dir.join("source_messages-json-ir");
     let master = read_json(&publication.join("manifest.json"));
@@ -6110,6 +6247,24 @@ fn check_required_payload_count(case: PresenceCase) {
         facts[format!("message_semantic:{entity}:delay")]["finding"]["fact"]["presence"]["kind"],
         "optional"
     );
+    if case == PresenceCase::ChoiceGroup {
+        let record = facts
+            .as_object()
+            .unwrap()
+            .values()
+            .find(|r| r["finding"]["fact"]["kind"] == "named_presence_group")
+            .unwrap();
+        assert_eq!(record["finding"]["fact"]["keys"], json!(["delay", "state"]));
+        assert_eq!(record["finding"]["fact"]["exactly_one"], true);
+        assert!(record["evidence"].as_array().unwrap().len() >= 2);
+        assert!(
+            scope["blockers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|b| b["requirement"] == "source_named_presence_group")
+        );
+    }
     if affirmed {
         assert_eq!(scope["independent_verification"], "verified");
         let artifact = dir
@@ -6188,4 +6343,172 @@ fn main() {{
         assert!(read_json(&publication.join("manifest.json"))["messages"][&entity].is_string());
     }
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_weakening_review() {
+    for (name, key, row, reply) in [
+        (
+            "M",
+            "txMuteState",
+            include_str!("fixtures/rejected-named/state-row.html"),
+            include_str!("fixtures/rejected-named/state-reply.json"),
+        ),
+        (
+            "T",
+            "txDevice",
+            include_str!("fixtures/rejected-named/device-row.html"),
+            include_str!("fixtures/rejected-named/device-reply.json"),
+        ),
+    ] {
+        let source = format!(
+            "## Messages\n<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>{row}</table>\n"
+        );
+        let (dir, _, output) = run_fixture_with_options(
+            &format!("archived-bound-field-{name}"),
+            &source,
+            if name == "M" { 19 } else { 13 },
+            false,
+            &[],
+            &[],
+            move |_, prompt| {
+                if prompt.contains("Extract the relevant atomic assertions")
+                    || prompt.contains("Find relevant atomic assertions missing")
+                {
+                    return r#"{"facts":[]}"#.into();
+                }
+                if prompt.contains("Classify the candidate cell") {
+                    return r#"{"role":"declaration"}"#.into();
+                }
+                if prompt.contains("identifier_column")
+                    && prompt.contains("catalogue")
+                    && !prompt.contains("Interpret the supplied table")
+                {
+                    return r#"{"role":"catalogue","identifier_column":0}"#.into();
+                }
+                if prompt.contains("Audit this individual logical numeric field")
+                    || prompt.contains("Check this original occurrence itself")
+                    || prompt.contains("Does the candidate source passage define")
+                    || prompt
+                        .contains("Does the cited specification support the proposed logical field")
+                {
+                    return "1".into();
+                }
+                if prompt.contains("Extract only outgoing logical payload values") {
+                    let excerpts: Value = serde_json::from_str(
+                        prompt
+                            .lines()
+                            .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                    let n = &excerpts["numbered_excerpts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|v| {
+                            v["text"].as_str().unwrap().contains(if name == "M" {
+                                "BUC Mute."
+                            } else {
+                                "Transmit frequency."
+                            })
+                        })
+                        .unwrap()["n"];
+                    let fields = if name == "M" {
+                        json!([{"id":"delay","at":{"name":"muteTime","separator":"="},"type":"decimal","unit":"GPS seconds","optional":true,"evidence":[n]}])
+                    } else {
+                        json!([])
+                    };
+                    return json!({"payload":"partial","fields":fields}).to_string();
+                }
+                if prompt.contains("Extract only the supplied exact case-sensitive key") {
+                    assert!(prompt.contains(&format!("Exact requested key: {key:?}")));
+                    return serde_json::from_str::<Value>(reply).unwrap()["choices"][0]["message"]
+                        ["content"]
+                        .as_str()
+                        .unwrap()
+                        .into();
+                }
+                if prompt.contains("The exact on-wire name and equals separator are already bound")
+                {
+                    assert!(prompt.contains("Exact binding witnesses:"));
+                    let ex: Value = serde_json::from_str(
+                        prompt
+                            .lines()
+                            .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                    let n = &ex["numbered_excerpts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|v| v["text"].as_str().unwrap().contains(&format!("{key}=")))
+                        .unwrap()["n"];
+                    return json!({"type":"enumeration","values":if name=="M"{json!([0,1])}else{json!([1])},"unit":null,"optional":name=="T","default":(name=="T").then_some(1),"evidence":[n]}).to_string();
+                }
+                if prompt.contains("Independently verify the proposed single named field") {
+                    assert!(prompt.contains(&format!(r#""name":"{key}""#)));
+                    // For T the cited omission default does not establish a closed enumeration.
+                    return json!({"entailed":name=="M"}).to_string();
+                }
+                if prompt.contains(
+                    "Independently verify that the supplied already reviewed fields exhaust",
+                ) {
+                    return json!({"entailed":name=="M"}).to_string();
+                }
+                "null".into()
+            },
+        );
+        assert!(output.status.success(), "{output:?}");
+        let m = read_json(&dir.join("generated/manifest.json"));
+        let entity = format!(
+            "entity:{}",
+            source.find(&format!(">{name}</td>")).unwrap() + 1
+        );
+        let attempt =
+            &m["completion"]["attempts"][format!("bound_named_field_value:{entity}:{key}")];
+        assert_eq!(attempt["provider_calls"], 2);
+        assert_eq!(
+            attempt["outcome"]["status"],
+            if name == "M" { "admitted" } else { "exhausted" }
+        );
+        let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+        let field =
+            &ir["message_semantics"][format!("message_semantic:{entity}:{key}")]["finding"]["fact"];
+        if name == "M" {
+            assert_eq!(field["presence"]["kind"], "required");
+            assert_eq!(field["value"]["values"], json!([0, 1]));
+            assert_eq!(m["counts"]["complete_directional_payload_contracts"], 1);
+        } else {
+            assert!(field.is_null());
+            let record = &ir["message_semantics"]
+                [format!("message_semantic:{entity}:source_named_default:{key}")];
+            assert_eq!(record["finding"]["status"], "structural");
+            assert_eq!(record["finding"]["fact"]["spelling"], "1");
+            assert!(record["evidence"].as_array().unwrap().len() >= 2);
+            assert_eq!(m["counts"]["source_named_omission_defaults"], 1);
+            let master = dir.join("source_messages-json-ir");
+            let manifest = read_json(&master.join("manifest.json"));
+            let published =
+                read_json(&master.join(manifest["messages"][&entity].as_str().unwrap()));
+            let id = format!("message_semantic:{entity}:source_named_default:{key}");
+            assert_eq!(published["message_semantics"][&id], *record);
+            let mut changed = ir.clone();
+            changed["message_semantics"][&id]["finding"]["fact"]["spelling"] = json!("2");
+            fs::write(
+                dir.join("forged.json"),
+                serde_json::to_vec(&changed).unwrap(),
+            )
+            .unwrap();
+            let rejected = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+                .current_dir(&dir)
+                .args(["--batch-json", "source.md", "forged.json", "forged-master"])
+                .output()
+                .unwrap();
+            assert!(!rejected.status.success());
+            assert!(!dir.join("forged-master/manifest.json").exists());
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -765,3 +765,342 @@ fn an_optional_unnamed_slot_survives_recovery_of_an_adjacent_named_key() {
             .is_empty()
     );
 }
+
+#[test]
+fn an_extracted_selector_needs_an_independently_reviewed_peer_in_its_exact_column() {
+    let source = "# Replies\n<table><tr><th>Message type</th><th>Meaning</th></tr><tr><td>Run</td><td>Start work</td></tr><tr><td>Stop</td><td>End work</td></tr></table>";
+    let (mut graph, ids) = graph(source, &["Run", "Stop"]);
+    let start = source.find("Run</td>").unwrap();
+    let name = start..start + 3;
+    assert!(
+        Catalogue::from_graph(&graph)
+            .catalogue_peer(&ids[0], "Run", &name)
+            .is_none()
+    );
+    let peer = graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == ids[1])
+        .unwrap();
+    let NodeData::Declaration { alternatives, .. } = &mut peer.data else {
+        unreachable!()
+    };
+    alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+    let proof = alternatives[0].name_evidence.clone();
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(
+        catalogue.catalogue_peer(&ids[0], "Run", &name),
+        Some(proof.as_str())
+    );
+    assert!(catalogue.catalogue_peer(&ids[0], "run", &name).is_none());
+    assert!(
+        catalogue
+            .catalogue_peer(&ids[0], "Run", &(name.start..name.end - 1))
+            .is_none()
+    );
+}
+
+#[test]
+fn same_cell_adverse_finding_requires_owned_definition_peer_and_shared_grammar() {
+    use message_identifier::{IdentifierAssessment, IdentifierIssue, SourceRole};
+    let row = include_str!("fixtures/disputed-selector/row.html");
+    let grammar = "The first field is a message type, a single alphabetic character.";
+    let source = format!(
+        "# Syntax\n\n{grammar}\n\nTable 1-3. Message Types, Sender (Control)\n\n<table><tr><td>Type</td><td>Description</td><td>No. of Parameter(s)</td><td>Name of the Parameters</td></tr>{row}<tr><td>K</td><td>Control the link</td><td>1</td><td>int count</td></tr></table>"
+    );
+    let (mut graph, ids) = graph(&source, &["E", "K"]);
+    let start = source.find(row).unwrap();
+    let evidence_id = |span: &Range<usize>| format!("evidence:{}:{}", span.start, span.end);
+    let row_id = evidence_id(&(start..start + row.len()));
+    let name = evidence_id(&(start + 8..start + 9));
+    for n in &mut graph.nodes {
+        if let NodeData::Declaration { alternatives, .. } = &mut n.data {
+            if n.id == ids[0] {
+                alternatives[0].declaration_evidence = row_id.clone();
+            }
+            if n.id == ids[1] {
+                alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+            }
+        }
+    }
+    let trace = |raw: &str| {
+        serde_json::from_str::<serde_json::Value>(raw).unwrap()["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert!(
+        trace(include_str!(
+            "fixtures/disputed-selector/accepted-wire-reply.json"
+        ))
+        .contains("current_definition")
+    );
+    let adverse = trace(include_str!(
+        "fixtures/disputed-selector/adverse-authority-reply.json"
+    ));
+    let role: SourceRole = serde_json::from_value(serde_json::json!(adverse)).unwrap();
+    let mut messages = message_projection::project(&graph);
+    let entity = format!("entity:{}", start + 8);
+    messages.get_mut(&entity).unwrap().wire_discriminator =
+        Some(IdentifierAssessment::Unresolved {
+            issue: IdentifierIssue::SourceAuthority {
+                role,
+                evidence: Some(name),
+            },
+        });
+    let pos = source.find(grammar).unwrap();
+    let proof = evidence_id(&(pos..pos + grammar.len()));
+    if !graph.nodes.iter().any(|node| node.id == proof) {
+        graph.nodes.push(Node {
+            id: proof.clone(),
+            data: NodeData::Evidence {
+                span: pos..pos + grammar.len(),
+                quote: grammar.into(),
+            },
+        });
+    }
+    let record:Record=serde_json::from_value(serde_json::json!({"evidence":[proof],"requires":["message_semantic:document_framing"],"finding":{"status":"model_supported","fact":{"kind":"text_wire_syntax","framing":"message_semantic:document_framing","integer":"signed_decimal","tail":"ignore","short":"continue_without_value","layout":"selector_then_delimited_fields","comment":"no_comment"}}})).unwrap();
+    let mut ir = SemanticIr {
+        schema_version: 1,
+        document: Document {
+            name: "source".into(),
+            source_fingerprint: extraction_fingerprint(&source, &[]),
+            source_bytes: source.len(),
+        },
+        graph,
+        message_index: Some(messages),
+        message_semantics: BTreeMap::from([(message_wire::SYNTAX_RECORD.into(), record)]),
+    };
+    let dispute = |ir: &SemanticIr| {
+        let msg = &ir.message_index.as_ref().unwrap()[&entity];
+        msg.identifier_offer(&ir.graph, &source)
+            .unwrap()
+            .disputed_catalogue_cell(ir, &source, msg)
+    };
+    assert!(
+        ir.graph.nodes.iter().any(|n| n.id == proof),
+        "grammar fragment"
+    );
+    assert!(
+        ir.graph.nodes.iter().any(|n| n.id == row_id),
+        "row fragment"
+    );
+    assert!(
+        Catalogue::from_graph(&ir.graph)
+            .catalogue_peer(&ids[0], "E", &(start + 8..start + 9))
+            .is_some(),
+        "peer"
+    );
+    assert!(
+        message_identifier::catalogue_text_role_evidence(
+            &ir.graph,
+            &BTreeSet::from([row_id.as_str()]),
+            "E",
+            "message type",
+            true
+        )
+        .is_some(),
+        "header"
+    );
+    let (context, review) = dispute(&ir).unwrap();
+    assert!(context.contains("Expected power"));
+    assert!(context.contains("example"));
+    assert!(
+        matches!(review.assessment,IdentifierAssessment::ModelSupported{value:Literal::Text(ref token),..} if token=="E")
+    );
+    ir.message_semantics.clear();
+    assert!(dispute(&ir).is_none());
+}
+
+#[test]
+fn an_open_vendor_key_namespace_cannot_be_covered_by_a_finite_response_list() {
+    let row = include_str!("fixtures/unsupported-extension/row.html");
+    let source = format!(
+        "# Messages\n<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>{row}</table>"
+    );
+    let (graph, _) = graph(&source, &["y"]);
+    let messages = message_projection::project(&graph);
+    let entry = messages.values().next().unwrap();
+    let catalogue = Catalogue::from_graph(&graph);
+    let slots = catalogue.named_witnesses(entry);
+    assert!(!slots.contains_key("StringreplyTo"));
+    assert!(
+        slots["replyTo"]
+            .iter()
+            .any(|span| source[(*span).clone()].starts_with("StringreplyTo="))
+    );
+    assert!(
+        slots["replyTo"]
+            .iter()
+            .any(|span| source[(*span).clone()].contains("replyTo is the response"))
+    );
+    let gaps = catalogue.contract_gaps(&BTreeMap::new(), "message", entry);
+    assert_eq!(gaps.open_key_extensions.len(), 1);
+    let denied = "Vendor-defined keys may not be supplied, even with a vendor prefix.";
+    assert!(!admits_vendor_defined_keys(denied));
+    assert!(!admits_vendor_defined_keys(
+        "Example: Vendor-specific commands may be used with a vendor prefix."
+    ));
+    let answer: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/unsupported-extension/named-reply.json"
+    ))
+    .unwrap();
+    assert!(
+        answer["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap()
+            .contains("getConfigA")
+    );
+    assert!(!row.contains("getConfigA"));
+}
+
+#[test]
+fn matching_presence_boundaries_must_cover_the_same_keys_in_both_source_columns() {
+    let row = include_str!("fixtures/rejected-named/state-row.html");
+    let source = format!(
+        "# Messages\n<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>{row}</table>"
+    );
+    let (graph, _) = graph(&source, &["M"]);
+    let messages = message_projection::project(&graph);
+    let entry = messages.values().next().unwrap();
+    let catalogue = Catalogue::from_graph(&graph);
+    let primary = BTreeSet::from(["txMuteState".to_string()]);
+    let optional = BTreeSet::from(["muteTime".to_string()]);
+    let split = catalogue
+        .partition_witnesses(entry, &primary, &optional)
+        .unwrap();
+    for kind in ["wire_list", "descriptions"] {
+        let spans = split[kind]["cell"].as_array().unwrap();
+        let range = spans[0].as_u64().unwrap() as usize..spans[1].as_u64().unwrap() as usize;
+        assert_eq!(
+            &source[range],
+            ["before", "marker", "after"]
+                .map(|k| split[kind][k].as_str().unwrap())
+                .concat()
+        );
+    }
+    assert!(
+        catalogue
+            .partition_witnesses(entry, &optional, &primary)
+            .is_none()
+    );
+    assert!(
+        catalogue
+            .partition_witnesses(entry, &BTreeSet::from(["unknown".into()]), &optional)
+            .is_none()
+    );
+}
+
+#[test]
+fn disputed_row_comparison_includes_an_allocated_peer_and_a_wholly_reserved_row() {
+    let source = format!(
+        "# Messages\nTable 1-3. Message Types, Sender (Control)\n\n<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>D</td><td>Reserved</td><td></td><td></td></tr>{}<tr><td>K</td><td>Configure a parameter</td><td>1</td><td>int count</td></tr></table>",
+        include_str!("fixtures/disputed-selector/row.html")
+    );
+    let (mut graph, ids) = graph(&source, &["D", "E", "K"]);
+    let messages = message_projection::project(&graph);
+    let entity = format!("entity:{}", source.find(">E</td>").unwrap() + 1);
+    let message = &messages[&entity];
+    assert!(
+        Catalogue::from_graph(&graph)
+            .allocation_comparison(message, &source)
+            .is_none()
+    );
+    let peer = graph.nodes.iter_mut().find(|n| n.id == ids[2]).unwrap();
+    let NodeData::Declaration { alternatives, .. } = &mut peer.data else {
+        unreachable!()
+    };
+    alternatives[0].origin = DeclarationOrigin::ReviewedOriginalCatalogue;
+    let (input, expected) = Catalogue::from_graph(&graph)
+        .allocation_comparison(message, &source)
+        .unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&input).unwrap();
+    assert_eq!(doc["candidates"].as_array().unwrap().len(), 3);
+    assert_eq!(expected, BTreeMap::from([(2, "E".into()), (3, "K".into())]));
+    assert!(input.contains("Reserved"));
+    assert!(!input.contains("prior_nonoperative_finding"));
+}
+
+#[test]
+fn outgoing_alternatives_preserve_choices_and_require_each_literal_to_belong_to_the_message() {
+    use crate::workflows::message_semantics::{Fact, Finding};
+    for (clause, expected) in [
+        ("Exactly one of Gain or gain must be present.", Some(true)),
+        (
+            "At least one of Gain or gain must be supplied.",
+            Some(false),
+        ),
+        ("Exactly one of Gain or other must be present.", None),
+        (
+            "If enabled, exactly one of Gain or gain must be present.",
+            None,
+        ),
+        (
+            "Example: Exactly one of Gain or gain must be present.",
+            None,
+        ),
+        ("Exactly one of Gain or Gain must be present.", None),
+    ] {
+        let source = format!(
+            "# Transmission\n<table><tr><th>Command</th><th>Requirement</th><th>Fields</th></tr><tr><td rowspan=\"2\">READ</td><td>{clause}</td><td>Gain=&lt;integer&gt;</td></tr><tr><td>Second input</td><td>gain=&lt;integer&gt;</td></tr><tr><td>WRITE</td><td>Other operation</td><td>other=&lt;integer&gt;</td></tr></table>"
+        );
+        let (graph, _) = graph(&source, &["READ"]);
+        let catalogue = Catalogue::from_graph(&graph);
+        let index = message_projection::project(&graph);
+        let (entity, message) = index.iter().next().unwrap();
+        let subject = message_formalization::subject(entity);
+        let operative = Record {
+            evidence: BTreeSet::new(),
+            requires: BTreeSet::new(),
+            finding: Finding::ModelSupported {
+                fact: Fact::OperativeDefinition {
+                    message: subject.clone(),
+                },
+            },
+        };
+        let records = BTreeMap::from([(format!("{subject}:operative"), operative)]);
+        let groups = catalogue.named_source_records(message, &subject, &records);
+        let gaps = catalogue.contract_gaps(&records, &subject, message);
+        assert_eq!(groups.len(), usize::from(expected.is_some()), "{clause}");
+        assert_eq!(
+            groups.keys().cloned().collect::<BTreeSet<_>>(),
+            gaps.named_presence_groups
+        );
+        if let Some(exactly_one) = expected {
+            let record = groups.values().next().unwrap();
+            assert!(
+                matches!(&record.finding,Finding::Structural{fact:Fact::NamedPresenceGroup{keys,exactly_one:e,..}} if e==&exactly_one && keys==&BTreeSet::from(["Gain".to_owned(),"gain".to_owned()]))
+            );
+            assert_eq!(record.evidence.len(), 3);
+            let start = source.find(clause).unwrap();
+            assert!(
+                record
+                    .evidence
+                    .contains(&format!("evidence:{start}:{}", start + clause.len()))
+            );
+        }
+    }
+}
+
+#[test]
+fn a_converted_caption_inside_numbered_examples_does_not_declare_a_location_report() {
+    let source = include_str!("fixtures/archived-authority/example-subsections.md");
+    let (graph, _) = graph(source, &[]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let at = source.find("location report every").unwrap();
+    assert!(
+        catalogue
+            .example_sections
+            .iter()
+            .any(|span| span.contains(&at))
+    );
+
+    let changed = source.replace("2.8.2 Messages", "3 Current Messages");
+    let (separate, _) = self::graph(&changed, &[]);
+    assert!(
+        !Catalogue::from_graph(&separate)
+            .example_sections
+            .iter()
+            .any(|span| span.contains(&at))
+    );
+}

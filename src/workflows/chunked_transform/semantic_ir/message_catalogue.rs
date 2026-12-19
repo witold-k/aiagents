@@ -88,6 +88,10 @@ pub(super) struct PayloadGaps<'a> {
     pub(super) optional_positions: BTreeSet<String>,
     pub(super) numeric_positions: BTreeSet<usize>,
     pub(super) named_enumerations: BTreeSet<&'a str>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub(super) named_presence_groups: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub(super) open_key_extensions: BTreeSet<String>,
     pub(super) named_presence: BTreeSet<&'a str>,
 }
 
@@ -102,6 +106,8 @@ impl PayloadGaps<'_> {
             && self.numeric_positions.is_empty()
             && self.named_enumerations.is_empty()
             && self.named_presence.is_empty()
+            && self.open_key_extensions.is_empty()
+            && self.named_presence_groups.is_empty()
     }
 }
 
@@ -316,6 +322,129 @@ impl<'a> Catalogue<'a> {
             .flatten()
             .map(|&(row, cell)| (row, &self.rows[row].cells[cell]))
             .collect()
+    }
+
+    /// An extracted declaration may already occupy the identifier column of a
+    /// catalogue whose other rows were admitted later. Require an exact name
+    /// cell and an independent reviewed row in this physical table and column.
+    fn corroborating_declaration(
+        &self,
+        table: &str,
+        column: usize,
+        name_span: &Range<usize>,
+    ) -> Option<&'a str> {
+        let mut witness = None;
+        for (declaration, locations) in &self.declaration_cells {
+            let Some(NodeData::Declaration { alternatives, .. }) = self.nodes.get(declaration)
+            else {
+                continue;
+            };
+            for &(row, cell) in locations {
+                let row = &self.rows[row];
+                if row.table != table || self.header_row(row) {
+                    continue;
+                }
+                let cell = &row.cells[cell];
+                if cell.span == name_span || self.role(declaration) != DeclarationRole::Candidate {
+                    continue;
+                }
+                for alternative in alternatives.iter().filter(|alt| {
+                    alt.origin.is_reviewed_catalogue()
+                        && crate::workflows::message_semantics::message_category(&alt.category)
+                        && alt.name == cell.quote.trim()
+                        && matches!(self.nodes.get(alt.name_evidence.as_str()), Some(NodeData::Evidence { span, .. }) if span == cell.span)
+                }) {
+                    if cell.column != column {
+                        return None;
+                    }
+                    witness.get_or_insert(alternative.name_evidence.as_str());
+                }
+            }
+        }
+        witness
+    }
+
+    pub(super) fn catalogue_peer(
+        &self,
+        declaration: &str,
+        selector: &str,
+        name_span: &Range<usize>,
+    ) -> Option<&'a str> {
+        let mut locations = self
+            .locations(declaration)
+            .into_iter()
+            .filter(|(_, cell)| cell.span == name_span && cell.quote == selector);
+        let (row, cell) = locations.next().filter(|_| locations.next().is_none())?;
+        if self.role(declaration) != DeclarationRole::Candidate {
+            return None;
+        }
+        self.corroborating_declaration(self.rows[row].table, cell.column, name_span)
+    }
+
+    pub(super) fn allocation_comparison(
+        &self,
+        message: &MessageProjection,
+        source: &str,
+    ) -> Option<(String, BTreeMap<usize, String>)> {
+        let declarations = message.resolved_declarations()?;
+        let id = declarations
+            .iter()
+            .next()
+            .filter(|_| declarations.len() == 1)?;
+        let locations = self.locations(id);
+        let [(target, cell)] = locations.as_slice() else {
+            return None;
+        };
+        let row = &self.rows[*target];
+        let peer = self.catalogue_peer(id, cell.quote, cell.span)?;
+        let NodeData::Evidence {
+            span: peer_span, ..
+        } = self.nodes.get(peer)?
+        else {
+            return None;
+        };
+        let peer = self.rows.iter().find(|r| {
+            r.table == row.table
+                && r.cells
+                    .iter()
+                    .any(|c| c.span == peer_span && c.column == cell.column)
+        })?;
+        let negative = self
+            .declaration_cells
+            .keys()
+            .filter(|id| self.role(id) == DeclarationRole::Reserved)
+            .flat_map(|id| self.locations(id))
+            .filter(|(index, c)| self.rows[*index].table == row.table && c.column == cell.column)
+            .map(|(index, _)| &self.rows[index])
+            .min_by_key(|r| (r.grid_row.abs_diff(row.grid_row), r.grid_row))?;
+        let NodeData::Table { span, .. } = self.nodes.get(row.table)? else {
+            return None;
+        };
+        let caption = message_wire::table_caption(source, span.start)?;
+        let as_row = |r: &Row<'_>| {
+            serde_json::json!({"row":r.grid_row, "cells":r.cells.iter().map(|c|serde_json::json!({"column":c.column,
+            "text":c.quote, "span":[c.span.start,c.span.end]})).collect::<Vec<_>>()})
+        };
+        let headers = self
+            .rows
+            .iter()
+            .find(|r| r.table == row.table && r.grid_row == 0)?;
+        let mut choices = [row, peer, negative];
+        choices.sort_by_key(|r| r.grid_row);
+        let input =
+            serde_json::json!({"table_introduction":&source[caption],"headers":as_row(headers),
+            "identifier_grid_column":cell.column,"candidates":choices.map(as_row)})
+            .to_string();
+        let other = peer.cells.iter().find(|c| c.span == peer_span)?;
+        (input.len() <= 10_000).then(|| {
+            (
+                input,
+                BTreeMap::from([
+                    (peer.grid_row, other.quote.into()),
+                    (row.grid_row, cell.quote.into()),
+                ]),
+            )
+        })
     }
 
     pub(super) fn discovery_priorities(&self, source: &'a str, ir: &SemanticIr) -> BTreeSet<usize> {
@@ -606,7 +735,43 @@ impl<'a> Catalogue<'a> {
     ) -> BTreeMap<&'a str, Vec<&'a Range<usize>>> {
         let name_spans = self.declared_name_spans(message);
         let mut witnesses: BTreeMap<_, Vec<_>> = BTreeMap::new();
-        for row in self.payload_rows(message) {
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        let mut type_joins = BTreeMap::new();
+        for cell in rows.iter().flat_map(|row| &row.cells) {
+            let Some((raw, _)) = cell.quote.trim().split_once('=') else {
+                continue;
+            };
+            let Some(suffix) = ["String", "Integer", "Decimal", "Float", "Text"]
+                .iter()
+                .find_map(|kind| raw.strip_prefix(kind))
+                .filter(|key| {
+                    !key.is_empty()
+                        && key.starts_with(|c: char| c.is_ascii_alphabetic())
+                        && key.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                })
+            else {
+                continue;
+            };
+            let definitions = rows
+                .iter()
+                .flat_map(|row| &row.cells)
+                .filter(|other| {
+                    other.column != cell.column
+                        && !other.quote.contains(raw)
+                        && other.quote.match_indices(suffix).any(|(at, _)| {
+                            !other.quote[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_')
+                                && [" is the ", " identifies ", " specifies "]
+                                    .iter()
+                                    .any(|cue| other.quote[at + suffix.len()..].starts_with(cue))
+                        })
+                })
+                .map(|w| w.span)
+                .collect::<Vec<_>>();
+            if !definitions.is_empty() {
+                type_joins.insert(raw, (suffix, definitions));
+            }
+        }
+        for row in rows {
             let cells = || {
                 row.cells
                     .iter()
@@ -622,6 +787,12 @@ impl<'a> Catalogue<'a> {
             for cell in cells() {
                 let raw = cell_named_slots(cell.quote, &BTreeSet::new()).collect::<BTreeSet<_>>();
                 for key in cell_named_slots(cell.quote, &labels) {
+                    if let Some((bound, definitions)) = type_joins.get(key) {
+                        let proof = witnesses.entry(*bound).or_default();
+                        proof.push(cell.span);
+                        proof.extend(definitions.iter().copied());
+                        continue;
+                    }
                     let proof = witnesses.entry(key).or_default();
                     proof.push(cell.span);
                     if !raw.contains(key) {
@@ -685,7 +856,7 @@ impl<'a> Catalogue<'a> {
                     other.table == row.table
                         && other.grid_row.checked_add(*distance) == Some(row.grid_row)
                 })
-                .find_map(|(_, row)| named_presence_header(row))
+                .find_map(|(distance, row)| named_presence_header(row, distance > 0))
             {
                 context.cells.push(span.clone());
                 if optional {
@@ -700,7 +871,7 @@ impl<'a> Catalogue<'a> {
                 {
                     break;
                 }
-                if !row_keys(next).is_empty() || named_presence_header(next).is_some() {
+                if !row_keys(next).is_empty() || named_presence_header(next, false).is_some() {
                     break;
                 }
                 for cell in &next.cells {
@@ -729,6 +900,38 @@ impl<'a> Catalogue<'a> {
         entity: &str,
         message: &MessageProjection,
     ) -> Option<Record> {
+        self.issue_for_gaps(ir, entity, message, self.payload_gaps(ir, entity, message))
+    }
+
+    /// Early published receipts predate keyed namespace and group assessment.
+    /// Check the entire old receipt against the obligations it actually covered;
+    /// generation always computes the current set of obligations from the source.
+    pub(super) fn validates_payload_issue(
+        &self,
+        ir: &SemanticIr,
+        entity: &str,
+        message: &MessageProjection,
+        record: &Record,
+    ) -> bool {
+        if self.payload_issue(ir, entity, message).as_ref() == Some(record) {
+            return true;
+        }
+        let mut gaps = self.payload_gaps(ir, entity, message);
+        if gaps.open_key_extensions.is_empty() && gaps.named_presence_groups.is_empty() {
+            return false;
+        }
+        gaps.open_key_extensions.clear();
+        gaps.named_presence_groups.clear();
+        self.issue_for_gaps(ir, entity, message, gaps).as_ref() == Some(record)
+    }
+
+    fn issue_for_gaps(
+        &self,
+        ir: &SemanticIr,
+        entity: &str,
+        message: &MessageProjection,
+        mut gaps: PayloadGaps<'a>,
+    ) -> Option<Record> {
         use crate::workflows::message_semantics::{Fact, Finding};
         let subject = message_formalization::subject(entity);
         if message_wire_rust::fact(ir, &format!("{subject}:operative")).is_none()
@@ -739,7 +942,6 @@ impl<'a> Catalogue<'a> {
         {
             return None;
         }
-        let mut gaps = self.payload_gaps(ir, entity, message);
         gaps.named_presence.clear();
         if gaps.is_empty() {
             return None;
@@ -752,7 +954,7 @@ impl<'a> Catalogue<'a> {
         let open_indexes = self.open_index_witnesses(message);
         let numeric = self.numeric_positions(message);
         let domains = self.named_enumerations(message);
-        let evidence: BTreeSet<_> = gaps
+        let mut evidence: BTreeSet<_> = gaps
             .named
             .iter()
             .flat_map(|key| named[key].iter().copied())
@@ -769,6 +971,14 @@ impl<'a> Catalogue<'a> {
                 gaps.indexed
                     .iter()
                     .filter_map(|prefix| open_indexes.get(prefix).copied()),
+            )
+            .chain(
+                self.payload_cells(message)
+                    .filter(|cell| {
+                        gaps.open_key_extensions
+                            .contains(&format!("evidence:{}:{}", cell.span.start, cell.span.end))
+                    })
+                    .map(|cell| cell.span),
             )
             .chain(gaps.fixed.iter().flat_map(|key| {
                 fixed[key]
@@ -805,6 +1015,13 @@ impl<'a> Catalogue<'a> {
             )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
+        if !gaps.named_presence_groups.is_empty() {
+            evidence.extend(
+                self.named_presence_groups(message, &subject)
+                    .into_values()
+                    .flat_map(|r| r.evidence),
+            );
+        }
         let domain_conflict = gaps.named_enumerations.iter().any(|key| {
             domains[key].first().is_some_and(|first| {
                 domains[key]
@@ -833,6 +1050,12 @@ impl<'a> Catalogue<'a> {
             gaps.named_defaults,
             gaps.optional_positions
         );
+        if !gaps.named_presence_groups.is_empty() {
+            issue.push_str(". The source requires a choice among named fields. Independent field presence does not express this constraint.");
+        }
+        if !gaps.open_key_extensions.is_empty() {
+            issue.push_str(". The source permits vendor-defined keyed extensions that the typed contract cannot represent.");
+        }
         if !gaps.numeric_positions.is_empty() {
             issue.push_str(&format!(
                 ". Missing or incompatible numeric positions: {:?}",
@@ -877,17 +1100,17 @@ impl<'a> Catalogue<'a> {
             let (count, type_span) = types.next().filter(|_| types.next().is_none())?;
             let mut quantity = row.cells.iter().flat_map(|cell| {
                 cell.quote.split(". ").filter_map(move |clause| {
-                    let (described, unit, epoch_based) =
-                        message_payload_quality::time_quantity(clause)?;
-                    (described == count).then_some((unit, epoch_based, cell.span))
+                    let description = message_payload_quality::time_quantity(clause)?;
+                    (description.count == count).then_some((description, cell.span))
                 })
             });
-            let (unit, epoch_based, quantity_span) =
+            let (description, quantity_span) =
                 quantity.next().filter(|_| quantity.next().is_none())?;
             Some(message_payload_quality::TimeWitness {
                 count,
-                unit,
-                epoch_based,
+                unit: description.unit,
+                epoch_based: description.epoch_based,
+                source_reference: description.source_reference.map(str::to_owned),
                 evidence: [type_span, quantity_span]
                     .map(|span| format!("evidence:{}:{}", span.start, span.end))
                     .into(),
@@ -1080,6 +1303,9 @@ impl<'a> Catalogue<'a> {
                 .collect()
         };
         PayloadGaps {
+            named_presence_groups: self.named_presence_groups(message,subject).into_keys().collect(),
+            open_key_extensions: self.payload_cells(message).filter(|cell|admits_vendor_defined_keys(cell.quote))
+                .map(|cell|format!("evidence:{}:{}",cell.span.start,cell.span.end)).collect(),
             optional_positions: self.uncovered_optional_positions(message, records, subject),
             numeric_positions: self.uncovered_numeric_positions(message, records, subject),
             named_enumerations,
@@ -1145,6 +1371,45 @@ impl<'a> Catalogue<'a> {
                 })
                 .collect(),
         }
+    }
+
+    /// Two separately formatted cells must put the same literal names on
+    /// either side of an explicit optional marker in the same owned row.
+    pub(super) fn partition_witnesses(
+        &self,
+        message: &MessageProjection,
+        primary: &BTreeSet<String>,
+        optional: &BTreeSet<String>,
+    ) -> Option<serde_json::Value> {
+        if primary.is_empty() || optional.is_empty() {
+            return None;
+        }
+        let mut rows=self.payload_rows(message).filter_map(|row| {
+            let mut lists=BTreeMap::new();
+            for cell in &row.cells {
+                let lower=cell.quote.to_ascii_lowercase();
+                let mut markers=lower.match_indices("(optional");
+                let Some((at,_))=markers.next().filter(|_|markers.next().is_none()) else {continue};
+                let Some(close)=lower[at..].find(')') else {continue};
+                let end=at+close+1;
+                let marker=&lower[at..end];
+                let kind=match marker {
+                    "(optional)" => "wire_list",
+                    "(optional key-value format parameters)"|"(optional key-value pairs)"|"(optional key value pairs)"|"(optional named parameters)"=>"descriptions",
+                    _=>continue
+                };
+                let (before,after)=(&cell.quote[..at],&cell.quote[end..]);
+                let mentions=|text:&str,key:&str| if kind=="wire_list" {
+                    text.match_indices(key).any(|(at,_)|!text[..at].ends_with(|c:char|c.is_ascii_alphanumeric() || c=='_') && text[at+key.len()..].trim_start().starts_with('='))
+                } else { text.contains(&format!("({key})")) };
+                if !primary.iter().all(|key|mentions(before,key) && !mentions(after,key)) ||
+                   !optional.iter().all(|key|mentions(after,key) && !mentions(before,key)) {continue;}
+                let slice=serde_json::json!({"cell":[cell.span.start,cell.span.end],"before":before,"marker":&cell.quote[at..end],"after":after});
+                if lists.insert(kind,slice).is_some() {return None;}
+            }
+            (lists.len()==2).then(||serde_json::json!(lists))
+        });
+        rows.next().filter(|_| rows.next().is_none())
     }
 
     pub(super) fn named_presence(
@@ -1273,41 +1538,63 @@ impl<'a> Catalogue<'a> {
         domains
     }
 
+    fn count_and_field_cells<'row>(&'row self, row: &'row Row<'a>) -> Option<[&'row Cell<'a>; 4]> {
+        let headers = || {
+            self.rows
+                .iter()
+                .filter(|header| header.table == row.table && header.grid_row == 0)
+                .flat_map(|header| &header.cells)
+        };
+        let mut columns = headers().filter(|cell| {
+            matches!(
+                cell.quote.trim().to_ascii_lowercase().as_str(),
+                "count"
+                    | "parameter count"
+                    | "field count"
+                    | "number of parameters"
+                    | "no. of parameter(s)"
+                    | "no. of parameters"
+            )
+        });
+        let header = columns.next().filter(|_| columns.next().is_none())?;
+        let mut field_columns = headers().filter(|cell| {
+            matches!(
+                cell.quote.trim().to_ascii_lowercase().as_str(),
+                "fields" | "parameters" | "parameter types" | "name of the parameters"
+            )
+        });
+        let field_column = field_columns
+            .next()
+            .filter(|_| field_columns.next().is_none())?;
+        let count = row.cells.iter().find(|cell| cell.column == header.column)?;
+        let cell = row
+            .cells
+            .iter()
+            .find(|cell| cell.column == field_column.column)?;
+        Some([header, count, field_column, cell])
+    }
+
+    pub(super) fn counted_numeric_prefix(
+        &self,
+        message: &MessageProjection,
+    ) -> Option<message_formalization::CountedPrefix<'a>> {
+        let mut rows = self.payload_rows(message).filter_map(|row| {
+            let [header, count, _, fields] = self.count_and_field_cells(row)?;
+            message_formalization::CountedPrefix::read(
+                header.quote,
+                count.quote,
+                count.span,
+                fields.quote,
+                fields.span,
+            )
+        });
+        rows.next().filter(|_| rows.next().is_none())
+    }
+
     fn numeric_positions(&self, message: &MessageProjection) -> Option<NumericPositions<'a>> {
         let mut observed = self.payload_rows(message).filter_map(|row| {
-            let headers = || {
-                self.rows
-                    .iter()
-                    .filter(|header| header.table == row.table && header.grid_row == 0)
-                    .flat_map(|header| &header.cells)
-            };
-            let mut columns = headers().filter(|cell| {
-                matches!(
-                    cell.quote.trim().to_ascii_lowercase().as_str(),
-                    "count"
-                        | "parameter count"
-                        | "field count"
-                        | "number of parameters"
-                        | "no. of parameter(s)"
-                        | "no. of parameters"
-                )
-            });
-            let header = columns.next().filter(|_| columns.next().is_none())?;
-            let mut field_columns = headers().filter(|cell| {
-                matches!(
-                    cell.quote.trim().to_ascii_lowercase().as_str(),
-                    "fields" | "parameters" | "parameter types" | "name of the parameters"
-                )
-            });
-            let field_column = field_columns
-                .next()
-                .filter(|_| field_columns.next().is_none())?;
-            let count = row.cells.iter().find(|cell| cell.column == header.column)?;
+            let [header, count, field_column, cell] = self.count_and_field_cells(row)?;
             let size = count.quote.trim().parse::<usize>().ok()?;
-            let cell = row
-                .cells
-                .iter()
-                .find(|cell| cell.column == field_column.column)?;
             let values = message_formalization::declared_numeric_types(cell.quote)?;
             if values.len() != size {
                 return None;
@@ -1708,6 +1995,119 @@ impl<'a> Catalogue<'a> {
         defaults
     }
 
+    /// Only a whole, unconditional choice clause and literal keys from this
+    /// declaration can establish a group. A count by itself cannot name its members.
+    pub(super) fn named_presence_groups(
+        &self,
+        message: &MessageProjection,
+        subject: &str,
+    ) -> BTreeMap<String, Record> {
+        use crate::workflows::message_semantics::{Fact, Finding};
+        let mut groups = BTreeMap::new();
+        let mut bindings = None;
+        for cell in self.payload_cells(message) {
+            let text = cell.quote.trim().trim_end_matches('.');
+            let Some((names, exactly_one)) = text
+                .strip_prefix("Exactly one of ")
+                .map(|s| (s, true))
+                .or_else(|| text.strip_prefix("At least one of ").map(|s| (s, false)))
+            else {
+                continue;
+            };
+            let Some(names) = [
+                " must be present",
+                " must be supplied",
+                " must be specified",
+            ]
+            .iter()
+            .find_map(|suffix| names.strip_suffix(suffix)) else {
+                continue;
+            };
+            let known = bindings.get_or_insert_with(|| self.named_witnesses(message));
+            let keys = names.replace(", or ", ", ").replace(" or ", ", ");
+            let names: Vec<_> = keys.split(", ").map(|s| s.trim_matches('`')).collect();
+            let keys: BTreeSet<_> = names.iter().map(|s| (*s).to_string()).collect();
+            if keys.len() < 2
+                || keys.len() != names.len()
+                || !names.iter().all(|k| known.contains_key(k))
+            {
+                continue;
+            }
+            let evidence = std::iter::once(cell.span)
+                .chain(names.iter().flat_map(|key| known[key].iter().copied()))
+                .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                .collect();
+            groups.insert(
+                format!("{subject}:source_named_group:{}", cell.span.start),
+                Record {
+                    evidence,
+                    requires: BTreeSet::from([subject.to_owned(), format!("{subject}:operative")]),
+                    finding: Finding::Structural {
+                        fact: Fact::NamedPresenceGroup {
+                            message: subject.into(),
+                            keys,
+                            exactly_one,
+                        },
+                    },
+                },
+            );
+        }
+        groups
+    }
+
+    pub(super) fn named_source_records(
+        &self,
+        message: &MessageProjection,
+        subject: &str,
+        records: &BTreeMap<String, Record>,
+    ) -> BTreeMap<String, Record> {
+        use crate::workflows::message_semantics::{Fact, Finding};
+        let operative = format!("{subject}:operative");
+        if !matches!(records.get(&operative).and_then(|r|r.finding.supported_fact()),Some(Fact::OperativeDefinition{message}) if message == subject)
+        {
+            return BTreeMap::new();
+        }
+        let bindings = self.named_witnesses(message);
+        let defaults = self
+            .named_defaults(message)
+            .into_iter()
+            .filter_map(|(key, witnesses)| {
+                let first = &witnesses.first()?.value;
+                if !witnesses.iter().all(|w| &w.value == first) {
+                    return None;
+                }
+                let spelling = match first {
+                    Literal::Integer(n) => n.to_string(),
+                    Literal::Text(text) => text.clone(),
+                    Literal::Boolean(b) => b.to_string(),
+                };
+                let evidence = bindings
+                    .get(key)?
+                    .iter()
+                    .copied()
+                    .chain(witnesses.iter().flat_map(|w| w.evidence.iter().copied()))
+                    .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                    .collect();
+                Some((
+                    format!("{subject}:source_named_default:{key}"),
+                    Record {
+                        evidence,
+                        requires: BTreeSet::from([subject.into(), operative.clone()]),
+                        finding: Finding::Structural {
+                            fact: Fact::NamedOmissionDefault {
+                                message: subject.into(),
+                                key: key.into(),
+                                spelling,
+                            },
+                        },
+                    },
+                ))
+            });
+        defaults
+            .chain(self.named_presence_groups(message, subject))
+            .collect()
+    }
+
     pub(super) fn fixed_values(
         &self,
         message: &MessageProjection,
@@ -1845,22 +2245,27 @@ struct NumericPositions<'a> {
     evidence: [&'a Range<usize>; 4],
 }
 
+fn numbered_section(heading: &str) -> Option<(Vec<usize>, &str)> {
+    let (label, title) = heading
+        .trim()
+        .trim_start_matches('#')
+        .trim()
+        .split_once(char::is_whitespace)?;
+    let path = label
+        .trim_end_matches('.')
+        .split('.')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    Some((path, title.trim_start()))
+}
+
 fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a Range<usize>> {
     let mut current = None::<Vec<usize>>;
     let mut examples = Vec::new();
-    for &(span, quote) in headings {
+    for (index, &(span, quote)) in headings.iter().enumerate() {
         let quote = quote.trim().trim_start_matches('#').trim();
-        let numbered = quote
-            .split_once(char::is_whitespace)
-            .and_then(|(label, title)| {
-                let path = label
-                    .trim_end_matches('.')
-                    .split('.')
-                    .map(str::parse::<usize>)
-                    .collect::<Result<Vec<_>, _>>()
-                    .ok()?;
-                Some((path, title.trim_start()))
-            });
+        let numbered = numbered_section(quote);
         let title = numbered.as_ref().map_or(quote, |(_, title)| *title);
         if [
             "Example",
@@ -1887,6 +2292,23 @@ fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a R
             } else {
                 current = None;
             }
+        } else if quote.ends_with(':')
+            && let Some(parent) = &current
+            && let Some(previous) = index
+                .checked_sub(1)
+                .and_then(|i| numbered_section(headings[i].1))
+            && let Some(next) = headings
+                .get(index + 1)
+                .and_then(|(_, heading)| numbered_section(heading))
+            && previous.0.len() == parent.len() + 1
+            && previous.0.starts_with(parent)
+            && next.0.len() == previous.0.len()
+            && next.0.starts_with(parent)
+            && previous.0.last().and_then(|n| n.checked_add(1)).as_ref() == next.0.last()
+        {
+            // Conversion promoted a prose caption between two consecutive,
+            // explicitly numbered children of the same example section.
+            examples.push(span);
         } else if !examples
             .iter()
             .any(|parent| parent.start <= span.start && span.end <= parent.end)
@@ -1946,11 +2368,18 @@ pub(super) struct NamedContext {
     pub(super) required_header: bool,
 }
 
-fn named_presence_header<'a>(row: &Row<'a>) -> Option<(bool, &'a Range<usize>)> {
+fn named_presence_header<'a>(
+    row: &Row<'a>,
+    following_row: bool,
+) -> Option<(bool, &'a Range<usize>)> {
     let mut headings = row.cells.iter().filter_map(|cell| {
-        let text = cell
-            .quote
-            .trim()
+        let raw = cell.quote.trim();
+        let marker = if following_row && raw.ends_with(')') {
+            raw.rsplit_once('(').map_or(raw, |(_, heading)| heading)
+        } else {
+            raw
+        };
+        let text = marker
             .trim_start_matches('(')
             .trim_end_matches(')')
             .to_ascii_lowercase()
@@ -1959,6 +2388,7 @@ fn named_presence_header<'a>(row: &Row<'a>) -> Option<(bool, &'a Range<usize>)> 
         [
             "key-value format parameters",
             "key-value parameters",
+            "key-value pairs",
             "named parameters",
         ]
         .contains(&label)
@@ -1990,6 +2420,40 @@ fn single_literal(text: &str) -> Option<Literal> {
             .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_graphic()))
             .map(|text| Literal::Text(text.into()))
     }
+}
+
+/// An explicit open vendor namespace is different from a finite set of
+/// known keys or a numeric indexed family. Preserve its exact owned witness.
+fn admits_vendor_defined_keys(text: &str) -> bool {
+    text.to_ascii_lowercase()
+        .replace('-', " ")
+        .split(['.', ';', '\n'])
+        .any(|clause| {
+            let clause = clause.trim();
+            [
+                "vendor specific commands",
+                "vendor specific keys",
+                "vendor defined keys",
+                "vendor specific parameters",
+            ]
+            .iter()
+            .any(|noun| {
+                clause.strip_prefix(noun).is_some_and(|rest| {
+                    [
+                        " may be used",
+                        " may be supplied",
+                        " may be included",
+                        " are permitted",
+                        " are allowed",
+                    ]
+                    .iter()
+                    .any(|verb| rest.starts_with(verb))
+                        && (rest.contains("prefixed with a vendor key")
+                            || rest.contains("vendor prefix")
+                            || rest.contains("vendor specific prefix"))
+                })
+            })
+        })
 }
 
 fn cell_named_slots<'a>(text: &'a str, labels: &BTreeSet<&str>) -> impl Iterator<Item = &'a str> {

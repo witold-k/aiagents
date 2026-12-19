@@ -855,6 +855,121 @@ impl<'a> Offer<'a> {
         })
     }
 
+    /// Reopen a same-cell negative only when the grammar, caption, exact
+    /// column and a different reviewed catalogue row corroborate one literal.
+    /// The caller must adjudicate the adverse source finding before admission.
+    pub(super) fn disputed_catalogue_cell(
+        &self,
+        ir: &SemanticIr,
+        source: &str,
+        message: &MessageProjection,
+    ) -> Option<(String, IdentifierReview)> {
+        let IdentifierAssessment::Unresolved {
+            issue:
+                IdentifierIssue::SourceAuthority {
+                    role,
+                    evidence: Some(rejected),
+                },
+        } = message.wire_discriminator.as_ref()?
+        else {
+            return None;
+        };
+        if !matches!(
+            role,
+            SourceRole::Example | SourceRole::Reserved | SourceRole::Historical
+        ) {
+            return None;
+        }
+        let declarations = message.resolved_declarations()?;
+        let declaration = declarations
+            .iter()
+            .next()
+            .filter(|_| declarations.len() == 1)?;
+        let nodes: BTreeMap<_, _> = ir
+            .graph
+            .nodes
+            .iter()
+            .map(|n| (n.id.as_str(), &n.data))
+            .collect();
+        let NodeData::Declaration {
+            alternatives,
+            identity_conflict: false,
+            category_disagreement: false,
+        } = nodes.get(declaration.as_str())?
+        else {
+            return None;
+        };
+        let [alt] = alternatives.as_slice() else {
+            return None;
+        };
+        let NodeData::Evidence { span, quote } = nodes.get(alt.name_evidence.as_str())? else {
+            return None;
+        };
+        if rejected != &alt.name_evidence
+            || quote != &alt.name
+            || !matches!(quote.as_bytes(), [c] if c.is_ascii_alphabetic())
+        {
+            return None;
+        }
+        let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
+        let peer = catalogue.catalogue_peer(declaration, quote, span)?;
+        let NodeData::Evidence { span: row, .. } = nodes.get(alt.declaration_evidence.as_str())?
+        else {
+            return None;
+        };
+        let caption = message_wire::declaration_caption(ir, source, row)?;
+        let syntax = ir.message_semantics.get(message_wire::SYNTAX_RECORD)?;
+        if !matches!(syntax.finding.supported_fact(),Some(crate::workflows::message_semantics::Fact::TextWireSyntax {
+            layout:Some(crate::workflows::message_semantics::TextBodyLayout::SelectorThenDelimitedFields), .. })) { return None; }
+        let (grammar, heading, cell) = syntax.evidence.iter().find_map(|id| {
+            let NodeData::Evidence { quote: grammar, .. } = nodes.get(id.as_str())? else {
+                return None;
+            };
+            let role = message_wire_rust::single_letter_selector_role(grammar)?;
+            if !message_wire::section_names_selector_role(&source[caption.clone()], role) {
+                return None;
+            }
+            let (header, cell) = catalogue_text_role_evidence(
+                &ir.graph,
+                &BTreeSet::from([alt.declaration_evidence.as_str()]),
+                quote,
+                role,
+                true,
+            )?;
+            Some((grammar, header, cell))
+        })?;
+        let proposal = Proposal {
+            encoding: Encoding::Text,
+            token: quote.clone(),
+            evidence: cell,
+        };
+        if &proposal.evidence != rejected || self.header_for(&proposal).ok()?? != heading {
+            return None;
+        }
+        let value = self.value(&proposal)?;
+        let rows: Vec<_> = catalogue
+            .owned_cells_at(message, &alt.declaration_evidence)
+            .map(|span| &source[span.clone()])
+            .collect();
+        let context = serde_json::json!({"prior_nonoperative_finding":role,"selected_literal":quote,"original_caption":&source[caption],
+            "matched_heading":self.evidence.get(heading.as_str()).copied().or_else(|| match nodes.get(heading.as_str())? { NodeData::Evidence{quote,..}=>Some(quote), _=>None })?,
+            "original_grammar":grammar,"original_declaration":&source[row.clone()],"owned_cells":rows,"reviewed_column_peer":peer}).to_string();
+        (context.len() <= MAX_CONTEXT_BYTES).then(|| {
+            (
+                context,
+                IdentifierReview {
+                    context_fingerprint: self.fingerprint(),
+                    catalogue: None,
+                    assessment: IdentifierAssessment::ModelSupported {
+                        proposal,
+                        value,
+                        header_evidence: Some(heading),
+                    },
+                },
+            )
+        })
+    }
+
     pub(super) fn reconsiders_with_catalogue(
         &self,
         previous: &IdentifierReview,

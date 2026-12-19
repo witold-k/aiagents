@@ -171,6 +171,8 @@ By default, document-wide generation uses `generated/` and admits source-validat
 
 Completion follows newly supported local prerequisites within its call and time budgets. An explicit `--message-passes` caps the number of passes. See the [completion budgets and online continuation procedure](docs/reviews/semantic_consistency_and_convergence.md#next-local-run).
 
+Failure-specific recovery, real provider measurements and the matched production continuation are documented in the [adaptive semantic recovery qualification](docs/reviews/adaptive_semantic_recovery.md).
+
 Document-wide runs publish the JSON master under `<stem>_messages-json-ir`
 before Rust generation. Its manifest identifies an immutable snapshot with the
 validated Semantic IR, one JSON file per projected identity, the original

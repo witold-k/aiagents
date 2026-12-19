@@ -1,0 +1,111 @@
+{
+  "fingerprint": "8437cb4de8599827",
+  "records": {
+    "message_semantic:entity:69913": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:69913"
+        }
+      }
+    },
+    "message_semantic:entity:69913:behavior_issue": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "No supported bounded behavior with a grounded condition and effect was established"
+      }
+    },
+    "message_semantic:entity:69913:cardinality": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913",
+        "message_semantic:entity:69913:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "cardinality",
+          "message": "message_semantic:entity:69913",
+          "minimum": 1,
+          "maximum": 1
+        }
+      }
+    },
+    "message_semantic:entity:69913:expected_power": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913",
+        "message_semantic:entity:69913:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:69913",
+          "binding": {
+            "kind": "position",
+            "index": 0
+          },
+          "value": {
+            "kind": "logical_decimal"
+          },
+          "presence": {
+            "kind": "required"
+          },
+          "unit": "dBm"
+        }
+      }
+    },
+    "message_semantic:entity:69913:operative": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "operative_definition",
+          "message": "message_semantic:entity:69913"
+        }
+      }
+    },
+    "message_semantic:entity:69913:payload_contract": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913",
+        "message_semantic:entity:69913:cardinality",
+        "message_semantic:entity:69913:expected_power",
+        "message_semantic:entity:69913:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "payload_contract",
+          "message": "message_semantic:entity:69913",
+          "parameters": [
+            "message_semantic:entity:69913:expected_power"
+          ],
+          "cardinality": "message_semantic:entity:69913:cardinality"
+        }
+      }
+    }
+  }
+}

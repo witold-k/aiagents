@@ -1,0 +1,9 @@
+{
+      "statement": "The 'G' command has an optional key-value format parameter 'time' that specifies the execution time as a float in GPS seconds. If specified, the antenna will respond immediately with a 'g' message containing the expected antenna status at the future point in time specified. If not specified or if the specified time has passed, the command will be executed immediately.",
+      "segment_id": "S1",
+      "scope": "document",
+      "conditions": "if the 'time' parameter is specified, the command executes at the future point in time; if not specified or if the time has passed, the command executes immediately",
+      "units": "seconds since the GPS epoch",
+      "bounds": "minimum value is 0",
+      "modality": "optional"
+    }

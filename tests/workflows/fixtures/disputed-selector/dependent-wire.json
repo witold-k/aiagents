@@ -1,0 +1,26 @@
+{
+  "fingerprint": "503cb908e931976e",
+  "records": {
+    "message_semantic:entity:69913:text_wire_use": {
+      "evidence": [
+        "evidence:64164:65920",
+        "evidence:65920:67318",
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:document_text_wire",
+        "message_semantic:entity:69913",
+        "message_semantic:entity:69913:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "text_wire_use",
+          "message": "message_semantic:entity:69913",
+          "syntax": "message_semantic:document_text_wire",
+          "selector": "E"
+        }
+      }
+    }
+  }
+}

@@ -720,3 +720,275 @@ fn an_extracted_spanning_seed_is_reconsidered_as_an_exact_catalogue_occurrence()
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].name, seed.name);
 }
+
+#[test]
+fn rejected_merged_caption_uses_exact_neighboring_header_cells_and_reviews_the_named_row() {
+    let source = concat!(
+        include_str!("fixtures/rejected-catalogue/selector-prose.txt"),
+        "\n",
+        include_str!("fixtures/rejected-catalogue/continued.md")
+    );
+    let response: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/rejected-catalogue/table.reply.json")).unwrap();
+    let rejected: Authority = serde_json::from_str(
+        response["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(matches!(rejected, Authority::Other));
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    assert_eq!(tables.len(), 2);
+    let mut progress = DiscoveryProgress::default();
+    for (key, n, decision) in [
+        (
+            "proposal",
+            0,
+            Authority::Catalogue {
+                identifier_column: 0,
+            },
+        ),
+        (
+            "confirmation",
+            0,
+            Authority::Catalogue {
+                identifier_column: 0,
+            },
+        ),
+        ("rejected", 1, rejected),
+    ] {
+        progress.reviews.insert(
+            key.into(),
+            ReviewReceipt {
+                table_span: Some(tables[n].source_span.clone()),
+                row_span: None,
+                candidate_row_spans: vec![],
+                repair: false,
+                decision,
+            },
+        );
+    }
+    progress.reviews.insert(
+        "allocated_peer_row".into(),
+        ReviewReceipt {
+            table_span: Some(tables[0].source_span.clone()),
+            row_span: Some(body_rows(&tables[0]).next().unwrap().source.span.clone()),
+            candidate_row_spans: vec![],
+            repair: false,
+            decision: Authority::Declaration,
+        },
+    );
+    let peers = caption_recovery_tables(&tables, &analysis, &progress);
+    assert_eq!(peers.len(), 1);
+    let mut accepted = Vec::new();
+    recover_caption_rows(
+        &EntityRegistry::default(),
+        &analysis,
+        &tables,
+        &peers,
+        &mut accepted,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            assert_eq!(context["caption"], context["peer_caption"]);
+            if context["candidate_cell"] == "r Reference frequency required for BUC and LNB." {
+                Ok::<_, ()>(if prompt == CONTINUATION_ROW_AUTHORITY {
+                    let reply: serde_json::Value = serde_json::from_str(include_str!(
+                        "fixtures/rejected-catalogue/row-name.reply.json"
+                    ))
+                    .unwrap();
+                    serde_json::from_str(
+                        reply["choices"][0]["message"]["content"].as_str().unwrap(),
+                    )
+                    .unwrap()
+                } else if prompt == ROW_NAME_RECOVERY {
+                    assert_eq!(context["name_options"][0]["name"], "r");
+                    let reply: serde_json::Value = serde_json::from_str(include_str!(
+                        "fixtures/rejected-catalogue/prefix-choice.reply.json"
+                    ))
+                    .unwrap();
+                    serde_json::from_str(
+                        reply["choices"][0]["message"]["content"].as_str().unwrap(),
+                    )
+                    .unwrap()
+                } else {
+                    assert_eq!(prompt, CONFIRM_CAPTION_ROW);
+                    assert_eq!(
+                        context["proposed_binding_evidence"]["frame_mention"],
+                        "r 10 B"
+                    );
+                    assert_eq!(context["proposed_name"], "r");
+                    assert!(
+                        context["neighboring_rows_for_context"]
+                            .to_string()
+                            .contains("Frequency is in MHz")
+                    );
+                    Authority::OperativeRow { name: "r".into() }
+                })
+            } else {
+                Ok(Authority::Other)
+            }
+        },
+    )
+    .unwrap();
+    assert_eq!(accepted.len(), 1);
+    assert_eq!(
+        accepted[0].name.offset,
+        source.find("r Reference frequency required").unwrap()
+    );
+    assert!(accepted[0].operative_row_review);
+    progress.reviews.remove("confirmation");
+    assert!(caption_recovery_tables(&tables, &analysis, &progress).is_empty());
+}
+
+#[test]
+fn corroborating_frame_must_be_a_complete_quoted_occurrence_of_the_same_token() {
+    assert_eq!(
+        quoted_frame_for(r#"Examples "R 10" or "r 10 B"."#, "r"),
+        Some("r 10 B")
+    );
+    for input in [
+        r#"An unclosed "r 10"#,
+        r#"A longer name "rate 10""#,
+        r#"A quotation "r""#,
+    ] {
+        assert_eq!(quoted_frame_for(input, "r"), None);
+    }
+}
+
+#[test]
+fn a_positive_name_then_an_adverse_document_row_review_needs_both_local_controls() {
+    let source = concat!(
+        include_str!("fixtures/rejected-catalogue/selector-prose.txt"),
+        "\n",
+        include_str!("fixtures/rejected-catalogue/first-rows.html"),
+        include_str!("fixtures/rejected-catalogue/peer-row.html"),
+        "</table>\n\n",
+        "Table 2-2. Message Types, Sender (A) (continued)\n\n",
+        "<table><tr><td>Type</td><td>Description</td><td>No. of Parameter(s)</td><td>Name of the Parameters</td></tr>",
+        "<tr><td>x</td><td>Additional command</td><td>0</td><td></td></tr></table>\n"
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let peers = [CaptionPeer {
+        table: &tables[0],
+        peer: &tables[1],
+        column: 0,
+    }];
+    let reply: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/rejected-catalogue/adverse-confirmation.reply.json"
+    ))
+    .unwrap();
+    for correct_control in [true, false] {
+        let mut admitted = Vec::new();
+        let mut checks = 0;
+        recover_caption_rows(
+            &EntityRegistry::default(),
+            &analysis,
+            &tables,
+            &peers,
+            &mut admitted,
+            |prompt, context| {
+                let input: serde_json::Value = serde_json::from_str(context).unwrap();
+                let cell = input["candidate_cell"].as_str().unwrap_or("");
+                Ok::<_, ()>(match (prompt, cell) {
+                    (CONTINUATION_ROW_AUTHORITY, "a" | "b" | "i") => {
+                        Authority::NamedDeclaration { name: cell.into() }
+                    }
+                    (CONFIRM_CAPTION_ROW, "a" | "b") => serde_json::from_str(
+                        reply["choices"][0]["message"]["content"].as_str().unwrap(),
+                    )
+                    .unwrap(),
+                    (CONFIRM_CAPTION_ROW, "i") => Authority::OperativeRow { name: cell.into() },
+                    (ALLOCATION_ROLES, _) => {
+                        checks += 1;
+                        assert!(
+                            input["candidate_cell"].is_null() && input["proposed_name"].is_null()
+                        );
+                        let candidates = input["candidates"].as_array().unwrap();
+                        assert!(
+                            candidates[1]["original"]
+                                .as_str()
+                                .unwrap()
+                                .contains("<td>Reserved</td>")
+                        );
+                        Authority::AllocationRoles {
+                            roles: [
+                                "allocated".into(),
+                                if correct_control {
+                                    "reserved"
+                                } else {
+                                    "allocated"
+                                }
+                                .into(),
+                                "allocated".into(),
+                            ],
+                        }
+                    }
+                    _ => Authority::Other,
+                })
+            },
+        )
+        .unwrap();
+        assert_eq!(checks, 1);
+        assert!(admitted.iter().all(|d| d.name.name != "b"));
+        assert_eq!(
+            admitted
+                .iter()
+                .any(|d| d.name.name == "a" && !d.operative_row_review),
+            correct_control
+        );
+    }
+}
+
+#[test]
+fn actual_catalogue_comparisons_recover_two_rows_and_withhold_the_disputed_control() {
+    let source = include_str!("fixtures/rejected-catalogue/sender-table.html");
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let table = &tables[0];
+    let row_for = |name| {
+        body_rows(table)
+            .find(|row| row.cells.iter().any(|c| c.source.quote == name))
+            .unwrap()
+    };
+    let rule = include_str!("fixtures/rejected-catalogue/selector-prose.txt").trim();
+    for (name, reply, expected) in [
+        (
+            "a",
+            include_str!("fixtures/rejected-catalogue/interval-roles.reply.json"),
+            false,
+        ),
+        (
+            "c",
+            include_str!("fixtures/rejected-catalogue/conical-roles.reply.json"),
+            true,
+        ),
+        (
+            "g",
+            include_str!("fixtures/rejected-catalogue/report-roles.reply.json"),
+            true,
+        ),
+    ] {
+        let raw: serde_json::Value = serde_json::from_str(reply).unwrap();
+        let roles = serde_json::from_str(raw["choices"][0]["message"]["content"].as_str().unwrap())
+            .unwrap();
+        let accepted = compare_caption_allocation(
+            [row_for(name), row_for("i"), row_for("b")],
+            "Table 2-2. Message Types, Sender (A)",
+            rule,
+            0,
+            &table.source_span,
+            &mut |prompt, context| {
+                assert_eq!(prompt, ALLOCATION_ROLES);
+                let json: serde_json::Value = serde_json::from_str(context).unwrap();
+                assert_eq!(json["candidates"].as_array().unwrap().len(), 3);
+                Ok::<_, ()>(Authority::AllocationRoles {
+                    roles: Clone::clone(&roles),
+                })
+            },
+        )
+        .unwrap();
+        assert_eq!(accepted, expected, "{name}");
+    }
+}

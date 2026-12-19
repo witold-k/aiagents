@@ -437,6 +437,171 @@ pub(super) fn revise_key_presence(
     Some((id.clone(), candidate))
 }
 
+/// Independent counterexamples for a disputed two-key layout. Hypothetical
+/// wire tokens only exercise already admitted domains; they establish no defaults.
+/// Recognize a single assignment whose complete, labelled alternatives are also
+/// enumerated in its description. A disjunction between keys cannot match.
+fn labelled_value_choice(
+    partition: &serde_json::Value,
+    primary: &str,
+    separator: &str,
+    values: &[String],
+) -> Option<serde_json::Value> {
+    let description = partition["descriptions"]["before"].as_str()?.trim_end();
+    let (definition, literals) = description.strip_suffix('}')?.rsplit_once('{')?;
+    if !definition.contains(&format!("({primary})")) {
+        return None;
+    }
+    let domain: BTreeSet<_> = values.iter().map(String::as_str).collect();
+    if literals.split(',').map(str::trim).collect::<BTreeSet<_>>() != domain {
+        return None;
+    }
+    let wire = partition["wire_list"]["before"].as_str()?.trim();
+    let rhs = wire
+        .strip_prefix(primary)?
+        .trim_start()
+        .strip_prefix(separator)?
+        .trim();
+    let mut arms = BTreeMap::new();
+    let mut rest = rhs.strip_prefix("where").unwrap_or(rhs).trim();
+    loop {
+        let (literal, tail) = rest.split_once('(')?;
+        let (meaning, tail) = tail.split_once(')')?;
+        let (literal, meaning) = (literal.trim(), meaning.trim());
+        if !domain.contains(literal)
+            || meaning.is_empty()
+            || meaning.len() > 80
+            || !meaning
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+            || arms.insert(literal, meaning).is_some()
+        {
+            return None;
+        }
+        if tail.trim().is_empty() {
+            break;
+        }
+        rest = tail.trim_start().strip_prefix("or")?.trim_start();
+    }
+    (arms.len() == domain.len()).then(|| {
+        serde_json::json!({
+            "original_columns":partition, "key":primary, "separator":separator,
+            "right_hand_side":rhs, "literal_to_printed_meaning":arms,
+        })
+    })
+}
+
+pub(super) struct PresenceCases {
+    pub(super) labelled_choice: Option<serde_json::Value>,
+    pub(super) context: String,
+    valid: BTreeSet<usize>,
+    invalid: BTreeSet<usize>,
+}
+
+impl PresenceCases {
+    pub(super) fn for_disputed_choice(
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+        primary: &BTreeSet<String>,
+        optional: &BTreeSet<String>,
+        partition: &serde_json::Value,
+    ) -> Option<Self> {
+        if primary.len() != 1 || optional.len() != 1 {
+            return None;
+        }
+        let (primary, optional) = (primary.first()?, optional.first()?);
+        let mut fields = BTreeMap::new();
+        for r in records.values() {
+            if let Some(Fact::Parameter {
+                message,
+                binding: Binding::Key { name, separator },
+                value,
+                ..
+            }) = r.finding.supported_fact()
+                && message == subject
+                && fields.insert(name, (separator, value)).is_some()
+            {
+                return None;
+            }
+        }
+        let (&(sep, type_), &(optional_sep, optional_type)) =
+            (fields.get(primary)?, fields.get(optional)?);
+        let values: Vec<String> = match type_ {
+            ValueType::IntegerEnumeration { values } => {
+                values.iter().map(ToString::to_string).collect()
+            }
+            ValueType::CanonicalEnumeration { values } => values.iter().cloned().collect(),
+            _ => return None,
+        };
+        if !(2..=4).contains(&values.len()) {
+            return None;
+        }
+        let optional_value = match optional_type {
+            ValueType::LogicalDecimal {} | ValueType::LogicalInteger {} => "1".into(),
+            ValueType::CanonicalEnumeration { values } => values.first()?.clone(),
+            ValueType::IntegerEnumeration { values } => values.first()?.to_string(),
+            _ => return None,
+        };
+        let other = format!("{optional}{optional_sep}{optional_value}");
+        let mut cases = vec![vec![other.clone()], vec![]];
+        for value in &values {
+            let field = format!("{primary}{sep}{value}");
+            cases.push(vec![field.clone()]);
+            cases.push(vec![field, other.clone()]);
+        }
+        cases.sort();
+        let mut valid = BTreeSet::new();
+        let mut invalid = BTreeSet::new();
+        let inputs = cases
+            .iter()
+            .enumerate()
+            .map(|(i, keys)| {
+                let id = i + 1;
+                if keys.iter().any(|k| k != &other) {
+                    valid.insert(id);
+                } else {
+                    invalid.insert(id);
+                }
+                serde_json::json!({"id":id,"supplied_wire_fields":keys})
+            })
+            .collect::<Vec<_>>();
+        let context = serde_json::json!({"original_columns":partition,"declared_minimum":1,
+            "source_review_in_dispute":"choice among different keys",
+            "hypothetical_outgoing_payloads":inputs})
+        .to_string();
+        Some(Self {
+            labelled_choice: labelled_value_choice(partition, primary, sep, &values),
+            context,
+            valid,
+            invalid,
+        })
+    }
+
+    pub(super) fn assess(&self, reply: &str) -> Result<(), &'static str> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Decision {
+            choice_role: String,
+            valid: Vec<usize>,
+            invalid: Vec<usize>,
+            uncertain: Vec<usize>,
+        }
+        let decision: Decision = parse_stage_response(reply)?;
+        if decision.choice_role != "values_of_one_field" {
+            return Err("key_choice_not_resolved_by_counterexamples");
+        }
+        if !decision.uncertain.is_empty()
+            || decision.valid.len() != self.valid.len()
+            || decision.invalid.len() != self.invalid.len()
+            || decision.valid.into_iter().collect::<BTreeSet<_>>() != self.valid
+            || decision.invalid.into_iter().collect::<BTreeSet<_>>() != self.invalid
+        {
+            return Err("outgoing_presence_counterexamples_disagree");
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/workflows/message_payload_cardinality_test.rs"]
 mod tests;

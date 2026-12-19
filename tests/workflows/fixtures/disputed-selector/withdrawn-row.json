@@ -1,0 +1,29 @@
+{
+  "fingerprint": "262a5aa1e53858a9",
+  "records": {
+    "message_semantic:entity:69913": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:69913"
+        }
+      }
+    },
+    "message_semantic:entity:69913:authority_issue": {
+      "evidence": [
+        "evidence:69905:70204"
+      ],
+      "requires": [
+        "message_semantic:entity:69913"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "A previous authority review identified a non-operative occurrence"
+      }
+    }
+  }
+}

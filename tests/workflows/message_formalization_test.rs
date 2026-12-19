@@ -1853,3 +1853,364 @@ fn an_exact_fixed_value_yields_a_source_bound_repair_for_an_existing_key() {
     ));
     assert_eq!(candidate.records[&id].evidence, known);
 }
+
+#[test]
+fn archived_other_table_reply_does_not_veto_independent_review_of_an_admitted_row() {
+    const ORIGINAL: &str = include_str!("fixtures/archived-authority/continued-row.md");
+    let reply: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/archived-authority/table-role-reply.json"
+    ))
+    .unwrap();
+    let role: serde_json::Value =
+        serde_json::from_str(reply["choices"][0]["message"]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(role, serde_json::json!({"role":"other"}));
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(ORIGINAL);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    let (_, row) = analysis
+        .source_row_at(ORIGINAL.find("| q |").unwrap())
+        .unwrap();
+    let span = row.span.start..row.span.end;
+    let proof = evidence_id(&span);
+    let mut offer = Offer {
+        source: ORIGINAL,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof.clone()]))]),
+        names: BTreeSet::from(["q".into()]),
+        ..offer()
+    };
+    let rows = offer.authority_rows(&analysis, &layout);
+    assert_eq!(rows.len(), 1);
+    let denied = AuthorityRow::select(&rows, |_| {
+        Ok::<_, ()>(role["identifier_column"].as_u64().map(|n| n as usize))
+    })
+    .unwrap();
+    assert!(denied.is_empty());
+    offer.catalogue_proof.insert(proof.clone());
+    let rows = offer.authority_rows(&analysis, &layout);
+    let selected = AuthorityRow::select::<()>(&rows, |_| {
+        panic!("the catalogue cell was already independently reviewed")
+    })
+    .unwrap();
+    let context: serde_json::Value = serde_json::from_str(&selected[&proof]).unwrap();
+    let caption = &context["attached_caption"];
+    assert_eq!(
+        &ORIGINAL[caption["start"].as_u64().unwrap() as usize
+            ..caption["end"].as_u64().unwrap() as usize],
+        caption["text"].as_str().unwrap()
+    );
+    assert_eq!(context["selected_cell"], "q");
+    assert!(context["sections"].to_string().contains("Reserved"));
+    for accepted in [false, true] {
+        let review = offer
+            .interpret_with_authority(true, Some(&selected), |prompt, _| {
+                Ok::<_, ()>(
+                    if prompt == TABLE_ROW_AUTHORITY && accepted {
+                        "1"
+                    } else if prompt == TABLE_ROW_AUTHORITY {
+                        "2"
+                    } else {
+                        "null"
+                    }
+                    .into(),
+                )
+            })
+            .unwrap();
+        assert_eq!(
+            review
+                .records
+                .contains_key(&format!("{}:operative", offer.subject())),
+            accepted
+        );
+    }
+}
+
+#[test]
+fn isolated_position_and_named_slot_must_share_an_exact_owned_wire_cell() {
+    // Keep the original receipt's document coordinates while using only its owned rows.
+    let source = format!(
+        "{}{}",
+        " ".repeat(70764),
+        include_str!("fixtures/rejected-named/duplicate-rows.html")
+    );
+    let prior: Review = serde_json::from_str(include_str!(
+        "fixtures/rejected-named/duplicate-receipt.json"
+    ))
+    .unwrap();
+    let mut offer = Offer {
+        source: &source,
+        entity: "entity:70784",
+        ..offer()
+    };
+    offer.excerpts = prior
+        .records
+        .values()
+        .flat_map(|record| &record.evidence)
+        .map(|id| {
+            let coords: Vec<_> = id
+                .split(':')
+                .skip(1)
+                .map(|p| p.parse::<usize>().unwrap())
+                .collect();
+            (id.clone(), coords[0]..coords[1])
+        })
+        .collect();
+    let scope: BTreeSet<_> = offer.excerpts.keys().cloned().collect();
+    let subject = offer.subject();
+    let anchor = prior.records[&format!("{subject}:operative")]
+        .evidence
+        .first()
+        .unwrap()
+        .clone();
+    offer.declaration_proof = BTreeSet::from([anchor.clone()]);
+    offer.occurrences = BTreeMap::from([(anchor, scope)]);
+    let slot = 71500..71537;
+    assert!(source[slot.clone()].starts_with("time="));
+    offer.named_cells.insert("time".into(), vec![slot]);
+    offer.named_contexts.insert(
+        "time".into(),
+        message_catalogue::NamedContext {
+            optional_headers: std::iter::once(71377..71415).collect(),
+            ..Default::default()
+        },
+    );
+    let changes = offer.misplaced_named_positions(&prior);
+    assert_eq!(changes.len(), 1);
+    let (old_id, context, corrected) = &changes[0];
+    assert!(context.contains("seconds since the GPS epoch"));
+    assert!(prior.records.contains_key(old_id));
+    assert!(!corrected.records.contains_key(old_id));
+    assert!(matches!(
+        corrected.records[&format!("{subject}:time")]
+            .finding
+            .supported_fact(),
+        Some(Fact::Parameter {
+            presence: Presence::Optional {},
+            ..
+        })
+    ));
+    assert!(message_payload_composition::compose(corrected, &subject).is_some());
+    offer
+        .named_cells
+        .insert("time".into(), std::iter::once(72054..72070).collect());
+    assert!(offer.misplaced_named_positions(&prior).is_empty());
+}
+
+#[test]
+fn counted_columns_restore_a_required_numeric_prefix_without_completing_named_extensions() {
+    let source = format!(
+        "{}{}",
+        " ".repeat(84137),
+        include_str!("fixtures/rejected-named/device-row.html")
+    );
+    let prior: Review = serde_json::from_str(include_str!(
+        "fixtures/rejected-named/partial-positions.json"
+    ))
+    .unwrap();
+    let mut offer = Offer {
+        entity: "entity:84157",
+        source: &source,
+        ..offer()
+    };
+    let span = |text: &str| {
+        let at = source.find(text).unwrap();
+        at..at + text.len()
+    };
+    let types = span("float Tx frequency, MHz and float Tx bandwidth, MHz(Optional)");
+    let count = span("2(minimum)");
+    let anchor_span = 84137..84568;
+    let anchor = evidence_id(&anchor_span);
+    offer.excerpts = BTreeMap::from([
+        (anchor.clone(), anchor_span),
+        (evidence_id(&count), count.clone()),
+        (evidence_id(&types), types.clone()),
+    ]);
+    offer.declaration_proof = BTreeSet::from([anchor.clone()]);
+    offer.occurrences = BTreeMap::from([(anchor, offer.excerpts.keys().cloned().collect())]);
+    offer
+        .named_cells
+        .insert("txDevice".into(), vec![span("txDevice=")]);
+    let read = |field_text| {
+        CountedPrefix::read("Count", &source[count.clone()], &count, field_text, &types)
+    };
+    let prefix = read(&source[types.clone()]).unwrap();
+    assert!(!prefix.exact);
+    let (candidate, context) = offer.counted_position_candidate(&prior, &prefix).unwrap();
+    assert!(context.contains("Transmit frequency"));
+    let subject = offer.subject();
+    for (index, id) in ["tx_frequency_mhz", "tx_bandwidth"].into_iter().enumerate() {
+        let field = &candidate.records[&format!("{subject}:{id}")];
+        assert!(field.evidence.contains(&evidence_id(&count)));
+        assert!(field.evidence.contains(&evidence_id(&types)));
+        assert!(
+            matches!(field.finding.supported_fact(),Some(Fact::Parameter {binding:Binding::Position{index:pos},presence:Presence::Required{},unit:Some(unit),..}) if *pos==index && unit=="MHz")
+        );
+    }
+    assert!(
+        candidate
+            .records
+            .contains_key(&format!("{subject}:payload_issue"))
+    );
+    assert!(
+        !candidate
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+    );
+    assert!(read("float signal, MHz or float bandwidth, MHz").is_none());
+    assert!(read("float signal, MHz").is_none());
+    assert!(read("float signal, MHz and float signal, MHz").is_none());
+}
+
+#[test]
+fn rebuilt_checkpoint_withholds_only_dependents_of_the_withdrawn_operative_definition() {
+    let local: Review = serde_json::from_str(include_str!(
+        "fixtures/disputed-selector/withdrawn-row.json"
+    ))
+    .unwrap();
+    let wire: Review = serde_json::from_str(include_str!(
+        "fixtures/disputed-selector/dependent-wire.json"
+    ))
+    .unwrap();
+    let missing = local.withheld_prerequisites();
+    assert_eq!(
+        missing,
+        BTreeSet::from(["message_semantic:entity:69913:operative".to_owned()])
+    );
+    assert!(
+        wire.records
+            .values()
+            .all(|r| !r.requires.is_disjoint(&missing))
+    );
+    let mut unrelated = local;
+    unrelated
+        .records
+        .remove("message_semantic:entity:69913:authority_issue");
+    assert!(unrelated.withheld_prerequisites().is_empty());
+}
+
+#[test]
+fn the_text_key_is_not_a_one_value_enumeration() {
+    let source = include_str!("fixtures/rejected-named/text-rows.html");
+    let response: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/rejected-named/text-domain-reply.json"
+    ))
+    .unwrap();
+    let properties: serde_json::Value = serde_json::from_str(
+        response["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(properties["values"], serde_json::json!(["name"]));
+    let span = |text: &str| {
+        let at = source.find(text).unwrap();
+        at..at + text.len()
+    };
+    let binding = span("name=");
+    let desc = span("Name (name)String defining the name of the GEO satellite.");
+    let header = span("(Optional key value pairs)");
+    let mut offer = Offer { source, ..offer() };
+    offer.excerpts = [binding.clone(), desc.clone(), header.clone()]
+        .into_iter()
+        .map(|s| (evidence_id(&s), s))
+        .collect();
+    offer.named_contexts.insert(
+        "name".into(),
+        message_catalogue::NamedContext {
+            cells: vec![desc, binding.clone()],
+            optional_headers: vec![header],
+            required_header: false,
+        },
+    );
+    offer.named_cells.insert("name".into(), vec![binding]);
+    let selected = offer.excerpts.keys().cloned().collect();
+    let field = offer.source_text_field("name", &selected).unwrap();
+    assert!(matches!(field.value, FieldValue::Text) && field.values.is_empty() && field.optional);
+    assert_eq!(field.evidence.len(), 3);
+    offer
+        .named_contexts
+        .get_mut("name")
+        .unwrap()
+        .optional_headers
+        .clear();
+    assert!(offer.source_text_field("name", &selected).is_none());
+}
+
+#[test]
+fn an_oversized_live_payload_does_not_revoke_independent_row_authority() {
+    let source = include_str!("fixtures/archived-authority/platform-location-row.html");
+    let payload = include_str!("fixtures/archived-authority/platform-payload.reply");
+    let verdict = include_str!("fixtures/archived-authority/platform-authority.reply");
+    let span = 0..source.len();
+    let proof = evidence_id(&span);
+    let offer = Offer {
+        source,
+        names: BTreeSet::from(["w".into()]),
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof.clone()]))]),
+        ..offer()
+    };
+    let rows = BTreeMap::from([(proof.clone(), source.to_owned())]);
+    for accepted in [true, false] {
+        let review = offer
+            .interpret_with_authority(true, Some(&rows), |prompt, context| {
+                let answer = match prompt {
+                    TABLE_ROW_AUTHORITY => {
+                        assert_eq!(context, source);
+                        if accepted { verdict } else { "2" }
+                    }
+                    PROPOSE if accepted => payload,
+                    _ => panic!("unexpected request: {prompt}"),
+                };
+                Ok::<_, ()>(answer.to_owned())
+            })
+            .unwrap();
+        let root = offer.subject();
+        assert_eq!(
+            review.records.contains_key(&format!("{root}:operative")),
+            accepted
+        );
+        assert!(
+            !review
+                .records
+                .contains_key(&format!("{root}:payload_contract"))
+        );
+        assert!(
+            !review
+                .records
+                .values()
+                .any(|r| matches!(r.finding.supported_fact(), Some(Fact::Parameter { .. })))
+        );
+        if accepted {
+            assert_eq!(
+                review.records[&format!("{root}:operative")].evidence,
+                BTreeSet::from([proof.clone()])
+            );
+            assert!(
+                matches!(&review.records[&format!("{root}:payload_issue")].finding, Finding::Unknown { issue } if issue.contains("10") && issue.contains("8"))
+            );
+        }
+    }
+}
+
+#[test]
+fn the_live_worked_example_receipt_keeps_its_original_subject_without_operative_facts() {
+    let review: Review = serde_json::from_str(include_str!(
+        "fixtures/archived-authority/scenario-receipt.json"
+    ))
+    .unwrap();
+    let subject = "message_semantic:entity:146069";
+    let records = review.without_example_authority(subject).unwrap();
+    assert_eq!(review.records[subject], records[subject]);
+    assert_eq!(records.len(), 2);
+    assert!(
+        matches!(&records[&format!("{subject}:authority_issue")].finding, Finding::Unknown { issue } if issue.contains("illustrative"))
+    );
+    assert!(review.records.contains_key(&format!("{subject}:operative")));
+    assert!(
+        review
+            .without_example_authority("different subject")
+            .is_none()
+    );
+}

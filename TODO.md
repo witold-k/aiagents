@@ -9,6 +9,7 @@ work after a pause.
 AIAGENTS4 was merged at `37f8e94d`. See the [post-merge review](docs/reviews/aiagents4_post_merge.md).
 Continue OpenAMIP and OpenBMIP until the message model supports independently verified Rust generation. ADC validation and workflow/service redesign are deferred.
 
+- [ ] Qualify the exact reported F/S/c checkpoint and verify the remaining device domain, conditional forms and open vendor-key representations. [Current evidence and local run](docs/reviews/adaptive_semantic_recovery.md)
 - [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
 - [ ] Measure framing recovery on fresh model-backed runs across unrelated document formats.

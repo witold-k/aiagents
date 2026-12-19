@@ -1,0 +1,4 @@
+# The archived witnesses retain the original table bytes, including whitespace.
+tests/workflows/fixtures/archived-framing/excerpt-1.md -whitespace
+tests/workflows/fixtures/archived-framing/excerpt-2.md -whitespace
+tests/workflows/fixtures/rejected-extraction/numbered-segment.txt -whitespace

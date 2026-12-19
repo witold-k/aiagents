@@ -1,0 +1,147 @@
+{
+  "fingerprint": "50e10ee04aa95d0f",
+  "records": {
+    "message_semantic:entity:70784": {
+      "evidence": [
+        "evidence:70764:70851"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:70784"
+        }
+      }
+    },
+    "message_semantic:entity:70784:behavior_issue": {
+      "evidence": [
+        "evidence:70764:70851"
+      ],
+      "requires": [
+        "message_semantic:entity:70784"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "No supported bounded behavior with a grounded condition and effect was established"
+      }
+    },
+    "message_semantic:entity:70784:cacheStartBeam": {
+      "evidence": [
+        "evidence:71377:71415",
+        "evidence:72054:72070",
+        "evidence:72088:72313"
+      ],
+      "requires": [
+        "message_semantic:entity:70784",
+        "message_semantic:entity:70784:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:70784",
+          "binding": {
+            "kind": "key",
+            "name": "cacheStartBeam",
+            "separator": "="
+          },
+          "value": {
+            "kind": "integer_enumeration",
+            "values": [
+              1
+            ]
+          },
+          "presence": {
+            "kind": "optional"
+          },
+          "unit": null
+        }
+      }
+    },
+    "message_semantic:entity:70784:execution_time": {
+      "evidence": [
+        "evidence:71453:71547",
+        "evidence:71909:71995"
+      ],
+      "requires": [
+        "message_semantic:entity:70784",
+        "message_semantic:entity:70784:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:70784",
+          "binding": {
+            "kind": "position",
+            "index": 5
+          },
+          "value": {
+            "kind": "logical_decimal"
+          },
+          "presence": {
+            "kind": "optional"
+          },
+          "unit": "GPS seconds"
+        }
+      }
+    },
+    "message_semantic:entity:70784:operative": {
+      "evidence": [
+        "evidence:70764:70851"
+      ],
+      "requires": [
+        "message_semantic:entity:70784"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "operative_definition",
+          "message": "message_semantic:entity:70784"
+        }
+      }
+    },
+    "message_semantic:entity:70784:payload_issue": {
+      "evidence": [
+        "evidence:70764:70851"
+      ],
+      "requires": [
+        "message_semantic:entity:70784"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "The proposed fields do not establish exhaustive outgoing payload semantics"
+      }
+    },
+    "message_semantic:entity:70784:time": {
+      "evidence": [
+        "evidence:71461:71482",
+        "evidence:71500:71537",
+        "evidence:71917:71967"
+      ],
+      "requires": [
+        "message_semantic:entity:70784",
+        "message_semantic:entity:70784:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:70784",
+          "binding": {
+            "kind": "key",
+            "name": "time",
+            "separator": "="
+          },
+          "value": {
+            "kind": "logical_decimal"
+          },
+          "presence": {
+            "kind": "required"
+          },
+          "unit": "seconds since the GPS epoch"
+        }
+      }
+    }
+  }
+}

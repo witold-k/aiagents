@@ -1,4 +1,8 @@
-# Current project status — 2026-12-17
+# Current project status — 2026-12-19
+
+## Adaptive semantic recovery
+
+An online continuation from the same revision-F checkpoint increased independently verified codecs from zero to ten. Fresh extraction with the release verified nine. The exact previously reported F/S/c checkpoint was unavailable. M's outgoing presence and T's optional device domain are still unresolved. The historical Rust comparison and 107 archived executable checks passed. [Measurements and reproduction](reviews/adaptive_semantic_recovery.md)
 
 ## AIAGENTS14 incremental merge qualification
 

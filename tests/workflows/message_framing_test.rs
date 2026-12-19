@@ -719,6 +719,7 @@ fn recorded_separator_failure_stays_unresolved_without_reasking_for_the_missing_
                         .into()
                 }
                 SEPARATORS => SELECTED.into(),
+                REVIEW_REPEATED_ATOM => "2".into(),
                 _ => panic!("unexpected separator retry or framing review: {prompt}"),
             })
         })
@@ -736,7 +737,13 @@ fn recorded_separator_failure_stays_unresolved_without_reasking_for_the_missing_
             .unwrap_err(),
         "incomplete_literal_rule"
     );
-    assert_eq!(issues, ["separators/1/incomplete_literal_rule"]);
+    assert_eq!(
+        issues,
+        [
+            "separators/1/incomplete_literal_rule",
+            "separators/repeated_atom_not_confirmed"
+        ]
+    );
     assert!(review.records.is_empty());
 }
 
@@ -1231,4 +1238,54 @@ fn wire_repairs_reject_ambiguous_identifier_neighbors_and_unverified_operators()
         .unwrap()
         .is_empty()
     );
+}
+
+#[test]
+fn an_exhausted_production_framing_receipt_reopens_only_the_damaged_atom_and_assembly() {
+    let first = include_str!("fixtures/archived-framing/excerpt-1.md");
+    let second = include_str!("fixtures/archived-framing/excerpt-2.md");
+    let source = format!("{first}{second}");
+    let offer = Offer {
+        source: &source,
+        excerpts: vec![0..first.len(), first.len()..source.len()],
+        previous_excerpts: Vec::new(),
+        legacy_excerpts: Vec::new(),
+    };
+    for affirmed in [true, false] {
+        let mut progress: FramingProgress = serde_json::from_str(include_str!(
+            "fixtures/archived-framing/partial-progress.json"
+        ))
+        .unwrap();
+        assert!(offer.pending_atom_review(&progress));
+        let mut calls = Vec::new();
+        let mut issues = Vec::new();
+        let review = offer
+            .interpret_with_partial(&mut progress, &mut issues, &mut |prompt, context| {
+                calls.push(prompt.to_string());
+                Ok::<_, ()>(match prompt {
+                    REVIEW_REPEATED_ATOM => {
+                        let (_, raw) = context
+                            .split_once("Proposed repair to the repeated atom\n")
+                            .unwrap();
+                        let proposal: serde_json::Value = serde_json::from_str(raw).unwrap();
+                        assert_eq!(proposal["selected_repetition"], "<whitespace>");
+                        assert_eq!(proposal["repeated_rule"], "<whitespace_char>");
+                        let offset = proposal["source_byte_offset"].as_u64().unwrap() as usize;
+                        assert_eq!(&source[offset..offset + 3], r#"\r'"#);
+                        if affirmed { "1".into() } else { "2".into() }
+                    }
+                    REVIEW => r#"{"entailed":true}"#.into(),
+                    _ => panic!("unexpected framing request {prompt}"),
+                })
+            })
+            .unwrap();
+        assert!(!offer.pending_atom_review(&progress));
+        assert_eq!(review.records.contains_key(RECORD), affirmed);
+        assert_eq!(calls.len(), if affirmed { 2 } else { 1 });
+        if affirmed {
+            assert!(
+                matches!(review.records[RECORD].finding.supported_fact(),Some(Fact::Framing{field_separators,..}) if field_separators== &[" ","\t","\r"])
+            );
+        }
+    }
 }

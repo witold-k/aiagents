@@ -256,3 +256,46 @@ fn a_malformed_reference_does_not_remove_a_source_grounded_sibling() {
     assert_eq!(entity.references.len(), 1);
     assert_eq!(entity.references[0].mention.name, "pottery studio");
 }
+
+#[test]
+fn a_live_rejected_interpretation_can_recover_only_verbatim_evidence_in_its_original_segment() {
+    let source = include_str!("fixtures/rejected-extraction/numbered-segment.txt");
+    let invalid = include_str!("fixtures/rejected-extraction/rejected-entry.json");
+    let kept = "The time when this command is expected to have completed.";
+    let original = format!(r#"{{"facts":[{invalid},{{"statement":{kept:?},"segment_id":"S1"}}]}}"#);
+    let (found, rejected) = stage_window_assertions(
+        &original,
+        source,
+        0..source.len(),
+        "window-10-candidate-",
+        0,
+    )
+    .unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(rejected.len(), 1);
+    assert_eq!(rejected[0].reason, StagingRejectionReason::MalformedEntry);
+    let segments = schema_recovery_segments(source, &rejected);
+    assert_eq!(segments.len(), 1);
+    let exact = "Time is specified as (seconds since the GPS epoch).";
+    let recovery = serde_json::json!({"facts":[
+        {"statement":kept,"segment_id":"S1"},{"statement":exact,"segment_id":"S1"},
+        {"statement":"GPS time is mandatory.","segment_id":"S1"},{"statement":exact,"segment_id":"S99"},
+        {"statement":exact,"segment_id":"S1"}
+    ]}).to_string();
+    let recovered = recover_verbatim(&recovery, &segments, &found).unwrap();
+    let (new, rejected) = stage_window_assertions(
+        &recovered,
+        source,
+        0..source.len(),
+        "window-10-candidate-",
+        found.len(),
+    )
+    .unwrap();
+    assert!(rejected.is_empty());
+    assert_eq!(new.len(), 1);
+    assert_eq!(new[0].id, "window-10-candidate-1");
+    assert_eq!(new[0].facts[0].statement, exact);
+    assert_eq!(new[0].facts[0].statement_byte_offset, source.find(exact));
+    assert_eq!(new[0].scope, AssertionScope::Unspecified);
+    assert!(new[0].facts[0].entity.is_empty());
+}

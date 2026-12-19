@@ -1103,3 +1103,39 @@ fn saved_ir_can_recover_a_source_codec_binding_without_provider_state() {
     ir.apply_formalization(&reviews, &source).unwrap();
     assert!(source_codec_reviews(&ir, &source).is_empty());
 }
+
+#[test]
+fn the_period_binds_to_the_local_report_and_case_sensitive_controller_only() {
+    for (definition, expected) in [
+        (
+            "Status.Remote sends this immediately on change, or periodically. The period is set by the SetRate command from the host.\"Off\" has a separate meaning.",
+            Some("SetRate"),
+        ),
+        (
+            "Remote sends this to host periodically. The period is set by the RATE command from the host.",
+            Some("RATE"),
+        ),
+        (
+            "Remote sends another report periodically. The period is set by the RATE command from the host.",
+            None,
+        ),
+        (
+            "Example: Remote sends this periodically. The period is set by the RATE command from the host.",
+            None,
+        ),
+        (
+            "Remote sends this periodically. Another process runs periodically. The period is set by the RATE command from the host.",
+            None,
+        ),
+        (
+            "Remote never sends this periodically. The period is set by the RATE command from the host.",
+            None,
+        ),
+    ] {
+        assert_eq!(
+            local_report_period_controller(definition),
+            expected,
+            "{definition}"
+        );
+    }
+}

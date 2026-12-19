@@ -23,7 +23,7 @@ use std::path::Path;
 
 pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
 const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
-const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
+pub(super) const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
 const ROW_NAME_RECOVERY: &str = r#"Review only the numbered name options from the selected original cell of this exact row. Decide whether one option names the entire current application message. Exclude neighboring columns, descriptions, parameter rows, examples, references and reserved entries. Select the whole identifier even when it contains spaces. Return only {"role":"name_choice","choice":1} with the actual option number, or {"role":"other"} if the identifier or operative role is uncertain."#;
 const ROW_NAME_JSON: &str = r#"
 root ::= ws "{" ws "\"role\"" ws ":" ws ("\"other\"" | "\"name_choice\"" ws "," ws "\"choice\"" ws ":" ws [1-9] [0-9]*) ws "}" ws
@@ -33,6 +33,12 @@ const CONTINUATION_ROW_AUTHORITY: &str = r#"Independently decide whether the sel
 const TABLE_CONFIRMATION: &str = r#"Verify the proposed current message catalogue classification against the source context. Its rows must enumerate entire application messages that can be independently sent or received, not data elements carried by another command or report. A catalogue may include reserved rows or parameter continuations as well as definitions. Reject worked examples, filled-in packet layouts, historical lists and tables of status, telemetry or error fields included within an application message. Confirm that the proposed column holds identifiers of entire messages. Return exactly {"role":"catalogue","identifier_column":0} using the actual proposed grid column, or {"role":"other"} if it is unsupported."#;
 const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
 const OPERATIVE_ROW: &str = r#"Independently review this repeated leading row at the selected original occurrence. Other occurrences have identical cells and can be copied headers, examples, or continuations. Compare the selected section, neighbouring rows, heading and table introduction to the other occurrences. Confirm only if the selected occurrence is explicitly a current whole-message declaration and the proposed case-sensitive name occurs in its original identifier cell. Do not equate any two messages based on matching rows. Return {"role":"operative_row","name":"exact proposed name"} only for the selected operative declaration, otherwise {"role":"other"}."#;
+pub(super) const ALLOCATION_ROLES: &str = r#"Classify the three original rows in the order supplied. Use the actual table caption, selected identifier column, count and description cells. For each row decide whether the source allocates a current message, marks its identifier reserved, or gives an example, reference or ambiguous entry. Reply with a JSON array, one role per row in source order. The roles are "allocated", "reserved", "other" or "unclear". Do not reproduce the identifiers or append any text."#;
+pub(super) const ALLOCATION_ROLES_GRAMMAR: &str = r#"root ::= ws "[" ws role ws "," ws role ws "," ws role ws "]" ws
+role ::= "\"allocated\"" | "\"reserved\"" | "\"other\"" | "\"unclear\""
+ws ::= [ \t\n\r]*
+"#;
+
 const ROWS_PER_REVIEW: usize = 6;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -48,6 +54,7 @@ enum Authority {
     Other,
     InvalidReply,
     RowDeclarations { rows: Vec<ReviewedRow> },
+    AllocationRoles { roles: [String; 3] },
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -75,6 +82,20 @@ fn review_authority(
     } else {
         std::borrow::Cow::Borrowed(prompt)
     };
+    if prompt == ALLOCATION_ROLES {
+        return match llm.evidence_review(|| {
+            llm.run_text_grammar_step(&request, context, tokens, ALLOCATION_ROLES_GRAMMAR)
+        }) {
+            Ok(raw) => Ok(
+                serde_json::from_str::<[String; 3]>(&strip_code_fences(&raw))
+                    .map_or(Authority::InvalidReply, |roles| {
+                        Authority::AllocationRoles { roles }
+                    }),
+            ),
+            Err(LlmCallResult::BlankTextCompletion) => Ok(Authority::InvalidReply),
+            Err(error) => Err(error),
+        };
+    }
     let response = if prompt == ROW_NAME_RECOVERY {
         llm.evidence_review(|| llm.run_text_grammar_step(&request, context, tokens, ROW_NAME_JSON))
     } else {
@@ -88,6 +109,7 @@ fn review_authority(
                     | ROW_GROUP_AUTHORITY
                     | TABLE_CONFIRMATION
                     | CONTINUATION_ROW_AUTHORITY
+                    | CONFIRM_CAPTION_ROW
             ),
         )
     };
@@ -99,6 +121,24 @@ fn review_authority(
         Err(LlmCallResult::BlankTextCompletion) => Ok(Authority::InvalidReply),
         Err(error) => Err(error),
     }
+}
+
+pub(super) fn row_allocations(
+    llm: &LlmCall<'_>,
+    context: &str,
+) -> Result<Option<BTreeMap<usize, String>>, LlmCallResult> {
+    let Authority::RowDeclarations { rows } =
+        review_authority(llm, ROW_GROUP_AUTHORITY, context, false)?
+    else {
+        return Ok(None);
+    };
+    let mut names = BTreeMap::new();
+    for row in rows {
+        if names.insert(row.row, row.name).is_some() {
+            return Ok(None);
+        }
+    }
+    Ok(Some(names))
 }
 
 pub(super) fn catalogue_column(
@@ -662,6 +702,71 @@ pub(super) struct CatalogueRun {
     pub(super) interruption: Option<LlmCallResult>,
 }
 
+fn cached_authority(
+    llm: &LlmCall<'_>,
+    checkpoint: &mut ExtractionCheckpoint,
+    checkpoint_file: &Path,
+    prompt: &str,
+    context: &str,
+    repair: bool,
+) -> Result<Authority, WorkflowResult> {
+    let token_limit = llm.max_tokens().to_string();
+    let mut profile = vec![prompt, llm.text_model(), &token_limit];
+    if prompt == ALLOCATION_ROLES {
+        profile.push(ALLOCATION_ROLES_GRAMMAR);
+    }
+    if repair {
+        profile.push("catalogue_json_repair_v1");
+    }
+    let key = extraction_fingerprint(context, &profile);
+    if let Some(decision) = checkpoint.catalogue_discovery.reviews.get(&key) {
+        return Ok(decision.decision.clone());
+    }
+    let document: serde_json::Value =
+        serde_json::from_str(context).expect("catalogue requests are JSON");
+    let table_span: Option<std::ops::Range<usize>> =
+        serde_json::from_value(document["table_span"].clone()).ok();
+    let row_span = serde_json::from_value(document["selected_row_span"].clone()).ok();
+    let candidate_row_spans: Vec<_> =
+        serde_json::from_value(document["candidate_row_spans"].clone()).unwrap_or_default();
+    checkpoint.catalogue_discovery.pending_review = Some(PendingCatalogueReview {
+        fingerprint: key.clone(),
+        table_span: table_span.clone(),
+        row_span: row_span.clone(),
+        candidate_row_spans: candidate_row_spans.clone(),
+    });
+    let decision =
+        review_authority(llm, prompt, context, repair).map_err(WorkflowResult::LlmCallResult)?;
+    checkpoint.catalogue_discovery.pending_review = None;
+    checkpoint.catalogue_discovery.reviews.insert(
+        key,
+        ReviewReceipt {
+            table_span,
+            row_span,
+            candidate_row_spans,
+            repair,
+            decision: decision.clone(),
+        },
+    );
+    save_checkpoint(checkpoint_file, checkpoint).map_err(WorkflowResult::Error)?;
+    Ok(decision)
+}
+
+fn ask_catalogue(
+    llm: &LlmCall<'_>,
+    checkpoint: &mut ExtractionCheckpoint,
+    checkpoint_file: &Path,
+    prompt: &str,
+    context: &str,
+) -> Result<Authority, WorkflowResult> {
+    match cached_authority(llm, checkpoint, checkpoint_file, prompt, context, false)? {
+        Authority::InvalidReply if prompt != ALLOCATION_ROLES => {
+            cached_authority(llm, checkpoint, checkpoint_file, prompt, context, true)
+        }
+        decision => Ok(decision),
+    }
+}
+
 /// Reconstruct the bounded discovery walk using exact reviewed requests.
 /// Save each response before advancing so a timeout never records a rejection.
 pub(super) fn discover(
@@ -674,6 +779,7 @@ pub(super) fn discover(
     checkpoint_file: &Path,
 ) -> Result<(Vec<TableDeclaration>, CatalogueRun), WorkflowResult> {
     let progress = &mut checkpoint.catalogue_discovery;
+    let completed = progress.stop == Some(DiscoveryStop::Complete);
     if progress.table_window == 0 || progress.stop == Some(DiscoveryStop::TableLimit) {
         progress.table_window = progress.table_window.saturating_add(limit);
     }
@@ -682,56 +788,32 @@ pub(super) fn discover(
     let priority = progress.priority_tables.clone();
     progress.stop = None;
     let mut admitted = Vec::new();
-    let mut review = |prompt: &str, context: &str, repair| {
-        let token_limit = llm.max_tokens().to_string();
-        let mut profile = vec![prompt, llm.text_model(), &token_limit];
-        if repair {
-            profile.push("catalogue_json_repair_v1");
+    let result = if completed {
+        Ok(false)
+    } else {
+        scan(
+            registry,
+            tables,
+            analysis,
+            (window, ROWS_PER_REVIEW, &priority),
+            &mut admitted,
+            |prompt, context| ask_catalogue(llm, checkpoint, checkpoint_file, prompt, context),
+        )
+    }
+    .and_then(|limited| {
+        if !limited {
+            let peers = caption_recovery_tables(tables, analysis, &checkpoint.catalogue_discovery);
+            recover_caption_rows(
+                registry,
+                analysis,
+                tables,
+                &peers,
+                &mut admitted,
+                |prompt, context| ask_catalogue(llm, checkpoint, checkpoint_file, prompt, context),
+            )?;
         }
-        let key = extraction_fingerprint(context, &profile);
-        if let Some(decision) = checkpoint.catalogue_discovery.reviews.get(&key) {
-            return Ok(decision.decision.clone());
-        }
-        let document: serde_json::Value =
-            serde_json::from_str(context).expect("catalogue requests are JSON");
-        let table_span: Option<std::ops::Range<usize>> =
-            serde_json::from_value(document["table_span"].clone()).ok();
-        let row_span = serde_json::from_value(document["selected_row_span"].clone()).ok();
-        let candidate_row_spans: Vec<_> =
-            serde_json::from_value(document["candidate_row_spans"].clone()).unwrap_or_default();
-        checkpoint.catalogue_discovery.pending_review = Some(PendingCatalogueReview {
-            fingerprint: key.clone(),
-            table_span: table_span.clone(),
-            row_span: row_span.clone(),
-            candidate_row_spans: candidate_row_spans.clone(),
-        });
-        let decision = review_authority(llm, prompt, context, repair)
-            .map_err(WorkflowResult::LlmCallResult)?;
-        checkpoint.catalogue_discovery.pending_review = None;
-        checkpoint.catalogue_discovery.reviews.insert(
-            key,
-            ReviewReceipt {
-                table_span,
-                row_span,
-                candidate_row_spans,
-                repair,
-                decision: decision.clone(),
-            },
-        );
-        save_checkpoint(checkpoint_file, checkpoint).map_err(WorkflowResult::Error)?;
-        Ok(decision)
-    };
-    let result = scan(
-        registry,
-        tables,
-        analysis,
-        (window, ROWS_PER_REVIEW, &priority),
-        &mut admitted,
-        |prompt, context| match review(prompt, context, false)? {
-            Authority::InvalidReply => review(prompt, context, true),
-            decision => Ok(decision),
-        },
-    );
+        Ok(limited)
+    });
     let mut run = CatalogueRun {
         budget: llm.text_budget_status(),
         ..Default::default()
@@ -804,6 +886,431 @@ fn caption_key<'a>(
         .copied();
     let title = base.unwrap_or(named_table);
     (!title.is_empty()).then_some(((section, table.grid_width, title), base.is_some()))
+}
+
+/// A repeated printed caption can survive even when conversion joins the
+/// identifier and description columns. It only retrieves a table for review.
+struct CaptionPeer<'a, 'doc> {
+    table: &'a LogicalTable<'doc>,
+    peer: &'a LogicalTable<'doc>,
+    column: usize,
+}
+
+fn mapped_identifier_column(
+    peer: &HeaderLayout,
+    column: usize,
+    local: &HeaderLayout,
+) -> Option<usize> {
+    if peer == local {
+        return Some(column);
+    }
+    let ([original], [merged]) = (peer.as_slice(), local.as_slice()) else {
+        return None;
+    };
+    let index = original
+        .iter()
+        .position(|(col, width, _, _)| *col == column && *width == 1)?;
+    let next = original.get(index + 1)?;
+    if next.0 != column + 1 || next.1 != 1 {
+        return None;
+    }
+    let pair = format!("{} {}", original[index].3, next.3);
+    let mut matches = merged
+        .iter()
+        .filter(|(_, width, _, label)| *width == 1 && *label == pair);
+    let found = matches.next()?.0;
+    matches.next().is_none().then_some(found)
+}
+
+fn caption_recovery_tables<'a, 'doc>(
+    tables: &'a [LogicalTable<'doc>],
+    analysis: &'doc DocumentAnalysis<'doc>,
+    progress: &DiscoveryProgress,
+) -> Vec<CaptionPeer<'a, 'doc>> {
+    let mut rejected = BTreeSet::new();
+    let mut allocated = BTreeSet::new();
+    let mut columns = BTreeMap::<_, BTreeMap<usize, usize>>::new();
+    for receipt in progress.reviews.values() {
+        let Some(span) = &receipt.table_span else {
+            continue;
+        };
+        if (receipt.row_span.is_some()
+            && matches!(
+                receipt.decision,
+                Authority::Declaration
+                    | Authority::NamedDeclaration { .. }
+                    | Authority::OperativeRow { .. }
+            ))
+            || matches!(&receipt.decision,Authority::RowDeclarations{rows} if !rows.is_empty() && !receipt.candidate_row_spans.is_empty())
+        {
+            allocated.insert(span.start);
+        }
+        if receipt.row_span.is_some() || !receipt.candidate_row_spans.is_empty() {
+            continue;
+        }
+        match receipt.decision {
+            Authority::Catalogue { identifier_column } => {
+                *columns
+                    .entry(span.start)
+                    .or_default()
+                    .entry(identifier_column)
+                    .or_default() += 1
+            }
+            Authority::Other => {
+                rejected.insert(span.start);
+            }
+            _ => {}
+        }
+    }
+    let peers = tables
+        .iter()
+        .filter_map(|table| {
+            let decisions = columns.get(&table.source_span.start)?;
+            let (&column, &reviews) = decisions.first_key_value()?;
+            if decisions.len() != 1 || reviews < 2 || !allocated.contains(&table.source_span.start)
+            {
+                return None;
+            }
+            Some((
+                table,
+                column,
+                caption_key(analysis, table)?,
+                retrieval_layout(table, &header_rows(table))?,
+            ))
+        })
+        .collect::<Vec<_>>();
+    tables
+        .iter()
+        .filter_map(|table| {
+            if !rejected.contains(&table.source_span.start)
+                || columns.contains_key(&table.source_span.start)
+            {
+                return None;
+            }
+            let ((_, _, title), continued) = caption_key(analysis, table)?;
+            let layout = retrieval_layout(table, &header_rows(table))?;
+            let mut matches = peers.iter().filter_map(
+                |(peer, column, ((_, _, prior), peer_continued), signature)| {
+                    if title != *prior || !(continued || *peer_continued) {
+                        return None;
+                    }
+                    Some((
+                        *peer,
+                        mapped_identifier_column(signature, *column, &layout)?,
+                    ))
+                },
+            );
+            let (peer, column) = matches.next()?;
+            if !matches.all(|(_, other)| other == column) {
+                return None;
+            }
+            Some(CaptionPeer {
+                table,
+                peer,
+                column,
+            })
+        })
+        .collect()
+}
+
+const CONFIRM_CAPTION_ROW: &str = r#"Independently verify the proposed case-sensitive message name against the original selected row and its neighboring rows. The earlier whole-table assessment did not establish catalogue authority. The matching caption and peer header alone do not prove this row is operative. Does this precise cell declare the proposed entire message? Exclude reserved identities, examples, field names, parameter continuations, references and descriptions. Return {"role":"operative_row","name":"exact name"} only for a current definition, otherwise {"role":"other"}."#;
+
+pub(super) fn single_letter_selector_role(quote: &str) -> Option<&'static str> {
+    let text = quote.to_ascii_lowercase();
+    text.split('.').map(str::trim).find_map(|sentence| {
+        let declaration = sentence.strip_prefix("the first field is ")?;
+        let (role, domain) = declaration.split_once(',')?;
+        if !matches!(
+            domain.trim(),
+            "a single alphabetic character"
+                | "a single alphabetic character in the standard command set"
+        ) {
+            return None;
+        }
+        match role.trim() {
+            "a message type" => Some("message type"),
+            "a message identifier" => Some("message identifier"),
+            "the discriminator" => Some("discriminator"),
+            _ => None,
+        }
+    })
+}
+
+fn quoted_frame_for<'a>(mut text: &'a str, token: &str) -> Option<&'a str> {
+    while let Some((_, rest)) = text.split_once('"') {
+        let (quote, tail) = rest.split_once('"')?;
+        let mut fields = quote.split_whitespace();
+        if fields.next() == Some(token) && fields.next().is_some() && quote.len() <= 128 {
+            return Some(quote);
+        }
+        text = tail;
+    }
+    None
+}
+
+/// A worked frame corroborates the token boundary only. The original catalogue
+/// row, the applicability of the grammar, and the operative role still need review.
+fn corroborated_selector_prefix(
+    cell: &PhysicalCell<'_>,
+    row: &PhysicalRow<'_>,
+    rows: &[&PhysicalRow<'_>],
+    grammar: &str,
+    context: &mut serde_json::Value,
+) -> Option<EntityLocator> {
+    let (token, description) = cell.source.quote.trim().split_once(char::is_whitespace)?;
+    if !matches!(token.as_bytes(), [letter] if letter.is_ascii_alphabetic())
+        || description.trim().is_empty()
+    {
+        return None;
+    }
+    let (use_row, frame) = rows
+        .iter()
+        .filter(|r| r.grid_row >= row.grid_row && r.grid_row - row.grid_row <= 3)
+        .find_map(|r| {
+            r.cells
+                .iter()
+                .find_map(|cell| quoted_frame_for(cell.source.quote, token))
+                .map(|quote| (r, quote))
+        })?;
+    context["proposed_binding_evidence"] = serde_json::json!({
+        "candidate_shared_rule":grammar, "frame_mention":frame, "frame_row_span":use_row.source.span,
+        "review_question":"Does this grammar apply to this catalogue's identifier column, and does the declaration assign the same token used at the start of the quoted frame? The frame alone cannot establish an operative definition."
+    });
+    reviewed_name(cell, token.to_owned())
+}
+
+pub(super) fn section_names_selector_role(heading: &str, role: &str) -> bool {
+    let words = heading
+        .split(|ch: char| !ch.is_ascii_alphabetic())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect::<Vec<_>>();
+    let role = role.split_whitespace().collect::<Vec<_>>();
+    words.windows(role.len()).any(|window| {
+        window
+            .iter()
+            .zip(&role)
+            .enumerate()
+            .all(|(index, (word, expected))| {
+                word == expected
+                    || (index + 1 == role.len() && word.strip_suffix('s') == Some(expected))
+            })
+    })
+}
+
+fn reserved_control(row: &PhysicalRow<'_>, column: usize) -> bool {
+    if !row.cells.iter().any(|c| {
+        c.grid_column == column
+            && c.colspan == 1
+            && c.rowspan == 1
+            && matches!(c.source.quote.trim().as_bytes(), [letter] if letter.is_ascii_alphabetic())
+    }) {
+        return false;
+    }
+    let mut meaning = row
+        .cells
+        .iter()
+        .filter(|c| c.grid_column != column)
+        .map(|c| c.source.quote.trim())
+        .filter(|value| !value.is_empty());
+    meaning
+        .next()
+        .is_some_and(|text| text.eq_ignore_ascii_case("reserved"))
+        && meaning.next().is_none()
+}
+
+fn compare_caption_allocation<E>(
+    rows: [&PhysicalRow<'_>; 3],
+    caption: &str,
+    rule: &str,
+    column: usize,
+    table_span: &std::ops::Range<usize>,
+    ask: &mut impl FnMut(&str, &str) -> Result<Authority, E>,
+) -> Result<bool, E> {
+    let mut ordered = rows;
+    ordered.sort_by_key(|row| row.grid_row);
+    let reserved = rows[2].grid_row;
+    let expected = ordered.map(|r| {
+        if r.grid_row == reserved {
+            "reserved"
+        } else {
+            "allocated"
+        }
+    });
+    let names = ordered
+        .iter()
+        .filter_map(|row| {
+            row.cells
+                .iter()
+                .find(|c| c.grid_column == column && c.colspan == 1)
+        })
+        .map(|cell| cell.source.quote.trim())
+        .collect::<BTreeSet<_>>();
+    if names.len() != ordered.len() || ordered.iter().any(|r| r.source.quote.len() > 2000) {
+        return Ok(false);
+    }
+    let context = serde_json::json!({
+        "caption":caption, "shared_first_field_rule":rule, "identifier_grid_column":column,
+        "table_span":table_span, "candidate_row_spans":ordered.map(|r| &r.source.span),
+        "candidates":ordered.map(|r| serde_json::json!({"row":r.grid_row, "original":r.source.quote})),
+    });
+    Ok(
+        matches!(ask(ALLOCATION_ROLES,&context.to_string())?, Authority::AllocationRoles { roles } if roles == expected),
+    )
+}
+
+fn recover_caption_rows<E>(
+    registry: &EntityRegistry,
+    analysis: &DocumentAnalysis<'_>,
+    tables: &[LogicalTable<'_>],
+    offers: &[CaptionPeer<'_, '_>],
+    admitted: &mut Vec<TableDeclaration>,
+    mut ask: impl FnMut(&str, &str) -> Result<Authority, E>,
+) -> Result<(), E> {
+    let repeated = repeated_leading_rows(tables, analysis);
+    for offer in offers {
+        let table = offer.table;
+        let heading_rows = header_rows(table);
+        let rows: Vec<_> = body_rows(table).collect();
+        let repeated_header = if heading_rows.is_empty() {
+            rows.first().map(|r| r.grid_row)
+        } else {
+            None
+        };
+        let caption =
+            super::source_tree::preceding_source_line(analysis.source, table.source_span.start);
+        let peer_caption = super::source_tree::preceding_source_line(
+            analysis.source,
+            offer.peer.source_span.start,
+        );
+        let headers = retrieval_layout(table, &heading_rows);
+        let peer_headers = retrieval_layout(offer.peer, &header_rows(offer.peer));
+        let local_heading = table_context(table, analysis).0.last().copied();
+        let mut disputed = Vec::new();
+        let mut confirmed = None;
+        for row in &rows {
+            if repeated_header == Some(row.grid_row) {
+                continue;
+            }
+            let Some(cell) = row
+                .cells
+                .iter()
+                .find(|c| !c.header && c.colspan == 1 && c.grid_column == offer.column)
+            else {
+                continue;
+            };
+            let Some(id) = leading_cell_location(cell) else {
+                continue;
+            };
+            if !plausible_fallback(row, cell) || registry.conflicting_declarations.contains(&id) {
+                continue;
+            }
+            let nearby = rows
+                .iter()
+                .filter(|r| r.grid_row != row.grid_row && r.grid_row.abs_diff(row.grid_row) <= 2)
+                .map(|r| evidence_row(r))
+                .collect::<Vec<_>>();
+            let mut context = serde_json::json!({
+                "table_span":table.source_span,"selected_row_span":row.source.span,"caption":caption,
+                "local_heading":local_heading,"peer_caption":peer_caption,"peer_span":offer.peer.source_span,
+                "peer_header":peer_headers,"header":headers,"identifier_grid_column":offer.column,
+                "row":evidence_row(row),"candidate_cell":cell.source.quote.chars().take(400).collect::<String>(),
+                "neighboring_rows_for_context":nearby,
+            });
+            if let Some(occurrences) = repeated.get(&row.source.span.start) {
+                context["repeated_occurrences"] = serde_json::json!(occurrences);
+            }
+            let decision = ask(CONTINUATION_ROW_AUTHORITY, &context.to_string())?;
+            let locator = match decision {
+                Authority::Declaration => name(cell),
+                Authority::NamedDeclaration { name } => reviewed_name(cell, name),
+                _ => continue,
+            };
+            let joined = headers != peer_headers;
+            let whole_description = |loc: &EntityLocator| {
+                joined
+                    && loc.name.split_whitespace().count() > 1
+                    && loc.name == cell.source.quote.trim()
+            };
+            let locator = match locator.filter(|loc| !whole_description(loc)) {
+                Some(loc) => Some(loc),
+                None => recover_row_name(cell, &mut context, &mut ask)?
+                    .filter(|loc| !whole_description(loc)),
+            };
+            let locator = locator.or_else(|| {
+                if !joined {
+                    return None;
+                }
+                let mut rules = analysis.source[..table.source_span.start]
+                    .lines()
+                    .filter(|line| {
+                        line.len() <= 1600 && single_letter_selector_role(line).is_some()
+                    });
+                let rule = rules.next()?;
+                if rules.next().is_some() {
+                    return None;
+                }
+                corroborated_selector_prefix(cell, row, &rows, rule, &mut context)
+            });
+            let Some(locator) = locator else { continue };
+            context["proposed_name"] = serde_json::json!(locator.name);
+            let confirmation = ask(CONFIRM_CAPTION_ROW, &context.to_string())?;
+            let exact = cell.source.quote.trim() == locator.name
+                && matches!(locator.name.as_bytes(), [letter] if letter.is_ascii_alphabetic());
+            if matches!(&confirmation, Authority::OperativeRow {name} if name == &locator.name) {
+                if exact {
+                    confirmed = Some(*row);
+                }
+                let mut declaration = table_declaration(row, locator);
+                declaration.operative_row_review = true;
+                admitted.push(declaration);
+            } else if matches!(confirmation, Authority::Other)
+                && exact
+                && !joined
+                && !reserved_control(row, offer.column)
+            {
+                disputed.push((*row, locator));
+            }
+        }
+        let Some(peer) = confirmed else { continue };
+        let Some(control) = rows.iter().find(|r| reserved_control(r, offer.column)) else {
+            continue;
+        };
+        let Some(caption) = caption else { continue };
+        let mut rules = analysis.source[..table.source_span.start]
+            .lines()
+            .filter(|line| {
+                line.len() <= 1600
+                    && single_letter_selector_role(line)
+                        .is_some_and(|role| section_names_selector_role(caption, role))
+            });
+        let Some(rule) = rules.next().filter(|_| rules.next().is_none()) else {
+            continue;
+        };
+        for (row, locator) in disputed.into_iter().take(ROWS_PER_REVIEW) {
+            if compare_caption_allocation(
+                [row, peer, control],
+                caption,
+                rule,
+                offer.column,
+                &table.source_span,
+                &mut ask,
+            )? {
+                // A grouped row assessment admits the declaration for ordinary
+                // independent operative and wire review, with the original cell offset.
+                admitted.push(table_declaration(row, locator));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn has_caption_recovery(
+    tables: &[LogicalTable<'_>],
+    analysis: &DocumentAnalysis<'_>,
+    progress: &DiscoveryProgress,
+) -> bool {
+    !caption_recovery_tables(tables, analysis, progress).is_empty()
 }
 
 fn scan<E>(

@@ -75,26 +75,7 @@ pub(super) fn declares_single_letter_selector(quote: &str) -> bool {
     single_letter_selector_role(quote).is_some()
 }
 
-pub(super) fn single_letter_selector_role(quote: &str) -> Option<&'static str> {
-    let text = quote.to_ascii_lowercase();
-    text.split('.').map(str::trim).find_map(|sentence| {
-        let declaration = sentence.strip_prefix("the first field is ")?;
-        let (role, domain) = declaration.split_once(',')?;
-        if !matches!(
-            domain.trim(),
-            "a single alphabetic character"
-                | "a single alphabetic character in the standard command set"
-        ) {
-            return None;
-        }
-        match role.trim() {
-            "a message type" => Some("message type"),
-            "a message identifier" => Some("message identifier"),
-            "the discriminator" => Some("discriminator"),
-            _ => None,
-        }
-    })
-}
+pub(super) use super::super::message_discovery::single_letter_selector_role;
 
 pub(super) fn closure(ir: &SemanticIr, entity: &str) -> Vec<String> {
     let subject = message_formalization::subject(entity);

@@ -1,0 +1,97 @@
+{
+  "payload": "complete",
+  "fields": [
+    {
+      "id": "location_valid",
+      "at": 0,
+      "type": "integer",
+      "values": [1, 0],
+      "unit": "",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "latitude",
+      "at": 1,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "longitude",
+      "at": 2,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "time_gps_seconds",
+      "at": 3,
+      "type": "decimal",
+      "unit": "seconds",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "altitude",
+      "at": 4,
+      "type": "decimal",
+      "unit": "meters",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "heading",
+      "at": 5,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "gps_speed",
+      "at": 6,
+      "type": "decimal",
+      "unit": "m/s",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "pitch",
+      "at": 7,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "roll",
+      "at": 8,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    },
+    {
+      "id": "yaw",
+      "at": 9,
+      "type": "decimal",
+      "unit": "degrees",
+      "optional": false,
+      "evidence": [2]
+    }
+  ],
+  "rule": {
+    "id": "send_on_valid_gps",
+    "parameter": "location_valid",
+    "equals": 1,
+    "modality": "should",
+    "effect": "execute_immediately",
+    "witness": "The antenna should send a w immediately if its internal GPS status changes from \"invalid\" to \"valid\".",
+    "evidence": [2]
+  },
+  "context_flag": "location_valid",
+  "scope_witness": "The antenna should send a w immediately if its internal GPS status changes from \"invalid\" to \"valid\"."
+}
