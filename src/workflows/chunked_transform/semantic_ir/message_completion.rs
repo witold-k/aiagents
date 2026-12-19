@@ -11,7 +11,7 @@ use simplelexer::tablelexer::DocumentAnalysis;
 use std::path::PathBuf;
 use std::time::Duration;
 
-const MAX_ADDITIONAL_FOCUSED_PASSES: usize = 8;
+const MAX_ADDITIONAL_LOCAL_PASSES: usize = 8;
 
 #[derive(Debug)]
 pub(in super::super) struct DocumentMessageOptions {
@@ -136,6 +136,7 @@ struct Completion<'a, 'llm> {
     inference_profile: String,
     stage_calls: BTreeMap<String, usize>,
     blocked: BTreeMap<String, String>,
+    last_local_material: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -366,6 +367,7 @@ impl SemanticIr {
             inference_profile,
             stage_calls: BTreeMap::new(),
             blocked: BTreeMap::new(),
+            last_local_material: BTreeMap::new(),
         };
         let before_records: BTreeSet<_> = completion.ir.message_semantics.keys().cloned().collect();
         let before = before_records.len();
@@ -376,6 +378,8 @@ impl SemanticIr {
         let mut semantic_passes = 0;
         let mut strategy_only_passes = 0;
         let mut focused_passes = 0;
+        let mut local_rescans = 0;
+        let mut adaptive_passes = 0;
         let mut interruption = catalogue.interruption;
         let mut stop = if interruption.is_some() {
             "catalogue_interrupted"
@@ -385,24 +389,34 @@ impl SemanticIr {
         while interruption.is_none() {
             let focused = if passes < settings.max_passes {
                 None
-            } else if settings.continue_focused && focused_passes < MAX_ADDITIONAL_FOCUSED_PASSES {
+            } else if settings.continue_focused {
                 let pending = completion.pending_focused_entities();
-                if pending.is_empty() {
-                    if focused_passes > 0 {
+                let affected = completion.affected_local_entities(&pending);
+                if pending.is_empty() && affected.is_empty() {
+                    if adaptive_passes > 0 {
                         stop = "focused_strategies_at_fixed_point";
+                    } else {
+                        stop = "no_progress";
                     }
                     break;
                 }
-                focused_passes += 1;
-                Some(pending)
+                if adaptive_passes == MAX_ADDITIONAL_LOCAL_PASSES {
+                    break;
+                }
+                adaptive_passes += 1;
+                focused_passes += usize::from(!pending.is_empty());
+                local_rescans += usize::from(!affected.is_empty());
+                Some((pending, affected))
             } else {
                 break;
             };
             let before_pass = completion.progress();
             passes += 1;
             let result = match focused {
-                Some(pending) => completion.run_focused_pass(pending),
-                None => completion.pass(),
+                Some((pending, affected)) => completion
+                    .run_focused_pass(pending)
+                    .and_then(|()| completion.pass(Some(&affected))),
+                None => completion.pass(None),
             };
             match result {
                 Ok(()) => {}
@@ -430,8 +444,17 @@ impl SemanticIr {
             } else if before_pass.attempts != after_pass.attempts {
                 strategy_only_passes += 1;
             } else {
-                stop = "no_progress";
-                break;
+                if !settings.continue_focused
+                    || (completion.pending_focused_entities().is_empty()
+                        && completion.affected_local_entities(&[]).is_empty())
+                {
+                    stop = if adaptive_passes > 0 {
+                        "focused_strategies_at_fixed_point"
+                    } else {
+                        "no_progress"
+                    };
+                    break;
+                }
             }
         }
         if matches!(
@@ -466,6 +489,7 @@ impl SemanticIr {
         let termination = match stop {
             "no_progress" => "scheduled_strategies_at_fixed_point",
             "focused_strategies_at_fixed_point" => "focused_strategies_at_fixed_point",
+            "pass_limit" if settings.continue_focused => "adaptive_pass_budget_exhausted",
             "pass_limit" => "pass_budget_exhausted",
             "catalogue_interrupted" | "inference_interrupted" => "provider_interrupted",
             _ => "inference_budget_exhausted",
@@ -502,6 +526,7 @@ impl SemanticIr {
                 "semantic_change_passes": semantic_passes,
                 "strategy_only_passes": strategy_only_passes,
                 "focused_continuation_passes": focused_passes,
+                "local_dependency_rescan_passes": local_rescans,
                 "exhausted_attempts_by_reason": exhausted_reasons,
             },
             "typed_records_before": before,
@@ -524,6 +549,7 @@ impl SemanticIr {
                 "optional_positions": admitted_with_note("source_bound_optional_positions_repair"),
                 "numeric_positions": admitted_with_note("source_bound_numeric_positions_repair"),
                 "units": admitted_with_note("source_bound_unit_repair"),
+                "required_presence": admitted_with_note("source_bound_required_presence_repair"),
                 "named_qualifications": admitted_with_note("source_bound_named_qualification_repair"),
                 "named_enumerations": admitted_with_note("source_bound_named_enumeration_repair"),
                 "composed_payloads": admitted_with_note("independently_reviewed_payload_composition"),
@@ -577,22 +603,19 @@ impl<'document> Completion<'document, '_> {
     }
 
     fn pending_focused_entities(&self) -> Vec<String> {
-        let attempts = &self.checkpoint.message_completion_attempts;
         let mut pending = self
             .ir
             .message_index
             .iter()
             .flatten()
-            .filter_map(|(entity, _)| {
+            .filter_map(|(entity, message)| {
                 let prefix = format!("named_parameter_refinement:{entity}:");
                 let qualification = format!("named_parameter_qualification:{entity}:");
-                if !attempts.iter().any(|(target, attempt)| {
-                    attempt.admitted()
-                        && (target.starts_with(&prefix) || target.starts_with(&qualification))
-                }) || self
-                    .ir
-                    .payload_alternatives(&message_formalization::subject(entity))
-                    .is_some()
+                if message.resolved_declarations().is_none()
+                    || self
+                        .ir
+                        .payload_alternatives(&message_formalization::subject(entity))
+                        .is_some()
                 {
                     return None;
                 }
@@ -637,12 +660,53 @@ impl<'document> Completion<'document, '_> {
         pending.into_iter().map(|(_, entity)| entity).collect()
     }
 
+    fn local_material(&self, entity: &str) -> String {
+        let subject = message_formalization::subject(entity);
+        let response = format!("message_semantic:response:{entity}");
+        let records = [&subject, &response]
+            .into_iter()
+            .flat_map(|owner| {
+                let prefix = format!("{owner}:");
+                self.ir
+                    .message_semantics
+                    .range(prefix.clone()..)
+                    .take_while(move |(id, _)| id.starts_with(&prefix))
+            })
+            .collect::<BTreeMap<_, _>>();
+        let selector = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+            .and_then(|projection| projection.wire_discriminator.as_ref());
+        let shared = [
+            message_framing::RECORD,
+            message_wire::SYNTAX_RECORD,
+            message_packet_payload::RECORD,
+            message_packet_header::RECORD,
+        ]
+        .map(|id| self.ir.message_semantics.get(id));
+        extraction_fingerprint(&json!([records, selector, shared]).to_string(), &[])
+    }
+
+    fn affected_local_entities(&self, focused: &[String]) -> BTreeSet<String> {
+        self.last_local_material
+            .iter()
+            .filter(|(entity, material)| {
+                !focused.contains(entity) && **material != self.local_material(entity)
+            })
+            .map(|(entity, _)| entity.clone())
+            .collect()
+    }
+
     fn run_focused_pass(
         &mut self,
         entities: Vec<String>,
     ) -> Result<(), super::super::WorkflowResult> {
         for entity in entities {
             let before = self.calls();
+            let material = self.local_material(&entity);
+            self.last_local_material.insert(entity.clone(), material);
             let subject = message_formalization::subject(&entity);
             let result = self
                 .refine_named_qualification(&entity)
@@ -654,8 +718,14 @@ impl<'document> Completion<'document, '_> {
         Ok(())
     }
 
-    fn pass(&mut self) -> Result<(), super::super::WorkflowResult> {
+    fn pass(
+        &mut self,
+        selected: Option<&BTreeSet<String>>,
+    ) -> Result<(), super::super::WorkflowResult> {
         use message_batch::ApplicationWireFormat::{Binary, Text};
+        if selected.is_some_and(BTreeSet::is_empty) {
+            return Ok(());
+        }
         let exclusions = message_batch::format_exclusions(&self.ir.graph);
         let text_excluded = exclusions.contains_key(&(None, Text));
         let binary_excluded = exclusions.contains_key(&(None, Binary));
@@ -668,7 +738,10 @@ impl<'document> Completion<'document, '_> {
             message_packet_rules::SHARED,
             message_packet_rules::STREAM_TARGET,
             message_packet_rules::TRANSACTION_TARGET,
-        ] {
+        ]
+        .into_iter()
+        .filter(|_| selected.is_none())
+        {
             let excluded = match stage {
                 message_framing::TARGET | message_packet_rules::STREAM_TARGET => false,
                 message_wire::SYNTAX_TARGET => text_excluded,
@@ -728,7 +801,12 @@ impl<'document> Completion<'document, '_> {
         work.sort_unstable();
         let eligible: BTreeSet<_> = work.iter().map(|(_, _, _, id, _, _)| id.clone()).collect();
         for (_, _, _, entity, local_text, local_binary) in work {
+            if selected.is_some_and(|ids| !ids.contains(&entity)) {
+                continue;
+            }
             let before = self.calls();
+            let material = self.local_material(&entity);
+            self.last_local_material.insert(entity.clone(), material);
             let result = self.complete_local(&entity, local_text, local_binary, &eligible);
             self.save_local_turn(entity, before)?;
             result?;

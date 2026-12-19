@@ -4091,6 +4091,18 @@ fn check_focused_passes(explicit_limit: bool) {
         if explicit_limit { 0 } else { 2 }
     );
     assert_eq!(
+        termination["local_dependency_rescan_passes"],
+        usize::from(!explicit_limit)
+    );
+    assert_eq!(
+        termination["kind"],
+        if explicit_limit {
+            "pass_budget_exhausted"
+        } else {
+            "focused_strategies_at_fixed_point"
+        }
+    );
+    assert_eq!(
         report["counts"]["typed_parameter_records"],
         if explicit_limit { 3 } else { 5 }
     );
