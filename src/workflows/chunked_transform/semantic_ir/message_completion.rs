@@ -1018,25 +1018,9 @@ impl<'document> Completion<'document, '_> {
 
     fn refine_complex(&mut self, entity: &str) -> Result<bool, super::super::WorkflowResult> {
         use super::super::WorkflowResult;
-        let Some(prior) = self
-            .checkpoint
-            .message_formalization_reviews
-            .get(entity)
-            .cloned()
-        else {
+        let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(false);
         };
-        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(false);
-        };
-        if prior.fingerprint != offer.fingerprint()
-            || prior
-                .records
-                .iter()
-                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
-        {
-            return Ok(false);
-        }
         let indexed = offer.indexed_offer(&prior).filter(|candidate| {
             !self.refinement_finished(
                 &format!("indexed_payload_review:{entity}"),
@@ -1393,25 +1377,9 @@ impl<'document> Completion<'document, '_> {
         subject: &str,
     ) -> Result<(), super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently review these proposed changes to the units of the indicated payload positions. Check the original declaration, count, order and prose. Distinguish the quantity represented by each value from the units of related quantities, axis names and events. When two scales could apply, a null replacement means an exact unit cannot be assigned from the source. Keep all other qualifications. Affirm only when each previous unit is contradicted and the proposed replacement follows from the original definition. Reply exactly {"entailed":true} or {"entailed":false}."#;
-        let Some(prior) = self
-            .checkpoint
-            .message_formalization_reviews
-            .get(entity)
-            .cloned()
-        else {
+        let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
-        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(());
-        };
-        if prior.fingerprint != offer.fingerprint()
-            || prior
-                .records
-                .iter()
-                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
-        {
-            return Ok(());
-        }
         let Some(message) = self
             .ir
             .message_index
@@ -1584,25 +1552,9 @@ impl<'document> Completion<'document, '_> {
         &mut self,
         entity: &str,
     ) -> Result<(), super::super::WorkflowResult> {
-        let Some(prior) = self
-            .checkpoint
-            .message_formalization_reviews
-            .get(entity)
-            .cloned()
-        else {
+        let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
-        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(());
-        };
-        if prior.fingerprint != offer.fingerprint()
-            || prior
-                .records
-                .iter()
-                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
-        {
-            return Ok(());
-        }
         for key in offer.named_fields_needing_review(&prior) {
             let Some((context, candidate)) = offer.named_qualification(&prior, key) else {
                 continue;
@@ -1788,25 +1740,9 @@ impl<'document> Completion<'document, '_> {
 
     fn refine_named_field(&mut self, entity: &str) -> Result<(), super::super::WorkflowResult> {
         use super::super::WorkflowResult;
-        let Some(prior) = self
-            .checkpoint
-            .message_formalization_reviews
-            .get(entity)
-            .cloned()
-        else {
+        let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
-        let Some(offer) = FormalizationOffer::new(self.ir, entity, self.source) else {
-            return Ok(());
-        };
-        if prior.fingerprint != offer.fingerprint()
-            || prior
-                .records
-                .iter()
-                .any(|(id, record)| self.ir.message_semantics.get(id) != Some(record))
-        {
-            return Ok(());
-        }
         let keys = offer.named_fields_needing_review(&prior);
         if keys.is_empty() {
             let prefix = format!("named_parameter_refinement:{entity}:");

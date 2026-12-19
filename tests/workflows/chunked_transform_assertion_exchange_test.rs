@@ -4157,11 +4157,8 @@ fn check_named_enum_review(affirmed: bool) {
                      "values":["one","two"],"optional":true,"evidence":[3]},
                 ]})
                 .to_string()
-            } else if prompt
-                .contains("Look for a request whose outgoing field selects a new setting")
-            {
-                "null".into()
             } else if [
+                "Look for a request whose outgoing field selects a new setting",
                 "Interpret the supplied table",
                 "Compare a technical source excerpt",
                 "Find one explicitly supported conditional behavioral rule",
