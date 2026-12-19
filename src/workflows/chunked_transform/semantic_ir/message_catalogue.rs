@@ -846,6 +846,12 @@ impl<'a> Catalogue<'a> {
         let indexed = self.indexed_slots(message);
         let mut witnessed = BTreeMap::new();
         for cell in self.payload_cells(message) {
+            for prefix in message_formalization::explicit_open_prefixes(
+                cell.quote,
+                indexed.keys().map(String::as_str),
+            ) {
+                witnessed.insert(prefix.to_owned(), cell.span);
+            }
             let lower = cell.quote.to_ascii_lowercase();
             let local = message_formalization::observed_indexed_ranges(std::iter::once(cell.quote));
             for clause in lower.split(". ") {

@@ -3254,6 +3254,93 @@ fn an_open_indexed_payload_is_completed_without_shared_framing() {
 }
 
 #[test]
+fn an_owned_numeric_family_can_complete_without_an_indexed_proposal_call() {
+    const SOURCE: &str = concat!(
+        "# Commands\n\n",
+        "<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>",
+        "<tr><td rowspan=\"2\">Sample</td><td>Report input and output readings.</td><td>2(minimum)</td>",
+        "<td>float input frequency, MHzfloat output frequency, MHz(Optional)</td></tr>",
+        "<tr><td colspan=\"2\">Each additional input is identified by an index, starting at index 2 (input2, input3, and so on.) ",
+        "There is no maximum number of input channels. Each additional output is identified by an index, starting at index 2 (output2, output3, and so on.) ",
+        "There is no maximum number of output channels. These extra readings are optional.</td>",
+        "<td>input2=&lt;float input frequency&gt;input3=&lt;float input frequency&gt;(...)output2=output3=(...)</td></tr>",
+        "</table>\n",
+    );
+    let (dir, _, output) = run_fixture_with_options(
+        "indexed-numeric-continued-table",
+        SOURCE,
+        10,
+        false,
+        &[],
+        &[],
+        |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("defines the unconditional on-wire message selector") {
+                r#"{"column":0,"encoding":"text"}"#.into()
+            } else if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+            {
+                "1".into()
+            } else if prompt
+                .contains("Independently verify all of the proposed indexed payload contract")
+            {
+                assert!(prompt.contains("no maximum number of input channels"));
+                assert!(prompt.contains("no maximum number of output channels"));
+                assert!(prompt.contains(r#""minimum_index":2,"prefix":"input""#));
+                assert!(prompt.contains(r#""minimum_index":2,"prefix":"output""#));
+                r#"{"entailed":true}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                r#"{"payload":"partial","fields":[]}"#.into()
+            } else if [
+                "Interpret the supplied table",
+                "Compare a technical source excerpt",
+                "Find one explicitly supported conditional behavioral rule",
+                "Look only for when a numeric payload value requires immediate execution",
+            ]
+            .iter()
+            .any(|part| prompt.contains(part))
+            {
+                "null".into()
+            } else {
+                panic!("unexpected fixture request {prompt}");
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let batch = read_json(&dir.join("generated/manifest.json"));
+    let entity = format!("entity:{}", SOURCE.find("Sample").unwrap());
+    assert_eq!(
+        batch["completion"]["attempts"][format!("indexed_payload_review:{entity}")]["provider_calls"],
+        1
+    );
+    assert_eq!(batch["counts"]["complete_directional_payload_contracts"], 1);
+    assert_eq!(batch["counts"]["indexed_parameter_families"], 2);
+    assert_eq!(batch["counts"]["unresolved_source_indexed_families"], 0);
+    let ir = read_json(&dir.join("audit.json.semantic-ir.json"));
+    for prefix in ["input", "output"] {
+        let fact = &ir["message_semantics"]
+            [format!("message_semantic:{entity}:indexed_layout:key:{prefix}")]["finding"]["fact"];
+        assert_eq!(fact["binding"]["prefix"], prefix);
+        assert_eq!(
+            fact["binding"]["domain"],
+            json!({"minimum":2,"maximum":null})
+        );
+        assert_eq!(fact["unit"], "MHz");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn ordinary_payload_refinement_does_not_require_shared_framing() {
     exercise_incomplete_message_publication(false, false);
 }

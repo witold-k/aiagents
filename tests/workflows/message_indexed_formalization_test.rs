@@ -36,6 +36,26 @@ fn extracts_count_and_exact_literals_for_focused_review() {
 }
 
 #[test]
+fn open_index_clauses_need_a_family_witness_and_preserve_distinct_spellings() {
+    let prefix = ["rx", "tx"];
+    assert_eq!(
+        explicit_open_prefixes(
+            "Each additional Rx begins at index 2 (rx2, rx3, and so on.) There is no maximum number of receivers. No upper limit on the number of Tx ports is defined.",
+            prefix
+        ),
+        BTreeSet::from(["rx", "tx"])
+    );
+    for source in [
+        "Example: No upper limit on the number of Rx ports is defined.",
+        "No upper limit on the number of devices is defined.",
+        "The number of rx fields can be at most 5.",
+    ] {
+        assert!(explicit_open_prefixes(source, prefix).is_empty());
+    }
+    assert!(explicit_open_prefixes("No maximum number of Rx channels.", ["rx", "Rx"]).is_empty());
+}
+
+#[test]
 fn an_existing_indexed_family_does_not_block_completion_of_another_family() {
     let source = "Readings has optional input2= input3= (...) and Output5= Output6= (...).         Both sequences may continue without an upper limit.";
     let span = 0..source.len();

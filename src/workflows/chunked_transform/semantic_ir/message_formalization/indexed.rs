@@ -151,31 +151,42 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         issues: &mut Vec<String>,
         mut request: impl FnMut(&str, &str, u32, bool) -> Result<String, E>,
     ) -> Result<Option<Review>, E> {
-        let draft = self
-            .draft_from_prior(prior)
-            .or_else(|| self.draft_from_enum())
-            .and_then(|proposal| {
-                self.admit(prior, &proposal)
-                    .map(|candidate| (proposal, candidate))
-            });
-        if let Some((proposal, candidate)) = &draft {
-            if self.verify(prior, proposal, candidate, &mut request)? {
-                return Ok(Some(candidate.clone()));
+        let drafts = [
+            self.draft_from_prior(prior),
+            self.draft_from_enum(),
+            self.draft_from_numbered_families(),
+        ];
+        let mut rejected = Vec::<Review>::new();
+        for mut draft in drafts.into_iter().flatten() {
+            self.attach_open_evidence(&mut draft);
+            let Some(candidate) = self.admit(prior, &draft) else {
+                continue;
+            };
+            if rejected
+                .iter()
+                .any(|review| review.records == candidate.records)
+            {
+                continue;
             }
+            if self.verify(prior, &draft, &candidate, &mut request)? {
+                return Ok(Some(candidate));
+            }
+            rejected.push(candidate);
             issues.push("indexed_draft_review_rejected".into());
         }
         let answer = request(INTERPRET, &self.context, 900, false)?;
-        let Ok(proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
+        let Ok(mut proposal) = serde_json::from_str::<Proposal>(&strip_code_fences(&answer)) else {
             issues.push("indexed_proposal_absent_or_malformed".into());
             return Ok(None);
         };
+        self.attach_open_evidence(&mut proposal);
         let Some(candidate) = self.admit(prior, &proposal) else {
             issues.push("indexed_proposal_does_not_bind".into());
             return Ok(None);
         };
-        if draft
-            .as_ref()
-            .is_some_and(|(_, reviewed)| reviewed.records == candidate.records)
+        if rejected
+            .iter()
+            .any(|review| review.records == candidate.records)
         {
             issues.push("indexed_proposal_repeats_rejected_draft".into());
             return Ok(None);
@@ -185,6 +196,12 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             return Ok(None);
         }
         Ok(Some(candidate))
+    }
+
+    fn attach_open_evidence(&self, proposal: &mut Proposal) {
+        for group in &mut proposal.groups {
+            group.evidence.extend(self.open_evidence(&group.prefix));
+        }
     }
 
     fn verify<E>(
@@ -423,6 +440,94 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         })
     }
 
+    fn open_evidence(&self, prefix: &str) -> BTreeSet<usize> {
+        self.base
+            .ordered()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, (id, span))| {
+                self.selected.contains(*id)
+                    && explicit_open_prefixes(
+                        &self.base.source[(**span).clone()],
+                        self.patterns.keys().map(String::as_str),
+                    )
+                    .contains(prefix)
+            })
+            .map(|(index, _)| index + 1)
+            .collect()
+    }
+
+    fn draft_from_numbered_families(&self) -> Option<Proposal> {
+        let count = self.position_count?;
+        if count != self.patterns.len() || count == 0 || count > 12 {
+            return None;
+        }
+        let selected = self.base.ordered();
+        let selected = selected
+            .iter()
+            .enumerate()
+            .filter_map(|(index, (id, span))| {
+                self.selected
+                    .contains(*id)
+                    .then(|| (index + 1, &self.base.source[(*span).clone()]))
+            })
+            .collect::<Vec<_>>();
+        let cardinality_evidence = selected
+            .iter()
+            .filter(|(_, quote)| minimum_count_hint(std::iter::once(*quote)) == Some(count))
+            .map(|(index, _)| *index)
+            .collect::<BTreeSet<_>>();
+        if cardinality_evidence.is_empty() {
+            return None;
+        }
+        let mut definitions = selected.iter().filter_map(|(index, quote)| {
+            let positions = typed_family_positions(quote)?;
+            (positions.len() == count).then_some((*index, positions))
+        });
+        let (type_evidence, fields) = definitions
+            .next()
+            .filter(|_| definitions.next().is_none())?;
+        let mut groups = Vec::new();
+        let mut positions = Vec::new();
+        for (index, (label, value, unit)) in fields.into_iter().enumerate() {
+            let mut matching = self
+                .patterns
+                .iter()
+                .filter(|(prefix, _)| prefix.eq_ignore_ascii_case(label));
+            let (prefix, &minimum_index) = matching.next().filter(|_| matching.next().is_none())?;
+            if groups.iter().any(|group: &Group| &group.prefix == prefix) {
+                return None;
+            }
+            let mut proof = self.open_evidence(prefix);
+            if proof.is_empty() {
+                return None;
+            }
+            proof.extend(selected.iter().filter_map(|(evidence, quote)| {
+                (open_patterns(std::iter::once(*quote)).get(prefix) == Some(&minimum_index))
+                    .then_some(*evidence)
+            }));
+            proof.insert(type_evidence);
+            groups.push(Group {
+                prefix: prefix.clone(),
+                minimum_index,
+                value: value.clone(),
+                unit: Some(unit.to_owned()),
+                evidence: proof,
+            });
+            positions.push(Position {
+                index,
+                value,
+                unit: Some(unit.to_owned()),
+                evidence: BTreeSet::from([type_evidence]),
+            });
+        }
+        Some(Proposal {
+            positions,
+            groups,
+            cardinality_evidence,
+        })
+    }
+
     fn admit(&self, prior: &Review, proposal: &Proposal) -> Option<Review> {
         let indexed: BTreeMap<_, _> = proposal
             .groups
@@ -544,6 +649,10 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             {
                 return None;
             }
+            let declared_open = self.open_evidence(&group.prefix);
+            if !declared_open.is_empty() && declared_open.is_disjoint(&group.evidence) {
+                return None;
+            }
             field(
                 format!("{subject}:indexed_layout:key:{}", group.prefix),
                 Binding::IndexedKey {
@@ -646,6 +755,33 @@ impl<'a, 'doc> Offer<'a, 'doc> {
     }
 }
 
+fn typed_family_positions(quote: &str) -> Option<Vec<(&str, ValueType, &str)>> {
+    let quote = quote.trim();
+    let (marker, value) = [
+        ("float ", ValueType::LogicalDecimal {}),
+        ("decimal ", ValueType::LogicalDecimal {}),
+        ("int ", ValueType::LogicalInteger {}),
+        ("integer ", ValueType::LogicalInteger {}),
+    ]
+    .into_iter()
+    .find(|(marker, _)| quote.starts_with(marker))?;
+    let quote = quote.strip_prefix(marker)?;
+    let quote = quote.strip_suffix("(Optional)").unwrap_or(quote);
+    quote
+        .split(marker)
+        .map(|part| {
+            let (description, unit) = part.trim().rsplit_once(',')?;
+            let label = description.split_whitespace().next()?;
+            let unit = unit.trim();
+            (!unit.is_empty()
+                && unit
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b'/' | b'%')))
+            .then(|| (label, value.clone(), unit))
+        })
+        .collect()
+}
+
 /// Extract short, punctuated lists as candidates for independent review.
 /// A suffix joined to a type word during document conversion is not a literal.
 fn comma_enumerations(quote: &str) -> Vec<BTreeSet<String>> {
@@ -719,6 +855,75 @@ pub(in super::super) fn open_patterns<'a>(
         .into_iter()
         .map(|(prefix, indexes)| (prefix, *indexes.start()))
         .collect()
+}
+
+/// Locate an explicit unbounded-domain clause, and bind it to a family
+/// mentioned in that clause or its immediately preceding index definition.
+pub(in super::super) fn explicit_open_prefixes<'a>(
+    quote: &str,
+    prefixes: impl IntoIterator<Item = &'a str> + Clone,
+) -> BTreeSet<&'a str> {
+    let lower = quote.to_ascii_lowercase();
+    let mut previous = "";
+    let mut matched = BTreeSet::new();
+    for clause in lower
+        .split_terminator('.')
+        .map(|clause| {
+            clause
+                .trim_start_matches(|ch: char| ch.is_whitespace() || ch == ')')
+                .trim_end()
+        })
+        .filter(|clause| !clause.is_empty())
+    {
+        if clause.starts_with("example") || clause.starts_with("command format") {
+            break;
+        }
+        let open = [
+            "no upper limit on the number of",
+            "no maximum number of",
+            "no maximum index",
+            "indices are unbounded",
+        ]
+        .iter()
+        .any(|cue| {
+            clause
+                .strip_prefix("there is ")
+                .unwrap_or(clause)
+                .starts_with(cue)
+        });
+        if open {
+            // A folded descriptive label is unambiguous only when one exact
+            // case-sensitive prefix has that spelling.
+            for prefix in prefixes.clone() {
+                if prefixes
+                    .clone()
+                    .into_iter()
+                    .filter(|other| other.eq_ignore_ascii_case(prefix))
+                    .count()
+                    != 1
+                {
+                    continue;
+                }
+                let name = prefix.to_ascii_lowercase();
+                if contains_token(clause, &name)
+                    || (previous.contains("index")
+                        && contains_token(previous, &name)
+                        && previous
+                            .split(|ch: char| !ch.is_ascii_alphanumeric())
+                            .any(|token| {
+                                token.strip_prefix(&name).is_some_and(|suffix| {
+                                    !suffix.is_empty()
+                                        && suffix.bytes().all(|byte| byte.is_ascii_digit())
+                                })
+                            }))
+                {
+                    matched.insert(prefix);
+                }
+            }
+        }
+        previous = clause;
+    }
+    matched
 }
 
 pub(in super::super) fn observed_indexed_ranges<'a>(
