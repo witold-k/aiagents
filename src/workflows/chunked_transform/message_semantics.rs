@@ -118,6 +118,13 @@ impl Finding {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PrintedSpelling {
+    pub(super) start_byte: usize,
+    pub(super) spelling: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Fact {
     Subject {
@@ -139,6 +146,23 @@ pub(super) enum Fact {
         message: String,
         keys: BTreeSet<String>,
         exactly_one: bool,
+    },
+    /// The exact spelling set in an owned wire definition and its printed
+    /// value table, independently of admission of a complete parameter.
+    NamedValueDomain {
+        message: String,
+        key: String,
+        values: BTreeSet<String>,
+    },
+    EnumerationMeanings {
+        parameter: String,
+        labels: BTreeMap<String, String>,
+    },
+    /// Words actually printed in fenced text for a labelled numeric field.
+    /// Each observation carries its original UTF-8 byte offset.
+    IllustrativeFieldSpellings {
+        parameter: String,
+        observations: Vec<PrintedSpelling>,
     },
     TimeQuantity {
         parameter: String,
@@ -1043,6 +1067,29 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
                 keys.len() >= 2 && keys.iter().all(|key| !key.is_empty())
             }
+            Self::NamedValueDomain {
+                message,
+                key,
+                values,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !key.is_empty() && values.len() >= 2 && values.iter().all(|value| !value.is_empty())
+            }
+            Self::EnumerationMeanings { parameter, labels } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
+                !labels.is_empty()
+                    && labels
+                        .iter()
+                        .all(|(literal, label)| !literal.is_empty() && !label.trim().is_empty())
+            }
+            Self::IllustrativeFieldSpellings {
+                parameter,
+                observations,
+            } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
+                !observations.is_empty()
+                    && observations.iter().all(|word| !word.spelling.is_empty())
+            }
             Self::TimeQuantity { parameter, .. } => {
                 ids.insert((parameter, ReferenceKind::Parameter));
                 true
@@ -1592,8 +1639,11 @@ fn validate_record(
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
                     | Fact::NamedOmissionDefault { .. }
+                    | Fact::NamedValueDomain { .. }
                     | Fact::NamedPresenceGroup { .. }
                     | Fact::TimeQuantity { .. }
+                    | Fact::EnumerationMeanings { .. }
+                    | Fact::IllustrativeFieldSpellings { .. }
                     | Fact::Relationship { .. }
             ) && fact.references(&mut implicit)
                 && !record.evidence.is_empty()

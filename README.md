@@ -173,6 +173,16 @@ Completion follows newly supported local prerequisites within its call and time 
 
 Failure-specific recovery, real provider measurements and the matched production continuation are documented in the [adaptive semantic recovery qualification](docs/reviews/adaptive_semantic_recovery.md).
 
+On a compatible online continuation the scheduler rechecks open semantic
+properties against the current evidence and their dependencies. An incomplete
+message can retain independently supported fields, time references and closed
+value domains. The completion report records the remaining obligations, attempted
+strategies, source cells and reason for stopping. A fixed point can still contain
+unsupported layouts, disputed declarations or rejected field interpretations.
+The revision F qualification includes a matched continuation from nine to eleven
+verified identities and a separate fresh production run.
+[Obligation-driven semantic completeness](docs/reviews/obligation_driven_semantic_completeness.md)
+
 Document-wide runs publish the JSON master under `<stem>_messages-json-ir`
 before Rust generation. Its manifest identifies an immutable snapshot with the
 validated Semantic IR, one JSON file per projected identity, the original

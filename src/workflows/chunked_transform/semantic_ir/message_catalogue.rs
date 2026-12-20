@@ -5,6 +5,9 @@
 
 use super::*;
 
+#[path = "message_catalogue/keyed_domains.rs"]
+mod keyed_domains;
+
 struct Cell<'a> {
     column: usize,
     rowspan: usize,
@@ -845,6 +848,11 @@ impl<'a> Catalogue<'a> {
                 continue;
             };
             let context = contexts.entry(key.to_owned()).or_default();
+            // The one printed key on this row anchors descriptive cells
+            // even when a typeset label and its first sentence run together.
+            context
+                .binding_rows
+                .push(row.cells.iter().map(|c| c.span.clone()).collect());
             context
                 .cells
                 .extend(row.cells.iter().map(|cell| cell.span.clone()));
@@ -917,11 +925,26 @@ impl<'a> Catalogue<'a> {
             return true;
         }
         let mut gaps = self.payload_gaps(ir, entity, message);
-        if gaps.open_key_extensions.is_empty() && gaps.named_presence_groups.is_empty() {
-            return false;
+        let original = self.literal_key_domains(message);
+        // Old receipts can omit domains recovered from neighboring physical
+        // rows. Reconstruct the prior obligation subset exactly. Readiness
+        // always uses the complete current source check.
+        let prior_domains = self.described_key_domains(message);
+        let mut old_domains = self.payload_gaps(ir, entity, message);
+        old_domains
+            .named_enumerations
+            .retain(|name| !prior_domains.contains_key(name) || original.contains_key(name));
+        if self
+            .issue_for_gaps(ir, entity, message, old_domains)
+            .as_ref()
+            == Some(record)
+        {
+            return true;
         }
         gaps.open_key_extensions.clear();
         gaps.named_presence_groups.clear();
+        gaps.named_enumerations
+            .retain(|name| !prior_domains.contains_key(name) || original.contains_key(name));
         self.issue_for_gaps(ir, entity, message, gaps).as_ref() == Some(record)
     }
 
@@ -934,14 +957,11 @@ impl<'a> Catalogue<'a> {
     ) -> Option<Record> {
         use crate::workflows::message_semantics::{Fact, Finding};
         let subject = message_formalization::subject(entity);
-        if message_wire_rust::fact(ir, &format!("{subject}:operative")).is_none()
-            || !(matches!(
-                message_wire_rust::fact(ir, &format!("{subject}:payload_contract")),
-                Some(Fact::PayloadContract { .. })
-            ) || ir.payload_alternatives(&subject).is_some())
-        {
-            return None;
-        }
+        message_wire_rust::fact(ir, &format!("{subject}:operative"))?;
+        let assembled = matches!(
+            message_wire_rust::fact(ir, &format!("{subject}:payload_contract")),
+            Some(Fact::PayloadContract { .. })
+        ) || ir.payload_alternatives(&subject).is_some();
         gaps.named_presence.clear();
         if gaps.is_empty() {
             return None;
@@ -1041,8 +1061,13 @@ impl<'a> Catalogue<'a> {
                             values.iter().any(|witness| witness.value != first.value)
                         })
                     }));
+        let coverage = if assembled {
+            "Source payload obligations lack contract coverage"
+        } else {
+            "Partial payload has unresolved source qualifications or missing fields"
+        };
         let mut issue = format!(
-            "Source payload obligations lack contract coverage (named: {:?}, indexed: {:?}, fixed value: {:?}, positional default: {:?}, named default: {:?}, optional position: {:?})",
+            "{coverage} (named: {:?}, indexed: {:?}, fixed value: {:?}, positional default: {:?}, named default: {:?}, optional position: {:?})",
             gaps.named,
             gaps.indexed,
             gaps.fixed,
@@ -1373,6 +1398,120 @@ impl<'a> Catalogue<'a> {
         }
     }
 
+    /// Reconstruct value labels from an owned wire definition and a separate
+    /// description that identifies the same parameter and closed domain.
+    pub(super) fn enumeration_meanings(
+        &self,
+        message: &MessageProjection,
+        subject: &str,
+        records: &BTreeMap<String, Record>,
+    ) -> BTreeMap<String, Record> {
+        use crate::workflows::message_semantics::{Binding, Fact, Finding, ValueType};
+        let mut meanings = BTreeMap::new();
+        for (id, field) in records {
+            let Some(Fact::Parameter {
+                message: owner,
+                binding: Binding::Key { name, separator },
+                value,
+                ..
+            }) = field.finding.supported_fact()
+            else {
+                continue;
+            };
+            if owner != subject {
+                continue;
+            }
+            let values: BTreeSet<String> = match value {
+                ValueType::CanonicalEnumeration { values }
+                | ValueType::Enumeration {
+                    values,
+                    case_sensitive: true,
+                } => values.clone(),
+                ValueType::IntegerEnumeration { values } => {
+                    values.iter().map(ToString::to_string).collect()
+                }
+                _ => continue,
+            };
+            let domain = values.iter().map(String::as_str).collect::<BTreeSet<_>>();
+            let mut candidates = BTreeMap::<_, BTreeSet<_>>::new();
+            let mut conflicting_domain = false;
+            for row in self.payload_rows(message) {
+                for wire in &row.cells {
+                    let Some(rhs) = wire
+                        .quote
+                        .trim()
+                        .strip_prefix(name)
+                        .and_then(|s| s.trim_start().strip_prefix(separator))
+                        .map(str::trim)
+                    else {
+                        continue;
+                    };
+                    let rhs = rhs
+                        .split_once("(optional)")
+                        .map_or(rhs, |(before, _)| before)
+                        .trim();
+                    let Some(labels) = message_payload_cardinality::labelled_literals(rhs, &domain)
+                    else {
+                        continue;
+                    };
+                    for description in &row.cells {
+                        if wire.column == description.column {
+                            continue;
+                        }
+                        let Some((_, clause)) = description.quote.split_once(&format!("({name})"))
+                        else {
+                            continue;
+                        };
+                        let Some((qualification, set)) = clause.split_once('{') else {
+                            continue;
+                        };
+                        let Some((literals, _)) = set.split_once('}') else {
+                            continue;
+                        };
+                        // A following parameter's explicit key ends the scope of
+                        // this description. A different domain is adverse evidence.
+                        let another_key = qualification.split('(').skip(1).any(|part| {
+                            part.split_once(')').is_some_and(|(key, _)| {
+                                key.starts_with(|c: char| c.is_alphabetic())
+                                    && key.chars().all(|c| c.is_alphanumeric() || c == '_')
+                            })
+                        });
+                        if another_key {
+                            continue;
+                        }
+                        if literals.split(',').map(str::trim).collect::<BTreeSet<_>>() == domain {
+                            candidates.entry(labels.clone()).or_default().extend(
+                                [wire.span, description.span]
+                                    .map(message_formalization::evidence_id),
+                            );
+                        } else {
+                            conflicting_domain = true;
+                        }
+                    }
+                }
+            }
+            if !conflicting_domain
+                && candidates.len() == 1
+                && let Some((labels, evidence)) = candidates.pop_first()
+            {
+                meanings.insert(
+                    format!("{id}:source_enumeration_meanings"),
+                    Record {
+                        requires: [id.clone()].into(),
+                        evidence,
+                        finding: Finding::Structural {
+                            fact: Fact::EnumerationMeanings {
+                                parameter: id.clone(),
+                                labels,
+                            },
+                        },
+                    },
+                );
+            }
+        }
+        meanings
+    }
+
     /// Two separately formatted cells must put the same literal names on
     /// either side of an explicit optional marker in the same owned row.
     pub(super) fn partition_witnesses(
@@ -1515,6 +1654,17 @@ impl<'a> Catalogue<'a> {
         &self,
         message: &MessageProjection,
     ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
+        let mut domains = self.literal_key_domains(message);
+        for (key, witnesses) in self.described_key_domains(message) {
+            domains.entry(key).or_default().extend(witnesses);
+        }
+        domains
+    }
+
+    fn literal_key_domains(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
         let known = self.named_slots(message);
         let mut domains = BTreeMap::<_, Vec<_>>::new();
         for cell in self.payload_cells(message) {
@@ -1587,6 +1737,37 @@ impl<'a> Catalogue<'a> {
                 fields.quote,
                 fields.span,
             )
+        });
+        rows.next().filter(|_| rows.next().is_none())
+    }
+
+    /// The count bounds the questions to ask. It is never a proof that a
+    /// particular index exists or that the whole list consists of positions.
+    pub(super) fn counted_position_column(
+        &self,
+        message: &MessageProjection,
+    ) -> Option<(usize, &Range<usize>, &Range<usize>)> {
+        let mut rows = self.payload_rows(message).filter_map(|row| {
+            let [header, count, _, fields] = self.count_and_field_cells(row)?;
+            let n = count.quote.trim().parse::<usize>().ok().or_else(|| {
+                match message_payload_cardinality::count_cell(header.quote, count.quote)? {
+                    message_payload_cardinality::Bound::Minimum(n) => Some(n),
+                    _ => None,
+                }
+            })?;
+            let tokens = fields.quote.split(|c: char| !c.is_ascii_alphabetic());
+            let type_column = tokens.into_iter().any(|word| {
+                [
+                    "int", "integer", "float", "decimal", "binary", "enum", "string", "text",
+                ]
+                .iter()
+                .any(|ty| word.eq_ignore_ascii_case(ty))
+            });
+            (n > 0 && n <= fields.quote.len() && type_column).then_some((
+                n,
+                count.span,
+                fields.span,
+            ))
         });
         rows.next().filter(|_| rows.next().is_none())
     }
@@ -2103,7 +2284,34 @@ impl<'a> Catalogue<'a> {
                     },
                 ))
             });
+        let domains =
+            self.described_key_domains(message)
+                .into_iter()
+                .filter_map(|(key, witnesses)| {
+                    let first = &witnesses.first()?.values;
+                    if witnesses.iter().any(|w| &w.values != first) {
+                        return None;
+                    }
+                    let fact = Fact::NamedValueDomain {
+                        message: subject.into(),
+                        key: key.into(),
+                        values: first.iter().map(|value| (*value).to_owned()).collect(),
+                    };
+                    let evidence = witnesses
+                        .iter()
+                        .map(|w| message_formalization::evidence_id(w.span))
+                        .collect();
+                    Some((
+                        format!("{subject}:source_named_domain:{key}"),
+                        Record {
+                            evidence,
+                            requires: [subject.to_owned(), operative.clone()].into(),
+                            finding: Finding::Structural { fact },
+                        },
+                    ))
+                });
         defaults
+            .chain(domains)
             .chain(self.named_presence_groups(message, subject))
             .collect()
     }
@@ -2363,6 +2571,7 @@ fn payload_fields<'a>(
 
 #[derive(Default)]
 pub(super) struct NamedContext {
+    pub(super) binding_rows: Vec<Vec<Range<usize>>>,
     pub(super) cells: Vec<Range<usize>>,
     pub(super) optional_headers: Vec<Range<usize>>,
     pub(super) required_header: bool,
@@ -2427,9 +2636,32 @@ fn single_literal(text: &str) -> Option<Literal> {
 fn admits_vendor_defined_keys(text: &str) -> bool {
     text.to_ascii_lowercase()
         .replace('-', " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
         .split(['.', ';', '\n'])
         .any(|clause| {
             let clause = clause.trim();
+            // The permission is independently operative even when the
+            // following syntax is in another cell, or its rendering is damaged.
+            if let Some((_, declaration)) = clause
+                .strip_prefix("in addition to ")
+                .and_then(|intro| intro.split_once(','))
+                && [
+                    "vendor specific keys may be defined",
+                    "vendor defined keys may be defined",
+                ]
+                .iter()
+                .any(|cue| {
+                    declaration.trim().strip_prefix(cue).is_some_and(|tail| {
+                        tail.is_empty()
+                            || tail
+                                .trim_start_matches([',', ' '])
+                                .starts_with("following this syntax:")
+                    })
+                })
+            {
+                return true;
+            }
             [
                 "vendor specific commands",
                 "vendor specific keys",

@@ -162,8 +162,10 @@ impl Offer<'_> {
                 }
             }
         }
-        // Recover a partial interpretation; discovery and alternative layouts have their own strategies.
-        if positions.is_empty()
+        // An exact owned count and type column can ground the first field even
+        // when a whole-payload proposal recovered no positions. A minimum
+        // alone cannot establish that the remaining layout is unconditional.
+        if (positions.is_empty() && (!prefix.exact || self.variant_offer(prior).is_some()))
             || (prefix.exact && !self.named_cells.is_empty())
             || (!prefix.exact && self.named_cells.is_empty())
         {

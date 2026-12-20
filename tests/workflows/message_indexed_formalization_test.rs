@@ -443,7 +443,12 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
             ["rx", "tx"]
         );
         let answer = serde_json::json!({"value":value,"unit":unit,"evidence":[1]}).to_string();
-        let (partial, context) = offer.family_value(&prior, "rx", &answer).unwrap();
+        let (partial, context) = offer
+            .family_draft(&prior, "rx", &answer)
+            .unwrap()
+            .reconcile::<()>(|_| panic!("identical member qualifications need no adjudication"))
+            .unwrap()
+            .unwrap();
         assert!(context.contains(&serde_json::to_string(source).unwrap()));
         assert!(matches!(
             partial.records[&format!("{subject}:indexed_layout:key:rx")]
@@ -468,16 +473,217 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
         assert!(!partial.records.contains_key(&format!("{subject}:rx2")));
         if name == "B" {
             assert!(partial.records.contains_key(&format!("{subject}:tx2")));
-            let changed = serde_json::json!({"value":value,"unit":"Hz","evidence":[1]}).to_string();
+            // Simulate a misqualified concrete member, keeping the original
+            // source cell. Reconciliation is separate from the final family audit.
+            let mut disputed = prior.clone();
+            let member = format!("{subject}:rx2");
+            let original = disputed.records.get_mut(&member).unwrap();
+            let Finding::ModelSupported {
+                fact: Fact::Parameter { unit, .. },
+            } = &mut original.finding
+            else {
+                panic!("concrete member required")
+            };
+            *unit = Some("Hz".into());
+            let proof = original.evidence.clone();
+            let make = || offer.family_draft(&disputed, "rx", &answer).unwrap();
+            let external = Record {
+                requires: [member.clone()].into(),
+                evidence: proof.clone(),
+                finding: Finding::Missing {
+                    issue: "uses a particular indexed member".into(),
+                },
+            };
+            assert!(
+                make()
+                    .has_external_dependents(&[("other:rule".into(), external)].into(), &disputed)
+            );
+            for invalid in [
+                r#"{"decision":"covered","member_evidence":[],"family_evidence":[1]}"#,
+                r#"{"decision":"covered","member_evidence":[1],"family_evidence":[781]}"#,
+            ] {
+                assert_eq!(
+                    make()
+                        .reconcile::<()>(|_| Ok(invalid.into()))
+                        .unwrap()
+                        .unwrap_err(),
+                    "invalid_indexed_member_citation"
+                );
+            }
+            let (recovered, context) = make()
+                .reconcile::<()>(|ctx| {
+                    assert!(
+                        ctx.contains("original_member")
+                            && ctx.contains("MHz")
+                            && ctx.contains("Hz")
+                    );
+                    Ok(
+                        r#"{"decision":"covered","member_evidence":[1],"family_evidence":[1]}"#
+                            .into(),
+                    )
+                })
+                .unwrap()
+                .unwrap();
+            let family = &recovered.records[&format!("{subject}:indexed_layout:key:rx")];
+            assert!(proof.is_subset(&family.evidence));
+            assert!(
+                matches!(family.finding.supported_fact(), Some(Fact::Parameter { unit:Some(unit), .. }) if unit=="MHz")
+            );
+            assert!(
+                disputed.records.contains_key(&member) && !recovered.records.contains_key(&member)
+            );
+            assert!(context.contains("Exact cited passages"));
+            let changed = serde_json::json!({"value":value,"unit":"invented_unit","evidence":[1]})
+                .to_string();
             assert_eq!(
-                offer.family_value(&prior, "rx", &changed).unwrap_err(),
-                "concrete_indexed_key_needs_reconciliation"
+                offer.family_draft(&prior, "rx", &changed).err(),
+                Some("unwitnessed_indexed_value_qualification")
+            );
+            assert_eq!(
+                make()
+                    .reconcile::<()>(|context| {
+                        assert!(context.contains("MHz") && context.contains("Hz"));
+                        Ok(r#"{"decision":"special_case"}"#.into())
+                    })
+                    .unwrap()
+                    .unwrap_err(),
+                "operative_indexed_member_exception"
             );
         }
         let invalid = serde_json::json!({"value":value,"unit":unit,"evidence":[888]}).to_string();
         assert_eq!(
-            offer.family_value(&prior, "tx", &invalid).unwrap_err(),
+            offer.family_draft(&prior, "tx", &invalid).err().unwrap(),
             "invalid_family_source_citation"
         );
     }
+}
+
+#[test]
+fn an_exact_owned_numeric_declaration_can_recover_the_first_missing_field() {
+    let source = "pulse 1 int repeat interval, seconds";
+    let (base, prior) = source_offer(source, "pulse");
+    let offset = source.find("int").unwrap();
+    let count = 6..7;
+    let field = offset..source.len();
+    let prefix =
+        super::super::CountedPrefix::read("Count", "1", &count, &source[field.clone()], &field)
+            .unwrap();
+    let (draft, context) = base.counted_position_candidate(&prior, &prefix).unwrap();
+    let id = format!("{}:repeat_interval", base.subject());
+    assert!(matches!(draft.records[&id].finding.supported_fact(),
+        Some(Fact::Parameter { binding:Binding::Position{index:0}, value:ValueType::LogicalInteger{}, presence:Presence::Required{}, unit:Some(unit),default:None,..}) if unit=="seconds"));
+    assert!(context.contains(source));
+    assert!(
+        !draft
+            .records
+            .contains_key(&format!("{}:payload_contract", base.subject()))
+    );
+    assert!(!prior.records.contains_key(&id));
+}
+
+#[test]
+fn one_counted_field_keeps_its_identity_while_the_remaining_payload_stays_open() {
+    let source = "INFO 2 string: maker and string: series";
+    let (base, prior) = source_offer(source, "INFO");
+    let column = source.find("string").unwrap()..source.len();
+    let task = base.position_task(&prior, 1, 2, &(5..6), &column).unwrap();
+    let candidate = task.source_proposal.as_ref().unwrap();
+    let (review, audit_context) = base.positional_field(&task, &prior, candidate).unwrap();
+    let subject = base.subject();
+    let field = &review.records[&format!("{subject}:series")];
+    assert!(matches!(
+        field.finding.supported_fact(),
+        Some(Fact::Parameter {
+            binding: Binding::Position { index: 1 },
+            value: ValueType::LogicalText {},
+            ..
+        })
+    ));
+    assert_eq!(
+        field.evidence,
+        prior.records[&format!("{subject}:operative")].evidence
+    );
+    assert_eq!(base.missing_positions(&review, 2), [0].into());
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+    );
+    assert!(audit_context.contains(source));
+
+    let mut invalid: serde_json::Value = serde_json::from_str(candidate).unwrap();
+    invalid["at"] = 0.into();
+    assert_eq!(
+        base.positional_field(&task, &prior, &invalid.to_string())
+            .unwrap_err(),
+        "unbound_positional_proposal"
+    );
+    invalid["at"] = 1.into();
+    invalid["evidence"] = serde_json::json!([900]);
+    assert_eq!(
+        base.positional_field(&task, &prior, &invalid.to_string())
+            .unwrap_err(),
+        "invalid_positional_source_locator"
+    );
+    invalid["evidence"] = serde_json::json!([1]);
+    invalid["unit"] = "degrees".into();
+    assert_eq!(
+        base.positional_field(&task, &prior, &invalid.to_string())
+            .unwrap_err(),
+        "positional_qualification_without_source_witness"
+    );
+    assert_eq!(base.missing_positions(&prior, 2), [0, 1].into());
+}
+
+#[test]
+fn the_final_rate_is_recoverable_without_assembling_the_partial_time_tuple() {
+    // The extracted fixture retains the actual normative type and default cells.
+    let original = include_str!("fixtures/rejected-catalogue/sender-table.html");
+    let start = original.find("float1 -AZ").unwrap();
+    let end = start + original[start..].find("</td>").unwrap();
+    let count_start = original[..start].rfind(">5</td>").unwrap() + 1;
+    let default_start = original
+        .find("The antenna may request periodic carrier-to-noise estimates")
+        .unwrap();
+    let default_end = default_start + original[default_start..].find("</td>").unwrap();
+    let count = count_start..count_start + 1;
+    let column = start..end;
+    let definition = default_start..default_end;
+    let (mut offer, mut prior) = source_offer(original, "c");
+    let original_anchor = prior.records[&format!("{}:operative", offer.subject())]
+        .evidence
+        .first()
+        .unwrap()
+        .clone();
+    offer.excerpts = [count.clone(), column.clone(), definition.clone()]
+        .into_iter()
+        .map(|span| (evidence_id(&span), span))
+        .collect();
+    let proof: BTreeSet<_> = offer.excerpts.keys().cloned().collect();
+    let anchor = evidence_id(&column);
+    offer.occurrences.remove(&original_anchor);
+    offer.occurrences.insert(anchor.clone(), proof);
+    offer.declaration_proof = [anchor.clone()].into();
+    prior
+        .records
+        .get_mut(&format!("{}:operative", offer.subject()))
+        .unwrap()
+        .evidence = [anchor].into();
+    let task = offer.position_task(&prior, 4, 5, &count, &column).unwrap();
+    let (candidate, ctx) = offer
+        .positional_field(&task, &prior, task.source_proposal.as_ref().unwrap())
+        .unwrap();
+    let field = &candidate.records[&format!("{}:reporting_rate", offer.subject())];
+    assert!(
+        matches!(field.finding.supported_fact(), Some(Fact::Parameter {binding:Binding::Position{index:4},
+        value:ValueType::LogicalInteger{},unit:Some(unit), presence:Presence::Optional{},default:Some(Literal::Integer(0)),..}) if unit=="Hertz")
+    );
+    assert!(field.evidence.contains(&evidence_id(&definition)));
+    assert!(ctx.contains("fifth parameter"));
+    assert_eq!(offer.missing_positions(&candidate, 5), [0, 1, 2, 3].into());
+    assert!(
+        !candidate
+            .records
+            .contains_key(&format!("{}:payload_contract", offer.subject()))
+    );
 }

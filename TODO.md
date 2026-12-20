@@ -65,6 +65,9 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Recover exact unconditional immediate response clauses independently of codec readiness.
 - [x] Check outgoing cardinality and field presence against owned source evidence. Preserve receiver tolerance and quarantine codecs that fail original rejection examples.
 - [x] Continue indexed and named-field recovery from partial facts, including after a compatible online checkpoint resumes.
+- [x] Qualify property-level scheduling, independent partial-field validation and concrete indexed-member reconciliation on the historical corpus and a matched production continuation. [Measurements and limitations](docs/reviews/obligation_driven_semantic_completeness.md)
+- [ ] Qualify a live continuation starting with the seven-identity master and its original compatible checkpoint when those inputs become available. Verify the four partial timestamps and the four absent indexed families on that exact input.
+- [ ] Represent separately admitted open extension namespaces and multiple directional payloads. Retain the source-backed bounds, value domains and unresolved cross-message constraints.
 - [ ] Qualify the exact latest OpenAMIP checkpoint online. Compare source-backed changes for F, S, M, T and declarations with unresolved authority, then measure the production coverage on the same input.
 - [ ] Qualify disputed authority, discriminator and payload recovery on a matched clean OpenAMIP extraction. Extend retrieval for qualified responses, named scope-dependent defaults, and cross-message indexed configuration constraints.
 

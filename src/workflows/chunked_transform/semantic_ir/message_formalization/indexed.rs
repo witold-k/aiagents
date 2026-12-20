@@ -45,6 +45,67 @@ struct Proposal {
     cardinality_evidence: BTreeSet<usize>,
 }
 
+pub(in super::super) const MEMBER_REVIEW: &str = r#"Adjudicate one previously accepted literal key against the proposed indexed declaration. Read both original sets of numbered citations. Check exact member ownership, index, domain, unit, required or optional presence, fixed values, omission default and conditional exceptions. Return {"decision":"covered","member_evidence":[1],"family_evidence":[2]} only if the earlier discrepancy is an illustrative instance or an incorrect extraction and the normative declaration establishes the general rule for this exact index. Cite original excerpts for both claims. For an operative exception return {"decision":"special_case"} and for insufficient or contradictory evidence return {"decision":"unresolved"}."#;
+
+struct MemberCheck {
+    context: String,
+    original: BTreeSet<usize>,
+    family: BTreeSet<usize>,
+}
+
+pub(in super::super) struct FamilyDraft {
+    candidate: Review,
+    context: String,
+    conflicts: Vec<MemberCheck>,
+    members: BTreeSet<String>,
+}
+
+impl FamilyDraft {
+    /// A concrete member can be a condition or behavioral operand. A family
+    /// does not identify that individual instance in those dependent facts.
+    pub(in super::super) fn has_external_dependents(
+        &self,
+        records: &BTreeMap<String, Record>,
+        prior: &Review,
+    ) -> bool {
+        records.iter().any(|(id, r)| {
+            !prior.records.contains_key(id) && !self.members.is_disjoint(&r.requires)
+        })
+    }
+
+    pub(in super::super) fn reconcile<E>(
+        self,
+        mut review: impl FnMut(&str) -> Result<String, E>,
+    ) -> Result<Result<(Review, String), &'static str>, E> {
+        #[derive(Deserialize)]
+        #[serde(tag = "decision", rename_all = "snake_case", deny_unknown_fields)]
+        enum Decision {
+            Covered {
+                member_evidence: BTreeSet<usize>,
+                family_evidence: BTreeSet<usize>,
+            },
+            SpecialCase,
+            Unresolved,
+        }
+        for conflict in self.conflicts {
+            match parse_stage_response::<Decision>(&review(&conflict.context)?) {
+                Ok(Decision::Covered {
+                    member_evidence,
+                    family_evidence,
+                }) if !member_evidence.is_empty()
+                    && member_evidence.is_subset(&conflict.original)
+                    && !family_evidence.is_empty()
+                    && family_evidence.is_subset(&conflict.family) => {}
+                Ok(Decision::Covered { .. }) => return Ok(Err("invalid_indexed_member_citation")),
+                Ok(Decision::SpecialCase) => return Ok(Err("operative_indexed_member_exception")),
+                Ok(Decision::Unresolved) => return Ok(Err("unresolved_concrete_indexed_member")),
+                Err(reason) => return Ok(Err(reason)),
+            }
+        }
+        Ok(Ok((self.candidate, self.context)))
+    }
+}
+
 pub(in super::super) struct Offer<'a, 'doc> {
     base: &'a super::Offer<'doc>,
     selected: BTreeSet<String>,
@@ -360,12 +421,12 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         )
     }
 
-    pub(in super::super) fn family_value(
+    pub(in super::super) fn family_draft(
         &self,
         prior: &Review,
         prefix: &str,
         reply: &str,
-    ) -> Result<(Review, String), &'static str> {
+    ) -> Result<FamilyDraft, &'static str> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Answer {
@@ -416,26 +477,108 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             })
             .collect::<Option<BTreeSet<_>>>()
             .ok_or("invalid_family_source_citation")?;
+        let witnessed = |literal: &str| {
+            evidence.iter().any(|id| {
+                contains_token(&self.base.source[self.base.excerpts[id].clone()], literal)
+            })
+        };
+        if answer.unit.as_deref().is_some_and(|unit| !witnessed(unit))
+            || match &answer.value {
+                ValueType::CanonicalEnumeration { values } => {
+                    values.iter().any(|value| !witnessed(value))
+                }
+                ValueType::IntegerEnumeration { values } => {
+                    values.iter().any(|value| !witnessed(&value.to_string()))
+                }
+                _ => false,
+            }
+        {
+            return Err("unwitnessed_indexed_value_qualification");
+        }
         let subject = self.base.subject();
         let mut revised = prior.clone();
         let concrete = self.concrete_members(prior, prefix);
+        let mut conflicts = Vec::new();
+        let mut requires = BTreeSet::from([subject.clone(), format!("{subject}:operative")]);
+        let family_numbers: BTreeSet<_> = ordered
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, _))| evidence.contains(*id))
+            .map(|(index, _)| index + 1)
+            .collect();
+        let mut owned = self.selected.clone();
+        if let Some(record) = prior.records.get(&format!("{subject}:operative")) {
+            for anchor in &record.evidence {
+                if let Some(occurrence) = self.base.occurrences.get(anchor) {
+                    owned.extend(occurrence.iter().cloned());
+                }
+            }
+        }
+        let members = concrete
+            .keys()
+            .map(|id| (**id).clone())
+            .collect::<BTreeSet<_>>();
         for (id, field) in &concrete {
-            // A family can subsume a literal instance only when every admitted
-            // qualification is preserved and its original evidence is traceable.
-            if !matches!(&field.finding, Finding::ModelSupported {fact:Fact::Parameter {
-                message,binding:Binding::Key { name,separator },value,unit,presence: Presence::Optional {}, default:None
-            }} if message==&subject && separator=="=" && value==&answer.value && unit==&answer.unit
-                  && name.strip_prefix(prefix).is_some_and(|suffix|domain.contains(suffix)))
+            let Finding::ModelSupported {
+                fact:
+                    Fact::Parameter {
+                        message,
+                        binding: Binding::Key { name, separator },
+                        value,
+                        unit,
+                        presence,
+                        default,
+                    },
+            } = &field.finding
+            else {
+                return Err("indexed_member_assurance_or_binding_conflict");
+            };
+            if message != &subject
+                || separator != "="
+                || !name
+                    .strip_prefix(prefix)
+                    .is_some_and(|suffix| domain.contains(suffix))
+            {
+                return Err("indexed_member_outside_declared_binding");
+            }
+            if field.evidence.is_empty() || !field.evidence.is_subset(&owned) {
+                return Err("indexed_member_evidence_outside_operative_definition");
+            }
+            if value != &answer.value
+                || unit != &answer.unit
+                || !matches!(presence, Presence::Optional {})
+                || default.is_some()
                 || !field.evidence.is_subset(&self.selected)
             {
-                return Err("concrete_indexed_key_needs_reconciliation");
+                let original = ordered
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (id, _))| field.evidence.contains(*id))
+                    .map(|(index, _)| index + 1)
+                    .collect::<BTreeSet<_>>();
+                let passages = evidence.union(&field.evidence).cloned().collect();
+                let context = format!(
+                    "{}\n{}",
+                    self.base.context(Some(&passages)),
+                    serde_json::json!({
+                        "original_member":field,"member_citations":original,"family_citations":family_numbers,
+                        "family":{"prefix":prefix,"separator":"=","minimum":minimum,"maximum":null,
+                            "domain":answer.value,"unit":answer.unit,"optional":true,"default":null},
+                    })
+                );
+                conflicts.push(MemberCheck {
+                    context,
+                    original,
+                    family: family_numbers.clone(),
+                });
             }
             evidence.extend(field.evidence.iter().cloned());
+            requires.extend(field.requires.iter().cloned());
             revised.records.remove(*id);
         }
         let id = format!("{subject}:indexed_layout:key:{prefix}");
         let record = Record {
-            requires: BTreeSet::from([subject.clone(), format!("{subject}:operative")]),
+            requires,
             evidence,
             finding: Finding::ModelSupported {
                 fact: Fact::Parameter {
@@ -461,7 +604,12 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             serde_json::json!(record),
             self.base.context(Some(&record.evidence))
         );
-        Ok((candidate, context))
+        Ok(FamilyDraft {
+            candidate,
+            context,
+            conflicts,
+            members,
+        })
     }
 
     fn attach_open_evidence(&self, proposal: &mut Proposal) {

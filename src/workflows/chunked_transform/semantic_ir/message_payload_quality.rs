@@ -78,14 +78,26 @@ impl UnitConflict<'_> {
             *unit = self.documented_unit.map(str::to_owned);
             field.evidence.extend(self.evidence.iter().cloned());
         }
-        let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
-        let contract = candidate.records.values_mut().find(|record| {
+        // A partial review can carry supported parameters without an envelope.
+        // Refresh the existing envelope's evidence only when one is present.
+        if candidate.records.values().any(|record| {
             matches!(
                 record.finding.supported_fact(),
                 Some(Fact::PayloadContract { .. })
             )
-        })?;
-        contract.evidence = proof;
+        }) {
+            let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
+            let contract = candidate.records.values_mut().find(|record| {
+                matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::PayloadContract { .. })
+                )
+            })?;
+            if !matches!(contract.finding, Finding::ModelSupported { .. }) {
+                return None;
+            }
+            contract.evidence = proof;
+        }
         Some(candidate)
     }
 }
@@ -119,10 +131,7 @@ pub(super) fn restore_positional_default(
     else {
         return None;
     };
-    if !matches!(
-        domain,
-        ValueType::LogicalDecimal {} | ValueType::Decimal { .. }
-    ) || !domain.contains_literal(value)
+    if !domain.contains_literal(value)
         || matches!(presence, Presence::Conditional { .. })
         || (matches!(presence, Presence::Optional {}) && default.as_ref() == Some(value))
     {
@@ -310,26 +319,47 @@ fn decimal_positions<'a>(
     subject: &str,
     count: usize,
 ) -> impl Iterator<Item = (&'a str, Option<&'a str>)> {
-    let parameters = match records
+    let envelope = records
         .get(&format!("{subject}:payload_contract"))
-        .and_then(|record| record.finding.supported_fact())
-    {
+        .and_then(|record| record.finding.supported_fact());
+    let parameters = match envelope {
         Some(Fact::PayloadContract { parameters, .. }) => Some(parameters),
         _ => None,
     };
-    parameters.into_iter().flatten().filter_map(move |id| {
-        let record = records.get(id)?;
-        let Fact::Parameter {
-            binding: Binding::Position { index },
-            unit,
-            value: ValueType::LogicalDecimal {} | ValueType::Decimal { .. },
-            ..
-        } = record.finding.supported_fact()?
-        else {
-            return None;
-        };
-        (*index < count).then_some((id.as_str(), unit.as_deref()))
-    })
+    // A row-level ordinal is ambiguous across alternatives. Also exclude
+    // positions claimed by multiple records, even with different value types.
+    let alternative_layout = records.values().any(|record| matches!(
+        record.finding.supported_fact(), Some(Fact::PayloadAlternatives { message, .. }) if message == subject
+    ));
+    let mut positions = BTreeMap::new();
+    if parameters.is_some() || !alternative_layout {
+        for (id, record) in records {
+            if parameters.is_some_and(|members| !members.contains(id)) {
+                continue;
+            }
+            if let Some(Fact::Parameter {
+                message,
+                binding: Binding::Position { index },
+                value,
+                unit,
+                ..
+            }) = record.finding.supported_fact()
+                && message == subject
+                && *index < count
+            {
+                let field = matches!(
+                    value,
+                    ValueType::LogicalDecimal {} | ValueType::Decimal { .. }
+                )
+                .then_some((id.as_str(), unit.as_deref()));
+                positions
+                    .entry(*index)
+                    .and_modify(|slot| *slot = None)
+                    .or_insert(field);
+            }
+        }
+    }
+    positions.into_values().flatten()
 }
 
 pub(super) fn conflicting_fields<'a>(
@@ -347,3 +377,7 @@ pub(super) fn conflicting_fields<'a>(
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/workflows/message_payload_quality_test.rs"]
+mod tests;

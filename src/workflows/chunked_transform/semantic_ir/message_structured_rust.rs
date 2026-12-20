@@ -276,6 +276,7 @@ impl<'a> Alternatives<'a> {
 
 pub(super) struct FieldSpec<'a> {
     source_label: Option<&'a str>,
+    meanings: Option<&'a BTreeMap<String, String>>,
     pub(super) id: &'a str,
     pub(super) binding: &'a Binding,
     pub(super) domain: Domain<'a>,
@@ -427,7 +428,17 @@ impl<'a> Layout<'a> {
                 Binding::IndexedKey { prefix, .. } => Some(prefix.as_str()),
                 Binding::Payload {} => None,
             };
+            let meanings = ir
+                .message_semantics
+                .get(&format!("{id}:source_enumeration_meanings"))
+                .and_then(|record| match &record.finding {
+                    Finding::Structural {
+                        fact: Fact::EnumerationMeanings { parameter, labels },
+                    } if parameter == id => Some(labels),
+                    _ => None,
+                });
             fields.push(FieldSpec {
+                meanings,
                 source_label,
                 id,
                 binding,

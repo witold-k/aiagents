@@ -29,6 +29,8 @@ const ROW_NAME_JSON: &str = r#"
 root ::= ws "{" ws "\"role\"" ws ":" ws ("\"other\"" | "\"name_choice\"" ws "," ws "\"choice\"" ws ":" ws [1-9] [0-9]*) ws "}" ws
 ws ::= [ \t\r\n]*
 "#;
+const ALLOCATED_IDENTIFIER: &str = r#"Independently identify the allocated message identifier in this operative table row. Two different strings occur in the supplied original cells. One may describe what the message does. Using the table caption, selector-column position, identifiers in the comparison context and original row, choose the exact identifier that a sender transmits. Return {"role":"name_choice","choice":1} using the actual option number, or {"role":"other"} if the row or selector is ambiguous. A descriptive name alone is insufficient."#;
+const ADJUDICATE_ALLOCATED_ROW: &str = r#"Independently assess the selected row on its own original evidence. The neighboring control is included only to distinguish an allocation from a reserved entry. Does the current table and sender context directly assign the selected identifier to a message with an operative instruction or defined payload? Inspect the exact selected cell, its count, fields and description. Exclude an example, revision, reserved value, reference, or field within another message. Return {"role":"operative_row","name":"exact selected identifier"} if established, otherwise {"role":"other"}."#;
 const CONTINUATION_ROW_AUTHORITY: &str = r#"Independently decide whether the selected cell in this exact row names a current application message. The column was retrieved using a matching heading layout or repeated caption elsewhere. That match alone does not establish this table's purpose. Use the actual table caption, row and neighboring rows. A current row may start with a short identifier followed by its description. An example, status or parameter field, revision entry, reserved row or continuation of a previous message's payload is not a declaration. Return exactly {"role":"declaration"} for a full-cell identifier, {"role":"named_declaration","name":"exact leading identifier"} for a separately spaced leading identifier, or {"role":"other"} if uncertain."#;
 const TABLE_CONFIRMATION: &str = r#"Verify the proposed current message catalogue classification against the source context. Its rows must enumerate entire application messages that can be independently sent or received, not data elements carried by another command or report. A catalogue may include reserved rows or parameter continuations as well as definitions. Reject worked examples, filled-in packet layouts, historical lists and tables of status, telemetry or error fields included within an application message. Confirm that the proposed column holds identifiers of entire messages. Return exactly {"role":"catalogue","identifier_column":0} using the actual proposed grid column, or {"role":"other"} if it is unsupported."#;
 const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
@@ -96,7 +98,7 @@ fn review_authority(
             Err(error) => Err(error),
         };
     }
-    let response = if prompt == ROW_NAME_RECOVERY {
+    let response = if matches!(prompt, ROW_NAME_RECOVERY | ALLOCATED_IDENTIFIER) {
         llm.evidence_review(|| llm.run_text_grammar_step(&request, context, tokens, ROW_NAME_JSON))
     } else {
         llm.run_semantic_text_step(
@@ -110,6 +112,7 @@ fn review_authority(
                     | TABLE_CONFIRMATION
                     | CONTINUATION_ROW_AUTHORITY
                     | CONFIRM_CAPTION_ROW
+                    | ADJUDICATE_ALLOCATED_ROW
             ),
         )
     };
@@ -1120,6 +1123,7 @@ fn reserved_control(row: &PhysicalRow<'_>, column: usize) -> bool {
 }
 
 fn compare_caption_allocation<E>(
+    source: &str,
     rows: [&PhysicalRow<'_>; 3],
     caption: &str,
     rule: &str,
@@ -1154,8 +1158,82 @@ fn compare_caption_allocation<E>(
         "table_span":table_span, "candidate_row_spans":ordered.map(|r| &r.source.span),
         "candidates":ordered.map(|r| serde_json::json!({"row":r.grid_row, "original":r.source.quote})),
     });
+    let Authority::AllocationRoles { roles } = ask(ALLOCATION_ROLES, &context.to_string())? else {
+        return Ok(false);
+    };
+    if roles == expected {
+        return Ok(true);
+    }
+    // A group rejection can concern the comparison peer rather than the
+    // selected entry. A fresh row-level review must establish the latter.
+    if roles.len() != ordered.len()
+        || !ordered.iter().zip(&roles).all(|(row, role)| {
+            (row.grid_row != rows[0].grid_row || role == "allocated")
+                && (row.grid_row != reserved || role == "reserved")
+        })
+    {
+        return Ok(false);
+    }
+    let Some(cell) = rows[0]
+        .cells
+        .iter()
+        .find(|c| c.grid_column == column && c.colspan == 1)
+    else {
+        return Ok(false);
+    };
+    let context = serde_json::json!({
+        "caption":caption, "shared_first_field_rule":rule, "table_span":table_span,
+        "row_span":rows[0].source.span, "original_row":rows[0].source.quote,
+        "selected_cell":cell.source.quote, "reserved_control":rows[2].source.quote,
+    });
+    let Authority::OperativeRow { name } = ask(ADJUDICATE_ALLOCATED_ROW, &context.to_string())?
+    else {
+        return Ok(false);
+    };
+    let identifier = cell.source.quote.trim();
+    if name == identifier {
+        return Ok(true);
+    }
+    // A reviewer can affirm the row but return its descriptive title. The
+    // different name is never used as a locator. Resolve the specific column
+    // independently, only when both competing strings occur in this row.
+    if name.trim().is_empty()
+        || !rows[0]
+            .cells
+            .iter()
+            .any(|other| other.grid_column != column && other.source.quote.contains(&name))
+    {
+        return Ok(false);
+    }
+    let mut options = [identifier, name.as_str()];
+    options.sort();
+    let mut context = context;
+    context["name_options"] = serde_json::json!(
+        options
+            .iter()
+            .enumerate()
+            .map(|(i, name)| serde_json::json!({"choice":i+1,"name":name}))
+            .collect::<Vec<_>>()
+    );
+    let examples = crate::utils::stringutils::iter_fenced_blocks(source)
+        .into_iter()
+        .flat_map(|block| {
+            block
+                .content
+                .lines()
+                .filter(|line| {
+                    line.len() <= 1500 && line.split_ascii_whitespace().next() == Some(identifier)
+                })
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .take(3)
+        .collect::<Vec<_>>();
+    context["original_transcript_lines_for_comparison"] = serde_json::json!(examples);
+    context["identifier_grid_column"] = serde_json::json!(column);
+    context["comparison_row"] = serde_json::json!(rows[1].source.quote);
     Ok(
-        matches!(ask(ALLOCATION_ROLES,&context.to_string())?, Authority::AllocationRoles { roles } if roles == expected),
+        matches!(ask(ALLOCATED_IDENTIFIER, &context.to_string())?, Authority::NameChoice {choice} if choice.checked_sub(1).and_then(|i| options.get(i)) == Some(&identifier)),
     )
 }
 
@@ -1289,6 +1367,7 @@ fn recover_caption_rows<E>(
         };
         for (row, locator) in disputed.into_iter().take(ROWS_PER_REVIEW) {
             if compare_caption_allocation(
+                analysis.source,
                 [row, peer, control],
                 caption,
                 rule,

@@ -592,6 +592,24 @@ validates each selected arm against its own contract. Context-selected layouts,
 variant-specific replies and incomplete branches remain gated. A selector
 alone establishes neither payload completeness nor behavioral assurance.
 
+### Source-backed field qualifications
+
+Semantic IR version 15 can carry field qualifications before a full payload
+is admitted. A structural `named_value_domain` identifies the message, key
+and exact literal set established by its owned wire cell and separate value
+descriptions. An `enumeration_meanings` record depends on a typed closed
+parameter and maps transmitted literals to their documented labels. A separate
+`illustrative_field_spellings` record can cite a different spelling in fenced
+text. Each observation contains the original UTF-8 start byte and spelling.
+Validation reconstructs all three record types from original source evidence.
+Only the parameter's admitted literal domain participates in wire decoding.
+
+Time and unit checks also apply to unique, partially recovered positions.
+The source clause can establish a time reference while leaving its unit
+unspecified. The scheduler reports remaining field bindings, attempted strategies
+and prerequisite fingerprints alongside the existing checkpoint attempt history.
+[Matched semantic recovery qualification](reviews/obligation_driven_semantic_completeness.md)
+
 ## Automatic message formalization
 
 Schema 4 supports bounded automatic formalization for selected message

@@ -2120,6 +2120,7 @@ fn the_text_key_is_not_a_one_value_enumeration() {
             cells: vec![desc, binding.clone()],
             optional_headers: vec![header],
             required_header: false,
+            ..Default::default()
         },
     );
     offer.named_cells.insert("name".into(), vec![binding]);
@@ -2213,4 +2214,39 @@ fn the_live_worked_example_receipt_keeps_its_original_subject_without_operative_
             .without_example_authority("different subject")
             .is_none()
     );
+}
+
+#[test]
+fn duplicate_properties_do_not_overwrite_a_domain_or_ground_an_exhaustive_proposal() {
+    let valid = r#"{"id":"other","at":1,"type":"integer","optional":false,"evidence":[1]}"#;
+    for invalid in [
+        r#"{"id":"x","at":0,"type":"integer","type":"decimal","optional":false,"evidence":[1]}"#,
+        r#"{"id":"x","at":{"name":"x","name":"y","separator":"="},"type":"integer","optional":false,"evidence":[1]}"#,
+    ] {
+        assert!(parse_named_field(invalid, "x").is_none());
+        let reply = format!(r#"{{"payload":"complete","fields":[{valid},{invalid}]}}"#);
+        let proposal = Proposal::parse(&reply);
+        assert!(!proposal.fields_well_formed);
+        assert_eq!(proposal.fields.len(), 1);
+        assert_eq!(proposal.fields[0].id, "other");
+    }
+}
+
+#[test]
+fn a_field_locator_repair_cannot_replace_the_value_or_guess_an_original_excerpt() {
+    let proposal = r#"{"id":"amount","at":0,"type":"integer","optional":false,"evidence":[89]}"#;
+    let mut field = parse_stage_response::<Field>(proposal).unwrap();
+    for invalid in [
+        r#"{"evidence":[]}"#,
+        r#"{"evidence":[1,89]}"#,
+        r#"{"evidence":[1],"type":"text"}"#,
+        r#"{"evidence":[89],"evidence":[1]}"#,
+        "null",
+    ] {
+        assert!(!field.replace_citations(invalid, |n| n == 1));
+        assert_eq!(field.evidence, [89].into());
+    }
+    assert!(field.replace_citations(r#"{"evidence":[1]}"#, |n| n == 1));
+    assert_eq!(field.evidence, [1].into());
+    assert!(matches!(field.value, FieldValue::Integer));
 }

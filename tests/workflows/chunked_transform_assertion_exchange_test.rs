@@ -4188,7 +4188,8 @@ fn check_focused_passes(explicit_limit: bool) {
     let termination = &report["completion"]["termination"];
     assert_eq!(
         termination["focused_continuation_passes"],
-        if explicit_limit { 0 } else { 2 }
+        // Each focused turn now spends at most one inference strategy on this entity.
+        if explicit_limit { 0 } else { 4 }
     );
     assert_eq!(
         termination["local_dependency_rescan_passes"],
@@ -5513,10 +5514,12 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
     let (dir, _, output) = run_fixture_with_options(
         &format!("independent-tuple-reaudit-{affirmed}-{default_known}-{epochal}-{focused_epoch}"),
         &source,
-        if default_known && !focused_epoch {
-            16
-        } else {
+        if !default_known {
+            18
+        } else if focused_epoch {
             17
+        } else {
+            16
         },
         false,
         &[],
@@ -5541,6 +5544,13 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
                     {"id":"end","at":1,"type":"decimal","unit":"degrees","optional":false,"evidence":[3]},
                     {"id":"rate","at":2,"type":"integer","unit":"Hertz","optional":default_known,"default":default_known.then_some(0),"evidence":[3]},
                 ]}).to_string()
+            } else if prompt
+                .contains("Independently verify the proposed default on this one positional field")
+            {
+                assert!(!default_known);
+                assert!(prompt.contains("Default rate is zero if not present"));
+                // Decline the isolated change so the existing joint tuple audit is exercised.
+                r#"{"entailed":false}"#.into()
             } else if prompt.contains("Independently review these proposed changes to the units") {
                 assert!(default_known);
                 assert!(prompt.contains("float1 start, float2 end"));
@@ -6367,7 +6377,7 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
         let (dir, _, output) = run_fixture_with_options(
             &format!("archived-bound-field-{name}"),
             &source,
-            if name == "M" { 19 } else { 13 },
+            if name == "M" { 20 } else { 15 },
             false,
             &[],
             &[],
@@ -6428,6 +6438,12 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
                         .as_str()
                         .unwrap()
                         .into();
+                }
+                if prompt.contains("The proposed field cites an unavailable excerpt") {
+                    assert!(prompt.contains("Proposed field:"));
+                    // The original bad citation remains unresolved here. The
+                    // independent binding-only strategy must still be tried.
+                    return "null".into();
                 }
                 if prompt.contains("The exact on-wire name and equals separator are already bound")
                 {

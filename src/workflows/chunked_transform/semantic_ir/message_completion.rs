@@ -11,6 +11,9 @@ use simplelexer::tablelexer::DocumentAnalysis;
 use std::path::PathBuf;
 use std::time::Duration;
 
+#[path = "message_completion/obligations.rs"]
+mod obligations;
+
 const MAX_ADDITIONAL_LOCAL_PASSES: usize = 32;
 
 #[derive(Debug)]
@@ -137,6 +140,7 @@ struct Completion<'a, 'llm> {
     stage_calls: BTreeMap<String, usize>,
     blocked: BTreeMap<String, String>,
     last_local_material: BTreeMap<String, String>,
+    last_shared_material: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -368,6 +372,7 @@ impl SemanticIr {
             stage_calls: BTreeMap::new(),
             blocked: BTreeMap::new(),
             last_local_material: BTreeMap::new(),
+            last_shared_material: None,
         };
         let before_records: BTreeSet<_> = completion.ir.message_semantics.keys().cloned().collect();
         let before = before_records.len();
@@ -394,8 +399,9 @@ impl SemanticIr {
                 None
             } else if settings.continue_focused {
                 let pending = completion.pending_focused_entities();
-                let affected = completion.affected_local_entities(&pending);
-                if pending.is_empty() && affected.is_empty() {
+                let affected =
+                    completion.affected_local_entities(&completion.focused_entities(false));
+                if pending.is_empty() && affected.is_empty() && !completion.shared_needs_review() {
                     if adaptive_passes > 0 {
                         stop = "focused_strategies_at_fixed_point";
                     } else {
@@ -459,15 +465,19 @@ impl SemanticIr {
             } else if before_pass.attempts != after_pass.attempts {
                 strategy_only_passes += 1;
             } else {
-                if !settings.continue_focused
-                    || (completion.pending_focused_entities().is_empty()
-                        && completion.affected_local_entities(&[]).is_empty())
-                {
+                let more_work = !completion.pending_focused_entities().is_empty()
+                    || !completion.affected_local_entities(&[]).is_empty()
+                    || completion.shared_needs_review();
+                if !more_work {
                     stop = if adaptive_passes > 0 {
                         "focused_strategies_at_fixed_point"
                     } else {
                         "no_progress"
                     };
+                    break;
+                }
+                if !settings.continue_focused && passes >= settings.max_passes {
+                    stop = "pass_limit";
                     break;
                 }
             }
@@ -605,17 +615,26 @@ impl SemanticIr {
                 })
                 .count()
         };
+        let pending_properties = completion.pending_focused_entities();
+        let coverage_after = completion.semantic_coverage();
+        let termination_class = obligations::stop_class(
+            termination,
+            open_requirements,
+            &findings_by_state,
+            &coverage_after,
+        );
         let report = json!({
             "stop": stop,
             "passes": passes,
             "termination": {
                 "kind": termination,
+                "classification":termination_class,
                 "tracked_requirement_state": tracked_state,
                 "operative_requirements_by_status": requirement_statuses,
                 "open_operative_requirements": open_requirements,
                 "message_findings_by_state": findings_by_state,
                 "explicit_resource_exhaustion": matches!(termination, "adaptive_pass_budget_exhausted" | "pass_budget_exhausted" | "inference_budget_exhausted"),
-                "pending_focused_entities": completion.pending_focused_entities(),
+                "pending_focused_entities": pending_properties,
                 "messages_by_primary_blocker": blockers,
                 "messages_with_open_requirements": unresolved_messages,
                 "semantic_change_passes": semantic_passes,
@@ -638,7 +657,7 @@ impl SemanticIr {
             "typed_records_after": completion.ir.message_semantics.len(),
             "semantic_coverage": {
                 "before": coverage_before,
-                "after": completion.semantic_coverage(),
+                "after": coverage_after,
             },
             "checkpointed_review_attempts_at_start": cached,
             "catalogue_admission": catalogue.budget,
@@ -713,6 +732,11 @@ impl<'document> Completion<'document, '_> {
     }
 
     fn pending_focused_entities(&self) -> Vec<String> {
+        self.focused_entities(true)
+    }
+
+    fn focused_entities(&self, include_properties: bool) -> Vec<String> {
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
         let mut pending = self
             .ir
             .message_index
@@ -721,43 +745,68 @@ impl<'document> Completion<'document, '_> {
             .filter_map(|(entity, message)| {
                 let qualification = format!("named_parameter_qualification:{entity}:");
                 if message.resolved_declarations().is_none()
-                    || self
-                        .ir
-                        .payload_alternatives(&message_formalization::subject(entity))
-                        .is_some()
+                    || catalogue.authority_gap(message).is_some()
                 {
                     return None;
                 }
-                let (offer, prior) = self.current_formalization(entity)?;
-                let untried = offer
-                    .named_fields_needing_review(&prior)
-                    .into_iter()
-                    .any(|key| {
-                        self.named_field_task(entity, key, &offer, &prior).is_some()
-                            || offer
-                                .named_qualification(&prior, key)
-                                .is_some_and(|(context, _)| {
-                                    let fingerprint = extraction_fingerprint(
-                                        &context,
-                                        &[message_formalization::NAMED_QUALIFICATION_AUDIT],
-                                    );
-                                    !self.refinement_finished(
-                                        &format!("{qualification}{key}"),
-                                        &fingerprint,
-                                    )
+                let variants = self
+                    .ir
+                    .payload_alternatives(&message_formalization::subject(entity));
+                if matches!(
+                    variants,
+                    Some((
+                        _,
+                        _,
+                        crate::workflows::message_semantics::VariantResolution::Disjoint
+                    ))
+                ) {
+                    return None;
+                }
+                let untried = variants.is_none()
+                    && self
+                        .current_formalization(entity)
+                        .is_some_and(|(offer, prior)| {
+                            offer
+                                .named_fields_needing_review(&prior)
+                                .into_iter()
+                                .any(|key| {
+                                    self.named_field_task(entity, key, &offer, &prior).is_some()
+                                        || offer.named_qualification(&prior, key).is_some_and(
+                                            |(context, _)| {
+                                                let fingerprint = extraction_fingerprint(
+                                                &context,
+                                                &[message_formalization::NAMED_QUALIFICATION_AUDIT],
+                                            );
+                                                !self.refinement_finished(
+                                                    &format!("{qualification}{key}"),
+                                                    &fingerprint,
+                                                )
+                                            },
+                                        )
                                 })
-                    });
+                        });
                 let turns = self
                     .checkpoint
                     .local_completion_turns
                     .get(entity)
                     .copied()
                     .unwrap_or_default();
-                untried.then(|| (turns, entity.clone()))
+                (untried
+                    || include_properties
+                        && !self
+                            .pending_properties(entity, message, &catalogue)
+                            .is_empty())
+                .then(|| {
+                    (
+                        turns,
+                        local_priority(self.ir, &catalogue, entity, message),
+                        entity.clone(),
+                    )
+                })
             })
             .collect::<Vec<_>>();
         pending.sort_unstable();
-        pending.into_iter().map(|(_, entity)| entity).collect()
+        pending.into_iter().map(|(_, _, entity)| entity).collect()
     }
 
     fn local_material(&self, entity: &str) -> String {
@@ -766,16 +815,8 @@ impl<'document> Completion<'document, '_> {
             entity,
             crate::workflows::message_semantics::PayloadDirection::Response,
         );
-        let records = [&subject, &response]
-            .into_iter()
-            .flat_map(|owner| {
-                let prefix = format!("{owner}:");
-                self.ir
-                    .message_semantics
-                    .range(prefix.clone()..)
-                    .take_while(move |(id, _)| id.starts_with(&prefix))
-            })
-            .collect::<BTreeMap<_, _>>();
+        let records =
+            obligations::dependency_records(&self.ir.message_semantics, [&subject, &response]);
         let selector = self
             .ir
             .message_index
@@ -790,6 +831,26 @@ impl<'document> Completion<'document, '_> {
         ]
         .map(|id| self.ir.message_semantics.get(id));
         extraction_fingerprint(&json!([records, selector, shared]).to_string(), &[])
+    }
+
+    // Shared offers depend on original graph witnesses (immutable during
+    // completion), shared records and any retained framing properties.
+    fn shared_material(&self) -> String {
+        let dependencies: BTreeMap<_, _> = self
+            .ir
+            .message_semantics
+            .iter()
+            .filter(|(id, _)| {
+                id.starts_with("message_semantic:document_") || message_framing::is_property(id)
+            })
+            .collect();
+        extraction_fingerprint(&json!(dependencies).to_string(), &[])
+    }
+
+    fn shared_needs_review(&self) -> bool {
+        self.last_shared_material
+            .as_ref()
+            .is_none_or(|last| *last != self.shared_material())
     }
 
     fn affected_local_entities(&self, focused: &[String]) -> BTreeSet<String> {
@@ -811,21 +872,42 @@ impl<'document> Completion<'document, '_> {
             let material = self.local_material(&entity);
             self.last_local_material.insert(entity.clone(), material);
             let subject = message_formalization::subject(&entity);
-            let result = self
-                .refine_named_qualification(&entity)
-                .and_then(|()| self.refine_named_field(&entity))
-                .and_then(|()| self.refine_complex(&entity))
-                .and_then(|advanced| {
-                    if advanced {
-                        Ok(true)
-                    } else {
-                        self.refine_indexed_family(&entity)
-                    }
-                })
-                .and_then(|_| self.refine_cardinality(&entity, &subject))
-                .and_then(|()| self.compose_recovered_fields(&entity, &subject));
+            if self.ir.payload_alternatives(&subject).is_some() {
+                let result = self.run_obligations(&entity);
+                self.save_local_turn(entity, before)?;
+                result?;
+                continue;
+            }
+            let result = self.next_local_strategy(&entity, &subject);
             self.save_local_turn(entity, before)?;
             result?;
+        }
+        Ok(())
+    }
+
+    /// One recovery strategy (including its independent review) per turn.
+    /// Cached and inapplicable strategies do not spend another entity's turn.
+    fn next_local_strategy(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        let before = self.calls();
+        self.refine_named_qualification(entity)?;
+        if self.calls() == before {
+            self.refine_named_field(entity)?;
+        }
+        if self.calls() == before && !self.refine_complex(entity)? && self.calls() == before {
+            self.refine_indexed_family(entity)?;
+        }
+        if self.calls() == before {
+            self.refine_cardinality(entity, subject)?;
+        }
+        if self.calls() == before {
+            self.compose_recovered_fields(entity, subject)?;
+        }
+        if self.calls() == before {
+            self.run_obligations(entity)?;
         }
         Ok(())
     }
@@ -835,12 +917,13 @@ impl<'document> Completion<'document, '_> {
         selected: Option<&BTreeSet<String>>,
     ) -> Result<(), super::super::WorkflowResult> {
         use message_batch::ApplicationWireFormat::{Binary, Text};
-        if selected.is_some_and(BTreeSet::is_empty) {
-            return Ok(());
-        }
         let exclusions = message_batch::format_exclusions(&self.ir.graph);
         let text_excluded = exclusions.contains_key(&(None, Text));
         let binary_excluded = exclusions.contains_key(&(None, Binary));
+        let review_shared = selected.is_none() || self.shared_needs_review();
+        if review_shared {
+            self.last_shared_material = Some(self.shared_material());
+        }
         for stage in [
             message_framing::TARGET,
             message_wire::SYNTAX_TARGET,
@@ -852,7 +935,7 @@ impl<'document> Completion<'document, '_> {
             message_packet_rules::TRANSACTION_TARGET,
         ]
         .into_iter()
-        .filter(|_| selected.is_none())
+        .filter(|_| review_shared)
         {
             let excluded = match stage {
                 message_framing::TARGET | message_packet_rules::STREAM_TARGET => false,
@@ -865,6 +948,10 @@ impl<'document> Completion<'document, '_> {
             } else {
                 self.stage(stage)?;
             }
+        }
+
+        if selected.is_some_and(BTreeSet::is_empty) {
+            return Ok(());
         }
 
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
@@ -1142,11 +1229,10 @@ impl<'document> Completion<'document, '_> {
         Ok(accepted)
     }
 
-    fn complete_local(
+    fn review_local_selector(
         &mut self,
         entity: &str,
-        text: bool,
-        binary: bool,
+        wire_constrained: bool,
         eligible: &BTreeSet<String>,
     ) -> Result<(), super::super::WorkflowResult> {
         use super::super::WorkflowResult;
@@ -1163,7 +1249,7 @@ impl<'document> Completion<'document, '_> {
             self.llm,
             self.source,
             1,
-            !binary && !text,
+            !wire_constrained,
             |id| id == entity,
         );
         let current = self.checkpoint.message_identifier_reviews.get(entity);
@@ -1197,7 +1283,17 @@ impl<'document> Completion<'document, '_> {
         }
         result.map_err(WorkflowResult::LlmCallResult)?;
 
-        self.review_disputed_selector(entity)?;
+        self.review_disputed_selector(entity)
+    }
+
+    fn complete_local(
+        &mut self,
+        entity: &str,
+        text: bool,
+        binary: bool,
+        eligible: &BTreeSet<String>,
+    ) -> Result<(), super::super::WorkflowResult> {
+        self.review_local_selector(entity, text || binary, eligible)?;
         self.stage(entity)?;
         let subject = message_formalization::subject(entity);
         self.refine(entity, &subject, true)?;
@@ -1205,7 +1301,7 @@ impl<'document> Completion<'document, '_> {
         self.refine_cardinality(entity, &subject)?;
         self.refine_units(entity, &subject)?;
         self.refine_named_domain(entity, &subject)?;
-        self.refine_named_positional_default(entity, &subject)?;
+        self.refine_positional_default(entity, &subject)?;
         self.refine_named_qualification(entity)?;
         let complex = self.refine_complex(entity)? || self.refine_indexed_family(entity)?;
         if !complex
@@ -1440,6 +1536,11 @@ impl<'document> Completion<'document, '_> {
                 let ids=findings.entry("source_cardinality_disagreement").or_default();
                 if !ids.contains(&key) { ids.push(key); }
             }
+            if catalogue.payload_issue(self.ir, id, projection).is_some_and(|r| matches!(r.finding, Finding::Conflicting { .. })) {
+                let key = format!("{subject}:source_payload_issue");
+                let ids = findings.entry("contradictory_source_clauses").or_default();
+                if !ids.contains(&key) { ids.push(key); }
+            }
             let gaps=catalogue.contract_gaps(&self.ir.message_semantics,&subject,projection);
             if !gaps.open_key_extensions.is_empty() {
                 findings.entry("unsupported_representation").or_default().extend(gaps.open_key_extensions);
@@ -1465,6 +1566,7 @@ impl<'document> Completion<'document, '_> {
                 "operative_requirements": requirements,
                 "open_findings": findings,
                 "source_obligations_still_open": catalogue.payload_gaps(self.ir,id,projection),
+                "focused_property_work": self.property_report(id, projection, &catalogue),
                 "local_priority": priority,
                 "primary_blocker": gap,
                 "local_turns": self.checkpoint.local_completion_turns.get(id).copied().unwrap_or_default(),
@@ -1538,7 +1640,10 @@ impl<'document> Completion<'document, '_> {
             }
             let target = format!("indexed_value:{entity}:{prefix}");
             let context = offer.family_value_context(&prior, &prefix);
-            let fingerprint = extraction_fingerprint(&context, &[VALUE, DOMAIN]);
+            let fingerprint = extraction_fingerprint(
+                &context,
+                &[VALUE, DOMAIN, message_formalization::indexed::MEMBER_REVIEW],
+            );
             if self.refinement_finished(&target, &fingerprint) {
                 continue;
             }
@@ -1552,7 +1657,23 @@ impl<'document> Completion<'document, '_> {
             };
             let result = (|| {
                 let value = request(VALUE, &context, 260, false)?;
-                let checked = match offer.family_value(&prior, &prefix, &value) {
+                let reconciled = match offer.family_draft(&prior, &prefix, &value) {
+                    Ok(draft)
+                        if draft.has_external_dependents(&self.ir.message_semantics, &prior) =>
+                    {
+                        Err("indexed_member_has_external_dependents")
+                    }
+                    Ok(draft) => draft.reconcile(|context| {
+                        request(
+                            message_formalization::indexed::MEMBER_REVIEW,
+                            context,
+                            200,
+                            true,
+                        )
+                    })?,
+                    Err(reason) => Err(reason),
+                };
+                let checked = match reconciled {
                     Ok((candidate, context)) => {
                         let answer = request(DOMAIN, &context, 96, true)?;
                         match parse_stage_response::<PayloadAuditVerdict>(&answer) {
@@ -2431,17 +2552,158 @@ impl<'document> Completion<'document, '_> {
         }
         evidence["shared_omission_passages"] = json!(rules);
         evidence["source_minimum"] = json!(1);
-        self.audit_payload_change(
+        let target = format!("source_labelled_operand:{entity}");
+        let context = evidence.to_string();
+        if self.audit_payload_change(
             entity,
             prior.clone(),
             PayloadAudit {
-                target: format!("source_labelled_operand:{entity}"),
+                target: target.clone(),
                 prompt: REVIEW,
-                context: evidence.to_string(),
+                context: context.clone(),
                 note: "independently_reviewed_labelled_operand",
-                candidate,
+                candidate: candidate.clone(),
             },
-        )?;
+        )? {
+            return Ok(());
+        }
+        if self
+            .exhausted_reason(&target, &extraction_fingerprint(&context, &[REVIEW]))
+            .is_some()
+        {
+            self.review_sender_partition(entity, prior, candidate, &evidence)?;
+        }
+        Ok(())
+    }
+
+    /// Reconstruct outgoing field roles without asking the model to endorse
+    /// either competing answer. Receive tolerance belongs to a different contract.
+    fn review_sender_partition(
+        &mut self,
+        entity: &str,
+        prior: &FormalizationReview,
+        candidate: FormalizationReview,
+        evidence: &Value,
+    ) -> Result<(), super::super::WorkflowResult> {
+        use crate::workflows::message_semantics::{Binding, Presence};
+        const ROLES: &str = r#"Extract only the outgoing wire key roles from these original definition columns. List the exact keys required on every transmission and the additional optional keys. Parenthesized labels on the right of an assignment describe possible values of its left-hand key. Check whether transmitting only the optional block would be a defined command; a tolerant receiver's behavior does not determine the sending contract. If a choice between different keys is permitted or anything is unresolved return null. Reply {"required":["key"],"optional":["key"],"optional_block_alone_valid":false} using the actual key names."#;
+        const AUDIT: &str = r#"Check the extracted sender contract against the original description and wire list. Does the declaration require a selection for the indicated primary operand, with only the separately marked keys omittable? Check whether an optional-only command would leave its operation undefined. Reject if a missing primary selection has an implicit value or if another permitted combination contradicts this interpretation. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let mut required = BTreeSet::new();
+        let mut optional = BTreeSet::new();
+        for record in candidate.records.values() {
+            if let Some(Fact::Parameter {
+                binding: Binding::Key { name, .. },
+                presence,
+                ..
+            }) = record.finding.supported_fact()
+            {
+                match presence {
+                    Presence::Required {} => {
+                        required.insert(name.to_owned());
+                    }
+                    Presence::Optional {} => {
+                        optional.insert(name.to_owned());
+                    }
+                    Presence::Conditional { .. } => return Ok(()),
+                }
+            }
+        }
+        if required.len() != 1 || optional.len() != 1 {
+            return Ok(());
+        }
+        let columns = &evidence["original_columns"];
+        let column_text = |name: &str| {
+            let cell = &columns[name];
+            format!(
+                "{}{}{}",
+                cell["before"].as_str().unwrap_or_default(),
+                cell["marker"].as_str().unwrap_or_default(),
+                cell["after"].as_str().unwrap_or_default()
+            )
+        };
+        let names = required.union(&optional).collect::<BTreeSet<_>>();
+        let original = json!({"descriptive_column":column_text("descriptions"),"wire_column":column_text("wire_list"),"accepted_wire_key_names":names,"shared_omission_passages":evidence["shared_omission_passages"],"declared_minimum":evidence["source_minimum"]});
+        let context = original.to_string();
+        let expected =
+            json!({"required":required,"optional":optional,"optional_block_alone_valid":false});
+        let target = format!("source_sender_key_roles:{entity}");
+        let fingerprint = extraction_fingerprint(&context, &[ROLES, &expected.to_string()]);
+        if !self.refinement_finished(&target, &fingerprint) {
+            let before = self.calls();
+            let reply = self.llm.run_semantic_text_step(
+                ROLES,
+                &context,
+                self.llm.max_tokens().min(160),
+                false,
+            );
+            let calls = self.calls() - before;
+            *self.stage_calls.entry(target.clone()).or_default() += calls;
+            #[derive(Deserialize, Serialize)]
+            #[serde(deny_unknown_fields)]
+            struct Roles {
+                required: Vec<String>,
+                optional: Vec<String>,
+                optional_block_alone_valid: bool,
+            }
+            let result = match reply {
+                Ok(raw) => parse_stage_response::<Roles>(&raw).and_then(|result| {
+                    if result
+                        .required
+                        .iter()
+                        .chain(&result.optional)
+                        .any(|name| !names.contains(name))
+                    {
+                        Err("unknown_source_field_locator")
+                    } else if json!(result) == expected {
+                        Ok(())
+                    } else {
+                        Err("outgoing_key_roles_not_established")
+                    }
+                }),
+                Err(LlmCallResult::BlankTextCompletion) => Err("empty_model_response"),
+                Err(error) => {
+                    self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                    return Err(super::super::WorkflowResult::LlmCallResult(error));
+                }
+            };
+            let outcome = match result {
+                Ok(()) => AttemptOutcome::Admitted { binding: None },
+                Err(reason) => AttemptOutcome::Exhausted {
+                    reason: reason.into(),
+                },
+            };
+            self.finish_refinement(&target, fingerprint.clone(), calls, Vec::new(), outcome);
+            self.persist()?;
+        }
+        let mut established = self
+            .checkpoint
+            .message_completion_attempts
+            .get(&target)
+            .is_some_and(|attempt| attempt.fingerprint == fingerprint && attempt.admitted());
+        if self.exhausted_reason(&target, &fingerprint).as_deref()
+            == Some("unknown_source_field_locator")
+        {
+            const BINDING: &str = r#"Independently check only the indicated key's outgoing presence in the supplied original definitions. Does the command require its operand selection on every transmission, including when a supplemental key is present? Check the actual assignment, its listed values and the scope of the optional marker in both columns. A minimum count or accepted incoming truncation is insufficient. Reply {"entailed":true} only if the specific outgoing field is mandatory, otherwise {"entailed":false}."#;
+            let source = json!({"field":required.first(),"source":original});
+            established = self.confirm_payload_check(
+                &format!("sender_operand_presence:{entity}"),
+                BINDING,
+                &source.to_string(),
+            )?;
+        }
+        if established {
+            self.audit_payload_change(
+                entity,
+                prior.clone(),
+                PayloadAudit {
+                    target: format!("source_sender_key_roles_audit:{entity}"),
+                    prompt: AUDIT,
+                    context: json!({"source":original,"outgoing_roles":expected}).to_string(),
+                    note: "independently_recovered_sender_key_roles",
+                    candidate,
+                },
+            )?;
+        }
         Ok(())
     }
 
@@ -2465,10 +2727,18 @@ impl<'document> Completion<'document, '_> {
         };
         let target = format!("source_unit_review:{entity}");
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
-        let Some(conflict) = catalogue.unit_conflict(message, &prior.records, subject) else {
+        let Some(mut conflict) = catalogue.unit_conflict(message, &prior.records, subject) else {
             self.blocked.remove(&target);
             return Ok(());
         };
+        conflict
+            .fields
+            .retain(|id| matches!(prior.records[*id].finding, Finding::ModelSupported { .. }));
+        if conflict.fields.is_empty() {
+            self.blocked
+                .insert(target, "source_unit_conflict_with_reviewed_field".into());
+            return Ok(());
+        }
         let Some(candidate) = conflict.correction(&prior) else {
             self.blocked
                 .insert(target, "source_unit_conflict_with_reviewed_field".into());
@@ -2517,10 +2787,11 @@ impl<'document> Completion<'document, '_> {
                     Some(json!({"field": id, "binding": binding, "earlier_unit": unit}))
                 })
                 .collect::<Vec<_>>();
-            if cells.len() == conflict.evidence.len() && fields.len() == conflict.fields.len() {
-                self.audit_payload_change(
+            if cells.len() == conflict.evidence.len()
+                && fields.len() == conflict.fields.len()
+                && self.audit_payload_change(
                     entity,
-                    prior,
+                    prior.clone(),
                     PayloadAudit {
                         target: format!("source_epoch_unit_review:{entity}"),
                         prompt: EPOCH_AUDIT,
@@ -2532,18 +2803,59 @@ impl<'document> Completion<'document, '_> {
                         note: "source_bound_unit_repair",
                         candidate,
                     },
+                )?
+            {
+                return Ok(());
+            }
+        }
+        if conflict.fields.len() > 1
+            && !prior
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+        {
+            const SINGLE_UNIT: &str = r#"Independently compare the unit of this one outgoing position to its exact ordinal and the quantity represented in the original definition. Is its previous unit contradicted by the source, and does the replacement retain every established qualification? A null unit means the source establishes no particular scale for this field. Do not decide the units of any other position or infer payload completeness. Reply {"entailed":true} or {"entailed":false}."#;
+            for &id in &conflict.fields {
+                let single = message_payload_quality::UnitConflict {
+                    fields: [id].into(),
+                    evidence: conflict.evidence.clone(),
+                    documented_unit: conflict.documented_unit,
+                    epoch_based: conflict.epoch_based,
+                };
+                let Some(candidate) = single.correction(&prior) else {
+                    continue;
+                };
+                let Some(context) = offer.unit_repair_context(&prior, &single, &candidate) else {
+                    continue;
+                };
+                let target = format!("source_field_unit:{id}");
+                if self
+                    .refinement_finished(&target, &extraction_fingerprint(&context, &[SINGLE_UNIT]))
+                {
+                    continue;
+                }
+                self.audit_payload_change(
+                    entity,
+                    prior.clone(),
+                    PayloadAudit {
+                        target,
+                        prompt: SINGLE_UNIT,
+                        context,
+                        note: "source_bound_unit_repair",
+                        candidate,
+                    },
                 )?;
+                break;
             }
         }
         Ok(())
     }
 
-    fn refine_named_positional_default(
+    fn refine_positional_default(
         &mut self,
         entity: &str,
         subject: &str,
     ) -> Result<(), super::super::WorkflowResult> {
-        const AUDIT: &str = r#"Independently verify the proposed default on this one positional field. Find the exact label in the typed field list, verify the wire position and source clause that gives a default on omission, and confirm the draft changes only presence on omission and the effective default. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const AUDIT: &str = r#"Independently verify the proposed default on this one positional field. Locate the field by its explicit ordinal or its label in the ordered declaration, verify the wire position and source clause that gives a default on omission, and confirm the draft changes only presence on omission and the effective default. Reply exactly {"entailed":true} or {"entailed":false}."#;
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
@@ -2556,38 +2868,41 @@ impl<'document> Completion<'document, '_> {
             return Ok(());
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
-        let audit = catalogue
-            .named_positional_defaults(message)
-            .into_iter()
-            .find_map(|(index, witnesses)| {
-                let first = witnesses
-                    .first()
-                    .filter(|first| witnesses.iter().all(|other| other.value == first.value))?;
-                let evidence = witnesses
-                    .iter()
-                    .flat_map(|witness| &witness.evidence)
-                    .map(|span| format!("evidence:{}:{}", span.start, span.end))
-                    .collect::<BTreeSet<_>>();
-                let (id, candidate) = message_payload_quality::restore_positional_default(
-                    &prior,
-                    subject,
-                    index,
-                    &first.value,
-                    &evidence,
-                )?;
-                let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
-                let target = format!("positional_default_review:{entity}:{index}");
-                if self.refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])) {
-                    return None;
-                }
-                Some(PayloadAudit {
-                    target,
-                    prompt: AUDIT,
-                    context,
-                    note: "source_bound_positional_default_repair",
-                    candidate,
-                })
-            });
+        let audit =
+            catalogue
+                .positional_defaults(message)
+                .into_iter()
+                .find_map(|(index, witnesses)| {
+                    let first = witnesses
+                        .first()
+                        .filter(|first| witnesses.iter().all(|other| other.value == first.value))?;
+                    let evidence = witnesses
+                        .iter()
+                        .flat_map(|witness| &witness.evidence)
+                        .map(|span| format!("evidence:{}:{}", span.start, span.end))
+                        .collect::<BTreeSet<_>>();
+                    let (id, candidate) = message_payload_quality::restore_positional_default(
+                        &prior,
+                        subject,
+                        index,
+                        &first.value,
+                        &evidence,
+                    )?;
+                    let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
+                    let target = format!("positional_default_review:{entity}:{index}");
+                    if self
+                        .refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT]))
+                    {
+                        return None;
+                    }
+                    Some(PayloadAudit {
+                        target,
+                        prompt: AUDIT,
+                        context,
+                        note: "source_bound_positional_default_repair",
+                        candidate,
+                    })
+                });
         if let Some(audit) = audit {
             self.audit_payload_change(entity, prior, audit)?;
         }
@@ -2626,13 +2941,17 @@ impl<'document> Completion<'document, '_> {
                             format!("evidence:{}:{}", witness.span.start, witness.span.end)
                         })
                         .collect::<BTreeSet<_>>();
-                    let (id, candidate) = message_payload_quality::restore_named_domain(
+                    let (id, candidate, evidence) = message_payload_quality::restore_named_domain(
                         &prior,
                         subject,
                         name,
                         &first.values,
                         &evidence,
-                    )?;
+                    )
+                    .map(|(id, candidate)| (id, candidate, evidence))
+                    .or_else(|| {
+                        offer.missing_named_domain(&prior, name, &first.values, &witnesses)
+                    })?;
                     let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
                     let target = format!("named_enumeration_review:{entity}:{name}");
                     (!self
@@ -2750,6 +3069,14 @@ impl<'document> Completion<'document, '_> {
                 counted_complete =
                     message_payload_composition::compose_counted_positions(&prior, subject);
             }
+        }
+        // A numbered type column can ground reassembly after separate field
+        // reviews. Keep both exhaustive layout and domain audits below.
+        if counted_complete.is_none()
+            && let Some((count, _, _))=catalogue.counted_position_column(message)
+            && (0..count).all(|n| prior.records.values().any(|r| matches!(r.finding.supported_fact(),Some(Fact::Parameter{message,binding:crate::workflows::message_semantics::Binding::Position{index},..}) if *index==n && message==subject)))
+            && self.checkpoint.message_completion_attempts.iter().any(|(target,attempt)| target.starts_with(&format!("positional_field:{entity}:")) && attempt.admitted()) {
+            counted_complete=message_payload_composition::compose_counted_positions(&prior,subject);
         }
         let counted_layout = counted_complete.is_some();
         let Some(candidate) =
@@ -3096,11 +3423,14 @@ impl<'document> Completion<'document, '_> {
         }
         let prior = self.checkpoint.message_completion_attempts.get(&target)?;
         prior.exhausted_reason(&fingerprint, &self.inference_profile)?;
-        if !prior
-            .issues
-            .iter()
-            .any(|issue| issue == "named_parameter_review_rejected")
-        {
+        if !prior.issues.iter().any(|issue| {
+            matches!(
+                issue.as_str(),
+                "named_parameter_review_rejected"
+                    | "bound_field_domain_literal_missing_from_citations"
+                    | "named_parameter_proposal_invalid_evidence"
+            )
+        }) {
             return None;
         }
         let fingerprint = offer.source_text_fingerprint(key, &selected, &context)?;

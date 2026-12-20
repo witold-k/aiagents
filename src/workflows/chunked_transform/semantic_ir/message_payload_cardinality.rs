@@ -462,6 +462,19 @@ fn labelled_value_choice(
         .trim_start()
         .strip_prefix(separator)?
         .trim();
+    let arms = labelled_literals(rhs, &domain)?;
+    Some(serde_json::json!({
+        "original_columns":partition, "key":primary, "separator":separator,
+        "right_hand_side":rhs, "literal_to_printed_meaning":arms,
+    }))
+}
+
+/// Read explicit literal (meaning) alternatives. Only an exhaustive match
+/// against an independently established, case-sensitive domain is admissible.
+pub(super) fn labelled_literals(
+    rhs: &str,
+    domain: &BTreeSet<&str>,
+) -> Option<BTreeMap<String, String>> {
     let mut arms = BTreeMap::new();
     let mut rest = rhs.strip_prefix("where").unwrap_or(rhs).trim();
     loop {
@@ -474,7 +487,9 @@ fn labelled_value_choice(
             || !meaning
                 .chars()
                 .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
-            || arms.insert(literal, meaning).is_some()
+            || arms
+                .insert(literal.to_owned(), meaning.to_owned())
+                .is_some()
         {
             return None;
         }
@@ -483,12 +498,7 @@ fn labelled_value_choice(
         }
         rest = tail.trim_start().strip_prefix("or")?.trim_start();
     }
-    (arms.len() == domain.len()).then(|| {
-        serde_json::json!({
-            "original_columns":partition, "key":primary, "separator":separator,
-            "right_hand_side":rhs, "literal_to_printed_meaning":arms,
-        })
-    })
+    (arms.len() == domain.len()).then_some(arms)
 }
 
 pub(super) struct PresenceCases {

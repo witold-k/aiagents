@@ -936,6 +936,18 @@ fn an_open_vendor_key_namespace_cannot_be_covered_by_a_finite_response_list() {
     );
     let gaps = catalogue.contract_gaps(&BTreeMap::new(), "message", entry);
     assert_eq!(gaps.open_key_extensions.len(), 1);
+    let namespace = "In addition to the keys defined above, vendor specific keys may be defined, following this syntax:&lt;vendorname&gt;:The vendor-defined key may be any valid data type (int, float, string, char, binary).";
+    assert!(admits_vendor_defined_keys(namespace));
+    assert!(admits_vendor_defined_keys(
+        namespace.split_once("&lt;").unwrap().0
+    ));
+    for insufficient in [
+        namespace.replace("may be defined", "may not be defined"),
+        namespace.replace("may be defined", "may be defined only in examples"),
+        format!("Example: {namespace}"),
+    ] {
+        assert!(!admits_vendor_defined_keys(&insufficient));
+    }
     let denied = "Vendor-defined keys may not be supplied, even with a vendor prefix.";
     assert!(!admits_vendor_defined_keys(denied));
     assert!(!admits_vendor_defined_keys(
@@ -1103,4 +1115,208 @@ fn a_converted_caption_inside_numbered_examples_does_not_declare_a_location_repo
             .iter()
             .any(|span| span.contains(&at))
     );
+}
+
+#[test]
+fn original_epoch_and_default_witnesses_qualify_partial_fields_before_assembly() {
+    use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+    let source = include_str!("fixtures/rejected-catalogue/sender-table.html");
+    let (graph, _) = graph(source, &["c"]);
+    let index = message_projection::project(&graph);
+    let (entity, entry) = index.iter().next().unwrap();
+    let subject = message_formalization::subject(entity);
+    let catalogue = Catalogue::from_graph(&graph);
+    let witness = catalogue.time_witness(entry).unwrap();
+    assert_eq!(witness.count, 4);
+    assert_eq!(
+        witness.source_reference.as_deref(),
+        Some("UTC or GPS epochal")
+    );
+    assert!(witness.unit.is_none());
+    let fields = (0..5)
+        .map(|pos| {
+            let (value, unit) = if pos == 4 {
+                (ValueType::LogicalInteger {}, "Hertz")
+            } else {
+                (ValueType::LogicalDecimal {}, "degrees")
+            };
+            (
+                format!("{subject}:position{pos}"),
+                Record {
+                    requires: [subject.clone()].into(),
+                    evidence: witness.evidence.clone(),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::Parameter {
+                            message: subject.clone(),
+                            binding: Binding::Position { index: pos },
+                            value,
+                            unit: Some(unit.into()),
+                            presence: Presence::Required {},
+                            default: None,
+                        },
+                    },
+                },
+            )
+        })
+        .collect();
+    let review = FormalizationReview {
+        fingerprint: "incomplete".into(),
+        records: fields,
+    };
+    let conflict = catalogue
+        .unit_conflict(entry, &review.records, &subject)
+        .unwrap();
+    let candidate = conflict.correction(&review).unwrap();
+    assert!(
+        catalogue
+            .unit_conflict(entry, &candidate.records, &subject)
+            .is_none()
+    );
+    assert!(
+        catalogue
+            .unit_conflict(entry, &review.records, &subject)
+            .is_some()
+    );
+    assert_eq!(witness.records(&candidate.records, &subject).len(), 4);
+    let defaults = catalogue.positional_defaults(entry);
+    let obligation = &defaults[&4][0];
+    assert_eq!(
+        obligation.value,
+        crate::workflows::message_semantics::Literal::Integer(0)
+    );
+    let evidence = obligation
+        .evidence
+        .iter()
+        .map(|span| message_formalization::evidence_id(span))
+        .collect();
+    let (_, defaulted) = message_payload_quality::restore_positional_default(
+        &candidate,
+        &subject,
+        4,
+        &obligation.value,
+        &evidence,
+    )
+    .unwrap();
+    assert!(
+        defaulted.records[&format!("{subject}:position4")]
+            .evidence
+            .is_superset(&evidence)
+    );
+    assert!(message_formalization::payload_parts(&defaulted.records).is_none());
+}
+
+#[test]
+fn printed_meanings_require_the_same_closed_domain_and_matching_owned_cells() {
+    use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+    let source = "# Settings\n<table><tr><th>Command</th><th>Description</th><th>Arguments</th></tr><tr><td>LEVEL</td><td>State (state) chooses an operating mode {0, 1}.</td><td>state=where0 (idle)or1 (running)</td></tr></table>\nExample: LEVEL state=running";
+    let qualify = |source: &str| {
+        let (graph, _) = graph(source, &["LEVEL"]);
+        let index = message_projection::project(&graph);
+        let (entity, entry) = index.iter().next().unwrap();
+        let subject = message_formalization::subject(entity);
+        let field = format!("{subject}:state");
+        let fields = BTreeMap::from([(
+            field.clone(),
+            Record {
+                requires: [subject.clone()].into(),
+                evidence: BTreeSet::new(),
+                finding: Finding::ModelSupported {
+                    fact: Fact::Parameter {
+                        message: subject.clone(),
+                        binding: Binding::Key {
+                            name: "state".into(),
+                            separator: "=".into(),
+                        },
+                        value: ValueType::IntegerEnumeration {
+                            values: [0, 1].into(),
+                        },
+                        presence: Presence::Required {},
+                        unit: None,
+                        default: None,
+                    },
+                },
+            },
+        )]);
+        Catalogue::from_graph(&graph).enumeration_meanings(entry, &subject, &fields)
+    };
+    let records = qualify(source);
+    let meaning = records.values().next().unwrap();
+    assert_eq!(meaning.evidence.len(), 2);
+    assert!(
+        matches!(&meaning.finding,Finding::Structural{fact:Fact::EnumerationMeanings{labels,..}} if labels==&[("0".into(),"idle".into()),("1".into(),"running".into())].into())
+    );
+    assert!(qualify(&source.replace("{0, 1}", "{0, 2}")).is_empty());
+    assert!(qualify(&source.replace("1 (running)", "0 (running)")).is_empty());
+    assert!(qualify(&source.replace("State (state)", "State (State)")).is_empty());
+    let conflict = source.replace(
+        "<td>state=where",
+        "<td>State (state) may have values {0, 7}.</td><td>state=where",
+    );
+    assert!(qualify(&conflict).is_empty());
+    let other = source.replace(
+        "chooses an operating mode",
+        "is documented here. Rate (rate) uses values",
+    );
+    assert!(qualify(&other).is_empty());
+}
+
+#[test]
+fn keyed_domain_lists_retain_case_disagreements_and_original_member_cells() {
+    fn check(spelling: &str, member: &str, expected: &[&str]) {
+        let source = format!(
+            "# Telemetry\n<table><tr><th>Command</th><th>Description</th><th>Fields</th></tr><tr><td rowspan=\"2\">SYNC</td><td>Mode (mode) choices are,slow = reduced</td><td rowspan=\"2\">mode=where 'speed' may be,{{slow,{spelling}}}</td></tr><tr><td>{member} = accelerated</td></tr></table>"
+        );
+        let (graph, _) = graph(&source, &["SYNC"]);
+        let index = message_projection::project(&graph);
+        let catalogue = Catalogue::from_graph(&graph);
+        let projection = index.values().next().unwrap();
+        let domains = catalogue.described_key_domains(projection);
+        if expected.is_empty() {
+            assert!(domains.is_empty());
+            return;
+        }
+        let entity = index.keys().next().unwrap();
+        let subject = message_formalization::subject(entity);
+        let id = format!("{subject}:operative");
+        let operative = Record {
+            requires: [subject.clone()].into(),
+            evidence: BTreeSet::new(),
+            finding: crate::workflows::message_semantics::Finding::ModelSupported {
+                fact: crate::workflows::message_semantics::Fact::OperativeDefinition {
+                    message: subject.clone(),
+                },
+            },
+        };
+        let facts = catalogue.named_source_records(projection, &subject, &[(id, operative)].into());
+        let published = facts.get(&format!("{subject}:source_named_domain:mode"));
+        if spelling == member {
+            let record = published.expect("a consistent domain survives an incomplete payload");
+            assert!(
+                matches!(&record.finding, crate::workflows::message_semantics::Finding::Structural {
+                    fact: crate::workflows::message_semantics::Fact::NamedValueDomain { key, values,.. } } if key=="mode" && values.contains(spelling))
+            );
+            assert!(record.evidence.len() >= 3);
+        } else {
+            assert!(published.is_none());
+        }
+        let witnesses = &domains["mode"];
+        assert!(
+            witnesses
+                .iter()
+                .any(|w| source[w.span.clone()].contains("mode=where"))
+        );
+        assert!(
+            witnesses
+                .iter()
+                .any(|w| source[w.span.clone()].contains("= accelerated"))
+        );
+        assert_eq!(witnesses[0].values, ["slow", spelling].into());
+        assert_eq!(
+            witnesses.last().unwrap().values,
+            expected.iter().copied().collect()
+        );
+    }
+    check("fast", "fast", &["slow", "fast"]);
+    check("Fast", "fast", &["slow", "fast"]);
+    check("fast", "unrelated", &[]);
 }

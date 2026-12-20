@@ -23,6 +23,7 @@ mod message_projection;
 use message_projection::MessageProjection;
 #[path = "message_batch.rs"]
 mod message_batch;
+mod message_examples;
 mod message_json;
 mod message_payload_cardinality;
 mod message_payload_composition;
@@ -109,6 +110,7 @@ const PACKET_TRANSACTION_SCHEMA_VERSION: u32 = 11;
 const PACKET_STREAM_CODEC_SCHEMA_VERSION: u32 = 12;
 const TYPED_RELATIONSHIP_SCHEMA_VERSION: u32 = 13;
 const COMPLEX_PAYLOAD_SCHEMA_VERSION: u32 = 14;
+const FIELD_QUALIFICATIONS_SCHEMA_VERSION: u32 = 15;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2316,7 +2318,7 @@ impl Export<'_, '_> {
 
 impl SemanticIr {
     fn expected_schema(&self) -> u32 {
-        use crate::workflows::message_semantics::Fact;
+        use crate::workflows::message_semantics::{Fact, Finding};
         match (
             self.message_index.is_some(),
             self.message_semantics.is_empty(),
@@ -2324,6 +2326,7 @@ impl SemanticIr {
             (false, true) => SCHEMA_VERSION,
             (false, false) => MESSAGE_SCHEMA_VERSION,
             (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.values().any(|record| matches!(record.finding, Finding::Structural {fact:Fact::EnumerationMeanings {..} | Fact::NamedValueDomain {..}})) => FIELD_QUALIFICATIONS_SCHEMA_VERSION,
             (true, false)
                 if self.message_semantics.values().any(|record| {
                     matches!(
@@ -2598,25 +2601,36 @@ impl SemanticIr {
                 id.ends_with(":source_payload_issue")
                     || id.ends_with(message_payload_quality::UNIT_ISSUE)
                     || id.ends_with(message_payload_quality::TIME_QUANTITY)
+                    || id.ends_with(":source_enumeration_meanings")
+                    || id.contains(":source_named_domain:")
                     || id.contains(":source_named_default:")
                     || id.contains(":source_named_group:")
                     || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
+        let mut example_observations = None;
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
-            if id.contains(":source_named_default:")
+            if id.contains(":source_named_domain:")
+                || matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::NamedValueDomain { .. })
+                )
+                || id.contains(":source_named_default:")
                 || id.contains(":source_named_group:")
                 || matches!(
                     record.finding,
                     Finding::Structural {
-                        fact: Fact::NamedOmissionDefault { .. } | Fact::NamedPresenceGroup { .. }
+                        fact: Fact::NamedOmissionDefault { .. }
+                            | Fact::NamedPresenceGroup { .. }
+                            | Fact::NamedValueDomain { .. }
                     }
                 )
             {
                 let expected = id
                     .rsplit_once(":source_named_default:")
+                    .or_else(|| id.rsplit_once(":source_named_domain:"))
                     .or_else(|| id.rsplit_once(":source_named_group:"))
                     .and_then(|(subject, _)| {
                         let entry = index.get(subject.strip_prefix("message_semantic:")?)?;
@@ -2627,7 +2641,7 @@ impl SemanticIr {
                     });
                 if expected.as_ref() != Some(record) {
                     return Err(format!(
-                        "Invalid named field omission or group witness for {id}"
+                        "Invalid named field domain, omission or group witness for {id}"
                     ));
                 }
                 continue;
@@ -2644,6 +2658,64 @@ impl SemanticIr {
                     });
                 if expected.as_ref() != Some(record) {
                     return Err(format!("Invalid named field presence witnesses for {id}"));
+                }
+                continue;
+            }
+            if id.ends_with(message_examples::SUFFIX)
+                || matches!(
+                    &record.finding,
+                    Finding::Structural {
+                        fact: Fact::IllustrativeFieldSpellings { .. }
+                    } | Finding::Reviewed {
+                        fact: Fact::IllustrativeFieldSpellings { .. }
+                    } | Finding::ModelSupported {
+                        fact: Fact::IllustrativeFieldSpellings { .. }
+                    }
+                )
+            {
+                if example_observations
+                    .get_or_insert_with(|| {
+                        message_examples::observations(&self.message_semantics, source)
+                    })
+                    .get(id)
+                    != Some(record)
+                {
+                    return Err(format!(
+                        "Invalid illustrative field spelling witness for {id}"
+                    ));
+                }
+                continue;
+            }
+            if id.ends_with(":source_enumeration_meanings")
+                || matches!(
+                    &record.finding,
+                    Finding::Structural {
+                        fact: Fact::EnumerationMeanings { .. }
+                    } | Finding::ModelSupported {
+                        fact: Fact::EnumerationMeanings { .. }
+                    } | Finding::Reviewed {
+                        fact: Fact::EnumerationMeanings { .. }
+                    }
+                )
+            {
+                let expected = (|| {
+                    let parameter = id.strip_suffix(":source_enumeration_meanings")?;
+                    let Fact::Parameter { message, .. } = self
+                        .message_semantics
+                        .get(parameter)?
+                        .finding
+                        .supported_fact()?
+                    else {
+                        return None;
+                    };
+                    let entry = index.get(message.strip_prefix("message_semantic:")?)?;
+                    source_obligations
+                        .as_ref()?
+                        .enumeration_meanings(entry, message, &self.message_semantics)
+                        .remove(id)
+                })();
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid closed-domain meaning witness for {id}"));
                 }
                 continue;
             }
@@ -3549,6 +3621,21 @@ impl SemanticIr {
                 )
             })
             .collect::<BTreeMap<_, _>>();
+        let meanings = self
+            .message_index
+            .iter()
+            .flatten()
+            .flat_map(|(id, entry)| {
+                catalogue.enumeration_meanings(
+                    entry,
+                    &message_formalization::subject(id),
+                    &self.message_semantics,
+                )
+            })
+            .collect::<BTreeMap<_, _>>();
+        self.message_semantics.extend(meanings);
+        let observations = message_examples::observations(&self.message_semantics, source);
+        self.message_semantics.extend(observations);
         self.message_semantics.extend(defaults);
         self.message_semantics.extend(quantities);
         let issues: Vec<_> = self

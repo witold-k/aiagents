@@ -204,7 +204,11 @@ impl Member<'_> {
         literals
             .into_iter()
             .map(|literal| {
-                let name = if let Domain::IntegerEnum(_) = self.field.domain {
+                let name = if let Some(meaning) =
+                    self.field.meanings.and_then(|labels| labels.get(&literal))
+                {
+                    type_name(meaning)
+                } else if let Domain::IntegerEnum(_) = self.field.domain {
                     literal.strip_prefix('-').map_or_else(
                         || format!("Value{literal}"),
                         |number| format!("Negative{number}"),

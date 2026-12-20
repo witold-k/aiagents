@@ -331,6 +331,10 @@ impl<'a> LlmCall<'a> {
         call
     }
 
+    pub(crate) fn text_provider(&self) -> &str {
+        &self.provider.name
+    }
+
     pub(crate) fn text_model(&self) -> &str {
         &self.provider.model
     }

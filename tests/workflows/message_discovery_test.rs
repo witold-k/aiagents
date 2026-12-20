@@ -973,22 +973,105 @@ fn actual_catalogue_comparisons_recover_two_rows_and_withhold_the_disputed_contr
         let raw: serde_json::Value = serde_json::from_str(reply).unwrap();
         let roles = serde_json::from_str(raw["choices"][0]["message"]["content"].as_str().unwrap())
             .unwrap();
-        let accepted = compare_caption_allocation(
-            [row_for(name), row_for("i"), row_for("b")],
-            "Table 2-2. Message Types, Sender (A)",
-            rule,
+        for row_accepted in [false, true] {
+            let accepted = compare_caption_allocation(
+                source,
+                [row_for(name), row_for("i"), row_for("b")],
+                "Table 2-2. Message Types, Sender (A)",
+                rule,
+                0,
+                &table.source_span,
+                &mut |prompt, context| {
+                    if prompt == ADJUDICATE_ALLOCATED_ROW {
+                        assert_eq!(name, "a");
+                        let json: serde_json::Value = serde_json::from_str(context).unwrap();
+                        assert!(
+                            json["original_row"]
+                                .as_str()
+                                .unwrap()
+                                .contains("repeat interval")
+                        );
+                        assert!(
+                            json["reserved_control"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Reserved")
+                        );
+                        return Ok(if row_accepted {
+                            Authority::OperativeRow { name: name.into() }
+                        } else {
+                            Authority::Other
+                        });
+                    }
+                    assert_eq!(prompt, ALLOCATION_ROLES);
+                    let json: serde_json::Value = serde_json::from_str(context).unwrap();
+                    assert_eq!(json["candidates"].as_array().unwrap().len(), 3);
+                    Ok::<_, ()>(Authority::AllocationRoles {
+                        roles: Clone::clone(&roles),
+                    })
+                },
+            )
+            .unwrap();
+            assert_eq!(accepted, expected || row_accepted && name == "a", "{name}");
+        }
+    }
+}
+
+#[test]
+fn an_allocated_row_title_requires_an_independent_case_sensitive_wire_choice() {
+    let source = format!(
+        "{}\n```\na 60 # alive\nA 30 # different message\n```\n",
+        include_str!("fixtures/rejected-catalogue/sender-table.html")
+    );
+    let analysis = DocumentAnalysis::parse(&source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let table = &tables[0];
+    let row = |name| {
+        body_rows(table)
+            .find(|r| r.cells.iter().any(|c| c.source.quote == name))
+            .unwrap()
+    };
+    let reply: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/rejected-catalogue/interval-roles.reply.json"
+    ))
+    .unwrap();
+    let roles: [String; 3] =
+        serde_json::from_str(reply["choices"][0]["message"]["content"].as_str().unwrap()).unwrap();
+    for (title, select, expected, comparisons) in [
+        ("alive interval", 1, true, 1),
+        ("alive interval", 2, false, 1),
+        ("alive interval", 0, false, 1),
+        ("unwitnessed title", 1, false, 0),
+    ] {
+        let mut wire_reviews = 0;
+        let admitted = compare_caption_allocation(
+            &source,
+            [row("a"), row("i"), row("b")],
+            "Catalogue",
+            include_str!("fixtures/rejected-catalogue/selector-prose.txt").trim(),
             0,
             &table.source_span,
             &mut |prompt, context| {
-                assert_eq!(prompt, ALLOCATION_ROLES);
-                let json: serde_json::Value = serde_json::from_str(context).unwrap();
-                assert_eq!(json["candidates"].as_array().unwrap().len(), 3);
-                Ok::<_, ()>(Authority::AllocationRoles {
-                    roles: Clone::clone(&roles),
+                Ok::<_, ()>(match prompt {
+                    ALLOCATION_ROLES => Authority::AllocationRoles {
+                        roles: roles.clone(),
+                    },
+                    ADJUDICATE_ALLOCATED_ROW => Authority::OperativeRow { name: title.into() },
+                    ALLOCATED_IDENTIFIER => {
+                        wire_reviews += 1;
+                        let context: serde_json::Value = serde_json::from_str(context).unwrap();
+                        assert_eq!(
+                            context["original_transcript_lines_for_comparison"],
+                            serde_json::json!(["a 60 # alive"])
+                        );
+                        assert_eq!(context["name_options"][0]["name"], "a");
+                        Authority::NameChoice { choice: select }
+                    }
+                    _ => panic!("unexpected review {prompt}"),
                 })
             },
         )
         .unwrap();
-        assert_eq!(accepted, expected, "{name}");
+        assert_eq!((admitted, wire_reviews), (expected, comparisons));
     }
 }

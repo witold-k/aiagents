@@ -33,6 +33,12 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Audit defaults at the real production entry point (including wrappers and environment overrides). Add regression tests using the ordinary invocation without feature-enabling switches, and test intentional opt-outs and diagnostic modes separately.
 - Never weaken evidence, validation or readiness gates, or invent missing implementation policies, to enable default execution. Preserve explicit offline replay and extraction-only diagnostic modes and document their differences from normal execution.
 
+## Semantic completeness qualification
+
+- Assess field evidence even while its enclosing payload is incomplete. Keep an unresolved qualification and its witnesses visible through publication. Recheck the whole directional contract before enabling a codec.
+- Compare saved master, saved Semantic IR and compatible checkpoint boundaries independently. Preserve raw model replies for matched qualification when available. Record exact input identities, changed facts, provider usage, untried work and the termination reason.
+- Keep supported numeric enumeration values, human-readable meanings and illustrative source spellings distinct. Verify evidence and application-facing behavior independently.
+
 ## Domain independence
 
 - Use OpenAMIP and OpenBMIP as regression inputs. Derive the architecture from evidence and behavior that carry across document domains. Do not hard-code its names, commands, identifiers, table layouts, section headings or document-specific semantics in production code or generic prompts.

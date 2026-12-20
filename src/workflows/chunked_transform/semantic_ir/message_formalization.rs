@@ -7,7 +7,9 @@ use super::*;
 #[path = "message_formalization/counted_prefix.rs"]
 mod counted_prefix;
 #[path = "message_formalization/indexed.rs"]
-mod indexed;
+pub(super) mod indexed;
+#[path = "message_formalization/position.rs"]
+pub(super) mod position;
 use crate::{
     utils::stringutils::{overlapping_match_offsets, strip_code_fences},
     workflows::message_semantics::{
@@ -27,6 +29,7 @@ const RESPONSE_FIELD_REVIEW: &str = "Does the cited specification support this l
 const RESPONSE_CASE_REVIEW: &str = "The selected return value has the cited text alternatives. Does the shared rule explicitly make these returned values case insensitive? Consider scope and overrides in the selected definition. Reply 1 when it applies and 2 otherwise.";
 const MIXED_PAYLOAD_REFINEMENT: &str = "Review the complete layout of this message. A minimum in a positional list can be followed by optional named fields. Keep positions in the stated wire order and encode separately named fields as exact key bindings. Check every listed key and any separate field in the source. Never convert an open or indexed group into a finite list of the example keys. Keep the payload partial if any required field or selector remains unresolved.";
 const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensitive key from the selected operative message declaration. Return null if its type, binding, or presence is uncertain. Return one JSON field object with id, at containing name and separator, type (integer, decimal, text or enumeration), values (complete closed domain or []), unit, optional, default and evidence (original excerpt numbers). Include a default only if source gives that field an effective value when omitted. If it is required when a previously accepted field equals a source literal, give condition with parameter (the accepted local id), equals (the exact literal) and otherwise (optional or forbidden). Cite the source conditional clause. If no accepted field establishes the necessary dependency or the source specifies a different kind of condition, return null."#;
+const FIELD_CITATION_REPAIR: &str = r#"The proposed field cites an unavailable excerpt. Identify the original numbered excerpts in this exact request that establish its binding and all proposed qualifications. Return only {"evidence":[1]} with the actual excerpt numbers. Return null if any qualification lacks an original witness. Do not change any field property."#;
 const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
 const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
 const BOUND_FIELD_VALUE: &str = r#"The exact on-wire name and equals separator are already bound to the marked original cell. Extract only that field's outgoing value properties. Use integer, decimal, text or enumeration, with all exact enumeration values or an empty array, the documented unit or null, whether this particular key is optional, the omission default or null and original excerpt numbers. A later optional marker need not apply to a preceding mandatory key. A default is not an enumeration. Check the original count, grouping and alternatives. Return null if a material property, conditional presence or alternative cannot be represented."#;
@@ -246,8 +249,8 @@ struct Proposal {
 #[derive(Deserialize)]
 struct ProposalReply {
     payload: PayloadCoverage,
-    fields: Vec<serde_json::Value>,
-    rule: Option<serde_json::Value>,
+    fields: Vec<Box<serde_json::value::RawValue>>,
+    rule: Option<Box<serde_json::value::RawValue>>,
     #[serde(flatten)]
     extra: BTreeMap<String, serde_json::Value>,
 }
@@ -341,7 +344,7 @@ impl Proposal {
         let fields: Vec<_> = reply
             .fields
             .into_iter()
-            .filter_map(|field| serde_json::from_value(field).ok())
+            .filter_map(|field| serde_json::from_str(field.get()).ok())
             .collect();
         Self {
             operative: BTreeSet::new(),
@@ -355,7 +358,7 @@ impl Proposal {
             fields,
             rule: reply
                 .rule
-                .and_then(|rule| serde_json::from_value(rule).ok()),
+                .and_then(|rule| serde_json::from_str(rule.get()).ok()),
             gate: None,
             blank_terminator: None,
         }
@@ -380,16 +383,41 @@ struct Field {
     case_insensitive: bool,
 }
 
+/// Keep nested binding objects as raw JSON until the typed deserializer sees
+/// them. Going through Value would silently retain the last duplicate property.
+#[derive(Deserialize, Serialize)]
+struct FieldProperties(
+    #[serde(deserialize_with = "unique_records")]
+    BTreeMap<String, Box<serde_json::value::RawValue>>,
+);
+
 fn parse_named_field(answer: &str, key: &str) -> Option<Field> {
-    let mut value: serde_json::Value = serde_json::from_str(&strip_code_fences(answer)).ok()?;
-    value
-        .as_object_mut()?
-        .entry("at")
-        .or_insert_with(|| serde_json::json!({"name": key, "separator": "="}));
-    serde_json::from_value(value).ok()
+    let mut properties: FieldProperties = parse_stage_response(answer).ok()?;
+    properties.0.entry("at".into()).or_insert(
+        serde_json::value::to_raw_value(&serde_json::json!({"name":key,"separator":"="})).ok()?,
+    );
+    serde_json::from_str(&serde_json::to_string(&properties).ok()?).ok()
 }
 
 impl Field {
+    /// Reidentify evidence explicitly; an out-of-scope number has no
+    /// implicit correspondence to any of the selected excerpts.
+    fn replace_citations(&mut self, answer: &str, in_scope: impl Fn(usize) -> bool) -> bool {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Citations {
+            evidence: BTreeSet<usize>,
+        }
+        let Ok(Citations { evidence }) = parse_stage_response(answer) else {
+            return false;
+        };
+        if evidence.is_empty() || !evidence.iter().copied().all(in_scope) {
+            return false;
+        }
+        self.evidence = evidence;
+        true
+    }
+
     fn normalize_closed_domain(&mut self) -> Option<FieldValue> {
         if self.values.is_empty() {
             return None;
@@ -1305,7 +1333,7 @@ fn explicit_optional_nul(text: &str) -> bool {
             || lowercase.contains("empty"))
 }
 
-fn evidence_id(span: &Range<usize>) -> String {
+pub(super) fn evidence_id(span: &Range<usize>) -> String {
     format!("evidence:{}:{}", span.start, span.end)
 }
 
@@ -3343,6 +3371,74 @@ impl<'a> Offer<'a> {
         ))
     }
 
+    pub(super) fn missing_named_domain(
+        &self,
+        prior: &Review,
+        key: &str,
+        values: &BTreeSet<&str>,
+        witnesses: &[message_catalogue::DomainWitness<'_>],
+    ) -> Option<(String, Review, BTreeSet<String>)> {
+        let subject = self.subject();
+        let id = local_id(&subject, key)?;
+        let context = self.named_contexts.get(key)?;
+        if context.required_header
+            || context.optional_headers.is_empty()
+            || self.fixed_values.contains_key(key)
+            || self.named_defaults.contains_key(key)
+            || prior.records.contains_key(&id)
+            || prior
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+            || prior
+                .records
+                .contains_key(&format!("{subject}:payload_alternatives"))
+            || prior.records.values().any(|r| {
+                matches!(r.finding.supported_fact(),
+                Some(Fact::Parameter { binding:Binding::Key {name,..}, .. }) if name==key)
+            })
+            || values
+                .iter()
+                .any(|value| !value.chars().any(|c| c.is_alphabetic()))
+        {
+            return None;
+        }
+        let scope = self.recovery_scope(prior);
+        let evidence = context
+            .optional_headers
+            .iter()
+            .chain(witnesses.iter().map(|w| w.span))
+            .map(|witness| {
+                scope
+                    .iter()
+                    .filter(|id| span_contains(&self.excerpts[*id], witness))
+                    .min_by_key(|id| self.excerpts[*id].len())
+                    .cloned()
+            })
+            .collect::<Option<BTreeSet<_>>>()?;
+        let mut candidate = prior.clone();
+        let record = Record {
+            requires: [subject.clone(), format!("{subject}:operative")].into(),
+            evidence: evidence.clone(),
+            finding: Finding::ModelSupported {
+                fact: Fact::Parameter {
+                    message: subject,
+                    binding: Binding::Key {
+                        name: key.into(),
+                        separator: "=".into(),
+                    },
+                    value: ValueType::CanonicalEnumeration {
+                        values: values.iter().map(|value| (*value).to_owned()).collect(),
+                    },
+                    presence: Presence::Optional {},
+                    unit: None,
+                    default: None,
+                },
+            },
+        };
+        candidate.records.insert(id.clone(), record);
+        Some((id, candidate, evidence))
+    }
+
     pub(super) fn field_repair_context(
         &self,
         prior: &Review,
@@ -3357,7 +3453,7 @@ impl<'a> Offer<'a> {
         let source = self.context(Some(&selected));
         Some(format!(
             "{source}\nOriginal field: {}\nProposed field: {}",
-            serde_json::json!(prior.records[id]),
+            serde_json::json!(prior.records.get(id)),
             serde_json::json!(candidate.records[id]),
         ))
     }
@@ -3544,26 +3640,46 @@ impl<'a> Offer<'a> {
         }
         let header = section.optional_headers.first()?;
         let label = format!("({key})");
-        let descriptor = section.cells.iter().find(|cell| {
-            self.source[(*cell).clone()]
-                .split_once(&label)
-                .is_some_and(|(_, tail)| {
-                    let text = tail.trim_start().to_ascii_lowercase();
-                    [
-                        "string defining ",
-                        "string specifying ",
-                        "string containing ",
-                        "text defining ",
-                    ]
-                    .iter()
-                    .any(|cue| text.starts_with(cue))
-                })
-        })?;
         let binding = self
             .named_cells
             .get(key)?
             .iter()
             .find(|cell| self.source[(*cell).clone()].trim() == format!("{key}="))?;
+        let typed_text = |text: &str| {
+            [
+                "string defining ",
+                "string specifying ",
+                "string containing ",
+                "text defining ",
+            ]
+            .iter()
+            .any(|cue| text.trim_start().to_ascii_lowercase().starts_with(cue))
+        };
+        let descriptor = section
+            .cells
+            .iter()
+            .find(|cell| {
+                self.source[(*cell).clone()]
+                    .split_once(&label)
+                    .is_some_and(|(_, tail)| typed_text(tail))
+            })
+            .or_else(|| {
+                let mut rows = section
+                    .binding_rows
+                    .iter()
+                    .filter(|row| row.contains(binding));
+                let row = rows.next().filter(|_| rows.next().is_none())?;
+                let mut descriptions = row.iter().filter(|span| {
+                    let text = &self.source[(*span).clone()];
+                    // An explicit noun phrase describing the value in the same
+                    // physical row. The field audit checks conditions and scope.
+                    text.split_once("A string ")
+                        .is_some_and(|(_, tail)| typed_text(&format!("string {tail}")))
+                });
+                descriptions
+                    .next()
+                    .filter(|_| descriptions.next().is_none())
+            })?;
         let ordered = self.ordered();
         let evidence = [header, descriptor, binding]
             .into_iter()
@@ -3672,19 +3788,22 @@ impl<'a> Offer<'a> {
                 llm.max_tokens().min(384),
                 BOUND_FIELD_GRAMMAR,
             ))?;
-            let Ok(mut properties) =
-                parse_stage_response::<serde_json::Map<String, serde_json::Value>>(&answer)
-            else {
+            let Ok(mut properties) = parse_stage_response::<FieldProperties>(&answer) else {
                 issues.push("bound_field_value_not_established".into());
                 return Ok(None);
             };
-            if properties.contains_key("at") || properties.contains_key("id") {
+            if properties.0.contains_key("at") || properties.0.contains_key("id") {
                 issues.push("bound_field_response_redefined_binding".into());
                 return Ok(None);
             }
-            properties.insert("id".into(), serde_json::json!(key));
-            properties.insert("at".into(), serde_json::json!({"name":key,"separator":"="}));
-            let Ok(field) = serde_json::from_value(serde_json::Value::Object(properties)) else {
+            properties.0.insert(
+                "id".into(),
+                serde_json::value::to_raw_value(key).expect("a string is JSON"),
+            );
+            let Some(field) = serde_json::to_string(&properties)
+                .ok()
+                .and_then(|raw| parse_named_field(&raw, key))
+            else {
                 issues.push("invalid_bound_field_value_properties".into());
                 return Ok(None);
             };
@@ -3725,7 +3844,18 @@ impl<'a> Offer<'a> {
                 .any(|number| numbered_source(*number).is_none())
         {
             issues.push("named_parameter_proposal_invalid_evidence".into());
-            return Ok(None);
+            let proposal = serde_json::json!(&field);
+            let citation_context = format!("{context}\nProposed field: {proposal}");
+            let answer = blank_as_empty(llm.run_semantic_text_step(
+                FIELD_CITATION_REPAIR,
+                &citation_context,
+                llm.max_tokens().min(128),
+                false,
+            ))?;
+            if !field.replace_citations(&answer, |n| numbered_source(n).is_some()) {
+                return Ok(None);
+            }
+            issues.push("named_parameter_citations_reidentified_for_review".into());
         }
         if let Some(spans) = self.named_cells.get(key) {
             let Some(bindings) = spans

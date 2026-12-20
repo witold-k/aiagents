@@ -29,6 +29,7 @@ mod message_discovery;
 mod message_identity;
 #[path = "protocol_model.rs"]
 mod protocol_model;
+mod review_receipts;
 #[path = "scope_resolution.rs"]
 mod scope_resolution;
 #[path = "semantic_evidence.rs"]
@@ -2561,6 +2562,36 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             "## [CHUNKED] STRUCTURAL ROLES: fenced_code={} declaration_context={} unknown={} invalid_evidence={} (candidate fact occurrences; assertion semantics unverified)",
             roles.fenced_code, roles.declaration_context, roles.unknown, roles.invalid_evidence,
         );
+        // A completed online run can revisit these diagnostic stages. Keep
+        // their exact replies (including adverse judgments) independently for
+        // each sample. Explicit model-backed diagnostic replay still resamples.
+        let mut diagnostic_receipts =
+            (document_messages.is_some() && !diagnostic_replay).then(|| {
+                review_receipts::Reviews::new(
+                    &checkpoint_file,
+                    &checkpoint.source_fingerprint,
+                    self.llm_call.text_provider(),
+                    self.llm_call.text_model(),
+                    &std::env::var("AIFIX_ASSERTION_CACHE_MODEL").unwrap_or_default(),
+                )
+            });
+        let mut diagnostic_call = |slot: &str, prompt: &str, context: &str, limit, temperature| {
+            let request = || {
+                self.llm_call.run_text_step_limited_with_temperature(
+                    prompt,
+                    context,
+                    limit,
+                    temperature,
+                )
+            };
+            let Some(receipts) = diagnostic_receipts.as_mut() else {
+                return (request(), false);
+            };
+            let hits = receipts.hits();
+            let response = receipts.run(slot, prompt, context, limit, temperature, request);
+            (response, receipts.hits() != hits)
+        };
+
         // Table classification: one bounded table sample per call.
         let mut table_declarations = Vec::new();
         let mut classified_inventory = None;
@@ -2650,13 +2681,16 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                             continue;
                         }
                     }
-                    llm_calls += 1;
-                    match self.llm_call.run_text_step_limited_with_temperature(
+                    let (response, reused) = diagnostic_call(
+                        &format!("table-{}-{attempt}", table.span.start),
                         &prompt,
                         "Return only the requested JSON object.",
                         self.llm_call.max_tokens().min(1024),
                         0.2,
-                    ) {
+                    );
+                    llm_calls += usize::from(!reused);
+                    cache_hits += usize::from(reused);
+                    match response {
                         Ok(response) => {
                             let check = llm_structure::table_role_report(
                                 table.span.start,
@@ -3377,12 +3411,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         "candidate_statements": statements,
                     })
                     .to_string();
-                    let response = match self.llm_call.run_text_step_limited_with_temperature(
+                    let (response, _) = diagnostic_call(
+                        &format!("semantic-{window_index}-{line_number}"),
                         coverage_audit::SEMANTIC_VERIFIER_PROMPT,
                         &context,
                         self.llm_call.max_tokens().min(512),
                         0.0,
-                    ) {
+                    );
+                    let response = match response {
                         Ok(response) => response,
                         Err(err) => return WorkflowResult::LlmCallResult(err),
                     };
@@ -3487,16 +3523,20 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         if calls >= limit {
                             continue;
                         }
-                        calls += 1;
-                        let response = match self.llm_call.run_text_step_limited_with_temperature(
+                        let slot = extraction_fingerprint(&context, &["assertion"]);
+                        let (response, reused) = diagnostic_call(
+                            &format!("assertion-{slot}"),
                             coverage_audit::ASSERTION_VERIFIER_PROMPT,
                             &context,
                             budget,
                             0.0,
-                        ) {
+                        );
+                        let response = match response {
                             Ok(response) => response,
                             Err(err) => return WorkflowResult::LlmCallResult(err),
                         };
+                        calls += usize::from(!reused);
+                        cache_hits += usize::from(reused);
                         let judgment = coverage_audit::validate_assertion_judgment(
                             task.source_excerpt,
                             &response,
@@ -3515,7 +3555,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                                 eprintln!("## [CHUNKED] ASSERTION CACHE: {err}");
                             }
                         }
-                        (judgment, "llm")
+                        (judgment, if reused { "cache" } else { "llm" })
                     };
                     let citation = coverage_audit::review_citation(
                         task,
@@ -3615,16 +3655,20 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                         if calls >= limit {
                             continue;
                         }
-                        calls += 1;
-                        let response = match self.llm_call.run_text_step_limited_with_temperature(
+                        let slot = extraction_fingerprint(&context, &["relation"]);
+                        let (response, reused) = diagnostic_call(
+                            &format!("relation-{slot}"),
                             coverage_audit::RELATION_PROMPT,
                             &context,
                             budget,
                             0.0,
-                        ) {
+                        );
+                        let response = match response {
                             Ok(response) => response,
                             Err(err) => return WorkflowResult::LlmCallResult(err),
                         };
+                        calls += usize::from(!reused);
+                        cache_hits += usize::from(reused);
                         if let Some(key) = key {
                             cache.insert(key, response.clone());
                             let temp = format!("{cache_path}.tmp");
@@ -3637,7 +3681,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                                 eprintln!("## [CHUNKED] RELATION CACHE: {err}");
                             }
                         }
-                        (response, "llm")
+                        (response, if reused { "cache" } else { "llm" })
                     };
                     let review = coverage_audit::review_relations(task.source_excerpt, &response);
                     let mut retry = None;
@@ -3660,16 +3704,20 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                             retry_cache_hits += 1;
                             Some(raw)
                         } else if retry_calls < retry_limit && retry_key.is_some() {
-                            retry_calls += 1;
-                            let raw = match self.llm_call.run_text_step_limited_with_temperature(
+                            let slot = extraction_fingerprint(&context, &["relation-retry"]);
+                            let (raw, reused) = diagnostic_call(
+                                &format!("relation-retry-{slot}"),
                                 coverage_audit::RELATION_PROMPT,
                                 &context,
                                 retry_budget,
                                 0.0,
-                            ) {
+                            );
+                            let raw = match raw {
                                 Ok(raw) => raw,
                                 Err(err) => return WorkflowResult::LlmCallResult(err),
                             };
+                            retry_calls += usize::from(!reused);
+                            retry_cache_hits += usize::from(reused);
                             if let Some(key) = retry_key {
                                 cache.insert(key, raw.clone());
                                 let temp = format!("{cache_path}.tmp");
@@ -3944,12 +3992,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 let prompt = llm_structure::prompt(&rows);
                 let mut responses = Vec::new();
                 for attempt in 0..if llm_structure_enabled { 3 } else { 0 } {
-                    let response = match self.llm_call.run_text_step_limited_with_temperature(
+                    let (response, _) = diagnostic_call(
+                        &format!("row-structure-{attempt}"),
                         &prompt,
                         "Return only source-backed structural row relationships in JSON.",
                         self.llm_call.max_tokens(),
                         0.2,
-                    ) {
+                    );
+                    let response = match response {
                         Ok(response) => response,
                         Err(err) => return WorkflowResult::LlmCallResult(err),
                     };
