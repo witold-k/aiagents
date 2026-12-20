@@ -972,7 +972,7 @@ use generated::{module}::{{Message, GENERATION_SCOPE}};
 
 fn main() {{
     assert_eq!(GENERATION_SCOPE, "text_frame_encoder");
-    let request = Message::new(vec![]).unwrap();
+    let request = Message::new().unwrap();
     assert_eq!(request.canonical_wire().as_deref(), Some("ReadV2\n"));
 }}
 "#,

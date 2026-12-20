@@ -6,7 +6,7 @@
 use super::*;
 use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection, Relation};
 use message_wire_rust::{
-    CodecVerification, FrameExample, frame_examples, verify_codec_with_examples, verify_packet,
+    CodecVerification, FrameExample, codec_cases, execute_assertions, frame_examples,
 };
 use serde_json::{Value, json};
 use std::fmt::Write as _;
@@ -314,6 +314,7 @@ impl SemanticIr {
             allow,
             status_policy,
             modules: String::new(),
+            krate: message_rust_crate::Crate::default(),
             total_artifacts: 0,
             verification_counts: BTreeMap::new(),
             ready_message_scopes: 0,
@@ -345,6 +346,7 @@ struct Batch<'a> {
     allow: bool,
     status_policy: Option<&'a RequestStatusPolicy>,
     modules: String,
+    krate: message_rust_crate::Crate,
     total_artifacts: usize,
     verification_counts: BTreeMap<CodecVerification, usize>,
     ready_message_scopes: usize,
@@ -818,7 +820,11 @@ impl Batch<'_> {
             })
             .collect::<BTreeSet<_>>();
         counts["epoch_time_parameters_without_unit"] = json!(unqualified_epoch_parameters.len());
+        let cargo = self
+            .krate
+            .publish(self.destination, &ir.document.source_fingerprint);
         Ok(json!({
+            "cargo_crate": cargo,
             "schema_version": 1,
             "kind": MANIFEST_KIND,
             "source_fingerprint": ir.document.source_fingerprint,
@@ -1108,24 +1114,28 @@ impl Batch<'_> {
                 });
             match generated {
                 Ok((prepared, rust)) => {
-                    let verification = if matches!(
+                    let (cases, examples, supported) = if matches!(
                         scope,
                         "application_request"
                             | "application_request_codec"
                             | "application_success_response"
                             | "application_success_response_codec"
                     ) {
-                        verify_packet(self.ir, entity, scope, policy, &rust)
+                        (
+                            super::message_packet_verification::assertions(
+                                self.ir, entity, scope, policy,
+                            ),
+                            Vec::new(),
+                            true,
+                        )
                     } else {
-                        let (result, examples) = verify_codec_with_examples(
-                            self.ir,
-                            entity,
-                            scope,
-                            &rust,
-                            source_blockers.examples,
-                        );
-                        source_example_spans = examples;
-                        result
+                        codec_cases(self.ir, entity, scope, source_blockers.examples)
+                    };
+                    source_example_spans = examples;
+                    let verification = if supported {
+                        execute_assertions(cases.as_deref(), &rust)
+                    } else {
+                        CodecVerification::ScopeUnsupported
                     };
                     independent_verification = Some(verification);
                     *self.verification_counts.entry(verification).or_default() += 1;
@@ -1143,6 +1153,16 @@ impl Batch<'_> {
                         });
                         diagnostic_artifact = Some(emitted);
                     } else {
+                        if verification == CodecVerification::Verified
+                            && let Some(cases) = cases
+                        {
+                            self.krate.add(
+                                &emitted.module,
+                                &emitted.contract_fingerprint,
+                                &rust,
+                                cases,
+                            );
+                        }
                         artifact = Some(emitted);
                     }
                 }

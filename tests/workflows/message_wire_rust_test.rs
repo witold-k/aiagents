@@ -120,9 +120,14 @@ fn emits_empty_and_integer_frames_without_decimal_prerequisites() {
         let (mut ir, entity) = fixture(&values, values.len());
         ir.message_semantics.remove(message_wire::DECIMAL_RECORD);
         let rust = generate_text_frame(&ir, &entity, true).unwrap();
-        assert!(rust.contains(&format!("pub const MIN_FIELDS: usize = {};", values.len())));
-        assert!(!rust.contains("struct Decimal"));
-        assert!(rust.contains("Value::parse_at(index, token)"));
+        assert!(!rust.contains("Vec<Value>"));
+        assert!(!rust.contains("pub enum Value"));
+        let arguments = if values.is_empty() {
+            ""
+        } else {
+            "field_1: Integer,"
+        };
+        assert!(rust.contains(&format!("pub fn new({arguments})")));
     }
 }
 
@@ -171,23 +176,23 @@ fn partial_receive_rules_emit_only_an_encoder_for_positional_and_named_payloads(
         let assertions = match name {
             "decimal" => {
                 r#"
-                assert!(Message::new(vec![]).is_err());
-                let message = Message::new(vec![Decimal::parse("-002.50").unwrap()]).unwrap();
+                assert!(Message::from_fields([]).is_err());
+                let message = Message::new(Decimal::parse("-002.50").unwrap()).unwrap();
                 assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE -2.5\n"));
             "#
             }
             "integer" => {
                 r#"
-                assert!(Message::new(vec![]).is_err());
-                let value = Value::Integer(Integer::parse("02").unwrap());
-                assert!(Message::new(vec![value.clone(), value.clone()]).is_err());
-                assert_eq!(Message::new(vec![value]).unwrap().canonical_wire().as_deref(), Some("MEASURE 2\n"));
+                assert!(Message::from_fields([]).is_err());
+                let value = Integer::parse("02").unwrap();
+                assert!(Message::from_fields(["02", "02"]).is_err());
+                assert_eq!(Message::new(value).unwrap().canonical_wire().as_deref(), Some("MEASURE 2\n"));
             "#
             }
             "keyed" => {
                 r#"
-                assert!(Message::new(None).is_err());
-                let message = Message::new(Some(Decimal::parse("02.5").unwrap())).unwrap();
+                assert!(Message::from_fields([]).is_err());
+                let message = Message::new(Decimal::parse("02.5").unwrap()).unwrap();
                 assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE rate=2.5\n"));
             "#
             }
@@ -238,10 +243,21 @@ fn mixed_numeric_frames_keep_field_kinds_order_and_optional_defaults() {
         2,
     );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
-    let handlers = "|token| Integer::parse(token).map(Value::Integer),\n    |token| Decimal::parse(token).map(Value::Decimal),\n    |token| Integer::parse(token).map(Value::Integer),";
-    assert!(rust.contains(handlers));
-    assert!(rust.contains("const DEFAULTS: &[Option<&str>] = &[None, None, Some(\"0\")];"));
-    assert!(rust.contains("Value::parse_at(index, value.as_str()).as_ref() != Ok(value)"));
+    assert!(
+        rust.contains("pub fn new(field_1: Integer,field_2: Decimal,field_3: Option<Integer>,)")
+    );
+    check_generated(
+        &rust,
+        "mixed-numeric-types",
+        r#"
+        let message = Message::new(Integer::parse("1").unwrap(), Decimal::parse("2.50").unwrap(), None).unwrap();
+        assert_eq!(message.field_1().as_str(), "1");
+        assert_eq!(message.field_2().as_str(), "2.5");
+        assert!(message.field_3().is_none());
+        assert_eq!(message.effective_field_3().unwrap().as_str(), "0");
+        assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE 1 2.5\n"));
+    "#,
+    );
 }
 
 #[test]
@@ -314,11 +330,10 @@ fn emits_a_source_bound_optional_named_decimal() {
     let (mut ir, entity) = fixture(&[ValueType::LogicalDecimal {}], 0);
     with_named_field(&mut ir, &entity, "delay", "delay=<decimal milliseconds>");
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
-    assert!(rust.contains("pub const KEY: &str = \"delay\";"));
-    assert!(rust.contains("const REQUIRED: bool = false;"));
-    assert!(rust.contains("const DEFAULT: Option<&str> = Some(\"0\");"));
+    assert!(rust.contains("pub fn new(delay: Option<Decimal>,)"));
+    assert!(rust.contains("pub fn effective_delay"));
     assert!(rust.contains("token.split_once('=')"));
-    assert!(rust.contains("if supplied.is_some()"));
+    assert!(rust.contains("if message.delay.is_some()"));
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
         verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
@@ -440,8 +455,17 @@ fn enumerated_positions_keep_exact_text_and_numeric_domains() {
         2,
     );
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
-    assert!(rust.contains("[\"HI\", \"Lo\"].into_iter().find(|literal| *literal == token)"));
-    assert!(rust.contains("[\"-2\", \"0\", \"7\"].contains(&integer.as_str())"));
+    check_generated(
+        &rust,
+        "closed-enums",
+        r#"
+        let message = Message::new(MessageField1Value::Hi, MessageField2Value::Negative2).unwrap();
+        assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE HI -2\n"));
+        assert_eq!(Message::parse(b"MEASURE HI -002\n").unwrap(), message);
+        assert!(Message::parse(b"MEASURE hi -2\n").is_err());
+        assert!(Message::parse(b"MEASURE HI 8\n").is_err());
+    "#,
+    );
 }
 
 #[test]
@@ -592,7 +616,7 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
     let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
     assert_eq!(verify(&rust), CodecVerification::Verified);
     assert_eq!(
-        verify(&rust.replace("maximum: None", "maximum: Some(5)")),
+        verify(&rust.replace(r#""part", 2, None"#, r#""part", 2, Some(5)"#)),
         CodecVerification::BehaviorFailed
     );
     check_generated(
@@ -600,8 +624,8 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
         "indexed",
         r#"
         let frame = Message::parse(b"MEASURE -7 part3=run part2=hold\n").unwrap();
-        assert_eq!(frame.payload().positional()[0].as_str(), "-7");
-        assert_eq!(frame.payload().named()["part2"].as_str(), "hold");
+        assert_eq!(frame.field_1().as_str(), "-7");
+        assert_eq!(frame.part()[&Integer::parse("2").unwrap()].as_str(), "hold");
         assert_eq!(frame.canonical_wire().as_deref(), Some("MEASURE -7 part2=hold part3=run\n"));
         assert!(Message::parse(b"MEASURE 4 part999999999999999999999999=run\n").is_ok());
         for malformed in [
@@ -739,10 +763,10 @@ fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms()
         "variants",
         r#"
         let read = Message::parse(b"MEASURE action=R\n").unwrap();
-        assert!(matches!(read, Message::Variant0(_)));
+        assert!(matches!(read, Message::R(_)));
         assert_eq!(read.variant_id(), "R");
         let write = Message::parse(b"MEASURE amount=5 action=W\n").unwrap();
-        assert!(matches!(write, Message::Variant1(_)));
+        assert!(matches!(write, Message::W(_)));
         assert_eq!(write.canonical_wire().as_deref(), Some("MEASURE action=W amount=5\n"));
         for malformed in [
             &b"MEASURE action=r\n"[..],
@@ -816,9 +840,12 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
     let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
     assert_eq!(verify(&rust), CodecVerification::Verified);
-    assert!(rust.contains("forbidden: true"));
+    assert!(rust.contains("!matched && self.strength.is_some()"));
     assert_eq!(
-        verify(&rust.replace("forbidden: true", "forbidden: false")),
+        verify(&rust.replace(
+            "!matched && self.strength.is_some()",
+            "false && self.strength.is_some()"
+        )),
         CodecVerification::BehaviorFailed
     );
     check_generated(
@@ -827,7 +854,7 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
         r#"
         assert!(Message::parse(b"MEASURE mode=normal\n").is_ok());
         let chosen = Message::parse(b"MEASURE strength=-3 mode=override\n").unwrap();
-        assert_eq!(chosen.payload().named()["strength"].as_str(), "-3");
+        assert_eq!(chosen.strength().unwrap().as_str(), "-3");
         assert_eq!(Message::parse(b"MEASURE mode=override\n"), Err(ParseError::MissingValue));
         assert_eq!(Message::parse(b"MEASURE mode=normal strength=1\n"), Err(ParseError::InvalidValue));
         assert_eq!(Message::parse(b"MEASURE strength=2\n"), Err(ParseError::MissingValue));
@@ -866,8 +893,11 @@ fn independent_encoder_checks_reject_compiling_wire_regressions() {
         ("MEASURE", "measure"),
         (r#"SEPARATOR: &str = "\t""#, r#"SEPARATOR: &str = " ""#),
         (r#"ENDING: &str = "\r\n""#, r#"ENDING: &str = "\n""#),
-        ("const MIN_FIELDS: usize = 1", "const MIN_FIELDS: usize = 0"),
-        ("const MAX_FIELDS: usize = 2", "const MAX_FIELDS: usize = 1"),
+        (
+            "!allow_short && self.field_1.is_none()",
+            "false && self.field_1.is_none()",
+        ),
+        ("1 => message.field_2 = Some", "2 => message.field_2 = Some"),
         ("trim_end_matches('0')", "trim_end_matches('9')"),
     ] {
         assert!(rust.contains(original), "{original}");
@@ -891,7 +921,10 @@ fn independent_codec_checks_source_wire_in_both_directions() {
 
     for (contract, mutation) in [
         ("MEASURE", "measure"),
-        (r#"Some("0")"#, "None"),
+        (
+            r#"Decimal::parse_wire("0", SIGNED, FRACTION)"#,
+            r#"Decimal::parse_wire("9", SIGNED, FRACTION)"#,
+        ),
         (
             "const ALLOW_SHORT: bool = false",
             "const ALLOW_SHORT: bool = true",
@@ -904,7 +937,7 @@ fn independent_codec_checks_source_wire_in_both_directions() {
             "input.strip_suffix(ending)",
             "input.strip_suffix(ending).or(Some(input))",
         ),
-        ("tokens.next() != Some(SELECTOR)", "tokens.next().is_none()"),
+        ("tokens.next() != Some(selector)", "tokens.next().is_none()"),
     ] {
         assert!(rust.contains(contract), "{contract}");
         assert_eq!(
@@ -958,5 +991,32 @@ fn explicit_wire_examples_check_the_codec_against_an_independent_source_vector()
     assert_eq!(
         verify_codec(&ir, &entity, "text_frame_codec", &rust),
         CodecVerification::Verified
+    );
+}
+
+#[test]
+fn rust_name_collisions_keep_distinct_source_values() {
+    let (ir, entity) = fixture(
+        &[ValueType::CanonicalEnumeration {
+            values: BTreeSet::from(["MODE".into(), "mode".into(), "self".into()]),
+        }],
+        1,
+    );
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "identifier-collisions",
+        r#"
+        for (variant, wire) in [
+            (MessageField1Value::Mode, "MODE"),
+            (MessageField1Value::Mode2, "mode"),
+            (MessageField1Value::SelfValue, "self"),
+        ] {
+            let frame = format!("MEASURE {wire}\n");
+            let message = Message::new(variant).unwrap();
+            assert_eq!(message.canonical_wire().as_deref(), Some(frame.as_str()));
+            assert_eq!(Message::parse(frame.as_bytes()).unwrap(), message);
+        }
+        "#,
     );
 }

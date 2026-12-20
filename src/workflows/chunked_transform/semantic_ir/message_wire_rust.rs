@@ -8,21 +8,21 @@
 
 use super::*;
 #[path = "message_structured_rust.rs"]
-mod structured;
+pub(super) mod structured;
 use crate::workflows::message_semantics::{
     Applicability, Binding, CommentBody, Effect, Fact, Finding, IntegerSyntax, PositiveInterval,
     Predicate, Presence, ShortMessage, TextBodyLayout, TextMessageBehavior, TrailingFields,
     ValueType,
 };
-pub(super) use structured::binding_matches_name as named_binding_covers;
+pub(super) use structured::{TEXT_VALUES, binding_matches_name as named_binding_covers};
 
 #[path = "message_codec_verification.rs"]
 mod verification;
-#[cfg(test)]
-pub(super) use verification::verify_codec;
 pub(super) use verification::{
-    CodecVerification, FrameExample, frame_examples, verify_codec_with_examples, verify_packet,
+    CodecVerification, FrameExample, codec_cases, execute_assertions, frame_examples,
 };
+#[cfg(test)]
+pub(super) use verification::{verify_codec, verify_codec_with_examples, verify_packet};
 
 pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
@@ -311,12 +311,12 @@ impl TextFrame<'_> {
         if !receive {
             writeln!(
                 output,
-                "pub const SELECTOR: &str = {selector:?};\nconst ENDING: &str = {ending:?};\nconst SEPARATOR: &str = {separator:?};\nconst SIGNED: bool = {};",
+                "pub const SELECTOR: &str = {selector:?};\nconst ENDING: &str = {ending:?};\n#[allow(dead_code)]\nconst SEPARATOR: &str = {separator:?};\n#[allow(dead_code)]\nconst SIGNED: bool = {};",
                 *integer == IntegerSyntax::SignedDecimal,
             ).map_err(|error| error.to_string())?;
             if structured {
                 let separators: Vec<_> = field_separators.iter().map(|s| s.as_bytes()[0]).collect();
-                writeln!(output, "const SEPARATORS: &[u8] = &{separators:?};\nconst COMMENT: Option<&str> = {comment_prefix:?};")
+                writeln!(output, "#[allow(dead_code)]\nconst SEPARATORS: &[u8] = &{separators:?};\n#[allow(dead_code)]\nconst COMMENT: Option<&str> = {comment_prefix:?};")
                     .map_err(|error| error.to_string())?;
             }
             return Ok(());
@@ -328,17 +328,17 @@ impl TextFrame<'_> {
             "pub const SELECTOR: &str = {selector:?};\nconst ENDINGS: &[&str] = &{endings:?};"
         )
         .map_err(|error| error.to_string())?;
-        writeln!(output, "const ENDING: &str = {ending:?};\nconst SEPARATOR: &str = {separator:?};\nconst SEPARATORS: &[u8] = &{separators:?};")
+        writeln!(output, "const ENDING: &str = {ending:?};\n#[allow(dead_code)]\nconst SEPARATOR: &str = {separator:?};\n#[allow(dead_code)]\nconst SEPARATORS: &[u8] = &{separators:?};")
             .map_err(|error| error.to_string())?;
         writeln!(
             output,
-            "const COMMENT: Option<&str> = {comment_prefix:?};\nconst SENTINEL: u8 = {};",
+            "#[allow(dead_code)]\nconst COMMENT: Option<&str> = {comment_prefix:?};\nconst SENTINEL: u8 = {};",
             ending.as_bytes()[ending.len() - 1]
         )
         .map_err(|error| error.to_string())?;
         writeln!(
             output,
-            "const SIGNED: bool = {};\nconst IGNORE_TAIL: bool = {};\nconst ALLOW_SHORT: bool = {};\nconst EMPTY_COMMENT_ALLOWED: bool = {};",
+            "#[allow(dead_code)]\nconst SIGNED: bool = {};\n#[allow(dead_code)]\nconst IGNORE_TAIL: bool = {};\n#[allow(dead_code)]\nconst ALLOW_SHORT: bool = {};\nconst EMPTY_COMMENT_ALLOWED: bool = {};",
             *integer == IntegerSyntax::SignedDecimal,
             *tail == Some(TrailingFields::Ignore),
             *short == Some(ShortMessage::ContinueWithoutValue),
@@ -471,14 +471,12 @@ pub(super) struct KeyedDecimal<'a> {
     name: &'a str,
     required: bool,
     default: Option<String>,
-    unit: Option<&'a str>,
 }
 
 pub(super) struct PositionalFields {
     minimum: usize,
     kinds: Vec<FieldKind>,
     defaults: Vec<Option<String>>,
-    units: Vec<Option<String>>,
 }
 
 impl PositionalFields {
@@ -550,7 +548,6 @@ fn simple_text_payload<'a>(ir: &'a SemanticIr, contract: &str) -> Option<TextPay
             value,
             presence,
             default,
-            unit,
             ..
         } = fact(ir, parameter)?
         else {
@@ -593,20 +590,15 @@ fn simple_text_payload<'a>(ir: &'a SemanticIr, contract: &str) -> Option<TextPay
             },
             _ => return None,
         };
-        if fields
-            .insert(*index, (kind, (default, unit.clone())))
-            .is_some()
-        {
+        if fields.insert(*index, (kind, default)).is_some() {
             return None;
         }
     }
-    let (kinds, domains): (Vec<_>, Vec<_>) = fields.into_values().unzip();
-    let (defaults, units) = domains.into_iter().unzip();
+    let (kinds, defaults) = fields.into_values().unzip();
     Some(TextPayload::Positional(PositionalFields {
         minimum: *minimum,
         kinds,
         defaults,
-        units,
     }))
 }
 
@@ -621,7 +613,6 @@ fn keyed_decimal<'a>(ir: &'a SemanticIr, id: &str, minimum: usize) -> Option<Key
             },
         presence,
         default,
-        unit,
         ..
     } = fact(ir, id)?
     else {
@@ -652,7 +643,6 @@ fn keyed_decimal<'a>(ir: &'a SemanticIr, id: &str, minimum: usize) -> Option<Key
         name,
         required,
         default,
-        unit: unit.as_deref(),
     })
 }
 
@@ -750,7 +740,6 @@ fn generate_text(
     allow_model_supported: bool,
     receive: bool,
 ) -> Result<String, String> {
-    use std::fmt::Write as _;
     let subject = message_formalization::subject(entity);
     let key = message_wire::record_id(&format!("{}{entity}", message_wire::CODEC_PREFIX));
     let Some(Fact::TextWireUse {
@@ -795,141 +784,33 @@ fn generate_text(
          pub const MESSAGE_ID: &str = {entity:?};\n",
         ir.document.source_fingerprint,
     );
-    frame.write_constants(
-        &mut output,
-        receive,
-        matches!(payload, TextPayload::Structured(_)),
-    )?;
-    let fields = match payload {
-        TextPayload::Positional(fields) => fields,
-        TextPayload::Keyed(field) => {
-            write_keyed_decimal(&mut output, &field, separator, receive)?;
-            return Ok(output);
-        }
-        TextPayload::Structured(layout) => {
-            layout.write(&mut output, separator, receive)?;
-            return Ok(output);
-        }
-        TextPayload::Alternatives(layout) => {
-            layout.write(&mut output, separator)?;
-            return Ok(output);
-        }
-    };
-    if fields.capability() != "positional_decimals" {
-        write_positional(&mut output, &fields, separator, receive)?;
-        return Ok(output);
-    }
-    let separator = separator.ok_or("Missing validated decimal grammar")?;
-    writeln!(
-        output,
-        "const FRACTION: char = {:?};\npub const MIN_FIELDS: usize = {};\npub const MAX_FIELDS: usize = {};\nconst DEFAULTS: &[Option<&str>] = &{:?};\npub const UNITS: &[Option<&str>] = &{:?};",
-        char::from(separator), fields.minimum, fields.defaults.len(), fields.defaults, fields.units,
-    ).map_err(|error| error.to_string())?;
-    output.push_str(DECIMAL_CODE);
-    output.push_str(&PARSE_ERROR.replace("invalid decimal integer", "invalid decimal value"));
-    output.push_str(DECIMAL_MESSAGE);
+    frame.write_constants(&mut output, receive, true)?;
     if receive {
-        output.push_str(PARSE_FRAME);
-        output.push_str(FRAME_INPUT);
-        output.push_str(DECIMAL_DECODE);
+        output.push_str(TEXT_FRAMING);
     }
-    output.push_str(POSITIONAL_ENCODE);
+    match payload {
+        TextPayload::Structured(layout) => layout.write(
+            &mut output,
+            separator,
+            receive,
+            false,
+            receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
+        )?,
+        TextPayload::Alternatives(layout) => layout.write(&mut output, separator)?,
+        TextPayload::Positional(_) | TextPayload::Keyed(_) => {
+            let layout =
+                structured::Layout::from_contract(ir, &format!("{subject}:payload_contract"))
+                    .ok_or("Unsupported typed field layout")?;
+            layout.write(
+                &mut output,
+                separator,
+                receive,
+                matches!(payload, TextPayload::Keyed(_)),
+                receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
+            )?;
+        }
+    }
     Ok(output)
-}
-
-fn write_keyed_decimal(
-    output: &mut String,
-    field: &KeyedDecimal<'_>,
-    separator: Option<u8>,
-    receive: bool,
-) -> Result<(), String> {
-    use std::fmt::Write as _;
-    let fraction = char::from(separator.ok_or("Missing validated decimal grammar")?);
-    writeln!(
-        output,
-        "const FRACTION: char = {fraction:?};\npub const KEY: &str = {:?};\nconst REQUIRED: bool = {};\npub const UNIT: Option<&str> = {:?};\nconst DEFAULT: Option<&str> = {:?};",
-        field.name, field.required, field.unit, field.default,
-    ).map_err(|error| error.to_string())?;
-    output.push_str(DECIMAL_CODE);
-    output.push_str(&PARSE_ERROR.replace("invalid decimal integer", "invalid named decimal value"));
-    output.push_str(KEYED_MESSAGE);
-    if receive {
-        output.push_str(PARSE_FRAME);
-        output.push_str(FRAME_INPUT);
-        output.push_str(KEYED_DECODE);
-    }
-    output.push_str(KEYED_ENCODE);
-    Ok(())
-}
-
-fn write_positional(
-    output: &mut String,
-    fields: &PositionalFields,
-    separator: Option<u8>,
-    receive: bool,
-) -> Result<(), String> {
-    use std::fmt::Write as _;
-    let has_text = fields
-        .kinds
-        .iter()
-        .any(|kind| matches!(kind, FieldKind::TextEnum(_)));
-    writeln!(
-        output,
-        "pub const MIN_FIELDS: usize = {};\npub const MAX_FIELDS: usize = {};\nconst DEFAULTS: &[Option<&str>] = &{:?};\npub const UNITS: &[Option<&str>] = &{:?};",
-        fields.minimum, fields.kinds.len(), fields.defaults, fields.units,
-    ).map_err(|error| error.to_string())?;
-    output.push_str(INTEGER_CODE);
-    if fields.has_decimal() {
-        let fraction = char::from(separator.ok_or("Missing validated decimal grammar")?);
-        writeln!(output, "const FRACTION: char = {fraction:?};").unwrap();
-        output.push_str(DECIMAL_CODE);
-    }
-    output.push_str(&PARSE_ERROR.replace("invalid decimal integer", "invalid positional value"));
-    output.push_str(
-        "#[derive(Clone, Debug, Eq, PartialEq)]\npub enum Value {\n    Integer(Integer),\n",
-    );
-    if fields.has_decimal() {
-        output.push_str("    Decimal(Decimal),\n");
-    }
-    if has_text {
-        output.push_str("    Text(&'static str),\n");
-    }
-    output.push_str("}\n\nimpl Value {\n    pub fn as_str(&self) -> &str {\n        match self {\n            Self::Integer(value) => value.as_str(),\n");
-    if fields.has_decimal() {
-        output.push_str("            Self::Decimal(value) => value.as_str(),\n");
-    }
-    if has_text {
-        output.push_str("            Self::Text(value) => value,\n");
-    }
-    output.push_str("        }\n    }\n\n    fn parse_at(index: usize, token: &str) -> Result<Self, ParseError> {\n        let parse = FIELDS.get(index).ok_or(ParseError::InvalidValue)?;\n        parse(token)\n    }\n}\n\n");
-    output.push_str("type ParseField = fn(&str) -> Result<Value, ParseError>;\nconst FIELDS: &[ParseField] = &[\n");
-    for kind in &fields.kinds {
-        match kind {
-            FieldKind::Integer => output.push_str("    |token| Integer::parse(token).map(Value::Integer),\n"),
-            FieldKind::Decimal => output.push_str("    |token| Decimal::parse(token).map(Value::Decimal),\n"),
-            FieldKind::TextEnum(values) => writeln!(output,
-                "    |token| {values:?}.into_iter().find(|literal| *literal == token).map(Value::Text).ok_or(ParseError::InvalidValue),"
-            ).unwrap(),
-            FieldKind::IntegerEnum(values) => {
-                let values: Vec<_> = values.iter().map(i64::to_string).collect();
-                writeln!(output,
-                    "    |token| {{\n        let integer = Integer::parse(token)?;\n        if {values:?}.contains(&integer.as_str()) {{\n            Ok(Value::Integer(integer))\n        }} else {{\n            Err(ParseError::InvalidValue)\n        }}\n    }},"
-                ).unwrap();
-            }
-        }
-    }
-    output.push_str("];\n\n");
-    output.push_str(POSITIONAL_MESSAGE);
-    if receive {
-        output.push_str(PARSE_FRAME);
-        output.push_str(FRAME_INPUT);
-        output.push_str(&DECIMAL_DECODE.replace(
-            ".map(Decimal::parse)",
-            ".enumerate().map(|(index, token)| Value::parse_at(index, token))",
-        ));
-    }
-    output.push_str(POSITIONAL_ENCODE);
-    Ok(())
 }
 
 pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> {
@@ -967,6 +848,7 @@ pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> 
     for part in [
         INTEGER_CODE,
         PARSE_ERROR,
+        TEXT_FRAMING,
         INTEGER_MESSAGE,
         FRAME_INPUT,
         INTEGER_TAIL,
@@ -988,15 +870,19 @@ pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> 
     Ok(output)
 }
 
-const INTEGER_CODE: &str = r#"
+pub(super) const INTEGER_CODE: &str = r#"
 /// An arbitrary-length integer in canonical decimal form.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Integer(Box<str>);
 
 impl Integer {
     pub fn parse(token: &str) -> Result<Self, ParseError> {
+        Self::parse_wire(token, true)
+    }
+
+    pub(crate) fn parse_wire(token: &str, signed: bool) -> Result<Self, ParseError> {
         let (negative, digits) = match token.strip_prefix('-') {
-            Some(digits) if SIGNED => (true, digits),
+            Some(digits) if signed => (true, digits),
             _ => (false, token),
         };
         if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -1018,9 +904,31 @@ impl Integer {
     }
 }
 
+impl std::str::FromStr for Integer {
+    type Err = ParseError;
+    fn from_str(token: &str) -> Result<Self, Self::Err> { Self::parse(token) }
+}
+
+impl Ord for Integer {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        let left = self.as_str();
+        let right = other.as_str();
+        match (left.starts_with('-'), right.starts_with('-')) {
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            (true, true) => right.len().cmp(&left.len()).then_with(|| right.cmp(left)),
+            (false, false) => left.len().cmp(&right.len()).then_with(|| left.cmp(right)),
+        }
+    }
+}
+
+impl PartialOrd for Integer {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(other)) }
+}
+
 "#;
 
-const PARSE_ERROR: &str = r#"#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) const PARSE_ERROR: &str = r#"#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
     InvalidCharacter,
     InvalidFraming,
@@ -1037,7 +945,7 @@ impl std::fmt::Display for ParseError {
             Self::InvalidFraming => "expected one complete message frame",
             Self::WrongDiscriminator => "message discriminator does not match",
             Self::MissingValue => "required value is missing",
-            Self::InvalidValue => "invalid decimal integer",
+            Self::InvalidValue => "invalid payload value",
             Self::UnexpectedTrailingFields => "unexpected trailing fields",
         })
     }
@@ -1066,31 +974,50 @@ impl Message {
     pub fn parse(input: &[u8]) -> Result<Self, ParseError> {
 "#;
 
-const FRAME_INPUT: &str = r#"        if !input.is_ascii() {
-            return Err(ParseError::InvalidCharacter);
-        }
-        let input = std::str::from_utf8(input).map_err(|_| ParseError::InvalidCharacter)?;
-        let body = ENDINGS.iter().find_map(|ending| input.strip_suffix(ending))
-            .ok_or(ParseError::InvalidFraming)?;
-        if body.bytes().any(|byte| byte == SENTINEL) {
-            return Err(ParseError::InvalidFraming);
-        }
-        let (fields, comment) = COMMENT.and_then(|marker| body.split_once(marker))
-            .map_or((body, None), |(fields, comment)| (fields, Some(comment)));
-        let printable = |byte: u8| byte == b' ' || byte.is_ascii_graphic();
-        if fields.bytes().any(|byte| !printable(byte) && !SEPARATORS.contains(&byte))
-            || comment.is_some_and(|comment| {
-                !comment.bytes().all(printable) || comment.is_empty() && !EMPTY_COMMENT_ALLOWED
-            })
-        {
-            return Err(ParseError::InvalidCharacter);
-        }
-        let separator = |c: char| c.is_ascii() && SEPARATORS.contains(&(c as u8));
-        let mut tokens = fields.split(separator);
-        if tokens.next() != Some(SELECTOR) {
-            return Err(ParseError::WrongDiscriminator);
-        }
-        let mut tokens = tokens.filter(|token| !token.is_empty());
+const FRAME_INPUT: &str = r#"        let mut tokens = text_tokens(input, SELECTOR, TextFraming {
+            endings: ENDINGS, separators: SEPARATORS, comment: COMMENT, sentinel: SENTINEL,
+            empty_comment_allowed: EMPTY_COMMENT_ALLOWED,
+        })?;
+"#;
+
+pub(super) const TEXT_FRAMING: &str = r#"
+pub(crate) struct TextFraming {
+    pub(crate) endings: &'static [&'static str],
+    pub(crate) separators: &'static [u8],
+    pub(crate) comment: Option<&'static str>,
+    pub(crate) sentinel: u8,
+    pub(crate) empty_comment_allowed: bool,
+}
+
+pub(crate) fn text_tokens<'a>(
+    input: &'a [u8], selector: &str, framing: TextFraming,
+) -> Result<impl Iterator<Item = &'a str>, ParseError> {
+    if !input.is_ascii() {
+        return Err(ParseError::InvalidCharacter);
+    }
+    let input = std::str::from_utf8(input).map_err(|_| ParseError::InvalidCharacter)?;
+    let body = framing.endings.iter().find_map(|ending| input.strip_suffix(ending))
+        .ok_or(ParseError::InvalidFraming)?;
+    if body.as_bytes().contains(&framing.sentinel) {
+        return Err(ParseError::InvalidFraming);
+    }
+    let (fields, comment) = framing.comment.and_then(|marker| body.split_once(marker))
+        .map_or((body, None), |(fields, comment)| (fields, Some(comment)));
+    let printable = |byte: u8| byte == b' ' || byte.is_ascii_graphic();
+    if fields.bytes().any(|byte| !printable(byte) && !framing.separators.contains(&byte))
+        || comment.is_some_and(|comment| {
+            !comment.bytes().all(printable) || comment.is_empty() && !framing.empty_comment_allowed
+        })
+    {
+        return Err(ParseError::InvalidCharacter);
+    }
+    let separator = move |c: char| c.is_ascii() && framing.separators.contains(&(c as u8));
+    let mut tokens = fields.split(separator);
+    if tokens.next() != Some(selector) {
+        return Err(ParseError::WrongDiscriminator);
+    }
+    Ok(tokens.filter(|token| !token.is_empty()))
+}
 "#;
 
 const INTEGER_TAIL: &str = r#"        let Some(token) = tokens.next() else {
@@ -1100,7 +1027,7 @@ const INTEGER_TAIL: &str = r#"        let Some(token) = tokens.next() else {
                 Err(ParseError::MissingValue)
             };
         };
-        let value = Integer::parse(token)?;
+        let value = Integer::parse_wire(token, SIGNED)?;
         if !IGNORE_TAIL && tokens.next().is_some() {
             return Err(ParseError::UnexpectedTrailingFields);
         }
@@ -1110,6 +1037,7 @@ const INTEGER_TAIL: &str = r#"        let Some(token) = tokens.next() else {
     /// Serialize an outgoing message. An incomplete received message has no outgoing form.
     pub fn canonical_wire(&self) -> Option<String> {
         let value = self.value()?;
+        if !SIGNED && value.as_str().starts_with('-') { return None; }
         Some(format!("{SELECTOR}{SEPARATOR}{}{ENDING}", value.as_str()))
     }
 }
@@ -1146,18 +1074,22 @@ impl Message {
 }
 "#;
 
-const DECIMAL_CODE: &str = r#"
+pub(super) const DECIMAL_CODE: &str = r#"
 /// A decimal spelling normalized without floating-point rounding.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Decimal(Box<str>);
 
 impl Decimal {
     pub fn parse(token: &str) -> Result<Self, ParseError> {
+        Self::parse_wire(token, true, '.')
+    }
+
+    pub(crate) fn parse_wire(token: &str, signed: bool, fraction_mark: char) -> Result<Self, ParseError> {
         let (negative, digits) = match token.strip_prefix('-') {
-            Some(digits) if SIGNED => (true, digits),
+            Some(digits) if signed => (true, digits),
             _ => (false, token),
         };
-        let (whole, fraction) = digits.split_once(FRACTION)
+        let (whole, fraction) = digits.split_once(fraction_mark)
             .map_or((digits, None), |(whole, fraction)| (whole, Some(fraction)));
         let is_digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
         if !is_digits(whole) || fraction.is_some_and(|part| !is_digits(part)) {
@@ -1170,9 +1102,18 @@ impl Decimal {
         let canonical = if fraction.is_empty() {
             format!("{sign}{whole}")
         } else {
-            format!("{sign}{whole}{FRACTION}{fraction}")
+            format!("{sign}{whole}.{fraction}")
         };
         Ok(Self(canonical.into_boxed_str()))
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn wire(&self, fraction: char) -> std::borrow::Cow<'_, str> {
+        if fraction == '.' || !self.0.contains('.') {
+            std::borrow::Cow::Borrowed(self.as_str())
+        } else {
+            std::borrow::Cow::Owned(self.0.replace('.', &fraction.to_string()))
+        }
     }
 
     pub fn as_str(&self) -> &str {
@@ -1180,154 +1121,14 @@ impl Decimal {
     }
 }
 
-"#;
-
-const DECIMAL_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Message {
-    supplied: Vec<Decimal>,
+impl std::str::FromStr for Decimal {
+    type Err = ParseError;
+    fn from_str(token: &str) -> Result<Self, Self::Err> { Self::parse(token) }
 }
-
-impl Message {
-    pub fn new(supplied: Vec<Decimal>) -> Result<Self, ParseError> {
-        if supplied.len() < MIN_FIELDS {
-            return Err(ParseError::MissingValue);
-        }
-        if supplied.len() > MAX_FIELDS {
-            return Err(ParseError::UnexpectedTrailingFields);
-        }
-        Ok(Self { supplied })
-    }
-
-    pub fn supplied(&self) -> &[Decimal] {
-        &self.supplied
-    }
-
-    pub fn effective_value(&self, index: usize) -> Option<Decimal> {
-        self.supplied.get(index).cloned().or_else(|| {
-            let value = DEFAULTS.get(index).copied().flatten()?;
-            Some(Decimal(value.into()))
-        })
-    }
 
 "#;
 
 const PARSE_FRAME: &str = "    pub fn parse(input: &[u8]) -> Result<Self, ParseError> {\n";
-
-const DECIMAL_DECODE: &str = r#"        let supplied = tokens.by_ref().take(MAX_FIELDS)
-            .map(Decimal::parse).collect::<Result<Vec<_>, _>>()?;
-        if !IGNORE_TAIL && tokens.next().is_some() {
-            return Err(ParseError::UnexpectedTrailingFields);
-        }
-        if !ALLOW_SHORT && supplied.len() < MIN_FIELDS {
-            return Err(ParseError::MissingValue);
-        }
-        Ok(Self { supplied })
-    }
-"#;
-
-const POSITIONAL_ENCODE: &str = r#"
-    pub fn canonical_wire(&self) -> Option<String> {
-        if self.supplied.len() < MIN_FIELDS {
-            return None;
-        }
-        let mut frame = SELECTOR.to_string();
-        for value in self.supplied() {
-            frame.push_str(SEPARATOR);
-            frame.push_str(value.as_str());
-        }
-        frame.push_str(ENDING);
-        Some(frame)
-    }
-}
-"#;
-
-const POSITIONAL_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Message {
-    supplied: Vec<Value>,
-}
-
-impl Message {
-    pub fn new(supplied: Vec<Value>) -> Result<Self, ParseError> {
-        if supplied.len() < MIN_FIELDS {
-            return Err(ParseError::MissingValue);
-        }
-        if supplied.len() > MAX_FIELDS {
-            return Err(ParseError::UnexpectedTrailingFields);
-        }
-        if supplied.iter().enumerate().any(|(index, value)| {
-            Value::parse_at(index, value.as_str()).as_ref() != Ok(value)
-        }) {
-            return Err(ParseError::InvalidValue);
-        }
-        Ok(Self { supplied })
-    }
-
-    pub fn supplied(&self) -> &[Value] {
-        &self.supplied
-    }
-
-    pub fn effective_value(&self, index: usize) -> Option<Value> {
-        self.supplied.get(index).cloned().or_else(|| {
-            let value = DEFAULTS.get(index).copied().flatten()?;
-            Value::parse_at(index, value).ok()
-        })
-    }
-
-"#;
-
-const KEYED_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Message {
-    supplied: Option<Decimal>,
-}
-
-impl Message {
-    pub fn new(supplied: Option<Decimal>) -> Result<Self, ParseError> {
-        if REQUIRED && supplied.is_none() {
-            return Err(ParseError::MissingValue);
-        }
-        Ok(Self { supplied })
-    }
-
-    pub fn supplied(&self) -> Option<&Decimal> {
-        self.supplied.as_ref()
-    }
-
-    pub fn effective_value(&self) -> Option<Decimal> {
-        self.supplied.clone().or_else(|| DEFAULT.map(|value| Decimal(value.into())))
-    }
-
-"#;
-
-const KEYED_DECODE: &str = r#"        let mut supplied = None;
-        for token in tokens.by_ref() {
-            if let Some((KEY, value)) = token.split_once('=') {
-                if supplied.is_some() {
-                    return Err(ParseError::UnexpectedTrailingFields);
-                }
-                supplied = Some(Decimal::parse(value)?);
-            } else if token == KEY {
-                return Err(ParseError::InvalidValue);
-            } else if !IGNORE_TAIL {
-                return Err(ParseError::UnexpectedTrailingFields);
-            }
-        }
-        if REQUIRED && !ALLOW_SHORT && supplied.is_none() {
-            return Err(ParseError::MissingValue);
-        }
-        Ok(Self { supplied })
-    }
-"#;
-
-const KEYED_ENCODE: &str = r#"
-    pub fn canonical_wire(&self) -> Option<String> {
-        match self.supplied() {
-            Some(value) => Some(format!("{SELECTOR}{SEPARATOR}{KEY}={}{ENDING}", value.as_str())),
-            None if REQUIRED => None,
-            None => Some(format!("{SELECTOR}{ENDING}")),
-        }
-    }
-}
-"#;
 
 #[cfg(test)]
 #[path = "../../../../tests/workflows/message_wire_rust_test.rs"]

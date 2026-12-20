@@ -231,6 +231,11 @@ pub(super) fn assertions(
             .unwrap();
         }
     }
+    let message = if request_status.is_some() {
+        "Request"
+    } else {
+        "Response"
+    };
     for (index, sample) in samples.into_iter().enumerate() {
         let expected = contract.packet(sequence, sample)?;
         let value = sample.map(|text| format!("Payload::try_from({text:?}).unwrap()"));
@@ -242,7 +247,7 @@ pub(super) fn assertions(
         };
         writeln!(
             assertions,
-            "{{ let original: Vec<u8> = {expected:?}.into(); assert_eq!(encode({sequence}{arguments}).unwrap(), original);"
+            "{{ let original: Vec<u8> = {expected:?}.into(); assert_eq!(encode({sequence}{arguments}).unwrap(), original); assert_eq!({message}::new({sequence}{arguments}).unwrap().encode().unwrap(), original);"
         ).unwrap();
         if receive {
             let correlation = if request_status.is_none() {
@@ -312,7 +317,7 @@ pub(super) fn assertions(
             if let Some(outside) = maximum.checked_add(1) {
                 writeln!(
                     assertions,
-                    "assert!(encode({outside}{arguments}).is_err());"
+                    "assert!(encode({outside}{arguments}).is_err()); assert!({message}::new({outside}{arguments}).is_err());"
                 )
                 .unwrap();
             }

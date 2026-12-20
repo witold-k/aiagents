@@ -43,6 +43,11 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Generate source-backed text encoders from partial receive contracts.
 - [x] Publish the validated JSON master before generation during document completion and offline replay.
 - [x] Generate Rust from the self-contained JSON master without the external document, an extraction checkpoint or an LLM.
+- [x] Emit typed text fields and directional packet types, share common codec
+  functions, and qualify standalone Cargo projects from the JSON master.
+- [ ] Generalize binary payload lowering to recursive structures, typed arrays,
+  field-derived lengths, and configurable discriminators. Extend executable
+  verification as source evidence supports those contracts.
 - [x] Resume bounded catalogue reviews and schedule source-backed completion by blockers and prior local turns.
 - [ ] Qualify the recovered production coverage against the matching OpenAMIP checkpoint for the four verified encoders and a comparable OpenBMIP continuation.
 - [x] Verify supported text encoders, complete codecs, disjoint alternatives, fixed-header packets, and escaped transport automatically.

@@ -193,6 +193,13 @@ Select a single message by stable identity or an unambiguous exact-case name.
 The importer checks the manifest, original-source fingerprint, IR, and every
 message file before using the persisted policy to generate and verify Rust.
 
+The generation manifest records the Cargo project under `cargo_crate.path`
+when its integration tests pass. The project is dependency-free and exposes
+typed message constructors, field accessors, and the admitted wire operations.
+Its `tests/contracts.rs` contains the executable checks used during generation.
+See the [typed Rust generation review](docs/reviews/generalized_typed_rust_codegen.md)
+for supported contracts and qualification results.
+
 `--catalogue-tables N` overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. Without
 either limit, discovery can reach all structural tables within its call and
 time budgets. A table limit of zero disables discovery.

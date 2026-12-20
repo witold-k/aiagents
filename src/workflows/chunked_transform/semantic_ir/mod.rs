@@ -27,6 +27,7 @@ mod message_json;
 mod message_payload_cardinality;
 mod message_payload_composition;
 mod message_payload_quality;
+mod message_rust_crate;
 pub use message_batch::generate_message_batch;
 pub(super) use message_json::generate_collection;
 pub use message_json::{

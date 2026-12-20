@@ -98,3 +98,33 @@ fn independent_transport_verification_checks_all_octets_and_frame_boundaries() {
         );
     }
 }
+
+#[test]
+fn shared_binary_segments_preserve_multibyte_order_and_adjacent_bits() {
+    let source = [INSERT, REQUEST_DECODE_FIELDS].concat();
+    let cases = r#"
+        let high_first = [(0, 0, 8), (1, 0, 8)];
+        let low_first = [(1, 0, 8), (0, 0, 8)];
+        let packed = [(0, 4, 4), (1, 0, 8)];
+        for (segments, bytes, value) in [
+            (&high_first, [0x81, 0x07], 0x8107),
+            (&low_first, [0x07, 0x81], 0x8107),
+            (&packed, [0x10, 0x07], 0x0107),
+        ] {
+            let mut start = [0; 2];
+            insert(&mut start, value, segments);
+            assert_eq!(start, bytes);
+            assert_eq!(read(&bytes, segments), value);
+        }
+        let mut bytes = [0x05, 0x00];
+        insert(&mut bytes, 0x0fff, &packed);
+        assert_eq!(bytes, [0xf5, 0xff]);
+        assert_eq!(read(&bytes, &packed), 0x0fff);
+    "#;
+    // The independently fixed byte vectors cover both valid encode and decode.
+    let rust = format!("{source}\npub fn verify() {{ {cases} }}");
+    assert_eq!(
+        message_wire_rust::execute_assertions(Some("verify();"), &rust),
+        message_wire_rust::CodecVerification::Verified
+    );
+}

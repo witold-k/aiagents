@@ -3,6 +3,7 @@
 
 //! Deterministic lowering for fixed headers with empty or ASCII enumeration payloads.
 
+use super::message_wire_rust::structured::typed::{type_name, unique_name};
 use super::*;
 use crate::workflows::message_semantics::{
     Binding, Fact, Finding, OctetOrder, PacketHeaderField, PacketRole, PacketRoleMeaning,
@@ -335,17 +336,27 @@ pub(super) fn generate(
             .unwrap();
         }
     }
+    output.push_str(ENCODE_ERROR);
     if let Some(values) = values {
-        output.push_str(API);
-        for value in values {
-            writeln!(output, "            {value:?} => Ok(Self({value:?})),").unwrap();
-        }
-        output.push_str(
-            "            _ => Err(EncodeError::InvalidPayload),\n        }\n    }\n}\n\n",
-        );
-    } else {
-        output.push_str(EMPTY_API);
+        write_payload_enum(&mut output, values);
     }
+    let message = match mode.direction() {
+        PayloadDirection::Outgoing => "Request",
+        PayloadDirection::Response => "Response",
+    };
+    let sequence_width = fields
+        .iter()
+        .find_map(|(role, segments)| {
+            matches!(role, PacketRoleMeaning::Sequence {}).then(|| width(segments))
+        })
+        .ok_or_else(fallback)?;
+    write_packet_type(
+        &mut output,
+        message,
+        sequence_width,
+        values.is_some(),
+        optional,
+    );
     let encode_docs = match mode {
         Mode::SuccessResponse | Mode::SuccessResponseCodec => {
             "/// Encode one successful reply. The caller supplies the correlated sequence."
@@ -363,7 +374,7 @@ pub(super) fn generate(
         writeln!(output, "pub fn encode(sequence: u64, payload: Option<Payload>) -> Result<Vec<u8>, EncodeError> {{").unwrap();
         writeln!(
             output,
-            "    let data = payload.map_or(&[][..], |value| value.0.as_bytes());"
+            "    let data = payload.map_or(&[][..], |value| value.as_str().as_bytes());"
         )
         .unwrap();
     } else {
@@ -372,7 +383,7 @@ pub(super) fn generate(
             "pub fn encode(sequence: u64, payload: Payload) -> Result<Vec<u8>, EncodeError> {{"
         )
         .unwrap();
-        writeln!(output, "    let data = payload.0.as_bytes();").unwrap();
+        writeln!(output, "    let data = payload.as_str().as_bytes();").unwrap();
     }
     writeln!(output, "    let mut packet = vec![0u8; {byte_count}];").unwrap();
     for (role, segments) in &fields {
@@ -431,20 +442,8 @@ pub(super) fn generate(
     )
     .unwrap();
     output.push_str(INSERT);
-    writeln!(
-        output,
-        "\nfn checksum(packet: &[u8]) -> u16 {{\n\
-         \x20   let mut register = {initial:#06x}u16;\n\
-         \x20   for &byte in packet {{\n\
-         \x20       register ^= u16::from(byte);\n\
-         \x20       for _ in 0..8 {{\n\
-         \x20           let feedback = if register & 1 == 1 {{ {polynomial:#06x} }} else {{ 0 }};\n\
-         \x20           register = (register >> 1) ^ feedback;\n\
-         \x20       }}\n\
-         \x20   }}\n\
-         \x20   register ^ {final_xor:#06x}\n}}"
-    )
-    .unwrap();
+    writeln!(output, "\nfn checksum(packet: &[u8]) -> u16 {{\n    reflected_checksum(packet, {polynomial:#06x}, {initial:#06x}, {final_xor:#06x})\n}}").unwrap();
+    output.push_str(REFLECTED_CHECKSUM);
     if matches!(mode, Mode::RequestCodec(_)) {
         write_request_parser(
             &mut output,
@@ -479,6 +478,43 @@ pub(super) fn generate(
     Ok(output)
 }
 
+fn write_packet_type(
+    output: &mut String,
+    message: &str,
+    width: u32,
+    has_payload: bool,
+    optional: bool,
+) {
+    use std::fmt::Write as _;
+    let ty = if optional {
+        "Option<Payload>"
+    } else {
+        "Payload"
+    };
+    writeln!(output, "#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct {message} {{\n    pub sequence: u64,").unwrap();
+    if has_payload {
+        writeln!(output, "    pub payload: {ty},").unwrap();
+    }
+    writeln!(output, "}}\nimpl {message} {{").unwrap();
+    let argument = if has_payload {
+        format!(", payload: {ty}")
+    } else {
+        String::new()
+    };
+    writeln!(output, "    /// Constructs an outgoing packet within the source sequence range.\n    pub fn new(sequence: u64{argument}) -> Result<Self, EncodeError> {{").unwrap();
+    if width < u64::BITS {
+        let maximum = (1u64 << width) - 1;
+        writeln!(
+            output,
+            "        if sequence > {maximum} {{ return Err(EncodeError::InvalidSequence); }}"
+        )
+        .unwrap();
+    }
+    let member = if has_payload { ", payload" } else { "" };
+    let payload_argument = if has_payload { ", self.payload" } else { "" };
+    writeln!(output, "        Ok(Self {{ sequence{member} }})\n    }}\n    pub fn encode(self) -> Result<Vec<u8>, EncodeError> {{ encode(self.sequence{payload_argument}) }}\n}}").unwrap();
+}
+
 fn write_request_parser(
     output: &mut String,
     fields: &[(PacketRoleMeaning, Vec<Segment>)],
@@ -494,11 +530,7 @@ fn write_request_parser(
         OctetOrder::LeastSignificantFirst => "from_le_bytes",
     };
     output.push_str(REQUEST_DECODE_TYPES);
-    writeln!(output, "#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct Request {{\n    pub sequence: u64,").unwrap();
-    if payload.is_some() {
-        writeln!(output, "    pub payload: Payload,").unwrap();
-    }
-    writeln!(output, "}}\n\nconst HEADER_BYTES: usize = {header_bytes};").unwrap();
+    writeln!(output, "const HEADER_BYTES: usize = {header_bytes};").unwrap();
     if let Some((terminator, length_includes_terminator)) = payload {
         let maximum =
             message_packet_rules::payload_maximum(ir)?.ok_or("Missing packet payload limit")?;
@@ -604,23 +636,8 @@ fn write_response_parser(
         OctetOrder::MostSignificantFirst => "from_be_bytes",
         OctetOrder::LeastSignificantFirst => "from_le_bytes",
     };
-    let errors = REQUEST_DECODE_TYPES
-        .replace("    InvalidPayload,","    InvalidPayload,\n    WrongSequence,")
-        .replace("            Self::InvalidPayload =>",
-            "            Self::WrongSequence => \"the reply sequence does not match the outstanding request\",\n            Self::InvalidPayload =>")
-        .replace("selected request policy", "source-defined success status")
-        .replace("selected request", "selected response");
-    output.push_str(&errors);
-    output.push_str("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct Response {\n    pub sequence: u64,\n");
-    if payload.values.is_some() {
-        let payload_type = if payload.optional {
-            "Option<Payload>"
-        } else {
-            "Payload"
-        };
-        writeln!(output, "    pub payload: {payload_type},").unwrap();
-    }
-    writeln!(output, "}}\n\nconst HEADER_BYTES: usize = {header_bytes};").unwrap();
+    output.push_str(REQUEST_DECODE_TYPES);
+    writeln!(output, "const HEADER_BYTES: usize = {header_bytes};").unwrap();
     let maximum = if payload.values.is_some() {
         message_packet_rules::payload_maximum(ir)?.ok_or("Missing packet payload limit")?
     } else {
@@ -672,13 +689,10 @@ fn write_response_parser(
             output
                 .push_str("    Payload::try_from(text).map_err(|_| DecodeError::InvalidPayload)\n");
         } else {
-            writeln!(
-                output,
-                "    let values = &{:?};",
-                values.iter().collect::<Vec<_>>()
-            )
-            .unwrap();
-            output.push_str("    values.iter().copied().find(|value| value.eq_ignore_ascii_case(text)).map(Payload).ok_or(DecodeError::InvalidPayload)\n");
+            for (variant, literal) in payload_members(values) {
+                writeln!(output, "    if text.eq_ignore_ascii_case({literal:?}) {{ return Ok(Payload::{variant}); }}").unwrap();
+            }
+            output.push_str("    Err(DecodeError::InvalidPayload)\n");
         }
         output.push_str("}\n\n");
     } else {
@@ -688,7 +702,7 @@ fn write_response_parser(
     Ok(())
 }
 
-const REQUEST_DECODE_TYPES: &str = r#"
+pub(super) const REQUEST_DECODE_TYPES: &str = r#"
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DecodeError {
     Truncated,
@@ -701,6 +715,7 @@ pub enum DecodeError {
     IntegrityMismatch,
     InvalidTerminator,
     InvalidPayload,
+    WrongSequence,
 }
 
 impl std::fmt::Display for DecodeError {
@@ -708,13 +723,14 @@ impl std::fmt::Display for DecodeError {
         formatter.write_str(match self {
             Self::Truncated => "the packet ended before the declared payload and integrity trailer",
             Self::Oversized => "the packet exceeds the payload limit",
-            Self::WrongDirection => "the packet direction differs from the selected request",
-            Self::WrongCommand => "the command does not match the selected request",
+            Self::WrongDirection => "the packet direction differs from the selected message",
+            Self::WrongCommand => "the command does not match the selected message",
             Self::UnsupportedVersion => "the version differs from the selected version",
-            Self::UnexpectedStatus => "the status differs from the selected request policy",
+            Self::UnexpectedStatus => "the status differs from the selected status policy",
             Self::LengthMismatch => "the packet contains octets after the declared boundary",
             Self::IntegrityMismatch => "the calculated integrity value differs from the trailer",
             Self::InvalidTerminator => "the payload terminator is missing",
+            Self::WrongSequence => "the reply sequence does not match the outstanding request",
             Self::InvalidPayload => "the payload differs from the selected message value domain",
         })
     }
@@ -768,7 +784,7 @@ const REQUEST_DECODE_PAYLOAD: &str = r#"    let payload = packet[HEADER_BYTES..i
 
 "#;
 
-const REQUEST_DECODE_FIELDS: &str = r#"fn read(header: &[u8], segments: &[(usize, u8, u8)]) -> u64 {
+pub(super) const REQUEST_DECODE_FIELDS: &str = r#"pub(crate) fn read(header: &[u8], segments: &[(usize, u8, u8)]) -> u64 {
     segments.iter().fold(0, |value, &(offset, low_bit, width)| {
         let mask = (1u64 << width) - 1;
         (value << width) | ((u64::from(header[offset]) >> low_bit) & mask)
@@ -926,7 +942,36 @@ pub fn wrap(packet: &[u8], initial_delimiter: bool) -> Result<Vec<u8>, EnvelopeE
 }
 "#;
 
-const API: &str = r#"
+fn payload_members(values: &BTreeSet<String>) -> impl Iterator<Item = (String, &str)> {
+    let mut names = BTreeSet::new();
+    values
+        .iter()
+        .map(move |value| (unique_name(type_name(value), &mut names), value.as_str()))
+}
+
+fn write_payload_enum(output: &mut String, values: &BTreeSet<String>) {
+    use std::fmt::Write as _;
+    output.push_str("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub enum Payload {\n");
+    for (variant, literal) in payload_members(values) {
+        writeln!(
+            output,
+            "    #[doc = {:?}]\n    {variant},",
+            format!("Wire value: {literal}")
+        )
+        .unwrap();
+    }
+    output.push_str("}\nimpl Payload {\n    pub fn as_str(self) -> &'static str { match self {\n");
+    for (variant, literal) in payload_members(values) {
+        writeln!(output, "        Self::{variant} => {literal:?},").unwrap();
+    }
+    output.push_str("    }}\n}\nimpl TryFrom<&str> for Payload {\n    type Error = EncodeError;\n    fn try_from(value: &str) -> Result<Self, Self::Error> { match value {\n");
+    for (variant, literal) in payload_members(values) {
+        writeln!(output, "        {literal:?} => Ok(Self::{variant}),").unwrap();
+    }
+    output.push_str("        _ => Err(EncodeError::InvalidPayload),\n    }}\n}\n");
+}
+
+pub(super) const ENCODE_ERROR: &str = r#"
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EncodeError {
     InvalidSequence,
@@ -944,33 +989,23 @@ impl std::fmt::Display for EncodeError {
 
 impl std::error::Error for EncodeError {}
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Payload(&'static str);
+ "#;
 
-impl TryFrom<&str> for Payload {
-    type Error = EncodeError;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        match value {
-"#;
-
-const EMPTY_API: &str = r#"
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EncodeError {
-    InvalidSequence,
-}
-
-impl std::fmt::Display for EncodeError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("sequence value exceeds its field width")
+pub(super) const REFLECTED_CHECKSUM: &str = r#"
+pub(crate) fn reflected_checksum(packet: &[u8], polynomial: u16, initial: u16, final_xor: u16) -> u16 {
+    let mut register = initial;
+    for &byte in packet {
+        register ^= u16::from(byte);
+        for _ in 0..8 {
+            let feedback = if register & 1 == 1 { polynomial } else { 0 };
+            register = (register >> 1) ^ feedback;
+        }
     }
+    register ^ final_xor
 }
-
-impl std::error::Error for EncodeError {}
-
 "#;
 
-const INSERT: &str = r#"fn insert(packet: &mut [u8], value: u64, segments: &[(usize, u8, u8)]) {
+pub(super) const INSERT: &str = r#"pub(crate) fn insert(packet: &mut [u8], value: u64, segments: &[(usize, u8, u8)]) {
     // Segment order is numeric significance, independent of byte offset.
     let mut remaining: u32 = segments.iter().map(|&(_, _, width)| u32::from(width)).sum();
     for &(offset, low_bit, width) in segments {

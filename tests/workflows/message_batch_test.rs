@@ -129,6 +129,7 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
             allow,
             status_policy: None,
             modules: String::new(),
+            krate: message_rust_crate::Crate::default(),
             total_artifacts: 0,
             verification_counts: BTreeMap::new(),
             ready_message_scopes: 0,

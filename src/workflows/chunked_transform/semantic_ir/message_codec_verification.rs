@@ -142,6 +142,7 @@ fn example_assertions(
 }
 
 #[cfg(test)]
+#[cfg(test)]
 pub(in super::super) fn verify_codec(
     ir: &SemanticIr,
     entity: &str,
@@ -151,6 +152,7 @@ pub(in super::super) fn verify_codec(
     verify_codec_with_examples(ir, entity, scope, rust, &[]).0
 }
 
+#[cfg(test)]
 pub(in super::super) fn verify_codec_with_examples(
     ir: &SemanticIr,
     entity: &str,
@@ -158,7 +160,21 @@ pub(in super::super) fn verify_codec_with_examples(
     rust: &str,
     examples: &[FrameExample<'_>],
 ) -> (CodecVerification, Vec<Range<usize>>) {
-    use CodecVerification::*;
+    let (assertions, witnesses, supported) = codec_cases(ir, entity, scope, examples);
+    let status = if supported {
+        execute_assertions(assertions.as_deref(), rust)
+    } else {
+        CodecVerification::ScopeUnsupported
+    };
+    (status, witnesses)
+}
+
+pub(in super::super) fn codec_cases(
+    ir: &SemanticIr,
+    entity: &str,
+    scope: &str,
+    examples: &[FrameExample<'_>],
+) -> (Option<String>, Vec<Range<usize>>, bool) {
     let mut assertions = match scope {
         "text_empty_frame_encoder" => outbound_empty_frame(ir, entity)
             .map(|wire| format!("assert_eq!(encode(), {wire:?}.as_bytes());")),
@@ -168,7 +184,8 @@ pub(in super::super) fn verify_codec_with_examples(
         "escaped_stream_envelope" | "escaped_stream_frame_codec" => {
             stream_assertions(ir, scope == "escaped_stream_frame_codec")
         }
-        _ => return (ScopeUnsupported, Vec::new()),
+        "wire" => wire_assertions(ir, entity),
+        _ => return (None, Vec::new(), false),
     };
     let mut witnesses = Vec::new();
     if scope == "text_frame_codec"
@@ -179,9 +196,10 @@ pub(in super::super) fn verify_codec_with_examples(
             witnesses.push(span);
         }
     }
-    (execute_assertions(assertions, rust), witnesses)
+    (assertions, witnesses, true)
 }
 
+#[cfg(test)]
 pub(in super::super) fn verify_packet(
     ir: &SemanticIr,
     entity: &str,
@@ -191,10 +209,13 @@ pub(in super::super) fn verify_packet(
 ) -> CodecVerification {
     let assertions =
         super::super::message_packet_verification::assertions(ir, entity, scope, policy);
-    execute_assertions(assertions, rust)
+    execute_assertions(assertions.as_deref(), rust)
 }
 
-fn execute_assertions(assertions: Option<String>, rust: &str) -> CodecVerification {
+pub(in super::super) fn execute_assertions(
+    assertions: Option<&str>,
+    rust: &str,
+) -> CodecVerification {
     use CodecVerification::*;
     let Some(assertions) = assertions else {
         return CasesUnavailable;
@@ -238,6 +259,33 @@ fn execute_assertions(assertions: Option<String>, rust: &str) -> CodecVerificati
     })();
     let _ = fs::remove_dir_all(scratch);
     result
+}
+
+fn wire_assertions(ir: &SemanticIr, entity: &str) -> Option<String> {
+    let wire = message_wire::record_id(&format!("wire:{entity}"));
+    let Fact::TextWireMessage {
+        selector, syntax, ..
+    } = fact(ir, &wire)?
+    else {
+        return None;
+    };
+    let frame = frame(ir, syntax, selector)?;
+    let ending = frame
+        .delimiters
+        .iter()
+        .min_by_key(|token| (token.len(), *token))?;
+    let separator = frame
+        .field_separators
+        .iter()
+        .find(|token| *token == " ")
+        .or_else(|| frame.field_separators.first())?;
+    let canonical = format!("{selector}{separator}1{ending}");
+    Some(format!(
+        "let built = Message::new(Integer::parse(\"1\").unwrap()); \
+         assert_eq!(built.canonical_wire().as_deref(), Some({canonical:?})); \
+         assert_eq!(Message::parse({canonical:?}.as_bytes()).unwrap(), built); \
+         assert!(Message::parse(&[0xff]).is_err());"
+    ))
 }
 
 fn stream_assertions(ir: &SemanticIr, receive: bool) -> Option<String> {
@@ -308,7 +356,29 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
     } else {
         outbound_frame(ir, syntax, selector)?
     };
-    let payload = text_payload(ir, &message_formalization::subject(entity))?;
+    let subject = message_formalization::subject(entity);
+    let payload = text_payload(ir, &subject)?;
+    if matches!(payload, TextPayload::Alternatives(_)) {
+        let ending = frame
+            .delimiters
+            .iter()
+            .min_by_key(|token| (token.len(), *token))?;
+        let separator = frame
+            .field_separators
+            .iter()
+            .find(|token| *token == " ")
+            .or_else(|| frame.field_separators.first())?;
+        return variant_assertions(
+            ir,
+            entity,
+            &frame,
+            fraction_separator(ir, syntax).map(char::from),
+            separator,
+            ending,
+        );
+    }
+    let layout = structured::Layout::from_contract(ir, &format!("{subject}:payload_contract"))?;
+    let member_names = layout.member_names();
     let fraction = fraction_separator(ir, syntax).map(char::from);
     let signed = frame.integer == IntegerSyntax::SignedDecimal;
     // Canonical output uses the shortest supported ending and prefers a space.
@@ -357,10 +427,8 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
     let structured = matches!(&payload, TextPayload::Structured(_));
     match payload {
         TextPayload::Positional(fields) => {
-            let decimal_only = fields.capability() == "positional_decimals";
-            let mut input = Vec::new();
-            let mut expected = Vec::new();
             let mut raw_fields = Vec::new();
+            let mut expected = Vec::new();
             for (index, kind) in fields.kinds.iter().enumerate() {
                 let (raw, wire) = match kind {
                     FieldKind::Integer => number(index, signed, None),
@@ -374,26 +442,13 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
                         (value.clone(), value)
                     }
                 };
-                input.push(match kind {
-                    FieldKind::Integer | FieldKind::IntegerEnum(_) => {
-                        format!("Value::Integer(Integer::parse({raw:?}).unwrap())")
-                    }
-                    FieldKind::Decimal if decimal_only => {
-                        format!("Decimal::parse({raw:?}).unwrap()")
-                    }
-                    FieldKind::Decimal => {
-                        format!("Value::Decimal(Decimal::parse({raw:?}).unwrap())")
-                    }
-                    FieldKind::TextEnum(_) => format!("Value::Text({raw:?})"),
-                });
                 raw_fields.push(raw);
                 expected.push(wire);
             }
-            let construct =
-                |values: &[String]| format!("Message::new(vec![{}])", values.join(", "));
-            for count in fields.minimum..=input.len() {
+            let construct = |values: &[String]| format!("Message::from_fields({values:?})");
+            for count in fields.minimum..=raw_fields.len() {
                 accept(
-                    construct(&input[..count]),
+                    construct(&raw_fields[..count]),
                     &raw_fields[..count],
                     &expected[..count],
                 );
@@ -402,32 +457,21 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
             full = raw_fields;
             canonical_full = expected;
             if mandatory {
-                reject(&mut assertions, &construct(&input[..fields.minimum - 1]));
+                reject(&mut assertions, &construct(&full[..fields.minimum - 1]));
             }
             let minimum_wire = frame_string(selector, &full[..fields.minimum], separator, ending);
             for (index, default) in fields.defaults.iter().enumerate().skip(fields.minimum) {
                 if let Some(value) = default {
-                    writeln!(
-                        assertions,
-                        "assert_eq!(({}).unwrap().effective_value({index}).unwrap().as_str(), {value:?});",
-                        construct(&input[..fields.minimum]),
-                    ).unwrap();
+                    let field = &member_names[index];
+                    writeln!(assertions, "assert_eq!(({}).unwrap().effective_{field}().unwrap().as_str(), {value:?});", construct(&full[..fields.minimum])).unwrap();
                     if receive {
-                        writeln!(
-                            assertions,
-                            "assert_eq!(({}).unwrap().effective_value({index}).unwrap().as_str(), {value:?});",
-                            decode(&minimum_wire),
-                        ).unwrap();
+                        writeln!(assertions, "assert_eq!(({}).unwrap().effective_{field}().unwrap().as_str(), {value:?});", decode(&minimum_wire)).unwrap();
                     }
                 }
             }
-            input.push(
-                input
-                    .last()
-                    .cloned()
-                    .unwrap_or_else(|| "Value::Integer(Integer::parse(\"1\").unwrap())".into()),
-            );
-            reject(&mut assertions, &construct(&input));
+            let mut extra = full.clone();
+            extra.push("1".into());
+            reject(&mut assertions, &construct(&extra));
         }
         TextPayload::Keyed(field) => {
             let (raw, wire) = number(0, signed, Some(fraction?));
@@ -435,25 +479,19 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
             full = vec![format!("{}={raw}", field.name)];
             canonical_full = vec![format!("{}={wire}", field.name)];
             accept(
-                format!("Message::new(Some(Decimal::parse({raw:?}).unwrap()))"),
+                format!("Message::from_fields({full:?})"),
                 &full,
                 &canonical_full,
             );
             if field.required {
-                reject(&mut assertions, "Message::new(None)");
+                reject(&mut assertions, "Message::from_fields([])");
             } else {
-                accept("Message::new(None)".into(), &[], &[]);
+                accept("Message::from_fields([])".into(), &[], &[]);
                 if let Some(default) = &field.default {
-                    writeln!(
-                        assertions,
-                        "assert_eq!(Message::new(None).unwrap().effective_value().unwrap().as_str(), {default:?});"
-                    ).unwrap();
+                    let name = &member_names[0];
+                    writeln!(assertions, "assert_eq!(Message::from_fields([]).unwrap().effective_{name}().unwrap().as_str(), {default:?});").unwrap();
                     if receive {
-                        writeln!(
-                            assertions,
-                            "assert_eq!(({}).unwrap().effective_value().unwrap().as_str(), {default:?});",
-                            decode(&format!("{selector}{ending}")),
-                        ).unwrap();
+                        writeln!(assertions, "assert_eq!(({}).unwrap().effective_{name}().unwrap().as_str(), {default:?});", decode(&format!("{selector}{ending}"))).unwrap();
                     }
                 }
             }
@@ -602,12 +640,13 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
                 }
             }
         }
-        TextPayload::Alternatives(_) => {
-            return variant_assertions(ir, entity, &frame, fraction, separator, ending);
-        }
+        TextPayload::Alternatives(_) => unreachable!("alternatives have branch-level assertions"),
     }
+    let wire = frame_string(selector, &canonical_full, separator, ending);
+    let arguments = typed_arguments(&layout, &canonical_full, fraction)?;
+    writeln!(assertions, "assert_eq!(Message::new({arguments}).unwrap().canonical_wire().as_deref(), Some({wire:?}));").unwrap();
+
     if receive {
-        let wire = frame_string(selector, &canonical_full, separator, ending);
         let unterminated = frame_string(selector, &full, separator, "");
         reject(&mut assertions, &decode(&unterminated));
         reject(
@@ -661,6 +700,58 @@ fn frame_assertions(ir: &SemanticIr, entity: &str, receive: bool) -> Option<Stri
         }
     }
     Some(assertions)
+}
+
+// Wire samples are selected from the semantic contract above. Adapt their
+// logical values to the typed constructor independently of emitting parser code.
+fn typed_arguments(
+    layout: &structured::Layout<'_>,
+    fields: &[String],
+    fraction: Option<char>,
+) -> Option<String> {
+    use structured::Domain;
+    let mut args = Vec::new();
+    for field in &layout.fields {
+        let logical = |wire: &str| match field.domain {
+            Domain::Text => format!("{wire:?}.into()"),
+            Domain::Decimal => format!(
+                "{:?}.parse().unwrap()",
+                wire.replace(fraction.unwrap_or('.'), ".")
+            ),
+            _ => format!("{wire:?}.parse().unwrap()"),
+        };
+        let value = match field.binding {
+            Binding::Position { index } => fields.get(*index).map(String::as_str),
+            Binding::Key { name, separator } => {
+                let key = format!("{name}{separator}");
+                fields.iter().find_map(|token| token.strip_prefix(&key))
+            }
+            Binding::IndexedKey {
+                prefix,
+                separator,
+                domain,
+            } => {
+                let key = format!("{prefix}{}{separator}", domain.minimum);
+                let value = fields.iter().find_map(|token| token.strip_prefix(&key))?;
+                let index = domain.minimum.to_string();
+                args.push(format!(
+                    "std::collections::BTreeMap::from([({index:?}.parse().unwrap(), {})])",
+                    logical(value)
+                ));
+                continue;
+            }
+            _ => return None,
+        };
+        if matches!(field.presence, Presence::Required {}) {
+            args.push(logical(value?));
+        } else {
+            args.push(value.map_or_else(
+                || "None".into(),
+                |value| format!("Some({})", logical(value)),
+            ));
+        }
+    }
+    Some(args.join(", "))
 }
 
 struct StructuredSample<'a> {
