@@ -48,7 +48,7 @@ fn extract(header: &[u8], segments: &[Segment]) -> u64 {
     })
 }
 
-fn hex_octets(text: &str) -> Option<Vec<u8>> {
+pub(super) fn hex_octets(text: &str) -> Option<Vec<u8>> {
     text.split_ascii_whitespace()
         .map(|token| {
             let hex = token

@@ -45,6 +45,11 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [x] Generate Rust from the self-contained JSON master without the external document, an extraction checkpoint or an LLM.
 - [x] Emit typed text fields and directional packet types, share common codec
   functions, and qualify standalone Cargo projects from the JSON master.
+- [x] Qualify the actual Cargo library, persistent per-scope tests and external
+  path consumers offline. Preserve separate incoming and outgoing field types,
+  exact numeric conversions, typed sparse indices and per-scope provenance.
+- [ ] Qualify the exact eight-identity OpenAMIP production master containing M
+  when that saved input is available. Use direct JSON generation.
 - [ ] Generalize binary payload lowering to recursive structures, typed arrays,
   field-derived lengths, and configurable discriminators. Extend executable
   verification as source evidence supports those contracts.

@@ -17,6 +17,7 @@ use typed::{type_name, unique_name};
 pub(in super::super) struct Layout<'a> {
     pub(super) fields: Vec<FieldSpec<'a>>,
     positional: usize,
+    enum_names: BTreeMap<String, String>,
 }
 
 pub(in super::super) struct Alternatives<'a> {
@@ -24,6 +25,8 @@ pub(in super::super) struct Alternatives<'a> {
 }
 
 struct Branch<'a> {
+    variant: String,
+    payload: String,
     label: &'a str,
     selector: BranchSelector<'a>,
     layout: Layout<'a>,
@@ -37,18 +40,18 @@ enum BranchSelector<'a> {
 
 impl std::fmt::Display for BranchSelector<'_> {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let (target, expected) = match self {
+        let (arm, key, expected) = match self {
             Self::Count { minimum, maximum } => {
                 return write!(out, "Dispatch::Count({minimum}, {maximum})");
             }
-            Self::Position { index, expected } => (format!("Target::Position({index})"), expected),
-            Self::Named { key, expected } => (format!("Target::Named({key:?})"), expected),
+            Self::Position { index, expected } => ("Position", index.to_string(), expected),
+            Self::Named { key, expected } => ("Named", format!("{key:?}"), expected),
         };
         match expected {
-            Literal::Text(text) => write!(out, "Dispatch::Value({target}, {text:?}, false)"),
+            Literal::Text(text) => write!(out, "Dispatch::{arm}({key}, {text:?}, false)"),
             Literal::Integer(integer) => write!(
                 out,
-                "Dispatch::Value({target}, {:?}, true)",
+                "Dispatch::{arm}({key}, {:?}, true)",
                 integer.to_string()
             ),
             Literal::Boolean(_) => Err(std::fmt::Error),
@@ -61,7 +64,8 @@ impl<'a> Alternatives<'a> {
         let (_, variants, VariantResolution::Disjoint) = ir.payload_alternatives(subject)? else {
             return None;
         };
-        let branches = variants
+        let mut labels = BTreeSet::new();
+        let mut branches = variants
             .iter()
             .map(|variant| {
                 let layout = Layout::from_contract(ir, variant.contract.as_deref()?)?;
@@ -94,14 +98,90 @@ impl<'a> Alternatives<'a> {
                     }
                     _ => return None,
                 };
+                let label = unique_name(
+                    type_name(variant.id.rsplit(':').next().unwrap_or(&variant.id)),
+                    &mut labels,
+                );
                 Some(Branch {
+                    payload: format!("{label}Payload"),
+                    variant: label,
                     label: &variant.id,
                     selector,
                     layout,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
+        // Share branch parameters only when they cite the same validated record.
+        let mut counts = BTreeMap::new();
+        for branch in &branches {
+            for field in &branch.layout.fields {
+                *counts.entry(field.id).or_insert(0usize) += 1;
+            }
+        }
+        let mut used = typed::reserved_types();
+        used.extend(branches.iter().map(|branch| branch.payload.clone()));
+        let mut symbols = BTreeMap::new();
+        for branch in &mut branches {
+            let mut local = BTreeMap::new();
+            for member in branch.layout.members(&branch.payload) {
+                if matches!(
+                    member.field.domain,
+                    Domain::IntegerEnum(_) | Domain::TextEnum(_)
+                ) {
+                    let name = symbols
+                        .entry(member.field.id.to_owned())
+                        .or_insert_with(|| {
+                            let suggested = if counts[member.field.id] > 1 {
+                                type_name(&member.name)
+                            } else {
+                                member.ty
+                            };
+                            unique_name(suggested, &mut used)
+                        });
+                    local.insert(member.field.id.to_owned(), name.clone());
+                }
+            }
+            branch.layout.enum_names = local;
+        }
         Some(Self { branches })
+    }
+
+    pub(super) fn typed_branches(&self) -> impl Iterator<Item = (&str, &str, &Layout<'a>)> {
+        self.branches.iter().map(|branch| {
+            (
+                branch.variant.as_str(),
+                branch.payload.as_str(),
+                &branch.layout,
+            )
+        })
+    }
+
+    pub(super) fn parameter_types(&self) -> BTreeMap<String, serde_json::Value> {
+        self.branches
+            .iter()
+            .flat_map(|branch| branch.layout.parameter_types(&branch.payload, false))
+            .collect()
+    }
+
+    pub(super) fn branch(&self, id: &str) -> Option<(&str, &str, &Layout<'a>)> {
+        self.branches
+            .iter()
+            .find(|branch| branch.label == id)
+            .map(|branch| {
+                (
+                    branch.variant.as_str(),
+                    branch.payload.as_str(),
+                    &branch.layout,
+                )
+            })
+    }
+
+    pub(super) fn runtime(&self) -> BTreeSet<RuntimePart> {
+        let mut runtime = BTreeSet::from([RuntimePart::Dispatch, RuntimePart::ParseError]);
+        for branch in &self.branches {
+            runtime.extend(branch.layout.runtime());
+        }
+        runtime
     }
 
     pub(super) fn has_decimal(&self) -> bool {
@@ -143,22 +223,19 @@ impl<'a> Alternatives<'a> {
 
     pub(super) fn write(&self, output: &mut String, fraction: Option<u8>) -> Result<(), String> {
         write_shared(output, fraction)?;
-        output.push_str(DISPATCH);
-        let mut names = BTreeSet::new();
-        let branches = self
-            .branches
-            .iter()
-            .enumerate()
-            .map(|(index, branch)| {
-                let label = unique_name(
-                    type_name(branch.label.rsplit(':').next().unwrap_or(branch.label)),
-                    &mut names,
-                );
-                let name = format!("{label}Payload");
-                branch.layout.write_type(output, &name, false, false)?;
-                Ok((index, branch, label, name))
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+        let mut emitted = BTreeSet::new();
+        let mut branches = Vec::new();
+        for (index, branch) in self.branches.iter().enumerate() {
+            branch.layout.write_type(
+                output,
+                &branch.payload,
+                false,
+                false,
+                Some(&branch.selector),
+                &mut emitted,
+            )?;
+            branches.push((index, branch, &branch.variant, &branch.payload));
+        }
         output.push_str("#[derive(Clone, Debug, Eq, PartialEq)]\npub enum Message {\n");
         for (_, _, label, name) in &branches {
             writeln!(output, "    {label}({name}),").unwrap();
@@ -184,28 +261,21 @@ impl<'a> Alternatives<'a> {
         for (_, branch, label, _) in &branches {
             writeln!(output, "        Self::{label}(_) => {:?},", branch.label).unwrap();
         }
-        output.push_str("    }}\n    pub fn canonical_wire(&self) -> Option<String> {\n        let wire = match self {\n");
+        output.push_str("    }}\n    /// Encodes the validated payload branch.\n    pub fn encode(&self) -> String { match self {\n");
         for (_, _, label, _) in &branches {
             writeln!(
                 output,
-                "            Self::{label}(payload) => payload.canonical_wire()?,"
+                "        Self::{label}(payload) => payload.encode(),"
             )
             .unwrap();
         }
-        output.push_str("        };\n        match (self, Self::parse(wire.as_bytes()).ok()?) {\n");
-        for (_, _, label, _) in &branches {
-            writeln!(
-                output,
-                "            (Self::{label}(_), Self::{label}(_)) => Some(wire),"
-            )
-            .unwrap();
-        }
-        output.push_str("            _ => None,\n        }\n    }\n}\n");
+        output.push_str("    }}\n    pub fn canonical_wire(&self) -> Option<String> { Some(self.encode()) }\n}\n");
         Ok(())
     }
 }
 
 pub(super) struct FieldSpec<'a> {
+    source_label: Option<&'a str>,
     pub(super) id: &'a str,
     pub(super) binding: &'a Binding,
     pub(super) domain: Domain<'a>,
@@ -223,6 +293,40 @@ pub(super) enum Domain<'a> {
 }
 
 impl<'a> Layout<'a> {
+    pub(super) fn directional_api(
+        &self,
+        entity: &str,
+        frame: &TextFrame<'_>,
+        fraction: Option<u8>,
+        receive: bool,
+        keyed_only: bool,
+    ) -> Result<super::message_rust_module::DirectionalApi, String> {
+        let mut body = format!("pub const SELECTOR: &str = {:?};\n", frame.selector);
+        let mut exports = self.write(
+            &mut body,
+            fraction,
+            receive,
+            keyed_only,
+            receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
+        )?;
+        let mut runtime = self.runtime();
+        if receive {
+            runtime.insert(RuntimePart::TextFraming);
+        }
+        exports.extend(
+            runtime
+                .iter()
+                .filter_map(|part| part.exports().map(str::to_owned)),
+        );
+        Ok(super::message_rust_module::DirectionalApi {
+            entity: entity.into(),
+            message_type: "Message",
+            body,
+            exports,
+            runtime,
+        })
+    }
+
     pub(super) fn from_contract(ir: &'a SemanticIr, contract: &str) -> Option<Self> {
         let Fact::PayloadContract {
             parameters,
@@ -317,7 +421,14 @@ impl<'a> Layout<'a> {
             {
                 return None;
             }
+            let source_label = match binding {
+                Binding::Position { .. } => typed::positional_label(ir, id),
+                Binding::Key { name, .. } => Some(name.as_str()),
+                Binding::IndexedKey { prefix, .. } => Some(prefix.as_str()),
+                Binding::Payload {} => None,
+            };
             fields.push(FieldSpec {
+                source_label,
                 id,
                 binding,
                 domain,
@@ -341,12 +452,42 @@ impl<'a> Layout<'a> {
             .iter()
             .take_while(|field| matches!(field.binding, Binding::Position { .. }))
             .count();
-        let layout = Self { fields, positional };
+        let layout = Self {
+            fields,
+            positional,
+            enum_names: BTreeMap::new(),
+        };
         layout
             .fields
             .iter()
             .all(|field| layout.presence(field).is_some())
             .then_some(layout)
+    }
+
+    pub(super) fn runtime(&self) -> BTreeSet<RuntimePart> {
+        let mut runtime = BTreeSet::from([RuntimePart::ParseError]);
+        for field in &self.fields {
+            match field.domain {
+                Domain::Integer | Domain::IntegerEnum(_) => {
+                    runtime.insert(RuntimePart::Integer);
+                }
+                Domain::Decimal => {
+                    runtime.extend([RuntimePart::Integer, RuntimePart::Decimal]);
+                }
+                Domain::Text => {
+                    runtime.insert(RuntimePart::TextValue);
+                }
+                Domain::TextEnum(_) => {}
+            }
+            if let Binding::IndexedKey { domain, .. } = field.binding {
+                runtime.insert(RuntimePart::IndexValue);
+                if domain.maximum.is_none() {
+                    runtime.insert(RuntimePart::UnsignedInteger);
+                    runtime.insert(RuntimePart::Integer);
+                }
+            }
+        }
+        runtime
     }
 
     pub(super) fn has_decimal(&self) -> bool {
@@ -446,11 +587,13 @@ impl<'a> Layout<'a> {
         receive: bool,
         keyed_only: bool,
         tolerates_short: bool,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<String>, String> {
+        let mut exports = vec!["SELECTOR".to_owned(), "Message".to_owned()];
         if keyed_only
             && let [field] = self.fields.as_slice()
             && let Binding::Key { name, .. } = field.binding
         {
+            exports.extend(["KEY".into(), "UNIT".into()]);
             writeln!(
                 output,
                 "pub const KEY: &str = {name:?};\npub const UNIT: Option<&str> = {:?};",
@@ -458,18 +601,65 @@ impl<'a> Layout<'a> {
             )
             .unwrap();
         } else if self.positional == self.fields.len() {
+            exports.extend(["MIN_FIELDS".into(), "MAX_FIELDS".into(), "UNITS".into()]);
+            let minimum = self
+                .fields
+                .iter()
+                .filter(|field| matches!(field.presence, Presence::Required {}))
+                .count();
+            writeln!(output, "/// Minimum number of outgoing positional fields.\npub const MIN_FIELDS: usize = {minimum};\n/// Number of declared positional fields.\npub const MAX_FIELDS: usize = {};", self.fields.len()).unwrap();
             let units: Vec<_> = self.fields.iter().map(|field| field.unit).collect();
             writeln!(output, "pub const UNITS: &[Option<&str>] = &{units:?};").unwrap();
         }
-        write_shared(output, fraction)?;
-        self.write_type(output, "Message", keyed_only, tolerates_short)?;
-        if receive {
-            output.push_str("impl Message {\n");
-            output.push_str(super::PARSE_FRAME);
-            output.push_str(&FRAME_INPUT.replace("let mut tokens", "let tokens"));
-            output.push_str("        Self::read(tokens, ALLOW_SHORT, IGNORE_TAIL)\n    }\n}\n");
+        if self.has_decimal() {
+            write_shared(output, fraction)?;
         }
-        Ok(())
+        self.write_type(
+            output,
+            "Message",
+            keyed_only,
+            tolerates_short,
+            None,
+            &mut BTreeSet::new(),
+        )?;
+        if receive {
+            let asymmetric = tolerates_short
+                && self
+                    .fields
+                    .iter()
+                    .any(|f| matches!(f.presence, Presence::Required {}));
+            let received = if asymmetric {
+                exports.push("ReceivedMessage".into());
+                "ReceivedMessage"
+            } else {
+                "Self"
+            };
+            writeln!(output, "impl Message {{\n    /// Decodes one frame using the source-defined receive policy.\n    pub fn parse(input: &[u8]) -> Result<{received}, ParseError> {{").unwrap();
+            output.push_str(&FRAME_INPUT.replace("let mut tokens", "let tokens"));
+            writeln!(
+                output,
+                "        {received}::read(tokens, ALLOW_SHORT, IGNORE_TAIL)\n    }}\n}}"
+            )
+            .unwrap();
+        }
+        exports.extend(
+            self.members("Message")
+                .into_iter()
+                .filter(|member| {
+                    matches!(
+                        member.field.domain,
+                        Domain::IntegerEnum(_) | Domain::TextEnum(_)
+                    )
+                })
+                .map(|member| member.ty),
+        );
+        exports.extend(
+            typed::constructor::Constructor::for_members("Message", &self.members("Message"))
+                .choices
+                .into_values()
+                .map(|choice| choice.ty),
+        );
+        Ok(exports)
     }
 }
 
@@ -490,55 +680,51 @@ fn write_shared(output: &mut String, fraction: Option<u8>) -> Result<(), String>
         char::from(fraction.unwrap_or(b'.'))
     )
     .map_err(|error| error.to_string())?;
-    output.push_str(INTEGER_CODE);
-    output.push_str(DECIMAL_CODE);
-    output.push_str(PARSE_ERROR);
-    output.push_str(TEXT_VALUES);
     Ok(())
 }
 
-pub(in super::super) const TEXT_VALUES: &str = r#"
+pub(in super::super) const TEXT_VALUE: &str = r#"
 #[allow(dead_code)]
 pub(crate) fn text_value(value: &str, separators: &[u8], comment: Option<&str>) -> Result<Box<str>, ParseError> {
+    validate_text(value, separators, comment)?;
+    Ok(value.into())
+}
+
+pub(crate) fn validate_text(value: &str, separators: &[u8], comment: Option<&str>) -> Result<(), ParseError> {
     if !value.is_empty() && value.bytes().all(|byte| {
         byte.is_ascii_graphic() && byte != b'=' && !separators.contains(&byte)
     }) && comment.is_none_or(|marker| !value.contains(marker)) {
-        Ok(value.into())
+        Ok(())
     } else {
         Err(ParseError::InvalidValue)
     }
 }
 
-#[allow(dead_code)]
-pub(crate) fn index_value(key: &str, prefix: &str, minimum: u64, maximum: Option<u64>) -> Option<Result<Integer, ParseError>> {
-    let index = key.strip_prefix(prefix)?;
-    if !index.as_bytes().first().is_some_and(u8::is_ascii_digit) {
-        return None;
-    }
-    Some(Integer::parse_wire(index, false).and_then(|index| {
-        let valid = match index.as_str().parse::<u64>() {
-            Ok(value) => value >= minimum && maximum.is_none_or(|bound| value <= bound),
-            Err(_) => maximum.is_none(),
-        };
-        valid.then_some(index).ok_or(ParseError::InvalidValue)
-    }))
+"#;
+
+pub(in super::super) const INDEX_VALUE: &str = r#"
+pub(crate) fn index_digits<'a>(key: &'a str, prefix: &str) -> Option<&'a str> {
+    let digits = key.strip_prefix(prefix)?;
+    digits.as_bytes().first().is_some_and(u8::is_ascii_digit).then_some(digits)
 }
 "#;
 
-const DISPATCH: &str = r#"
+pub(in super::super) const DISPATCH: &str = r#"
 #[allow(dead_code)]
-enum Target { Position(usize), Named(&'static str) }
-#[allow(dead_code)]
-enum Dispatch { Count(usize, usize), Value(Target, &'static str, bool) }
+pub(crate) enum Dispatch {
+    Count(usize, usize),
+    Position(usize, &'static str, bool),
+    Named(&'static str, &'static str, bool),
+}
 
 impl Dispatch {
-    fn matches(&self, fields: &[&str]) -> Result<bool, ParseError> {
+    pub(crate) fn matches(&self, fields: &[&str]) -> Result<bool, ParseError> {
         let mut positional = fields.iter().take_while(|field| !field.contains('='));
         let (actual, expected, integer) = match self {
             Self::Count(minimum, maximum) => return Ok((*minimum..=*maximum).contains(&positional.count())),
-            Self::Value(Target::Position(index), expected, integer) =>
+            Self::Position(index, expected, integer) =>
                 (positional.nth(*index).copied(), expected, *integer),
-            Self::Value(Target::Named(key), expected, integer) => {
+            Self::Named(key, expected, integer) => {
                 let mut values = fields.iter().filter_map(|field| match field.split_once('=') {
                     Some((name, value)) if name == *key => Some(value),
                     _ => None,

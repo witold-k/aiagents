@@ -5,9 +5,7 @@
 
 use super::*;
 use crate::workflows::message_semantics::{Fact, Finding, PayloadDirection, Relation};
-use message_wire_rust::{
-    CodecVerification, FrameExample, codec_cases, execute_assertions, frame_examples,
-};
+use message_wire_rust::{CodecVerification, FrameExample, codec_cases, frame_examples};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -55,11 +53,32 @@ struct Artifact {
     module: String,
     file: String,
     fingerprint: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    verified_crate: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    qualified_scope: Option<message_rust_crate::QualifiedScope>,
     contract_fingerprint: String,
+}
+
+struct PendingArtifact {
+    entity: String,
+    prepared: String,
+    rust: String,
+    module: String,
+}
+
+fn module_name(entity: &str, scope: &str) -> String {
+    if TRANSPORT_SCOPES.contains(&scope) {
+        format!("document_{scope}")
+    } else {
+        format!("{}_{scope}", entity.replace(':', "_"))
+    }
 }
 
 #[derive(Serialize)]
 struct ScopeReport {
+    #[serde(skip)]
+    pending: Option<PendingArtifact>,
     scope: &'static str,
     direction: &'static str,
     status: ScopeStatus,
@@ -142,6 +161,10 @@ fn scope_status(scope: &str, requirements: &Value, ready: bool) -> ScopeStatus {
 
 #[derive(Default)]
 struct SourceBlockers<'a> {
+    packet_examples: &'a [super::message_packet_verification::SourcePacket],
+    public_name: Option<&'a str>,
+    name: Option<&'a str>,
+    selector: Option<&'a Value>,
     selector_peers: &'a [&'a str],
     authority: Option<message_catalogue::DeclarationRole>,
     payload_gaps: Option<&'a message_catalogue::PayloadGaps<'a>>,
@@ -282,65 +305,136 @@ pub fn generate_message_batch(
     let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
     ir.validate_graph(source, None)?;
     ir.materialize_batch_facts(source)?;
-    ir.publish_message_batch(
+    fs::create_dir_all(destination).map_err(|error| error.to_string())?;
+    validate_manifest_destination(&destination.join("manifest.json"))?;
+    let master = ir.publish_message_json(
         source,
-        destination,
+        &destination.join("master"),
         allow_model_supported,
         request_status_policy,
-        None,
-        None,
-    )
+    )?;
+    message_json::generate_from_json(&master, destination, None)
 }
 
-impl SemanticIr {
-    pub(in super::super) fn publish_message_batch(
-        &self,
-        source: &str,
-        destination: &Path,
-        allow: bool,
-        status_policy: Option<&RequestStatusPolicy>,
-        completion: Option<Value>,
-        selected: Option<&str>,
-    ) -> Result<(), String> {
-        if status_policy.is_some_and(|policy| policy.reason.trim().is_empty()) {
-            return Err("Supply a reason for the outgoing request status policy".into());
+pub(super) fn publish_validated_batch(
+    master: &message_json::ValidatedMaster,
+    destination: &Path,
+    completion: Option<Value>,
+    selected: Option<&str>,
+) -> Result<(), String> {
+    publish_selection(master, destination, completion, selected, None).map(|_| ())
+}
+
+pub(super) fn publish_selection(
+    master: &message_json::ValidatedMaster,
+    destination: &Path,
+    completion: Option<Value>,
+    selected: Option<&str>,
+    requested_scope: Option<&str>,
+) -> Result<Value, String> {
+    fs::create_dir_all(destination).map_err(|error| error.to_string())?;
+    let manifest_path = destination.join("manifest.json");
+    validate_manifest_destination(&manifest_path)?;
+    let mut batch = Batch {
+        ir: &master.ir,
+        master_snapshot: &master.snapshot,
+        requested_scope,
+        destination,
+        allow: master.policy.allow_model_supported,
+        status_policy: master.policy.request_status.as_ref(),
+        modules: String::new(),
+        krate: message_rust_crate::Crate::default(),
+        total_artifacts: 0,
+        verification_counts: BTreeMap::new(),
+        ready_message_scopes: 0,
+        blockers: BTreeMap::new(),
+        scope_statuses: BTreeMap::new(),
+        shared_contract_consumers: BTreeMap::new(),
+    };
+    let mut report = batch.report(&master.source, completion, selected)?;
+    if let Some(requested) = requested_scope {
+        report["explicit_selection"] = json!({"entity": selected, "scope": requested});
+    }
+    let coverage = render_report(&report);
+    let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
+    write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
+    report["coverage_report"] = json!(coverage_path);
+    let mut manifest = serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?;
+    manifest.push('\n');
+    write_if_changed(&manifest_path, &manifest, true)?;
+    eprintln!(
+        "## [CHUNKED] MESSAGE BATCH: {} artifacts, manifest {}",
+        batch.total_artifacts,
+        destination.join("manifest.json").display()
+    );
+    Ok(report)
+}
+
+pub(super) fn lower_scope(
+    ir: &SemanticIr,
+    allow: bool,
+    scope: &str,
+    entity: &str,
+    policy: Option<&RequestStatusPolicy>,
+) -> Result<RustModule, String> {
+    match scope {
+        "wire" => message_wire_rust::generate(ir, entity),
+        "text_empty_frame_encoder" => message_wire_rust::generate_text_outbound_empty(ir, entity),
+        "text_frame_encoder" => message_wire_rust::generate_text(ir, entity, allow, false),
+        "text_frame_codec" => message_wire_rust::generate_text(ir, entity, allow, true),
+        "application_request"
+        | "application_request_codec"
+        | "application_success_response"
+        | "application_success_response_codec" => {
+            lower_application_packet(ir, entity, scope, allow, policy)
         }
-        fs::create_dir_all(destination).map_err(|error| error.to_string())?;
-        let manifest_path = destination.join("manifest.json");
-        validate_manifest_destination(&manifest_path)?;
-        let mut batch = Batch {
-            ir: self,
-            destination,
-            allow,
-            status_policy,
-            modules: String::new(),
-            krate: message_rust_crate::Crate::default(),
-            total_artifacts: 0,
-            verification_counts: BTreeMap::new(),
-            ready_message_scopes: 0,
-            blockers: BTreeMap::new(),
-            scope_statuses: BTreeMap::new(),
-            shared_contract_consumers: BTreeMap::new(),
-        };
-        let mut report = batch.report(source, completion, selected)?;
-        let coverage = render_report(&report);
-        let coverage_path = format!("coverage_{}.md", extraction_fingerprint(&coverage, &[]));
-        write_if_changed(&destination.join(&coverage_path), &coverage, false)?;
-        report["coverage_report"] = json!(coverage_path);
-        let mut manifest =
-            serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?;
-        manifest.push('\n');
-        write_if_changed(&manifest_path, &manifest, true)?;
-        println!(
-            "## [CHUNKED] MESSAGE BATCH: {} artifacts, manifest {}",
-            batch.total_artifacts,
-            destination.join("manifest.json").display()
-        );
-        Ok(())
+        "escaped_stream_envelope" | "escaped_stream_frame_codec" => {
+            message_packet_rust::generate_envelope(ir, allow, scope == "escaped_stream_frame_codec")
+        }
+        _ => Err(format!("Unsupported generation scope {scope}")),
     }
 }
 
+pub(super) fn contract_cases(
+    ir: &SemanticIr,
+    entity: &str,
+    scope: &str,
+    policy: Option<&RequestStatusPolicy>,
+    text: &[FrameExample<'_>],
+    packets: &[super::message_packet_verification::SourcePacket],
+) -> (
+    Option<message_rust_crate::ContractTests>,
+    Vec<Range<usize>>,
+    bool,
+) {
+    let (mut cases, mut spans, supported) = match scope {
+        "application_request"
+        | "application_request_codec"
+        | "application_success_response"
+        | "application_success_response_codec" => (
+            super::message_packet_verification::assertions(ir, entity, scope, policy, packets),
+            Vec::new(),
+            true,
+        ),
+        _ => codec_cases(ir, entity, scope, text),
+    };
+    if let Some(suite) = &mut cases {
+        if TRANSPORT_SCOPES.contains(&scope) {
+            super::message_packet_verification::source_transport_tests(
+                ir,
+                packets,
+                scope == "escaped_stream_frame_codec",
+                suite,
+            );
+        }
+        spans.extend(suite.source_spans.iter().cloned());
+    }
+    (cases, spans, supported)
+}
+
 struct Batch<'a> {
+    requested_scope: Option<&'a str>,
+    master_snapshot: &'a str,
     ir: &'a SemanticIr,
     destination: &'a Path,
     allow: bool,
@@ -416,7 +510,9 @@ impl Batch<'_> {
         let catalogue = message_catalogue::Catalogue::from_graph(&ir.graph);
         let format_exclusions = format_exclusions(&ir.graph);
         let source_examples = frame_examples(&ir.graph, source);
+        let packet_examples = super::message_packet_verification::source_packets(ir, source);
         let mut messages = BTreeMap::new();
+        let mut message_scopes = BTreeMap::new();
         let mut discriminators: BTreeMap<_, Vec<_>> = BTreeMap::new();
         let mut namespaces = BTreeMap::new();
         let mut families =
@@ -436,6 +532,24 @@ impl Batch<'_> {
                 names.entry(name).or_default().insert(entity.as_str());
             }
         }
+
+        let labels: BTreeMap<_, _> = ir
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(entity, entry)| {
+                Some((entity.as_str(), *declaration_names(entry, &nodes).first()?))
+            })
+            .collect();
+        let reserved = labels
+            .iter()
+            .flat_map(|(&entity, &label)| {
+                SCOPES.iter().map(move |&(scope, _, _)| {
+                    message_rust_crate::scope_module(Some(label), &module_name(entity, scope))
+                })
+            })
+            .collect();
+        let public_names = message_rust_crate::public_names(&labels, reserved);
 
         let mut occurrences = 0;
         let mut locally_resolved = 0;
@@ -604,6 +718,10 @@ impl Batch<'_> {
                 .as_ref()
                 .map_or(0, |conflict| conflict.fields.len());
             let source_blockers = SourceBlockers {
+                packet_examples: &packet_examples,
+                public_name: public_names.get(entity.as_str()).map(String::as_str),
+                name: declared_names.first().copied(),
+                selector: wire_selector.as_ref(),
                 selector_peers: &selector_peers,
                 authority: authority_gap,
                 payload_gaps: Some(&source_gaps),
@@ -618,29 +736,9 @@ impl Batch<'_> {
             };
             for &(scope, direction, generates) in SCOPES {
                 let report = self.scope(entity, scope, direction, generates, &source_blockers)?;
-                complete_payloads +=
-                    usize::from(matches!(scope, "payload" | "response_payload") && report.ready);
-                self.ready_message_scopes += usize::from(report.artifact.is_some());
-                if report.artifact.is_some() {
-                    *generated_by_scope.entry(scope).or_insert(0usize) += 1;
-                }
-                source_ready_scopes += usize::from(generates && report.source_requirements_ready);
-                prepared_scopes += usize::from(generates && report.contract_ready);
-                generation_ready_scopes += usize::from(generates && report.ready);
                 scopes.insert(scope, report);
             }
-            independently_verified_identities +=
-                usize::from(scopes.values().any(|scope| {
-                    scope.independent_verification == Some(CodecVerification::Verified)
-                }));
-            generated_identities +=
-                usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
-            successful_wire_pairs += usize::from(
-                scopes["application_request_codec"].artifact.is_some()
-                    && scopes["application_success_response_codec"]
-                        .artifact
-                        .is_some(),
-            );
+            message_scopes.insert(entity, scopes);
             messages.insert(entity, json!({
                 "locally_resolved": local,
                 "canonical_wire_identity": canonical_wire_identity,
@@ -658,7 +756,6 @@ impl Batch<'_> {
                 "shared_selector_peers": selector_peers,
                 "variant_selection": if selector_peers.is_empty() { "unassessed" } else { "ambiguous" },
                 "directional_variants": alternatives,
-                "scopes": scopes,
             }));
         }
 
@@ -672,9 +769,59 @@ impl Batch<'_> {
             for &scope in TRANSPORT_SCOPES {
                 transport.insert(
                     scope,
-                    self.scope(entity, scope, "transport", true, &SourceBlockers::default())?,
+                    self.scope(
+                        entity,
+                        scope,
+                        "transport",
+                        true,
+                        &SourceBlockers {
+                            packet_examples: &packet_examples,
+                            ..Default::default()
+                        },
+                    )?,
                 );
             }
+        }
+
+        let qualification = self.krate.publish(
+            self.destination,
+            &message_rust_crate::Origin {
+                document: &ir.document.name,
+                source: &ir.document.source_fingerprint,
+                snapshot: self.master_snapshot,
+                policy: json!({"allow_model_supported": self.allow, "request_status": self.status_policy}),
+            },
+        );
+        for scope in transport.values_mut() {
+            self.finalize(scope, &qualification)?;
+        }
+        for (entity, mut scopes) in message_scopes {
+            for &(name, _, generates) in SCOPES {
+                let report = scopes.get_mut(name).expect("all assessed scopes");
+                self.finalize(report, &qualification)?;
+                complete_payloads +=
+                    usize::from(matches!(name, "payload" | "response_payload") && report.ready);
+                if report.artifact.is_some() {
+                    self.ready_message_scopes += 1;
+                    *generated_by_scope.entry(name).or_insert(0usize) += 1;
+                }
+                source_ready_scopes += usize::from(generates && report.source_requirements_ready);
+                prepared_scopes += usize::from(generates && report.contract_ready);
+                generation_ready_scopes += usize::from(generates && report.ready);
+            }
+            independently_verified_identities +=
+                usize::from(scopes.values().any(|scope| {
+                    scope.independent_verification == Some(CodecVerification::Verified)
+                }));
+            generated_identities +=
+                usize::from(scopes.values().any(|scope| scope.artifact.is_some()));
+            successful_wire_pairs += usize::from(
+                scopes["application_request_codec"].artifact.is_some()
+                    && scopes["application_success_response_codec"]
+                        .artifact
+                        .is_some(),
+            );
+            messages.get_mut(entity).expect("message metadata")["scopes"] = json!(scopes);
         }
 
         let collection = format!(
@@ -786,7 +933,7 @@ impl Batch<'_> {
             "failed_verification_scopes": verified(CodecVerification::CompilationFailed) + verified(CodecVerification::BehaviorFailed),
             "verification_unavailable_scopes": verified(CodecVerification::CompilerUnavailable)
                 + verified(CodecVerification::ExecutionUnavailable) + verified(CodecVerification::ScopeUnsupported),
-            "verification_incomplete_scopes": verified(CodecVerification::CasesUnavailable),
+            "verification_incomplete_scopes": verified(CodecVerification::CasesUnavailable) + verified(CodecVerification::CollectionConflict),
             "verification_by_status": self.verification_counts,
             "llm_code_generation_calls": 0,
         });
@@ -820,11 +967,8 @@ impl Batch<'_> {
             })
             .collect::<BTreeSet<_>>();
         counts["epoch_time_parameters_without_unit"] = json!(unqualified_epoch_parameters.len());
-        let cargo = self
-            .krate
-            .publish(self.destination, &ir.document.source_fingerprint);
         Ok(json!({
-            "cargo_crate": cargo,
+            "cargo_crate": qualification.report,
             "schema_version": 1,
             "kind": MANIFEST_KIND,
             "source_fingerprint": ir.document.source_fingerprint,
@@ -1098,73 +1242,68 @@ impl Batch<'_> {
             && blockers.iter().all(Blocker::is_implementation_policy);
         let contract_ready = source_requirements_ready && assessed_ready && blockers.is_empty();
         let mut ready = contract_ready;
-        let mut artifact = None;
-        let mut diagnostic_artifact = None;
+        let mut pending = None;
         let mut independent_verification = None;
         let mut source_example_spans = Vec::new();
-        if emits && ready {
+        if emits
+            && ready
+            && self
+                .requested_scope
+                .is_none_or(|requested| requested == scope)
+        {
             let generated = self
                 .ir
                 .projected_task(scope, &roots, false, self.allow, policy)
                 .map_err(|detail| ("contract_preparation", detail))
                 .and_then(|prepared| {
-                    self.lower(scope, entity, policy)
+                    lower_scope(self.ir, self.allow, scope, entity, policy)
                         .map(|rust| (prepared, rust))
                         .map_err(|detail| ("deterministic_lowering", detail))
                 });
             match generated {
                 Ok((prepared, rust)) => {
-                    let (cases, examples, supported) = if matches!(
+                    let (cases, examples, supported) = contract_cases(
+                        self.ir,
+                        entity,
                         scope,
-                        "application_request"
-                            | "application_request_codec"
-                            | "application_success_response"
-                            | "application_success_response_codec"
-                    ) {
-                        (
-                            super::message_packet_verification::assertions(
-                                self.ir, entity, scope, policy,
-                            ),
-                            Vec::new(),
-                            true,
-                        )
-                    } else {
-                        codec_cases(self.ir, entity, scope, source_blockers.examples)
-                    };
-                    source_example_spans = examples;
-                    let verification = if supported {
-                        execute_assertions(cases.as_deref(), &rust)
-                    } else {
-                        CodecVerification::ScopeUnsupported
-                    };
-                    independent_verification = Some(verification);
-                    *self.verification_counts.entry(verification).or_default() += 1;
-                    let failed = matches!(
-                        verification,
-                        CodecVerification::CompilationFailed | CodecVerification::BehaviorFailed
+                        policy,
+                        source_blockers.examples,
+                        source_blockers.packet_examples,
                     );
-                    let emitted = self.artifact(scope, entity, &prepared, &rust, failed)?;
-                    if failed {
-                        ready = false;
-                        blockers.push(Blocker {
-                            requirement: "executable_verification".into(),
-                            status: "failed".into(),
-                            detail: Some(format!("{verification:?}")),
-                        });
-                        diagnostic_artifact = Some(emitted);
+                    source_example_spans = examples;
+                    let module = module_name(entity, scope);
+                    if !supported {
+                        independent_verification = Some(CodecVerification::ScopeUnsupported);
+                    } else if let Some(cases) = cases {
+                        self.krate.add(
+                            message_rust_crate::Scope {
+                                module: &module,
+                                prepared: &serde_json::from_str(&prepared)
+                                    .map_err(|error| format!("Invalid prepared scope: {error}"))?,
+                                examples: &source_example_spans,
+                                rejections: message_wire_rust::type_rejections(
+                                    self.ir, entity, scope,
+                                ),
+                                entity,
+                                scope,
+                                name: source_blockers.name,
+                                public_name: source_blockers.public_name,
+                                selector: source_blockers.selector,
+                                transport: TRANSPORT_SCOPES.contains(&scope),
+                                contract: &extraction_fingerprint(&prepared, &[]),
+                            },
+                            &rust,
+                            cases,
+                        );
                     } else {
-                        if verification == CodecVerification::Verified
-                            && let Some(cases) = cases
-                        {
-                            self.krate.add(
-                                &emitted.module,
-                                &emitted.contract_fingerprint,
-                                &rust,
-                                cases,
-                            );
-                        }
-                        artifact = Some(emitted);
+                        independent_verification = Some(CodecVerification::CasesUnavailable);
                     }
+                    pending = Some(PendingArtifact {
+                        entity: entity.into(),
+                        prepared,
+                        rust: rust.standalone(),
+                        module,
+                    });
                 }
                 Err((requirement, detail)) => {
                     ready = false;
@@ -1186,15 +1325,6 @@ impl Batch<'_> {
                 detail: None,
             });
         }
-        if status == ScopeStatus::Blocked {
-            for issue in &blockers {
-                *self
-                    .blockers
-                    .entry(format!("{}/{}", issue.requirement, issue.status))
-                    .or_default() += 1;
-            }
-        }
-        *self.scope_statuses.entry(status).or_default() += 1;
         let primary_blocker = if status == ScopeStatus::ApplicabilityUnknown {
             Some("scope_applicability".into())
         } else {
@@ -1203,7 +1333,7 @@ impl Batch<'_> {
                 .min_by_key(|issue| blocker_priority(&issue.requirement))
                 .map(|issue| issue.requirement.clone())
         };
-        let quality_level = match (ready, artifact.is_some(), scope, direction) {
+        let quality_level = match (ready, pending.is_some(), scope, direction) {
             (true, _, "payload" | "response_payload", _) => Some(1),
             (true, true, _, "request" | "response" | "outgoing") => Some(3),
             _ => None,
@@ -1223,10 +1353,89 @@ impl Batch<'_> {
             generator_capability: assessment["generator_capability"][entity].clone(),
             primary_blocker,
             blockers,
-            artifact,
-            diagnostic_artifact,
+            artifact: None,
+            diagnostic_artifact: None,
+            pending,
             independent_verification,
         })
+    }
+
+    fn finalize(
+        &mut self,
+        report: &mut ScopeReport,
+        qualification: &message_rust_crate::Qualification,
+    ) -> Result<(), String> {
+        if let Some(pending) = report.pending.take() {
+            let outcome = report
+                .independent_verification
+                .or_else(|| qualification.outcomes.get(&pending.module).copied())
+                .ok_or_else(|| {
+                    format!("Missing Cargo qualification outcome for {}", pending.module)
+                })?;
+            report.independent_verification = Some(outcome);
+            *self.verification_counts.entry(outcome).or_default() += 1;
+            let passed = outcome == CodecVerification::Verified;
+            let mut artifact = self.artifact(
+                report.scope,
+                &pending.entity,
+                &pending.prepared,
+                &pending.rust,
+                !passed,
+            )?;
+            if passed {
+                artifact.verified_crate = Some(
+                    qualification.report["path"]
+                        .as_str()
+                        .ok_or("Verified scope requires a qualified crate")?
+                        .to_owned(),
+                );
+                artifact.qualified_scope = Some(
+                    qualification
+                        .qualified_scopes
+                        .get(&pending.module)
+                        .ok_or("Verified scope requires published Cargo sources and tests")?
+                        .clone(),
+                );
+                report.artifact = Some(artifact);
+            } else {
+                report.diagnostic_artifact = Some(artifact);
+                report.ready = false;
+                report.status = ScopeStatus::Blocked;
+                report.quality_level = None;
+                report.primary_blocker = Some("executable_verification".into());
+                let status =
+                    match outcome {
+                        CodecVerification::CompilationFailed
+                        | CodecVerification::BehaviorFailed => "failed",
+                        CodecVerification::CasesUnavailable
+                        | CodecVerification::CollectionConflict => "incomplete",
+                        _ => "unavailable",
+                    };
+                report.blockers.push(Blocker {
+                    requirement: "executable_verification".into(),
+                    status: status.into(),
+                    detail: Some(
+                        qualification.report["scope_diagnostics"][&pending.module]["detail"]
+                            .as_str()
+                            .or_else(|| qualification.report["detail"].as_str())
+                            .map_or_else(
+                                || format!("{outcome:?}"),
+                                |detail| format!("{outcome:?}: {detail}"),
+                            ),
+                    ),
+                });
+            }
+        }
+        if report.status == ScopeStatus::Blocked {
+            for issue in &report.blockers {
+                *self
+                    .blockers
+                    .entry(format!("{}/{}", issue.requirement, issue.status))
+                    .or_default() += 1;
+            }
+        }
+        *self.scope_statuses.entry(report.status).or_default() += 1;
+        Ok(())
     }
 
     fn assess_format_exclusion(
@@ -1281,40 +1490,6 @@ impl Batch<'_> {
         evidence
     }
 
-    fn lower(
-        &self,
-        scope: &str,
-        entity: &str,
-        policy: Option<&RequestStatusPolicy>,
-    ) -> Result<String, String> {
-        match scope {
-            "wire" => message_wire_rust::generate(self.ir, entity),
-            "text_empty_frame_encoder" => {
-                message_wire_rust::generate_text_outbound_empty(self.ir, entity)
-            }
-            "text_frame_encoder" => {
-                message_wire_rust::generate_text_encoder(self.ir, entity, self.allow)
-            }
-            "text_frame_codec" => {
-                message_wire_rust::generate_text_frame(self.ir, entity, self.allow)
-            }
-            "application_request"
-            | "application_request_codec"
-            | "application_success_response"
-            | "application_success_response_codec" => {
-                lower_application_packet(self.ir, entity, scope, self.allow, policy)
-            }
-            "escaped_stream_envelope" | "escaped_stream_frame_codec" => {
-                message_packet_rust::generate_envelope(
-                    self.ir,
-                    self.allow,
-                    scope == "escaped_stream_frame_codec",
-                )
-            }
-            _ => Err(format!("Unsupported generation scope {scope}")),
-        }
-    }
-
     fn artifact(
         &mut self,
         scope: &str,
@@ -1323,10 +1498,8 @@ impl Batch<'_> {
         rust: &str,
         diagnostic: bool,
     ) -> Result<Artifact, String> {
-        let id = entity.replace(':', "_");
-        let module = if TRANSPORT_SCOPES.contains(&scope) {
-            format!("document_{scope}")
-        } else {
+        let module = module_name(entity, scope);
+        if !TRANSPORT_SCOPES.contains(&scope) {
             let context: Value =
                 serde_json::from_str(prepared).map_err(|error| error.to_string())?;
             for record in context["records"]
@@ -1342,8 +1515,7 @@ impl Batch<'_> {
                         .insert(entity.into());
                 }
             }
-            format!("{id}_{scope}")
-        };
+        }
         let rust = format!("{rust}\n");
         let fingerprint = extraction_fingerprint(&rust, &[]);
         let prefix = if diagnostic { "diagnostic_" } else { "" };
@@ -1354,6 +1526,8 @@ impl Batch<'_> {
             self.total_artifacts += 1;
         }
         Ok(Artifact {
+            verified_crate: None,
+            qualified_scope: None,
             module,
             file,
             fingerprint,
@@ -1433,7 +1607,7 @@ fn declaration_names<'a>(
         .collect()
 }
 
-fn validate_manifest_destination(path: &Path) -> Result<(), String> {
+pub(super) fn validate_manifest_destination(path: &Path) -> Result<(), String> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => {
             let previous = fs::read_to_string(path).map_err(|e| e.to_string())?;

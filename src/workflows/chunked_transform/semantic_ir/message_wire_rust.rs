@@ -14,15 +14,18 @@ use crate::workflows::message_semantics::{
     Predicate, Presence, ShortMessage, TextBodyLayout, TextMessageBehavior, TrailingFields,
     ValueType,
 };
-pub(super) use structured::{TEXT_VALUES, binding_matches_name as named_binding_covers};
+pub(super) use structured::binding_matches_name as named_binding_covers;
 
 #[path = "message_codec_verification.rs"]
 mod verification;
 pub(super) use verification::{
-    CodecVerification, FrameExample, codec_cases, execute_assertions, frame_examples,
+    CodecVerification, FrameExample, codec_cases, frame_examples, reference_envelope,
+    type_rejections,
 };
 #[cfg(test)]
-pub(super) use verification::{verify_codec, verify_codec_with_examples, verify_packet};
+pub(super) use verification::{
+    execute_assertions, verify_codec, verify_codec_with_examples, verify_packet,
+};
 
 pub(super) fn fact<'a>(ir: &'a SemanticIr, id: &str) -> Option<&'a Fact> {
     ir.message_semantics.get(id)?.finding.supported_fact()
@@ -283,68 +286,56 @@ pub(super) fn outbound_frame<'a>(
 }
 
 impl TextFrame<'_> {
-    fn write_constants(
+    fn configuration(
         &self,
-        output: &mut String,
+        record: &str,
         receive: bool,
-        structured: bool,
-    ) -> Result<(), String> {
-        use std::fmt::Write as _;
-        let Self {
-            selector,
-            delimiters,
-            field_separators,
-            comment_prefix,
-            integer,
-            short,
-            tail,
-            comment,
-        } = self;
-        let mut endings: Vec<_> = delimiters.iter().map(String::as_str).collect();
+    ) -> Result<message_rust_module::ComponentUse, String> {
+        use message_rust_module::{Component, ComponentUse, Fragment};
+        let mut endings: Vec<_> = self.delimiters.iter().map(String::as_str).collect();
         endings.sort_unstable_by_key(|token| (token.len(), *token));
         let ending = *endings.first().ok_or("Missing frame ending")?;
-        let separator = field_separators
+        let separator = self
+            .field_separators
             .iter()
-            .find(|separator| separator.as_str() == " ")
-            .or_else(|| field_separators.first())
+            .find(|s| s.as_str() == " ")
+            .or_else(|| self.field_separators.first())
             .ok_or("Missing field separator")?;
-        if !receive {
-            writeln!(
-                output,
-                "pub const SELECTOR: &str = {selector:?};\nconst ENDING: &str = {ending:?};\n#[allow(dead_code)]\nconst SEPARATOR: &str = {separator:?};\n#[allow(dead_code)]\nconst SIGNED: bool = {};",
-                *integer == IntegerSyntax::SignedDecimal,
-            ).map_err(|error| error.to_string())?;
-            if structured {
-                let separators: Vec<_> = field_separators.iter().map(|s| s.as_bytes()[0]).collect();
-                writeln!(output, "#[allow(dead_code)]\nconst SEPARATORS: &[u8] = &{separators:?};\n#[allow(dead_code)]\nconst COMMENT: Option<&str> = {comment_prefix:?};")
-                    .map_err(|error| error.to_string())?;
-            }
-            return Ok(());
-        }
+        let separators: Vec<_> = self
+            .field_separators
+            .iter()
+            .map(|s| s.as_bytes()[0])
+            .collect();
         endings.reverse();
-        let separators: Vec<_> = field_separators.iter().map(|s| s.as_bytes()[0]).collect();
-        writeln!(
-            output,
-            "pub const SELECTOR: &str = {selector:?};\nconst ENDINGS: &[&str] = &{endings:?};"
-        )
-        .map_err(|error| error.to_string())?;
-        writeln!(output, "const ENDING: &str = {ending:?};\n#[allow(dead_code)]\nconst SEPARATOR: &str = {separator:?};\n#[allow(dead_code)]\nconst SEPARATORS: &[u8] = &{separators:?};")
-            .map_err(|error| error.to_string())?;
-        writeln!(
-            output,
-            "#[allow(dead_code)]\nconst COMMENT: Option<&str> = {comment_prefix:?};\nconst SENTINEL: u8 = {};",
-            ending.as_bytes()[ending.len() - 1]
-        )
-        .map_err(|error| error.to_string())?;
-        writeln!(
-            output,
-            "#[allow(dead_code)]\nconst SIGNED: bool = {};\n#[allow(dead_code)]\nconst IGNORE_TAIL: bool = {};\n#[allow(dead_code)]\nconst ALLOW_SHORT: bool = {};\nconst EMPTY_COMMENT_ALLOWED: bool = {};",
-            *integer == IntegerSyntax::SignedDecimal,
-            *tail == Some(TrailingFields::Ignore),
-            *short == Some(ShortMessage::ContinueWithoutValue),
-            *comment == Some(CommentBody::PrintableAscii),
-        )
-        .map_err(|error| error.to_string())
+        let prefix = self.comment_prefix;
+        let signed = self.integer == IntegerSyntax::SignedDecimal;
+        let common = format!(
+            "pub(crate) const ENDING: &str = {ending:?};\n#[allow(dead_code)]\npub(crate) const SEPARATOR: &str = {separator:?};\n#[allow(dead_code)]\npub(crate) const SEPARATORS: &[u8] = &{separators:?};\n#[allow(dead_code)]\npub(crate) const COMMENT: Option<&str> = {prefix:?};\n#[allow(dead_code)]\npub(crate) const SIGNED: bool = {signed};\n"
+        );
+        let decode = format!(
+            "pub(crate) const ENDINGS: &[&str] = &{endings:?};\npub(crate) const SENTINEL: u8 = {};\n#[allow(dead_code)]\npub(crate) const IGNORE_TAIL: bool = {};\n#[allow(dead_code)]\npub(crate) const ALLOW_SHORT: bool = {};\npub(crate) const EMPTY_COMMENT_ALLOWED: bool = {};\n",
+            ending.as_bytes()[ending.len() - 1],
+            self.tail == Some(TrailingFields::Ignore),
+            self.short == Some(ShortMessage::ContinueWithoutValue),
+            self.comment == Some(CommentBody::PrintableAscii)
+        );
+        Ok(ComponentUse {
+            definition: Component {
+                module: "text_syntax",
+                record: record.into(),
+                common: Fragment {
+                    source: common,
+                    ..Default::default()
+                },
+                decode: Fragment {
+                    source: decode,
+                    ..Default::default()
+                },
+            },
+            alias: None,
+            receive,
+            used_outside_type: false,
+        })
     }
 
     pub(super) fn supports_outbound_payload(
@@ -706,40 +697,48 @@ pub(super) fn outbound_empty_frame(ir: &SemanticIr, entity: &str) -> Option<Stri
 pub(super) fn generate_text_outbound_empty(
     ir: &SemanticIr,
     entity: &str,
-) -> Result<String, String> {
+) -> Result<RustModule, String> {
     let wire = outbound_empty_frame(ir, entity).ok_or("Missing validated empty outgoing frame")?;
-    Ok(format!(
-        "//! Outgoing encoder for one empty text frame. Receive behavior is unresolved.\n\n\
+    Ok(RustModule {
+        body: format!(
+            "//! Outgoing encoder for one empty text frame. Receive behavior is unresolved.\n\n\
          pub const GENERATION_SCOPE: &str = \"text_empty_frame_encoder\";\n\
          pub const SOURCE_FINGERPRINT: &str = {:?};\n\
          pub const MESSAGE_ID: &str = {entity:?};\n\n\
-         pub const fn encode() -> &'static [u8] {{\n    {wire:?}.as_bytes()\n}}\n",
-        ir.document.source_fingerprint,
-    ))
+         /// An outgoing frame with no payload fields.\n\
+         #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]\npub struct Message;\n\
+         impl Message {{\n    pub const fn encode(self) -> &'static [u8] {{ {wire:?}.as_bytes() }}\n}}\n\
+         /// Encodes the empty outgoing message.\npub const fn encode() -> &'static [u8] {{ Message.encode() }}\n",
+            ir.document.source_fingerprint,
+        ),
+        ..Default::default()
+    })
 }
 
+#[cfg(test)]
 pub(super) fn generate_text_frame(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    generate_text(ir, entity, allow_model_supported, true)
+    generate_text(ir, entity, allow_model_supported, true).map(|module| module.standalone())
 }
 
+#[cfg(test)]
 pub(super) fn generate_text_encoder(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    generate_text(ir, entity, allow_model_supported, false)
+    generate_text(ir, entity, allow_model_supported, false).map(|module| module.standalone())
 }
 
-fn generate_text(
+pub(super) fn generate_text(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
     receive: bool,
-) -> Result<String, String> {
+) -> Result<RustModule, String> {
     let subject = message_formalization::subject(entity);
     let key = message_wire::record_id(&format!("{}{entity}", message_wire::CODEC_PREFIX));
     let Some(Fact::TextWireUse {
@@ -784,36 +783,42 @@ fn generate_text(
          pub const MESSAGE_ID: &str = {entity:?};\n",
         ir.document.source_fingerprint,
     );
-    frame.write_constants(&mut output, receive, true)?;
-    if receive {
-        output.push_str(TEXT_FRAMING);
-    }
-    match payload {
-        TextPayload::Structured(layout) => layout.write(
-            &mut output,
-            separator,
-            receive,
-            false,
-            receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
-        )?,
-        TextPayload::Alternatives(layout) => layout.write(&mut output, separator)?,
-        TextPayload::Positional(_) | TextPayload::Keyed(_) => {
-            let layout =
-                structured::Layout::from_contract(ir, &format!("{subject}:payload_contract"))
-                    .ok_or("Unsupported typed field layout")?;
-            layout.write(
-                &mut output,
-                separator,
-                receive,
-                matches!(payload, TextPayload::Keyed(_)),
-                receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
-            )?;
+    if let TextPayload::Alternatives(layout) = payload {
+        output.push_str(&format!("pub const SELECTOR: &str = {selector:?};\n"));
+        layout.write(&mut output, separator)?;
+        let mut runtime = layout.runtime();
+        if receive {
+            runtime.insert(RuntimePart::TextFraming);
         }
+        return Ok(RustModule {
+            parameter_types: layout.parameter_types(),
+            components: vec![frame.configuration(syntax, receive)?],
+            body: output,
+            runtime,
+            ..Default::default()
+        });
     }
-    Ok(output)
+    let keyed_only = matches!(payload, TextPayload::Keyed(_));
+    let layout = match payload {
+        TextPayload::Structured(layout) => layout,
+        _ => structured::Layout::from_contract(ir, &format!("{subject}:payload_contract"))
+            .ok_or("Unsupported typed field layout")?,
+    };
+    Ok(RustModule {
+        parameter_types: layout.parameter_types(
+            "Message",
+            receive && frame.short == Some(ShortMessage::ContinueWithoutValue),
+        ),
+        body: output,
+        components: vec![frame.configuration(syntax, receive)?],
+        directional_api: Some(
+            layout.directional_api(entity, &frame, separator, receive, keyed_only)?,
+        ),
+        ..Default::default()
+    })
 }
 
-pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> {
+pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<RustModule, String> {
     use std::fmt::Write as _;
     let subject = message_formalization::subject(entity);
     let wire_id = message_wire::record_id(&format!("wire:{entity}"));
@@ -844,17 +849,10 @@ pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> 
     .map_err(|error| error.to_string())?;
     writeln!(output, "pub const UNIT: Option<&str> = {:?};", field.unit)
         .map_err(|error| error.to_string())?;
-    frame.write_constants(&mut output, true, false)?;
-    for part in [
-        INTEGER_CODE,
-        PARSE_ERROR,
-        TEXT_FRAMING,
-        INTEGER_MESSAGE,
-        FRAME_INPUT,
-        INTEGER_TAIL,
-    ] {
-        output.push_str(part);
-    }
+    let layout = structured::Layout::from_contract(ir, &format!("{subject}:payload_contract"))
+        .ok_or("Unsupported typed interval field layout")?;
+    let tolerates_short = frame.short == Some(ShortMessage::ContinueWithoutValue);
+    let directional_api = layout.directional_api(entity, &frame, None, true, false)?;
     if let TextMessageBehavior::PeriodicReport {
         report,
         zero_disables,
@@ -866,13 +864,27 @@ pub(super) fn generate(ir: &SemanticIr, entity: &str) -> Result<String, String> 
             *positive_interval == PositiveInterval::Exact)
             .map_err(|error| error.to_string())?;
         output.push_str(PERIODIC_REPORT);
+        let field_name = &layout.member_names()[0];
+        let mut methods = |message: &str, value: &str| {
+            writeln!(output, "impl {message} {{\n    /// Interprets the supplied report interval according to the source contract.\n    pub fn periodic_report(&self) -> PeriodicReport<'_> {{ periodic_report({value}) }}\n    pub fn disables_periodic_sending(&self) -> bool {{ self.periodic_report() == PeriodicReport::Disable }}\n}}").unwrap();
+        };
+        methods("Message", &format!("Some(self.{field_name}())"));
+        if tolerates_short {
+            methods("ReceivedMessage", &format!("self.{field_name}()"));
+        }
     }
-    Ok(output)
+    Ok(RustModule {
+        parameter_types: layout.parameter_types("Message", tolerates_short),
+        body: output,
+        components: vec![frame.configuration(syntax, true)?],
+        directional_api: Some(directional_api),
+        ..Default::default()
+    })
 }
 
 pub(super) const INTEGER_CODE: &str = r#"
 /// An arbitrary-length integer in canonical decimal form.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Integer(Box<str>);
 
 impl Integer {
@@ -902,7 +914,37 @@ impl Integer {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    pub fn is_negative(&self) -> bool {
+        self.0.starts_with('-')
+    }
 }
+
+impl std::fmt::Display for Integer {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(self.as_str())
+    }
+}
+
+macro_rules! integer_conversions {
+    ($($native:ty),+) => {$(
+        impl From<$native> for Integer {
+            fn from(value: $native) -> Self {
+                Self(value.to_string().into_boxed_str())
+            }
+        }
+
+        impl TryFrom<&Integer> for $native {
+            type Error = std::num::ParseIntError;
+
+            fn try_from(value: &Integer) -> Result<Self, Self::Error> {
+                value.as_str().parse()
+            }
+        }
+    )+};
+}
+
+integer_conversions!(i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize);
 
 impl std::str::FromStr for Integer {
     type Err = ParseError;
@@ -928,8 +970,64 @@ impl PartialOrd for Integer {
 
 "#;
 
+pub(super) const UNSIGNED_INTEGER_CODE: &str = r#"
+/// An arbitrary-length nonnegative integer. Ordering compares numeric magnitudes.
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct UnsignedInteger(Integer);
+
+impl UnsignedInteger {
+    pub fn as_integer(&self) -> &Integer { &self.0 }
+    pub fn as_str(&self) -> &str { self.0.as_str() }
+
+    /// Compare to a machine-sized bound without narrowing the value.
+    pub fn is_below(&self, minimum: u64) -> bool {
+        u64::try_from(&self.0).is_ok_and(|value| value < minimum)
+    }
+}
+
+impl std::borrow::Borrow<Integer> for UnsignedInteger {
+    fn borrow(&self) -> &Integer { &self.0 }
+}
+
+impl TryFrom<Integer> for UnsignedInteger {
+    type Error = ParseError;
+    fn try_from(value: Integer) -> Result<Self, Self::Error> {
+        if value.is_negative() { Err(ParseError::InvalidValue) } else { Ok(Self(value)) }
+    }
+}
+
+impl From<UnsignedInteger> for Integer {
+    fn from(value: UnsignedInteger) -> Self { value.0 }
+}
+
+impl std::fmt::Display for UnsignedInteger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { self.0.fmt(f) }
+}
+
+impl std::str::FromStr for UnsignedInteger {
+    type Err = ParseError;
+    fn from_str(token: &str) -> Result<Self, Self::Err> { Integer::parse_wire(token, false).map(Self) }
+}
+
+macro_rules! unsigned_conversions {
+    ($($native:ty),+) => {$(
+        impl From<$native> for UnsignedInteger {
+            fn from(value: $native) -> Self { Self(Integer::from(value)) }
+        }
+        impl TryFrom<&UnsignedInteger> for $native {
+            type Error = std::num::ParseIntError;
+            fn try_from(value: &UnsignedInteger) -> Result<Self, Self::Error> {
+                Self::try_from(value.as_integer())
+            }
+        }
+    )+};
+}
+unsigned_conversions!(u8, u16, u32, u64, u128, usize);
+"#;
+
 pub(super) const PARSE_ERROR: &str = r#"#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ParseError {
+    CapacityExceeded,
     InvalidCharacter,
     InvalidFraming,
     WrongDiscriminator,
@@ -941,6 +1039,7 @@ pub enum ParseError {
 impl std::fmt::Display for ParseError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
+            Self::CapacityExceeded => "numeric value exceeds available storage",
             Self::InvalidCharacter => "invalid character in frame",
             Self::InvalidFraming => "expected one complete message frame",
             Self::WrongDiscriminator => "message discriminator does not match",
@@ -953,25 +1052,6 @@ impl std::fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-"#;
-
-const INTEGER_MESSAGE: &str = r#"#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Message {
-    value: Option<Integer>,
-}
-
-impl Message {
-    /// Build a complete outgoing message from a validated integer.
-    pub fn new(value: Integer) -> Self {
-        Self { value: Some(value) }
-    }
-
-    pub fn value(&self) -> Option<&Integer> {
-        self.value.as_ref()
-    }
-
-    /// Parse exactly one framed message. Errors describe local decoding failures.
-    pub fn parse(input: &[u8]) -> Result<Self, ParseError> {
 "#;
 
 const FRAME_INPUT: &str = r#"        let mut tokens = text_tokens(input, SELECTOR, TextFraming {
@@ -1020,29 +1100,6 @@ pub(crate) fn text_tokens<'a>(
 }
 "#;
 
-const INTEGER_TAIL: &str = r#"        let Some(token) = tokens.next() else {
-            return if ALLOW_SHORT {
-                Ok(Self { value: None })
-            } else {
-                Err(ParseError::MissingValue)
-            };
-        };
-        let value = Integer::parse_wire(token, SIGNED)?;
-        if !IGNORE_TAIL && tokens.next().is_some() {
-            return Err(ParseError::UnexpectedTrailingFields);
-        }
-        Ok(Self::new(value))
-    }
-
-    /// Serialize an outgoing message. An incomplete received message has no outgoing form.
-    pub fn canonical_wire(&self) -> Option<String> {
-        let value = self.value()?;
-        if !SIGNED && value.as_str().starts_with('-') { return None; }
-        Some(format!("{SELECTOR}{SEPARATOR}{}{ENDING}", value.as_str()))
-    }
-}
-"#;
-
 const PERIODIC_REPORT: &str = r#"
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PeriodicReport<'a> {
@@ -1052,34 +1109,69 @@ pub enum PeriodicReport<'a> {
     Unspecified,
 }
 
-impl Message {
-    /// Return the requested effect. Scheduling and report transmission belong to the caller.
-    pub fn periodic_report(&self) -> PeriodicReport<'_> {
-        match self.value() {
-            Some(value) if value.as_str() == "0" && ZERO_DISABLES => PeriodicReport::Disable,
-            Some(value) if value.as_str() != "0" && !value.as_str().starts_with('-') => {
-                if INTERVAL_IS_EXACT {
-                    PeriodicReport::ExactInterval(value)
-                } else {
-                    PeriodicReport::MaximumInterval(value)
-                }
-            }
-            _ => PeriodicReport::Unspecified,
+/// Interprets a logical interval. The caller implements scheduling.
+fn periodic_report(value: Option<&Integer>) -> PeriodicReport<'_> {
+    match value {
+        Some(value) if value.as_str() == "0" && ZERO_DISABLES => PeriodicReport::Disable,
+        Some(value) if value.as_str() != "0" && !value.as_str().starts_with('-') => {
+            if INTERVAL_IS_EXACT { PeriodicReport::ExactInterval(value) }
+            else { PeriodicReport::MaximumInterval(value) }
         }
-    }
-
-    pub fn disables_periodic_sending(&self) -> bool {
-        self.periodic_report() == PeriodicReport::Disable
+        _ => PeriodicReport::Unspecified,
     }
 }
 "#;
 
 pub(super) const DECIMAL_CODE: &str = r#"
 /// A decimal spelling normalized without floating-point rounding.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Decimal(Box<str>);
 
 impl Decimal {
+    /// Construct the exact value coefficient × 10 to the power of minus scale.
+    /// No floating-point conversion or rounding occurs.
+    pub fn from_scaled(coefficient: impl Into<Integer>, scale: usize) -> Result<Self, ParseError> {
+        let coefficient = coefficient.into();
+        let token = coefficient.as_str();
+        if scale == 0 || token == "0" {
+            return Ok(Self(coefficient.0));
+        }
+        let negative = token.starts_with('-');
+        let digits = token.trim_start_matches('-');
+        let zeros = (digits.len() - digits.trim_end_matches('0').len()).min(scale);
+        let digits = &digits[..digits.len() - zeros];
+        let scale = scale - zeros;
+        let mut canonical = String::new();
+        let capacity = digits.len().max(scale).checked_add(3).ok_or(ParseError::CapacityExceeded)?;
+        canonical.try_reserve_exact(capacity).map_err(|_| ParseError::CapacityExceeded)?;
+        if negative { canonical.push('-'); }
+        if scale == 0 {
+            canonical.push_str(digits);
+        } else if let Some(whole) = digits.len().checked_sub(scale).filter(|n| *n > 0) {
+            canonical.push_str(&digits[..whole]);
+            canonical.push('.');
+            canonical.push_str(&digits[whole..]);
+        } else {
+            canonical.push_str("0.");
+            canonical.extend(std::iter::repeat_n('0', scale - digits.len()));
+            canonical.push_str(digits);
+        }
+        Ok(Self(canonical.into_boxed_str()))
+    }
+
+    /// Return the exact signed coefficient and its minimal base-ten scale.
+    pub fn into_scaled_parts(self) -> (Integer, usize) {
+        let Some(point) = self.0.find('.') else { return (Integer(self.0), 0); };
+        let mut digits = self.0.into_string();
+        let scale = digits.len() - point - 1;
+        digits.remove(point);
+        let sign = usize::from(digits.starts_with('-'));
+        let leading_zeros = digits[sign..].bytes().take_while(|&digit| digit == b'0').count();
+        // Noninteger canonical decimals always have a nonzero fractional digit.
+        digits.drain(sign..sign + leading_zeros);
+        (Integer(digits.into_boxed_str()), scale)
+    }
+
     pub fn parse(token: &str) -> Result<Self, ParseError> {
         Self::parse_wire(token, true, '.')
     }
@@ -1119,6 +1211,70 @@ impl Decimal {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    pub fn is_negative(&self) -> bool {
+        self.0.starts_with('-')
+    }
+}
+
+impl std::fmt::Display for Decimal {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(self.as_str())
+    }
+}
+
+impl From<Integer> for Decimal {
+    fn from(value: Integer) -> Self { Self(value.0) }
+}
+
+impl TryFrom<Decimal> for Integer {
+    type Error = ParseError;
+    fn try_from(value: Decimal) -> Result<Self, Self::Error> {
+        if value.0.contains('.') { Err(ParseError::InvalidValue) } else { Ok(Self(value.0)) }
+    }
+}
+
+macro_rules! decimal_conversions {
+    ($($native:ty),+) => {$(
+        impl From<$native> for Decimal {
+            fn from(value: $native) -> Self {
+                Self::from(Integer::from(value))
+            }
+        }
+        impl TryFrom<&Decimal> for $native {
+            type Error = std::num::ParseIntError;
+            fn try_from(value: &Decimal) -> Result<Self, Self::Error> {
+                value.as_str().parse()
+            }
+        }
+    )+};
+}
+
+decimal_conversions!(i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize);
+
+
+impl Ord for Decimal {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        let left = self.as_str();
+        let right = other.as_str();
+        let left_negative = left.starts_with('-');
+        let right_negative = right.starts_with('-');
+        if left_negative != right_negative {
+            return right_negative.cmp(&left_negative);
+        }
+        let left = left.trim_start_matches('-');
+        let right = right.trim_start_matches('-');
+        let (left_whole, left_fraction) = left.split_once('.').unwrap_or((left, ""));
+        let (right_whole, right_fraction) = right.split_once('.').unwrap_or((right, ""));
+        // Canonical fractions have no trailing zeroes. A longer equal prefix
+        // therefore has a nonzero digit beyond the shorter fraction.
+        let magnitude = left_whole.len().cmp(&right_whole.len()).then_with(|| left_whole.cmp(right_whole)).then_with(|| left_fraction.cmp(right_fraction));
+        if left_negative { magnitude.reverse() } else { magnitude }
+    }
+}
+
+impl PartialOrd for Decimal {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(other)) }
 }
 
 impl std::str::FromStr for Decimal {

@@ -5,11 +5,9 @@ use std::{env, fs, path::Path, process::ExitCode};
 
 use aiagents::workflows::{
     chunked_transform::{
-        RequestStatusPolicy, generate_application_packet_rust, generate_application_request_rust,
-        generate_from_json, generate_message_batch, generate_message_rust,
-        generate_stream_envelope_rust, generate_stream_frame_rust, generate_text_frame_rust,
-        inspect_message_ir, prepare_message_ir, projected_message_task_with_request_status,
-        publish_message_ir_json_with_policy,
+        RequestStatusPolicy, generate_from_json, generate_message_batch,
+        generate_scoped_message_crate, inspect_message_ir, prepare_message_ir,
+        projected_message_task_with_request_status, publish_message_ir_json_with_policy,
     },
     message_semantics::MessageReview,
 };
@@ -32,7 +30,8 @@ fn run() -> Result<(), String> {
         "       aifix_message_context --generate-success-response-codec-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
         "       aifix_message_context --generate-envelope-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
         "       aifix_message_context --generate-stream-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
-        "       aifix_message_context --generate-text-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]"
+        "       aifix_message_context --generate-text-frame-rust SOURCE IR MESSAGE_ID [--allow-model-supported]\n",
+        "Explicit --generate-*-rust scopes also publish a verified Cargo crate under --output DIRECTORY (default generated/)."
     );
     let first = args.next().ok_or(usage)?;
     if first == "--generate-from-json" {
@@ -129,22 +128,33 @@ fn run() -> Result<(), String> {
             request_status.as_ref(),
         );
     }
-    let allow_model_supported = (profile.is_some()
-        || matches!(
-            mode,
-            "--generate-rust"
-                | "--batch-rust"
-                | "--generate-request-rust"
-                | "--generate-request-codec-rust"
-                | "--generate-success-response-rust"
-                | "--generate-success-response-codec-rust"
-                | "--generate-envelope-rust"
-                | "--generate-stream-frame-rust"
-                | "--generate-text-frame-rust"
-        ))
-        && roots
-            .last()
-            .is_some_and(|arg| arg == "--allow-model-supported");
+    let explicit_scope = match mode {
+        "--generate-rust" => Some("wire"),
+        "--generate-request-rust" => Some("application_request"),
+        "--generate-request-codec-rust" => Some("application_request_codec"),
+        "--generate-success-response-rust" => Some("application_success_response"),
+        "--generate-success-response-codec-rust" => Some("application_success_response_codec"),
+        "--generate-envelope-rust" => Some("escaped_stream_envelope"),
+        "--generate-stream-frame-rust" => Some("escaped_stream_frame_codec"),
+        "--generate-text-frame-rust" => Some("text_frame_codec"),
+        _ => None,
+    };
+    let mut scoped_destination = std::path::PathBuf::from("generated");
+    if explicit_scope.is_some()
+        && let Some(index) = roots.iter().position(|arg| arg == "--output")
+    {
+        let path = roots
+            .get(index + 1)
+            .filter(|path| !path.is_empty() && !path.starts_with("--"))
+            .ok_or(usage)?;
+        scoped_destination = path.into();
+        roots.drain(index..index + 2);
+    }
+    let allow_model_supported =
+        (profile.is_some() || explicit_scope.is_some() || mode == "--batch-rust")
+            && roots
+                .last()
+                .is_some_and(|arg| arg == "--allow-model-supported");
     if allow_model_supported {
         roots.pop();
     }
@@ -160,6 +170,23 @@ fn run() -> Result<(), String> {
             request_status.as_ref(),
         );
     }
+    if let Some(scope) = explicit_scope {
+        let [entity] = roots.as_slice() else {
+            return Err(usage.into());
+        };
+        let product = generate_scoped_message_crate(
+            &data,
+            &source,
+            entity,
+            scope,
+            allow_model_supported,
+            request_status.as_ref(),
+            &scoped_destination,
+        )?;
+        eprintln!("Verified Cargo crate {}", product.crate_path.display());
+        println!("{}", product.source);
+        return Ok(());
+    }
     let context = match (mode, profile) {
         ("--inspect-ir", _) => match roots.as_slice() {
             [] => inspect_message_ir(&data, &source, false)?,
@@ -167,57 +194,6 @@ fn run() -> Result<(), String> {
             _ => return Err(usage.into()),
         },
         ("--ir", _) => prepare_message_ir(&data, &source, &roots)?,
-        ("--generate-rust", _) => match roots.as_slice() {
-            [entity] => generate_message_rust(&data, &source, entity, allow_model_supported)?,
-            _ => return Err(usage.into()),
-        },
-        ("--generate-request-rust", _) => match roots.as_slice() {
-            [entity] => generate_application_request_rust(
-                &data,
-                &source,
-                entity,
-                allow_model_supported,
-                request_status.as_ref(),
-            )?,
-            _ => return Err(usage.into()),
-        },
-        (
-            "--generate-request-codec-rust"
-            | "--generate-success-response-rust"
-            | "--generate-success-response-codec-rust",
-            _,
-        ) => match roots.as_slice() {
-            [entity] => {
-                let scope = match mode {
-                    "--generate-request-codec-rust" => "application_request_codec",
-                    "--generate-success-response-rust" => "application_success_response",
-                    _ => "application_success_response_codec",
-                };
-                generate_application_packet_rust(
-                    &data,
-                    &source,
-                    entity,
-                    scope,
-                    allow_model_supported,
-                    request_status.as_ref(),
-                )?
-            }
-            _ => return Err(usage.into()),
-        },
-        ("--generate-envelope-rust", _) => match roots.as_slice() {
-            [entity] => {
-                generate_stream_envelope_rust(&data, &source, entity, allow_model_supported)?
-            }
-            _ => return Err(usage.into()),
-        },
-        ("--generate-text-frame-rust", _) => match roots.as_slice() {
-            [entity] => generate_text_frame_rust(&data, &source, entity, allow_model_supported)?,
-            _ => return Err(usage.into()),
-        },
-        ("--generate-stream-frame-rust", _) => match roots.as_slice() {
-            [entity] => generate_stream_frame_rust(&data, &source, entity, allow_model_supported)?,
-            _ => return Err(usage.into()),
-        },
         (_, Some(profile)) => projected_message_task_with_request_status(
             &data,
             &source,

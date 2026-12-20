@@ -1302,7 +1302,7 @@ fn main() {{
             ])
             .env("AIFIX_IDENTITY_REPLAY", "1")
             .env("AIFIX_OFFLINE_REPLAY", "1")
-            .env("PATH", &tools)
+            .env("RUSTC", &rustc)
             .output()
             .unwrap();
         assert!(failed.status.success(), "{failed:?}");

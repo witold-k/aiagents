@@ -193,12 +193,29 @@ Select a single message by stable identity or an unambiguous exact-case name.
 The importer checks the manifest, original-source fingerprint, IR, and every
 message file before using the persisted policy to generate and verify Rust.
 
-The generation manifest records the Cargo project under `cargo_crate.path`
-when its integration tests pass. The project is dependency-free and exposes
-typed message constructors, field accessors, and the admitted wire operations.
-Its `tests/contracts.rs` contains the executable checks used during generation.
-See the [typed Rust generation review](docs/reviews/generalized_typed_rust_codegen.md)
-for supported contracts and qualification results.
+After a successful run, use the directory named by `cargo_crate.path` in the
+batch manifest as a Cargo path dependency. Its README gives the package name,
+import paths and a tested construction example. `messages` exposes the typed
+application API. Binary request and reply codecs are grouped under each message.
+`runtime` holds shared numeric types and errors. A `transport` module appears
+when its framing contract passes verification.
+
+```sh
+crate=$(jq -er '.cargo_crate.path' generated/manifest.json)
+cargo test --manifest-path "generated/$crate/Cargo.toml" --offline --locked \
+  --target-dir target/generated-protocol-check --all-targets
+```
+
+Every verified scope has a persistent integration test. The crate's
+`generation.json` links wire identities and evidence to the exact formatted
+source, executable tests and file fingerprints. Generation runs strict Clippy,
+debug and release tests, rustdoc consumer examples and an external Cargo
+path-dependency test before publishing. See the review for the matched
+qualification results. [Typed Rust generation review](docs/reviews/generalized_typed_rust_codegen.md)
+
+The individual `--generate-*-rust` commands still print a self-contained Rust
+module. They also publish the JSON master, batch manifest, and verified package
+under `generated/`. Use `--output DIRECTORY` to choose their destination.
 
 `--catalogue-tables N` overrides `AIFIX_MESSAGE_DISCOVERY_TABLE_LIMIT`. Without
 either limit, discovery can reach all structural tables within its call and

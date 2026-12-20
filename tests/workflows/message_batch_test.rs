@@ -124,6 +124,8 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
     };
     let assess = |ir: &SemanticIr, entity, scope, allow| {
         let batch = Batch {
+            requested_scope: None,
+            master_snapshot: "test_snapshot",
             ir,
             destination: Path::new("unused"),
             allow,

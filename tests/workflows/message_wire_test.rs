@@ -418,6 +418,44 @@ fn ready_and_deterministic_with_source_evidence_in_prepared_closure() {
 }
 
 #[test]
+fn explicit_scope_keeps_its_master_tests_and_qualified_source_after_returning() {
+    let (ir, entity) = test_ir();
+    let input = serde_json::to_string(&ir).unwrap();
+    let path = std::env::temp_dir().join(format!(
+        "aiagents-explicit-production-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir(&path).unwrap();
+    let generate =
+        || generate_scoped_message_crate(&input, SOURCE, &entity, "wire", false, None, &path);
+    let product = generate().unwrap();
+    let batch: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(path.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(batch["explicit_selection"]["scope"], "wire");
+    assert_eq!(batch["counts"]["independently_verified_scopes"], 1);
+    let artifact = &batch["messages"][&entity]["scopes"]["wire"]["artifact"];
+    assert_eq!(artifact["verified_crate"], batch["cargo_crate"]["path"]);
+    assert_eq!(
+        product.source,
+        std::fs::read_to_string(path.join(artifact["file"].as_str().unwrap())).unwrap()
+    );
+    assert!(
+        product
+            .crate_path
+            .join(artifact["qualified_scope"]["test"].as_str().unwrap())
+            .is_file()
+    );
+    assert!(path.join("master/manifest.json").is_file());
+    std::fs::write(path.join("local-notes.txt"), "keep").unwrap();
+    assert_eq!(generate().unwrap().crate_path, product.crate_path);
+    assert_eq!(
+        std::fs::read_to_string(path.join("local-notes.txt")).unwrap(),
+        "keep"
+    );
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
 fn refuses_missing_policy_tampered_selector_and_unapproved_assurance() {
     let (mut ir, entity) = test_ir();
     let wire_id = record_id(&format!("wire:{entity}"));

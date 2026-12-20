@@ -7,7 +7,7 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 ## Git workflow
 
 - Use the existing repository working directory for normal development. Create a temporary worktree only when isolated baseline regression tests genuinely require one. Remove it after testing if it contains no uncommitted changes or unique commits.
-- Work on the designated feature or experiment branch. Never commit to master without explicit permission.
+- Work on the designated feature or experiment branch. Never commit directly to master or main. Commit and push only with explicit user permission.
 - **Never create a pull request (PR) unless the user explicitly authorizes it.**
 - **Never merge branches or pull requests unless the user explicitly authorizes the merge.**
 - Permission to implement, commit, push or test changes does not imply permission to create a PR or merge. A successful build or passing tests does not imply authorization either.
@@ -54,6 +54,13 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Treat ambiguous or missing identities explicitly. A unique candidate is not a verified identity. Never merge entities or assertions on name similarity alone.
 - Equivalence grouping must preserve conditions, scope, modality, negation, conflicts and all evidence. Do not promote diagnostic hypotheses into verified facts.
 - Keep diagnostic reports separate from authoritative outputs. An LLM judgment is not a formal proof.
+
+## Generated Rust protocol libraries
+
+- Publish a complete standalone Cargo library by default from the validated JSON master. Full and selective generation must work offline with the exact dependency closure and preserve case-sensitive source identities.
+- Generate message-specific typed constructors, fields and closed-domain variants. Preserve outgoing requirements independently of incoming tolerance. Share numeric types, errors and codec primitives across the crate.
+- Persist independently derived executable integration tests for every verified scope under `tests/`. Exercise the published typed API with exact wire expectations. Keep historical external oracles and source assurance separate from generated contract tests.
+- Qualify the actual crate with Cargo formatting, all-targets checking, strict Clippy, debug and release tests and an independent path-dependency consumer. Include runtime and test contents in package identity. Keep build products outside published artifacts and withhold packages that fail qualification.
 
 ## Implementation and regression policy
 

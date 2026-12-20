@@ -11,10 +11,13 @@ use crate::workflows::message_semantics::{
 };
 use message_identifier::IdentifierAssessment;
 use message_packet_integrity::Segment;
+use serde_json::json;
 
+#[derive(Clone, Copy)]
 pub(super) enum PacketPayload<'a> {
     Empty,
     Enumeration {
+        record: &'a str,
         values: &'a BTreeSet<String>,
         optional: bool,
         case_sensitive: bool,
@@ -103,6 +106,7 @@ pub(super) fn payload_layout<'a>(
     {
         return None;
     }
+    let parameter = parameters.first()?;
     let Fact::Parameter {
         binding: Binding::Position { index: 0 } | Binding::Payload {},
         value,
@@ -110,7 +114,7 @@ pub(super) fn payload_layout<'a>(
         default: None,
         unit: None,
         ..
-    } = fact(parameters.first()?)?
+    } = fact(parameter)?
     else {
         return None;
     };
@@ -133,6 +137,7 @@ pub(super) fn payload_layout<'a>(
             .iter()
             .all(|value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_graphic())))
     .then_some(PacketPayload::Enumeration {
+        record: parameter,
         values,
         optional,
         case_sensitive,
@@ -210,91 +215,274 @@ impl Mode<'_> {
     }
 }
 
+fn role_field(role: &PacketRoleMeaning) -> &'static str {
+    match role {
+        PacketRoleMeaning::Direction { .. } => "direction",
+        PacketRoleMeaning::CommandCode {} => "command",
+        PacketRoleMeaning::Version { .. } => "version",
+        PacketRoleMeaning::ResponseStatus { .. } => "status",
+        PacketRoleMeaning::Sequence {} => "sequence",
+        PacketRoleMeaning::PayloadLength {} => "payload_length",
+    }
+}
+
+fn shared_header(
+    record: &str,
+    bytes: u8,
+    fields: &[(PacketRoleMeaning, Vec<Segment>)],
+    algorithm: crate::workflows::message_semantics::IntegrityAlgorithm,
+    order: OctetOrder,
+) -> Result<message_rust_module::Component, String> {
+    use std::fmt::Write as _;
+    let mut common = format!("pub(crate) const BYTES: usize = {bytes};\n");
+    let mut definition = String::from("pub(crate) struct Header {\n");
+    let mut encode = String::from(
+        "impl Header {\n    pub(crate) fn encode(&self, body: Option<(&[u8], u8)>) -> Vec<u8> {\n        let mut bytes = vec![0; BYTES];\n",
+    );
+    let mut decode = String::from(
+        "impl Header {\n    pub(crate) fn decode(bytes: &[u8]) -> Self {\n        Self {\n",
+    );
+    for (role, segments) in fields {
+        let field = role_field(role);
+        let geometry: Vec<_> = segments
+            .iter()
+            .map(|s| (s.byte_offset, s.low_bit, s.width))
+            .collect();
+        let constant = field.to_ascii_uppercase();
+        writeln!(
+            common,
+            "const {constant}: &[(usize,u8,u8)] = &{geometry:?};"
+        )
+        .unwrap();
+        let native = unsigned_type(width(segments));
+        writeln!(definition, "    pub(crate) {field}: {native},").unwrap();
+        let value = if native == "u64" {
+            format!("self.{field}")
+        } else {
+            format!("u64::from(self.{field})")
+        };
+        writeln!(encode, "        insert(&mut bytes, {value}, {constant});").unwrap();
+        // Each read returns exactly the number of bits in its validated geometry.
+        let narrow = if native == "u64" {
+            String::new()
+        } else {
+            format!(" as {native}")
+        };
+        writeln!(
+            decode,
+            "            {field}: read(bytes, {constant}){narrow},"
+        )
+        .unwrap();
+    }
+    writeln!(common, "{definition}}}\n{encode}        if let Some((payload, terminator)) = body {{\n            bytes.extend_from_slice(payload);\n            bytes.push(terminator);\n        }}\n        let trailer = integrity(&bytes);\n        bytes.extend_from_slice(&trailer);\n        bytes\n    }}\n}}").unwrap();
+    decode.push_str("        }\n    }\n}\n");
+    let length_type = fields
+        .iter()
+        .find_map(|(role, segments)| {
+            matches!(role, PacketRoleMeaning::PayloadLength {})
+                .then(|| unsigned_type(width(segments)))
+        })
+        .ok_or("Missing validated packet length role")?;
+    let length = match length_type {
+        "u8" | "u16" => "Some(usize::from(self.header.payload_length))",
+        _ => "usize::try_from(self.header.payload_length).ok()",
+    };
+    decode.push_str(&LENGTH_DELIMITED_FRAME.replace("LENGTH_AS_USIZE", length));
+
+    let (_, polynomial, initial, final_xor) = algorithm.reflected_parameters();
+    let bytes = match order {
+        OctetOrder::MostSignificantFirst => "to_be_bytes",
+        OctetOrder::LeastSignificantFirst => "to_le_bytes",
+    };
+    writeln!(common, "pub(crate) fn integrity(packet: &[u8]) -> [u8;2] {{\n    reflected_checksum(packet, {polynomial:#06x}, {initial:#06x}, {final_xor:#06x}).{bytes}()\n}}").unwrap();
+    Ok(message_rust_module::Component {
+        module: "packet_header",
+        record: record.into(),
+        common: message_rust_module::Fragment {
+            source: common,
+            dependencies: vec![RuntimePart::Insert, RuntimePart::ReflectedChecksum],
+        },
+        decode: message_rust_module::Fragment {
+            source: decode,
+            dependencies: vec![RuntimePart::Read, RuntimePart::DecodeError],
+        },
+    })
+}
+
+/// Layout of one admitted packet direction, lowered from borrowed master records.
+struct PacketLayout<'a> {
+    header: &'a str,
+    header_bytes: u8,
+    fields: Vec<(PacketRoleMeaning, Vec<Segment>)>,
+    sequence_role: &'a PacketRole,
+    sequence_width: u32,
+    algorithm: crate::workflows::message_semantics::IntegrityAlgorithm,
+    order: OctetOrder,
+    payload: PacketPayload<'a>,
+    terminator: u8,
+    count_terminator: bool,
+    command: u64,
+}
+
+impl<'a> PacketLayout<'a> {
+    fn lower(
+        ir: &'a SemanticIr,
+        entity: &str,
+        direction: PayloadDirection,
+    ) -> Result<Self, String> {
+        let fact = |id| message_wire_rust::fact(ir, id);
+        let Some(Fact::PacketHeaderRoles { header, roles }) = fact(message_packet_roles::RECORD)
+        else {
+            return Err("Missing validated packet header roles".into());
+        };
+        let Some(Fact::PacketHeader {
+            byte_count,
+            fields,
+            payload_encoding,
+            ..
+        }) = fact(header)
+        else {
+            return Err(format!("Missing validated packet header {header}"));
+        };
+        let Some(Fact::LengthDelimitedPayload {
+            terminator,
+            length_includes_terminator,
+            ..
+        }) = fact(payload_encoding)
+        else {
+            return Err(format!(
+                "Unsupported packet payload framing in {payload_encoding}"
+            ));
+        };
+        let Some(Finding::Structural {
+            fact:
+                Fact::PacketIntegrity {
+                    algorithm,
+                    trailer_byte_order,
+                    ..
+                },
+        }) = ir
+            .message_semantics
+            .get(message_packet_integrity::RECORD)
+            .map(|record| &record.finding)
+        else {
+            return Err("Missing independently validated packet integrity".into());
+        };
+        let Some(IdentifierAssessment::ModelSupported {
+            value: Literal::Integer(code),
+            ..
+        }) = ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+            .and_then(|entry| entry.wire_discriminator.as_ref())
+        else {
+            return Err(format!("Missing integer wire discriminator for {entity}"));
+        };
+        let subject = message_formalization::subject_for(entity, direction);
+        let fields = write_segments(fields, roles).ok_or("Unsupported header segment layout")?;
+        let sequence_role = roles
+            .iter()
+            .find(|role| matches!(role.meaning, PacketRoleMeaning::Sequence {}))
+            .ok_or("Missing sequence role")?;
+        let sequence_width = fields
+            .iter()
+            .find_map(|(role, segments)| {
+                matches!(role, PacketRoleMeaning::Sequence {}).then(|| width(segments))
+            })
+            .ok_or("Missing sequence field")?;
+        Ok(Self {
+            header,
+            header_bytes: *byte_count,
+            fields,
+            sequence_role,
+            sequence_width,
+            algorithm: *algorithm,
+            order: *trailer_byte_order,
+            payload: payload_layout(ir, &subject, direction)
+                .ok_or_else(|| format!("Unsupported directional payload for {subject}"))?,
+            terminator: *terminator,
+            count_terminator: *length_includes_terminator,
+            command: u64::try_from(*code).map_err(|_| "Negative unsigned command code")?,
+        })
+    }
+
+    fn parameter_types(
+        &self,
+        message: &str,
+        receives: bool,
+    ) -> BTreeMap<String, serde_json::Value> {
+        let mut fields = BTreeMap::new();
+        let sequence = unsigned_type(self.sequence_width);
+        fields.insert(
+            format!("{message}::sequence"),
+            json!({
+                "record": message_packet_roles::RECORD, "header_record": self.header,
+                "wire_binding": self.sequence_role, "width_bits": self.sequence_width,
+                "presence": {"kind":"required"}, "outgoing_rust_type": sequence,
+            }),
+        );
+        if let PacketPayload::Enumeration {
+            record,
+            values,
+            optional,
+            case_sensitive,
+        } = self.payload
+        {
+            fields.insert(format!("{message}::payload"), json!({
+                "record": record, "wire_literals": values, "case_sensitive": case_sensitive,
+                "presence": {"kind": if optional {"optional"} else {"required"}},
+                "terminator": self.terminator, "length_includes_terminator": self.count_terminator,
+                "outgoing_rust_type": if optional {"Option<Payload>"} else {"Payload"},
+            }));
+        }
+        if receives {
+            for field in fields.values_mut() {
+                field["received_rust_type"] = field["outgoing_rust_type"].clone();
+            }
+        }
+        fields
+    }
+}
+
 pub(super) fn generate(
     ir: &SemanticIr,
     entity: &str,
     allow_model_supported: bool,
     mode: Mode<'_>,
-) -> Result<String, String> {
+) -> Result<RustModule, String> {
     use std::fmt::Write as _;
 
-    let fact = |id| message_wire_rust::fact(ir, id);
-    let fallback = || "No deterministic lowering for this application packet layout".to_owned();
-    let subject = message_formalization::subject_for(entity, mode.direction());
-    let Fact::PacketHeaderRoles { header, roles } =
-        fact(message_packet_roles::RECORD).ok_or_else(fallback)?
-    else {
-        return Err(fallback());
-    };
-    let Fact::PacketHeader {
-        byte_count,
-        fields,
-        payload_encoding,
-        ..
-    } = fact(header).ok_or_else(fallback)?
-    else {
-        return Err(fallback());
-    };
-    let Fact::LengthDelimitedPayload {
-        terminator,
-        length_includes_terminator,
-        ..
-    } = fact(payload_encoding).ok_or_else(fallback)?
-    else {
-        return Err(fallback());
-    };
-    let Finding::Structural {
-        fact:
-            Fact::PacketIntegrity {
-                algorithm,
-                trailer_byte_order,
-                ..
-            },
-    } = &ir
-        .message_semantics
-        .get(message_packet_integrity::RECORD)
-        .ok_or_else(fallback)?
-        .finding
-    else {
-        return Err(fallback());
-    };
-    let Some(IdentifierAssessment::ModelSupported {
-        value: Literal::Integer(code),
-        ..
-    }) = &ir
-        .message_index
-        .as_ref()
-        .and_then(|index| index.get(entity))
-        .ok_or_else(fallback)?
-        .wire_discriminator
-    else {
-        return Err(fallback());
-    };
-    let code = u64::try_from(*code).map_err(|_| fallback())?;
-    let fields = write_segments(fields, roles).ok_or_else(fallback)?;
-    let payload = payload_layout(ir, &subject, mode.direction()).ok_or_else(fallback)?;
-    let (values, optional, case_sensitive) = match payload {
+    let layout = PacketLayout::lower(ir, entity, mode.direction())?;
+    let fields = &layout.fields;
+    let code = layout.command;
+    let terminator = layout.terminator;
+    let length_includes_terminator = layout.count_terminator;
+    let (values, optional, case_sensitive) = match layout.payload {
         PacketPayload::Empty => (None, false, true),
         PacketPayload::Enumeration {
             values,
             optional,
             case_sensitive,
+            ..
         } => (Some(values), optional, case_sensitive),
     };
     let len = if values.is_none() {
         "0"
-    } else if !*length_includes_terminator {
+    } else if !length_includes_terminator {
         "data.len()"
     } else if optional {
         "data.len() + usize::from(!data.is_empty())"
     } else {
         "data.len() + 1"
     };
-    let (_, polynomial, initial, final_xor) = algorithm.reflected_parameters();
-    let byte_order = match trailer_byte_order {
-        OctetOrder::MostSignificantFirst => "to_be_bytes",
-        OctetOrder::LeastSignificantFirst => "to_le_bytes",
-    };
+    let definition = shared_header(
+        layout.header,
+        layout.header_bytes,
+        fields,
+        layout.algorithm,
+        layout.order,
+    )?;
     let assurance = if allow_model_supported {
         "model_supported"
     } else {
@@ -306,7 +494,7 @@ pub(super) fn generate(
         Mode::SuccessResponse => "successful application response encoder",
         Mode::SuccessResponseCodec => "successful application response codec",
     };
-    let mut output = format!(
+    let metadata = format!(
         "//! Generated {artifact}.\n\n\
          pub const GENERATION_SCOPE: &str = {:?};\n\
          pub const ASSURANCE_POLICY: &str = {assurance:?};\n\
@@ -315,7 +503,10 @@ pub(super) fn generate(
         mode.scope(),
         ir.document.source_fingerprint,
     );
+    let mut output = String::new();
+    let mut exports = vec!["encode", "EncodeError"];
     if let Mode::Request(status) | Mode::RequestCodec(status) = mode {
+        exports.push("REQUEST_STATUS_POLICY");
         writeln!(
             output,
             "pub const REQUEST_STATUS_POLICY: (u64, &str) = ({}, {:?});",
@@ -329,6 +520,7 @@ pub(super) fn generate(
         if let Some(record) = ir.message_semantics.get(&key)
             && let Some(capability) = message_packet_rules::request_capability(record)?
         {
+            exports.push("REQUIRED_ENDPOINT_CAPABILITY");
             writeln!(
                 output,
                 "pub const REQUIRED_ENDPOINT_CAPABILITY: &str = {capability:?};"
@@ -336,20 +528,16 @@ pub(super) fn generate(
             .unwrap();
         }
     }
-    output.push_str(ENCODE_ERROR);
     if let Some(values) = values {
+        exports.push("Payload");
         write_payload_enum(&mut output, values);
     }
     let message = match mode.direction() {
         PayloadDirection::Outgoing => "Request",
         PayloadDirection::Response => "Response",
     };
-    let sequence_width = fields
-        .iter()
-        .find_map(|(role, segments)| {
-            matches!(role, PacketRoleMeaning::Sequence {}).then(|| width(segments))
-        })
-        .ok_or_else(fallback)?;
+    exports.push(message);
+    let sequence_width = layout.sequence_width;
     write_packet_type(
         &mut output,
         message,
@@ -385,8 +573,17 @@ pub(super) fn generate(
         .unwrap();
         writeln!(output, "    let data = payload.as_str().as_bytes();").unwrap();
     }
-    writeln!(output, "    let mut packet = vec![0u8; {byte_count}];").unwrap();
-    for (role, segments) in &fields {
+    if sequence_width < u64::BITS {
+        let maximum = (1u64 << sequence_width) - 1;
+        writeln!(
+            output,
+            "    if sequence > {maximum} {{ return Err(EncodeError::InvalidSequence); }}"
+        )
+        .unwrap();
+    }
+    writeln!(output, "    let header = header::Header {{").unwrap();
+    for (role, segments) in fields {
+        let native = unsigned_type(width(segments));
         let value = match role {
             PacketRoleMeaning::Direction { request, response } => match mode.direction() {
                 PayloadDirection::Outgoing => request.to_string(),
@@ -396,64 +593,45 @@ pub(super) fn generate(
             PacketRoleMeaning::Version { current } => current.to_string(),
             PacketRoleMeaning::ResponseStatus { success } => match mode {
                 Mode::SuccessResponse | Mode::SuccessResponseCodec => success.to_string(),
-                _ => "REQUEST_STATUS_POLICY.0".into(),
+                _ if native == "u64" => "REQUEST_STATUS_POLICY.0".into(),
+                _ => format!("REQUEST_STATUS_POLICY.0 as {native}"),
             },
-            PacketRoleMeaning::Sequence {} => {
-                let bits = width(segments);
-                if bits < u64::BITS {
-                    let maximum = (1u64 << bits) - 1;
-                    writeln!(output, "    if sequence > {maximum} {{").unwrap();
-                    writeln!(output, "        return Err(EncodeError::InvalidSequence);").unwrap();
-                    writeln!(output, "    }}").unwrap();
-                }
-                "sequence".into()
-            }
+            PacketRoleMeaning::Sequence {} if native == "u64" => "sequence".into(),
+            PacketRoleMeaning::Sequence {} => format!("sequence as {native}"),
             PacketRoleMeaning::PayloadLength {} if values.is_none() => "0".into(),
-            PacketRoleMeaning::PayloadLength {} => format!("({len}) as u64"),
+            PacketRoleMeaning::PayloadLength {} => format!("({len}) as {native}"),
         };
-        write!(output, "    insert(&mut packet, {value}, &[").unwrap();
-        for segment in segments {
-            write!(
-                output,
-                "({}, {}, {}),",
-                segment.byte_offset, segment.low_bit, segment.width
-            )
-            .unwrap();
-        }
-        writeln!(output, "]);").unwrap();
-    }
-    if values.is_some() {
-        writeln!(output, "    packet.extend_from_slice(data);").unwrap();
-        if optional {
-            writeln!(
-                output,
-                "    if !data.is_empty() {{\n        packet.push({terminator});\n    }}"
-            )
-            .unwrap();
+        let name = role_field(role);
+        if name == value {
+            writeln!(output, "        {name},").unwrap();
         } else {
-            writeln!(output, "    packet.push({terminator});").unwrap();
+            writeln!(output, "        {name}: {value},").unwrap();
         }
     }
-    writeln!(
-        output,
-        "\x20   let integrity = checksum(&packet).{byte_order}();\n\
-         \x20   packet.extend_from_slice(&integrity);\n\
-         \x20   Ok(packet)\n}}\n"
-    )
-    .unwrap();
-    output.push_str(INSERT);
-    writeln!(output, "\nfn checksum(packet: &[u8]) -> u16 {{\n    reflected_checksum(packet, {polynomial:#06x}, {initial:#06x}, {final_xor:#06x})\n}}").unwrap();
-    output.push_str(REFLECTED_CHECKSUM);
+    let body = if values.is_none() {
+        "None".into()
+    } else if optional {
+        format!("payload.map(|value| (value.as_str().as_bytes(), {terminator}))")
+    } else {
+        format!("Some((data, {terminator}))")
+    };
+    writeln!(output, "    }};\n    Ok(header.encode({body}))\n}}").unwrap();
+    let directional_api = message_rust_module::DirectionalApi {
+        entity: entity.into(),
+        message_type: message,
+        body: output,
+        exports: exports.into_iter().map(str::to_owned).collect(),
+        runtime: [RuntimePart::EncodeError].into(),
+    };
+    let mut output = metadata;
     if matches!(mode, Mode::RequestCodec(_)) {
         write_request_parser(
             &mut output,
-            &fields,
-            *byte_count,
+            fields,
             values
                 .is_some()
-                .then_some((*terminator, *length_includes_terminator)),
+                .then_some((terminator, length_includes_terminator)),
             code,
-            *trailer_byte_order,
             ir,
         )?;
     }
@@ -462,20 +640,37 @@ pub(super) fn generate(
             values,
             optional,
             case_sensitive,
-            terminator: *terminator,
-            count_terminator: *length_includes_terminator,
+            terminator,
+            count_terminator: length_includes_terminator,
         };
-        write_response_parser(
-            &mut output,
-            &fields,
-            *byte_count,
-            response,
-            code,
-            *trailer_byte_order,
-            ir,
-        )?;
+        write_response_parser(&mut output, fields, response, code, ir)?;
     }
-    Ok(output)
+    let codec = matches!(mode, Mode::RequestCodec(_) | Mode::SuccessResponseCodec);
+    Ok(RustModule {
+        body: output,
+        directional_api: Some(directional_api),
+        parameter_types: layout.parameter_types(message, codec),
+        components: vec![message_rust_module::ComponentUse {
+            alias: Some("header"),
+            used_outside_type: codec,
+            definition,
+            receive: codec,
+        }],
+        runtime: if codec {
+            [RuntimePart::DecodeError].into()
+        } else {
+            BTreeSet::new()
+        },
+    })
+}
+
+fn unsigned_type(width: u32) -> &'static str {
+    match width {
+        0..=8 => "u8",
+        9..=16 => "u16",
+        17..=32 => "u32",
+        _ => "u64",
+    }
 }
 
 fn write_packet_type(
@@ -491,7 +686,10 @@ fn write_packet_type(
     } else {
         "Payload"
     };
-    writeln!(output, "#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct {message} {{\n    pub sequence: u64,").unwrap();
+    let native = unsigned_type(width);
+    let native_width = matches!(width, 8 | 16 | 32 | 64);
+    let visibility = if native_width { "pub " } else { "" };
+    writeln!(output, "/// Application packet with a source-defined {width}-bit sequence.\n#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub struct {message} {{\n    {visibility}sequence: {native},").unwrap();
     if has_payload {
         writeln!(output, "    pub payload: {ty},").unwrap();
     }
@@ -501,8 +699,8 @@ fn write_packet_type(
     } else {
         String::new()
     };
-    writeln!(output, "    /// Constructs an outgoing packet within the source sequence range.\n    pub fn new(sequence: u64{argument}) -> Result<Self, EncodeError> {{").unwrap();
-    if width < u64::BITS {
+    writeln!(output, "    /// Constructs a packet after checking the sequence against its wire width.\n    pub fn new(sequence: impl TryInto<{native}>{argument}) -> Result<Self, EncodeError> {{\n        let sequence = sequence.try_into().map_err(|_| EncodeError::InvalidSequence)?;").unwrap();
+    if !native_width {
         let maximum = (1u64 << width) - 1;
         writeln!(
             output,
@@ -512,25 +710,22 @@ fn write_packet_type(
     }
     let member = if has_payload { ", payload" } else { "" };
     let payload_argument = if has_payload { ", self.payload" } else { "" };
-    writeln!(output, "        Ok(Self {{ sequence{member} }})\n    }}\n    pub fn encode(self) -> Result<Vec<u8>, EncodeError> {{ encode(self.sequence{payload_argument}) }}\n}}").unwrap();
+    let widen = if native == "u64" {
+        "self.sequence"
+    } else {
+        "u64::from(self.sequence)"
+    };
+    writeln!(output, "        Ok(Self {{ sequence{member} }})\n    }}\n    pub fn sequence(&self) -> {native} {{ self.sequence }}\n    pub fn encode(self) -> Result<Vec<u8>, EncodeError> {{ encode({widen}{payload_argument}) }}\n}}").unwrap();
 }
 
 fn write_request_parser(
     output: &mut String,
     fields: &[(PacketRoleMeaning, Vec<Segment>)],
-    header_bytes: u8,
     payload: Option<(u8, bool)>,
     command: u64,
-    byte_order: OctetOrder,
     ir: &SemanticIr,
 ) -> Result<(), String> {
     use std::fmt::Write as _;
-    let fcs_decode = match byte_order {
-        OctetOrder::MostSignificantFirst => "from_be_bytes",
-        OctetOrder::LeastSignificantFirst => "from_le_bytes",
-    };
-    output.push_str(REQUEST_DECODE_TYPES);
-    writeln!(output, "const HEADER_BYTES: usize = {header_bytes};").unwrap();
     if let Some((terminator, length_includes_terminator)) = payload {
         let maximum =
             message_packet_rules::payload_maximum(ir)?.ok_or("Missing packet payload limit")?;
@@ -543,22 +738,13 @@ fn write_request_parser(
     }
     output.push_str(REQUEST_DECODE_HEADER);
     write_decode_fields(output, fields, command, PayloadDirection::Outgoing);
-    if payload.is_some() {
-        output.push_str(REQUEST_DECODE_LENGTH);
-    } else {
-        output.push_str(REQUEST_DECODE_EMPTY_LENGTH);
-    }
-    output.push_str(REQUEST_DECODE_SIZE);
-    writeln!(
-        output,
-        "    if checksum(&packet[..integrity_at]) != u16::{fcs_decode}([packet[integrity_at], packet[integrity_at + 1]]) {{\n        return Err(DecodeError::IntegrityMismatch);\n    }}"
-    ).unwrap();
+    write_length_check(output, payload.is_some(), false);
     if payload.is_some() {
         output.push_str(REQUEST_DECODE_PAYLOAD);
     } else {
-        output.push_str("    Ok(Request { sequence })\n}\n\n");
+        output
+            .push_str("    Request::new(sequence).map_err(|_| DecodeError::WrongSequence)\n}\n\n");
     }
-    output.push_str(REQUEST_DECODE_FIELDS);
     Ok(())
 }
 
@@ -570,20 +756,12 @@ fn write_decode_fields(
 ) {
     use std::fmt::Write as _;
     for (role, segments) in fields {
-        let expression = format!(
-            "read(header, &{:?})",
-            segments
-                .iter()
-                .map(|segment| (segment.byte_offset, segment.low_bit, segment.width))
-                .collect::<Vec<_>>(),
-        );
+        let expression = format!("header.{}", role_field(role));
         match role {
             PacketRoleMeaning::Sequence {} => {
                 writeln!(output, "    let sequence = {expression};").unwrap()
             }
-            PacketRoleMeaning::PayloadLength {} => {
-                writeln!(output, "    let declared = {expression};").unwrap()
-            }
+            PacketRoleMeaning::PayloadLength {} => {}
             _ => {
                 let (expected, error) = match role {
                     PacketRoleMeaning::Direction { request, response } => {
@@ -600,7 +778,12 @@ fn write_decode_fields(
                     }
                     PacketRoleMeaning::ResponseStatus { success } => {
                         let value = if direction == PayloadDirection::Outgoing {
-                            "REQUEST_STATUS_POLICY.0".into()
+                            let native = unsigned_type(width(segments));
+                            if native == "u64" {
+                                "REQUEST_STATUS_POLICY.0".into()
+                            } else {
+                                format!("REQUEST_STATUS_POLICY.0 as {native}")
+                            }
                         } else {
                             success.to_string()
                         };
@@ -625,19 +808,11 @@ struct ResponseDecode<'a> {
 fn write_response_parser(
     output: &mut String,
     fields: &[(PacketRoleMeaning, Vec<Segment>)],
-    header_bytes: u8,
     payload: ResponseDecode<'_>,
     command: u64,
-    byte_order: OctetOrder,
     ir: &SemanticIr,
 ) -> Result<(), String> {
     use std::fmt::Write as _;
-    let fcs_decode = match byte_order {
-        OctetOrder::MostSignificantFirst => "from_be_bytes",
-        OctetOrder::LeastSignificantFirst => "from_le_bytes",
-    };
-    output.push_str(REQUEST_DECODE_TYPES);
-    writeln!(output, "const HEADER_BYTES: usize = {header_bytes};").unwrap();
     let maximum = if payload.values.is_some() {
         message_packet_rules::payload_maximum(ir)?.ok_or("Missing packet payload limit")?
     } else {
@@ -652,6 +827,13 @@ fn write_response_parser(
         )
         .unwrap();
     }
+    let sequence_width = fields
+        .iter()
+        .find_map(|(role, segments)| {
+            matches!(role, PacketRoleMeaning::Sequence {}).then(|| width(segments))
+        })
+        .ok_or("Missing sequence field")?;
+    let native = unsigned_type(sequence_width);
     output.push_str(
         &REQUEST_DECODE_HEADER
             .replace(
@@ -660,31 +842,21 @@ fn write_response_parser(
             )
             .replace(
                 "packet: &[u8]) -> Result<Request",
-                "packet: &[u8], expected_sequence: u64) -> Result<Response",
+                &format!("packet: &[u8], expected_sequence: {native}) -> Result<Response"),
             ),
     );
     write_decode_fields(output, fields, command, PayloadDirection::Response);
-    if payload.values.is_none() {
-        output.push_str(REQUEST_DECODE_EMPTY_LENGTH);
-    } else if payload.optional {
-        output.push_str("    let uncounted_terminator = usize::from(declared != 0 && !COUNT_TERMINATOR);\n    if declared > (MAXIMUM_PAYLOAD - uncounted_terminator) as u64 {\n        return Err(DecodeError::Oversized);\n    }\n    let integrity_at = HEADER_BYTES + declared as usize + uncounted_terminator;\n");
-    } else {
-        output.push_str(REQUEST_DECODE_LENGTH);
-    }
-    output.push_str(REQUEST_DECODE_SIZE);
-    writeln!(output, "    if checksum(&packet[..integrity_at]) != u16::{fcs_decode}([packet[integrity_at], packet[integrity_at + 1]]) {{\n        return Err(DecodeError::IntegrityMismatch);\n    }}").unwrap();
+    write_length_check(output, payload.values.is_some(), payload.optional);
     output.push_str(
         "    if sequence != expected_sequence { return Err(DecodeError::WrongSequence); }\n",
     );
     if let Some(values) = payload.values {
         if payload.optional {
-            output.push_str("    let payload = if declared == 0 { None } else {\n        Some(decode_payload(&packet[HEADER_BYTES..integrity_at])?)\n    };\n");
+            output.push_str("    let payload = if body.is_empty() { None } else {\n        Some(decode_payload(body)?)\n    };\n");
         } else {
-            output.push_str(
-                "    let payload = decode_payload(&packet[HEADER_BYTES..integrity_at])?;\n",
-            );
+            output.push_str("    let payload = decode_payload(body)?;\n");
         }
-        output.push_str("    Ok(Response { sequence, payload })\n}\n\nfn decode_payload(payload: &[u8]) -> Result<Payload, DecodeError> {\n    let content = payload.strip_suffix(&[TERMINATOR]).ok_or(DecodeError::InvalidTerminator)?;\n    let text = std::str::from_utf8(content).map_err(|_| DecodeError::InvalidPayload)?;\n");
+        output.push_str("    Response::new(sequence, payload).map_err(|_| DecodeError::WrongSequence)\n}\n\nfn decode_payload(payload: &[u8]) -> Result<Payload, DecodeError> {\n    let content = payload.strip_suffix(&[TERMINATOR]).ok_or(DecodeError::InvalidTerminator)?;\n    let text = std::str::from_utf8(content).map_err(|_| DecodeError::InvalidPayload)?;\n");
         if payload.case_sensitive {
             output
                 .push_str("    Payload::try_from(text).map_err(|_| DecodeError::InvalidPayload)\n");
@@ -696,9 +868,9 @@ fn write_response_parser(
         }
         output.push_str("}\n\n");
     } else {
-        output.push_str("    Ok(Response { sequence })\n}\n\n");
+        output
+            .push_str("    Response::new(sequence).map_err(|_| DecodeError::WrongSequence)\n}\n\n");
     }
-    output.push_str(REQUEST_DECODE_FIELDS);
     Ok(())
 }
 
@@ -743,43 +915,65 @@ impl std::error::Error for DecodeError {}
 const REQUEST_DECODE_HEADER: &str = r#"
 /// Decode one request in the same version and status policy as the encoder.
 pub fn decode(packet: &[u8]) -> Result<Request, DecodeError> {
-    const INTEGRITY_BYTES: usize = 2;
-    if packet.len() < HEADER_BYTES + INTEGRITY_BYTES {
-        return Err(DecodeError::Truncated);
-    }
-    if packet.len() > HEADER_BYTES + MAXIMUM_PAYLOAD + INTEGRITY_BYTES {
-        return Err(DecodeError::Oversized);
-    }
-    let header = &packet[..HEADER_BYTES];
+    let frame = header::Frame::parse(packet, MAXIMUM_PAYLOAD)?;
+    let header = &frame.header;
 "#;
 
-const REQUEST_DECODE_LENGTH: &str = r#"    let uncounted_terminator = usize::from(!COUNT_TERMINATOR);
-    if declared > (MAXIMUM_PAYLOAD - uncounted_terminator) as u64 {
-        return Err(DecodeError::Oversized);
+fn write_length_check(output: &mut String, has_payload: bool, optional: bool) {
+    if !has_payload {
+        output.push_str("    if header.payload_length != 0 { return Err(DecodeError::InvalidPayload); }\n    frame.payload(false)?;\n");
+    } else if optional {
+        output.push_str(
+            "    let body = frame.payload(header.payload_length != 0 && !COUNT_TERMINATOR)?;\n",
+        );
+    } else {
+        output.push_str("    let body = frame.payload(!COUNT_TERMINATOR)?;\n");
     }
-    let integrity_at = HEADER_BYTES + declared as usize + uncounted_terminator;
+}
+
+/// Parse the header before scope-specific discrimination. The validated length then
+/// bounds the borrowed payload and positions the integrity trailer.
+const LENGTH_DELIMITED_FRAME: &str = r#"
+pub(crate) struct Frame<'a> {
+    pub(crate) header: Header,
+    packet: &'a [u8],
+    maximum: usize,
+}
+
+impl<'a> Frame<'a> {
+    pub(crate) fn parse(packet: &'a [u8], maximum: usize) -> Result<Self, DecodeError> {
+        let minimum = BYTES + 2;
+        let size = packet.len().checked_sub(minimum).ok_or(DecodeError::Truncated)?;
+        if size > maximum {
+            return Err(DecodeError::Oversized);
+        }
+        Ok(Self { header: Header::decode(&packet[..BYTES]), packet, maximum })
+    }
+
+    pub(crate) fn payload(&self, uncounted_terminator: bool) -> Result<&'a [u8], DecodeError> {
+        let size = LENGTH_AS_USIZE
+            .and_then(|len| len.checked_add(usize::from(uncounted_terminator)))
+            .filter(|&len| len <= self.maximum).ok_or(DecodeError::Oversized)?;
+        let observed = self.packet.len() - BYTES - 2;
+        match observed.cmp(&size) {
+            std::cmp::Ordering::Less => return Err(DecodeError::Truncated),
+            std::cmp::Ordering::Greater => return Err(DecodeError::LengthMismatch),
+            std::cmp::Ordering::Equal => {}
+        }
+        let (body, trailer) = self.packet.split_at(BYTES + size);
+        if integrity(body) != trailer {
+            return Err(DecodeError::IntegrityMismatch);
+        }
+        Ok(&body[BYTES..])
+    }
+}
 "#;
 
-const REQUEST_DECODE_EMPTY_LENGTH: &str = r#"    if declared != 0 {
-        return Err(DecodeError::InvalidPayload);
-    }
-    let integrity_at = HEADER_BYTES;
-"#;
-
-const REQUEST_DECODE_SIZE: &str = r#"    let expected_length = integrity_at + INTEGRITY_BYTES;
-    if packet.len() < expected_length {
-        return Err(DecodeError::Truncated);
-    }
-    if packet.len() > expected_length {
-        return Err(DecodeError::LengthMismatch);
-    }
-"#;
-
-const REQUEST_DECODE_PAYLOAD: &str = r#"    let payload = packet[HEADER_BYTES..integrity_at]
+const REQUEST_DECODE_PAYLOAD: &str = r#"    let payload = body
         .strip_suffix(&[TERMINATOR]).ok_or(DecodeError::InvalidTerminator)?;
     let content = std::str::from_utf8(payload).map_err(|_| DecodeError::InvalidPayload)?;
     let payload = Payload::try_from(content).map_err(|_| DecodeError::InvalidPayload)?;
-    Ok(Request { sequence, payload })
+    Request::new(sequence, payload).map_err(|_| DecodeError::WrongSequence)
 }
 
 "#;
@@ -796,7 +990,7 @@ pub(super) fn generate_envelope(
     ir: &SemanticIr,
     allow_model_supported: bool,
     frame_codec: bool,
-) -> Result<String, String> {
+) -> Result<RustModule, String> {
     let Some(PacketRuleKind::EscapedEnvelope {
         scheme,
         delimiter,
@@ -825,27 +1019,55 @@ pub(super) fn generate_envelope(
     } else {
         ("outgoing byte-stream envelope", "escaped_stream_envelope")
     };
-    let mut output = format!(
-        r#"//! Generated {purpose}.
-
-pub const GENERATION_SCOPE: &str = {scope:?};
-pub const ASSURANCE_POLICY: &str = {policy:?};
-pub const SOURCE_FINGERPRINT: &str = {:?};
-pub const STREAM_PROFILE: &str = {scheme:?};
-const DELIMITER: u8 = {delimiter};
-const ESCAPE: u8 = {escape};
-const OPTIONAL_PREFIX: bool = {initial_delimiter_optional};
-const SUBSTITUTIONS: &[(u8, u8)] = &{substitutions:?};
-{ENVELOPE}"#,
-        ir.document.source_fingerprint
+    let mut body = format!(
+        "//! Generated {purpose}.\n\npub const GENERATION_SCOPE: &str = {scope:?};\npub const ASSURANCE_POLICY: &str = {policy:?};\npub const SOURCE_FINGERPRINT: &str = {:?};\n",
+        ir.document.source_fingerprint,
     );
+    let parameters = format!(
+        "pub(crate) const FRAMING: EscapedFraming = EscapedFraming {{\n    delimiter: {delimiter}, escape: {escape}, optional_prefix: {initial_delimiter_optional},\n    substitutions: &{substitutions:?},\n}};\n"
+    );
+    let definition = message_rust_module::Component {
+        module: "stream_framing",
+        record: message_packet_rules::STREAM_RECORD.into(),
+        common: message_rust_module::Fragment {
+            source: parameters,
+            dependencies: vec![RuntimePart::EscapedFraming],
+        },
+        decode: Default::default(),
+    };
+    let api = message_rust_module::DirectionalApi {
+        entity: message_packet_rules::STREAM_RECORD.into(),
+        message_type: "EnvelopeError",
+        body: format!(
+            "pub const STREAM_PROFILE: &str = {scheme:?};\n/// Escape a complete application packet for this stream profile.\npub fn wrap(packet: &[u8], initial_delimiter: bool) -> Result<Vec<u8>, EnvelopeError> {{\n    FRAMING.wrap(packet, initial_delimiter)\n}}\n"
+        ),
+        exports: vec![
+            "STREAM_PROFILE".into(),
+            "wrap".into(),
+            "EnvelopeError".into(),
+        ],
+        runtime: [RuntimePart::EnvelopeError].into(),
+    };
+    let mut runtime = BTreeSet::new();
     if frame_codec {
-        output.push_str(STREAM_FRAME_DECODER);
+        body.push_str("/// Decode one complete, bounded frame using this stream profile.\npub fn decode_frame(encoded: &[u8], maximum: usize) -> Result<Option<Vec<u8>>, FrameError> { FRAMING.decode_frame(encoded, maximum) }\n");
+        runtime.insert(RuntimePart::FrameDecoder);
     }
-    Ok(output)
+    Ok(RustModule {
+        body,
+        runtime,
+        directional_api: Some(api),
+        components: vec![message_rust_module::ComponentUse {
+            definition,
+            alias: None,
+            receive: false,
+            used_outside_type: frame_codec,
+        }],
+        ..Default::default()
+    })
 }
 
-const STREAM_FRAME_DECODER: &str = r#"
+pub(super) const STREAM_FRAME_DECODER: &str = r#"
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FrameError {
     MissingDelimiter,
@@ -868,11 +1090,12 @@ impl std::fmt::Display for FrameError {
 impl std::error::Error for FrameError {}
 
 /// Recover one complete packet from an already bounded stream frame.
-pub fn decode_frame(encoded: &[u8], maximum: usize) -> Result<Option<Vec<u8>>, FrameError> {
-    if encoded.last() != Some(&DELIMITER) {
+impl EscapedFraming {
+pub(crate) fn decode_frame(&self, encoded: &[u8], maximum: usize) -> Result<Option<Vec<u8>>, FrameError> {
+    if encoded.last() != Some(&self.delimiter) {
         return Err(FrameError::MissingDelimiter);
     }
-    let mut frames = encoded.split(|&byte| byte == DELIMITER).filter(|frame| !frame.is_empty());
+    let mut frames = encoded.split(|&byte| byte == self.delimiter).filter(|frame| !frame.is_empty());
     let Some(frame) = frames.next() else {
         return Ok(None);
     };
@@ -883,9 +1106,9 @@ pub fn decode_frame(encoded: &[u8], maximum: usize) -> Result<Option<Vec<u8>>, F
     let mut data = Vec::new();
     let mut encoded = frame.iter().copied();
     while let Some(byte) = encoded.next() {
-        let value = if byte == ESCAPE {
+        let value = if byte == self.escape {
             let escaped = encoded.next().ok_or(FrameError::InvalidEscape)?;
-            SUBSTITUTIONS.iter()
+            self.substitutions.iter()
                 .find_map(|&(original, replacement)| (replacement == escaped).then_some(original))
                 .ok_or(FrameError::InvalidEscape)?
         } else {
@@ -898,9 +1121,10 @@ pub fn decode_frame(encoded: &[u8], maximum: usize) -> Result<Option<Vec<u8>>, F
     }
     Ok(Some(data))
 }
+}
 "#;
 
-const ENVELOPE: &str = r#"
+pub(super) const ENVELOPE_ERROR: &str = r#"
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EnvelopeError {
     EmptyPacket,
@@ -918,31 +1142,43 @@ impl std::fmt::Display for EnvelopeError {
 
 impl std::error::Error for EnvelopeError {}
 
+"#;
+
+pub(super) const ESCAPED_FRAMING: &str = r#"
+pub(crate) struct EscapedFraming {
+    pub(crate) delimiter: u8,
+    pub(crate) escape: u8,
+    pub(crate) optional_prefix: bool,
+    pub(crate) substitutions: &'static [(u8, u8)],
+}
+
 /// Escape an already assembled application packet, including its integrity trailer.
-pub fn wrap(packet: &[u8], initial_delimiter: bool) -> Result<Vec<u8>, EnvelopeError> {
+impl EscapedFraming {
+pub(crate) fn wrap(&self, packet: &[u8], initial_delimiter: bool) -> Result<Vec<u8>, EnvelopeError> {
     if packet.is_empty() {
         return Err(EnvelopeError::EmptyPacket);
     }
-    if !initial_delimiter && !OPTIONAL_PREFIX {
+    if !initial_delimiter && !self.optional_prefix {
         return Err(EnvelopeError::MissingInitialDelimiter);
     }
     let mut output = Vec::new();
     if initial_delimiter {
-        output.push(DELIMITER);
+        output.push(self.delimiter);
     }
     for &byte in packet {
-        if let Some((_, escaped)) = SUBSTITUTIONS.iter().find(|(original, _)| *original == byte) {
-            output.extend_from_slice(&[ESCAPE, *escaped]);
+        if let Some((_, escaped)) = self.substitutions.iter().find(|(original, _)| *original == byte) {
+            output.extend_from_slice(&[self.escape, *escaped]);
         } else {
             output.push(byte);
         }
     }
-    output.push(DELIMITER);
+    output.push(self.delimiter);
     Ok(output)
+}
 }
 "#;
 
-fn payload_members(values: &BTreeSet<String>) -> impl Iterator<Item = (String, &str)> {
+pub(super) fn payload_members(values: &BTreeSet<String>) -> impl Iterator<Item = (String, &str)> {
     let mut names = BTreeSet::new();
     values
         .iter()

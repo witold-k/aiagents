@@ -806,7 +806,8 @@ fn application_packet_verification_detects_a_mutually_consistent_wrong_header() 
         true,
         message_packet_rust::Mode::RequestCodec(&policy),
     )
-    .unwrap();
+    .unwrap()
+    .standalone();
     let verify = |rust: &str| {
         verify_packet(
             &ir,
@@ -817,10 +818,172 @@ fn application_packet_verification_detects_a_mutually_consistent_wrong_header() 
         )
     };
     assert_eq!(verify(&rust), CodecVerification::Verified);
-    assert!(rust.contains("insert(&mut packet, 15,"));
+    assert!(rust.contains("command: 15,"));
     let wrong = rust
-        .replace("insert(&mut packet, 15,", "insert(&mut packet, 16,")
+        .replace("command: 15,", "command: 16,")
         .replace(" != 15 {", " != 16 {");
     assert_ne!(wrong, rust);
     assert_eq!(verify(&wrong), CodecVerification::BehaviorFailed);
+}
+
+#[test]
+fn packet_contracts_compose_segment_order_counted_payload_and_integrity_order() {
+    use crate::workflows::message_semantics::{Finding, OctetOrder, PacketRoleMeaning};
+    use message_rust_crate::{Crate, Origin, Scope};
+    use std::fmt::Write as _;
+    let policy = RequestStatusPolicy {
+        value: 4,
+        reason: "Synthetic request status".into(),
+    };
+    let mut library = Crate::default();
+    // Independently computed from the bit positions and CRC-16/IBM-SDLC,
+    // using binascii.crc_hqx on bit-reversed octets and reversing its output.
+    for (reverse, on, off) in [
+        (
+            false,
+            &[0x4f, 0x23, 0x3a, 0xbc, 0x4f, 0x4e, 0x00, 0x25, 0x89],
+            &[0x4f, 0x23, 0x4a, 0xbc, 0x4f, 0x46, 0x46, 0x00, 0xf8, 0xe1],
+        ),
+        (
+            true,
+            &[0x4f, 0x23, 0x2c, 0xab, 0x4f, 0x4e, 0x00, 0xd1, 0x3e],
+            &[0x4f, 0x23, 0x3c, 0xab, 0x4f, 0x46, 0x46, 0x00, 0x86, 0xa1],
+        ),
+    ] {
+        let mut ir = scoped_packet_fixture();
+        let entity = "entity:0";
+        let scope = "application_request_codec";
+        let records = &mut ir.message_semantics;
+        let Finding::Structural {
+            fact: Fact::PacketIntegrity {
+                trailer_byte_order, ..
+            },
+        } = &mut records
+            .get_mut(message_packet_integrity::RECORD)
+            .unwrap()
+            .finding
+        else {
+            unreachable!()
+        };
+        *trailer_byte_order = if reverse {
+            OctetOrder::LeastSignificantFirst
+        } else {
+            OctetOrder::MostSignificantFirst
+        };
+        let Finding::Reviewed {
+            fact:
+                Fact::LengthDelimitedPayload {
+                    length_includes_terminator,
+                    ..
+                },
+        } = &mut records
+            .get_mut(message_packet_payload::RECORD)
+            .unwrap()
+            .finding
+        else {
+            unreachable!()
+        };
+        *length_includes_terminator = !reverse;
+        if reverse {
+            let Finding::Reviewed {
+                fact: Fact::PacketHeaderRoles { roles, .. },
+            } = &mut records
+                .get_mut(message_packet_roles::RECORD)
+                .unwrap()
+                .finding
+            else {
+                unreachable!()
+            };
+            roles
+                .iter_mut()
+                .find(|r| matches!(r.meaning, PacketRoleMeaning::Sequence {}))
+                .unwrap()
+                .segments
+                .reverse();
+        }
+        let rust = message_packet_rust::generate(
+            &ir,
+            entity,
+            true,
+            message_packet_rust::Mode::RequestCodec(&policy),
+        )
+        .unwrap();
+        let octets = |bytes: &[u8]| {
+            bytes
+                .iter()
+                .map(|b| format!("0x{b:02x}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let mut example = String::from("| Header | Data | Check |\n|---|---|---|\n");
+        let from = example.len();
+        writeln!(
+            example,
+            "| {} | {} | {} |",
+            octets(&on[..4]),
+            octets(&on[4..7]),
+            octets(&on[7..])
+        )
+        .unwrap();
+        ir.message_semantics
+            .get_mut(message_packet_integrity::RECORD)
+            .unwrap()
+            .evidence
+            .insert(format!("evidence:{from}:{}", example.len()));
+        let source_examples = message_packet_verification::source_packets(&ir, &example);
+        assert_eq!(source_examples.len(), 1);
+        let mut cases = message_packet_verification::assertions(
+            &ir,
+            entity,
+            scope,
+            Some(&policy),
+            &source_examples,
+        )
+        .unwrap();
+        assert_eq!(
+            cases.source_spans.as_slice(),
+            std::slice::from_ref(&(from..example.len()))
+        );
+        for (variant, vector) in [("On", on.as_slice()), ("Off", off.as_slice())] {
+            writeln!(cases.assertions, "{{ let expected = {vector:?}; let sent = Request::new(0xabcu16, Payload::{variant}).unwrap(); assert_eq!(sent.encode().unwrap(), expected); assert_eq!(decode(&expected).unwrap(), sent); }}").unwrap();
+        }
+        let module = if reverse {
+            "packed_reversed"
+        } else {
+            "packed_forward"
+        };
+        library.add(
+            Scope {
+                module,
+                entity,
+                scope,
+                name: None,
+                selector: None,
+                transport: false,
+                public_name: None,
+                prepared: &Value::Null,
+                examples: &[],
+                rejections: Vec::new(),
+                contract: "synthetic",
+            },
+            &rust,
+            cases,
+        );
+    }
+    let path = std::env::temp_dir().join(format!("aiagents-packet-layouts-{}", std::process::id()));
+    std::fs::create_dir(&path).unwrap();
+    let result = library.publish(
+        &path,
+        &Origin {
+            document: "meter.md",
+            source: "fixture",
+            snapshot: "geometry",
+            policy: serde_json::json!({}),
+        },
+    );
+    assert_eq!(result.report["verified_modules"], 2, "{}", result.report);
+    let crate_dir = path.join(result.report["path"].as_str().unwrap());
+    assert!(crate_dir.join("src/runtime/packet_header.rs").is_file());
+    assert!(crate_dir.join("src/runtime/packet_header_2.rs").is_file());
+    std::fs::remove_dir_all(path).unwrap();
 }

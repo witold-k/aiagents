@@ -371,7 +371,9 @@ The generated directory holds `manifest.json` with per-entity, per-direction
 readiness and an immutable Rust collection and coverage report. Each artifact
 has source, prepared contract and artifact fingerprints. The collection
 contains a module for each ready scope. Shared transport modules appear once
-per document. Compile the file named by `rust_collection` as a Rust library.
+per document. Use `cargo_crate.path` as the Cargo library. The legacy
+`rust_collection` remains available to callers that consume standalone source
+modules. Cargo consumers share one definition of each runtime type.
 Independent acceptance testing establishes L4 and higher. The manifest
 records L0 for operative identity, L1 for a complete directional payload, and
 L3 for admitted application-wire lowering. It leaves reference catalogue
@@ -461,15 +463,22 @@ provenance separately when exchanging it.
 
 The batch manifest reports executable verification separately from source
 assurance and generation readiness. The verifier derives expected bytes from
-validated contracts and executes a separate Rust harness against the public
-artifact. It covers supported text encoders and codecs, disjoint text variants,
+validated contracts and executes persistent integration tests against the
+generated public Cargo API. The crate stages one build per profile for the
+whole collection. Qualification also runs a separate path-dependency consumer.
+The package manifest records formatted file fingerprints and the runtime API
+version. Each published scope resolves to its exact test and module through
+`artifact.verified_crate` and `artifact.qualified_scope`. It covers supported text encoders and codecs, disjoint text variants,
 fixed-header request and success-response packets, and escaped transport
 frames. A verified codec has passed the applicable wire cases. Model-supported
 source interpretations retain their original assurance status.
 
 Compilation and behavior failures appear as diagnostic artifacts outside the
 active Rust collection. Missing executable cases and unavailable tools or
-verification profiles have separate statuses. The manifest counts verified
+verification profiles have separate statuses. A failed shared build isolates
+failing scopes and requalifies the surviving collection. A failure confined
+to the interaction between otherwise passing modules is recorded as a
+collection conflict. The manifest counts verified
 scopes and distinct verified message identities. Document transport scopes
 contribute to the scope count.
 

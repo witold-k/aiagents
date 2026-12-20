@@ -7,11 +7,13 @@ use super::*;
 fn explicit_packet_slots_keep_whole_payload_shape() {
     let values = BTreeSet::from(["amber".into(), "green".into()]);
     let required = PacketPayload::Enumeration {
+        record: "test:payload",
         values: &values,
         optional: false,
         case_sensitive: true,
     };
     let optional = PacketPayload::Enumeration {
+        record: "test:payload",
         values: &values,
         optional: true,
         case_sensitive: true,
@@ -78,18 +80,21 @@ fn independent_transport_verification_checks_all_octets_and_frame_boundaries() {
             },
         )]),
     };
-    let outgoing = generate_envelope(&ir, true, false).unwrap();
+    let outgoing = generate_envelope(&ir, true, false).unwrap().standalone();
     assert_eq!(
         verify_codec(&ir, "document", "escaped_stream_envelope", &outgoing),
         CodecVerification::Verified
     );
-    let codec = generate_envelope(&ir, true, true).unwrap();
+    let codec = generate_envelope(&ir, true, true).unwrap().standalone();
     let verify = |rust: &str| verify_codec(&ir, "document", "escaped_stream_frame_codec", rust);
     assert_eq!(verify(&codec), CodecVerification::Verified);
     for (contract, changed) in [
         ("(130, 163)", "(130, 166)"),
         ("if data.len() == maximum", "if data.len() > maximum"),
-        ("encoded.last() != Some(&DELIMITER)", "encoded.is_empty()"),
+        (
+            "encoded.last() != Some(&self.delimiter)",
+            "encoded.is_empty()",
+        ),
     ] {
         assert!(codec.contains(contract), "{contract}");
         assert_eq!(

@@ -14,9 +14,9 @@ const SNAPSHOT_PREFIX: &str = "snapshot_master_v2_";
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct GenerationPolicy {
-    allow_model_supported: bool,
-    request_status: Option<RequestStatusPolicy>,
+pub(super) struct GenerationPolicy {
+    pub(super) allow_model_supported: bool,
+    pub(super) request_status: Option<RequestStatusPolicy>,
 }
 
 impl GenerationPolicy {
@@ -66,18 +66,11 @@ pub(in super::super) fn generate_collection(
     message: Option<&str>,
     completion: Option<serde_json::Value>,
 ) -> Result<(), String> {
-    let (ir, source, policy) = load_collection(manifest)?;
+    let master = load_collection(manifest)?;
     let selection = message
-        .map(|query| select_message(&ir, query))
+        .map(|query| select_message(&master.ir, query))
         .transpose()?;
-    ir.publish_message_batch(
-        &source,
-        destination,
-        policy.allow_model_supported,
-        policy.request_status.as_ref(),
-        completion,
-        selection,
-    )
+    message_batch::publish_validated_batch(&master, destination, completion, selection)
 }
 
 impl SemanticIr {
@@ -262,7 +255,14 @@ fn snapshot_name(ir: &str, policy: &GenerationPolicy) -> Result<String, String> 
 
 // Only computed component names are opened. Exact canonical bytes bind the
 // manifest and message projections to the validated source and IR.
-fn load_collection(manifest: &Path) -> Result<(SemanticIr, String, GenerationPolicy), String> {
+pub(super) struct ValidatedMaster {
+    pub(super) ir: SemanticIr,
+    pub(super) source: String,
+    pub(super) policy: GenerationPolicy,
+    pub(super) snapshot: String,
+}
+
+pub(super) fn load_collection(manifest: &Path) -> Result<ValidatedMaster, String> {
     let raw = read_component(manifest)?;
     let index: serde_json::Value = serde_json::from_str(&raw).map_err(|error| error.to_string())?;
     if index["kind"] != KIND || index["schema_version"] != VERSION {
@@ -322,7 +322,12 @@ fn load_collection(manifest: &Path) -> Result<(SemanticIr, String, GenerationPol
     if raw != ir.collection_manifest(snapshot, &policy, files)? {
         return Err("JSON master manifest differs from the validated snapshot".into());
     }
-    Ok((ir, source, policy))
+    Ok(ValidatedMaster {
+        ir,
+        source,
+        policy,
+        snapshot: snapshot.into(),
+    })
 }
 
 fn read_component(path: &Path) -> Result<String, String> {

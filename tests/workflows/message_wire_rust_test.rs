@@ -114,6 +114,58 @@ fn fixture(values: &[ValueType], minimum: usize) -> (SemanticIr, String) {
     (ir, entity.into())
 }
 
+// Exercise the exact packaged entry point and persistent suite for contract
+// shapes that may be absent from a saved production master.
+fn qualify_fixture(ir: &SemanticIr, entity: &str, label: &str, receive: bool) {
+    use super::super::message_rust_crate::{Crate, Origin, Scope};
+    let scope = if receive {
+        "text_frame_codec"
+    } else {
+        "text_frame_encoder"
+    };
+    let rust = generate_text(ir, entity, true, receive).unwrap();
+    let (cases, examples, supported) = codec_cases(ir, entity, scope, &[]);
+    assert!(supported);
+    let mut library = Crate::default();
+    library.add(
+        Scope {
+            module: label,
+            entity,
+            scope,
+            name: None,
+            selector: None,
+            transport: false,
+            contract: "synthetic",
+            public_name: None,
+            prepared: &serde_json::Value::Null,
+            examples: &examples,
+            rejections: type_rejections(ir, entity, scope),
+        },
+        &rust,
+        cases.unwrap(),
+    );
+    let path =
+        std::env::temp_dir().join(format!("aiagents-fixture-{}-{label}", std::process::id()));
+    std::fs::create_dir(&path).unwrap();
+    let result = library.publish(
+        &path,
+        &Origin {
+            document: &ir.document.name,
+            source: &ir.document.source_fingerprint,
+            snapshot: "synthetic",
+            policy: serde_json::json!({}),
+        },
+    );
+    let outcome = result.outcomes[label];
+    std::fs::remove_dir_all(path).unwrap();
+    assert_eq!(
+        outcome,
+        CodecVerification::Verified,
+        "{label}: {}",
+        result.report
+    );
+}
+
 #[test]
 fn emits_empty_and_integer_frames_without_decimal_prerequisites() {
     for values in [vec![], vec![ValueType::LogicalInteger {}]] {
@@ -254,7 +306,7 @@ fn mixed_numeric_frames_keep_field_kinds_order_and_optional_defaults() {
         assert_eq!(message.field_1().as_str(), "1");
         assert_eq!(message.field_2().as_str(), "2.5");
         assert!(message.field_3().is_none());
-        assert_eq!(message.effective_field_3().unwrap().as_str(), "0");
+        assert_eq!(message.effective_field_3().as_str(), "0");
         assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE 1 2.5\n"));
     "#,
     );
@@ -333,7 +385,7 @@ fn emits_a_source_bound_optional_named_decimal() {
     assert!(rust.contains("pub fn new(delay: Option<Decimal>,)"));
     assert!(rust.contains("pub fn effective_delay"));
     assert!(rust.contains("token.split_once('=')"));
-    assert!(rust.contains("if message.delay.is_some()"));
+    assert!(rust.contains("if slot_delay.is_some()"));
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
         verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
@@ -459,7 +511,7 @@ fn enumerated_positions_keep_exact_text_and_numeric_domains() {
         &rust,
         "closed-enums",
         r#"
-        let message = Message::new(MessageField1Value::Hi, MessageField2Value::Negative2).unwrap();
+        let message = Message::new(Field1::Hi, Field2::Negative2).unwrap();
         assert_eq!(message.canonical_wire().as_deref(), Some("MEASURE HI -2\n"));
         assert_eq!(Message::parse(b"MEASURE HI -002\n").unwrap(), message);
         assert!(Message::parse(b"MEASURE hi -2\n").is_err());
@@ -532,6 +584,35 @@ fn append_test_evidence(ir: &mut SemanticIr, record: &str, quote: &str) {
             quote: quote.into(),
         },
     });
+}
+
+#[test]
+fn positional_api_requires_the_label_spelling_in_parameter_evidence() {
+    let (mut ir, entity) = fixture(&[ValueType::LogicalInteger {}], 1);
+    let subject = message_formalization::subject(&entity);
+    let ordinal = format!("{subject}:field_0");
+    let alias = format!("{subject}:sampleRate");
+    let record = ir.message_semantics.remove(&ordinal).unwrap();
+    ir.message_semantics.insert(alias.clone(), record);
+    let contract = ir
+        .message_semantics
+        .get_mut(&format!("{subject}:payload_contract"))
+        .unwrap();
+    let Finding::Reviewed {
+        fact: Fact::PayloadContract { parameters, .. },
+    } = &mut contract.finding
+    else {
+        unreachable!()
+    };
+    assert!(parameters.remove(&ordinal));
+    parameters.insert(alias.clone());
+    append_test_evidence(&mut ir, &alias, "The first parameter is an integer.");
+    let anonymous = generate_text_frame(&ir, &entity, true).unwrap();
+    assert!(anonymous.contains("pub fn field_1("));
+    assert!(!anonymous.contains("pub fn sample_rate("));
+    append_test_evidence(&mut ir, &alias, "The Sample Rate parameter is required.");
+    let named = generate_text_frame(&ir, &entity, true).unwrap();
+    assert!(named.contains("pub fn sample_rate("));
 }
 
 fn check_generated(rust: &str, suffix: &str, assertions: &str) {
@@ -616,7 +697,7 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
     let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
     assert_eq!(verify(&rust), CodecVerification::Verified);
     assert_eq!(
-        verify(&rust.replace(r#""part", 2, None"#, r#""part", 2, Some(5)"#)),
+        verify(&rust.replace("index.is_below(2)", "index.is_below(3)")),
         CodecVerification::BehaviorFailed
     );
     check_generated(
@@ -666,6 +747,20 @@ fn mixed_indexed_payload_checks_domains_duplicates_and_order_in_compiled_rust() 
             maximum: 5,
         },
     };
+    qualify_fixture(&bounded, &entity, "bounded_index", true);
+    let bounded_source = generate_text_frame(&bounded, &entity, true).unwrap();
+    check_generated(
+        &bounded_source,
+        "finite-indices",
+        r#"
+        let message = Message::parse(b"MEASURE -7 part0005=run\n").unwrap();
+        let indices: &std::collections::BTreeMap<u8, Part> = message.part();
+        assert_eq!(indices[&5], Part::Run);
+        assert!(Message::parse(b"MEASURE -7 part256=run\n").is_err());
+        assert!(Message::parse(b"MEASURE -7 part6=hold\n").is_err());
+        assert!(Message::parse(b"MEASURE -7 part5=run part05=hold\n").is_err());
+    "#,
+    );
     let bounded_payload = text_payload(&bounded, &subject).unwrap();
     assert!(bounded_payload.covers_indexed_slot("part", &(2..=5)));
     assert!(!bounded_payload.covers_indexed_slot("part", &(2..=6)));
@@ -749,19 +844,28 @@ fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms()
             variants,
         }),
     );
+    qualify_fixture(&ir, &entity, "variants", true);
     let rust = generate_text_frame(&ir, &entity, true).unwrap();
     let verify = |rust: &str| verify_codec(&ir, &entity, "text_frame_codec", rust);
     assert_eq!(verify(&rust), CodecVerification::Verified);
-    assert!(rust.contains(r#"Target::Named("action")"#));
+    assert!(rust.contains(r#"Dispatch::Named("action","#));
     assert_eq!(
-        verify(&rust.replace(r#"Target::Named("action")"#, r#"Target::Named("actionx")"#)),
+        verify(&rust.replace(
+            r#"Dispatch::Named("action","#,
+            r#"Dispatch::Named("actionx","#
+        )),
         CodecVerification::BehaviorFailed
     );
 
+    assert_eq!(rust.matches("pub enum Action {").count(), 1);
     check_generated(
         &rust,
         "variants",
         r#"
+        assert!(RPayload::new(Action::W).is_err());
+        assert!(WPayload::new(Action::R, Integer::from(1u8)).is_err());
+        let direct = Message::W(WPayload::new(Action::W, 5u8.into()).unwrap());
+        assert_eq!(direct.encode(), "MEASURE action=W amount=5\n");
         let read = Message::parse(b"MEASURE action=R\n").unwrap();
         assert!(matches!(read, Message::R(_)));
         assert_eq!(read.variant_id(), "R");
@@ -779,6 +883,37 @@ fn variant_lowering_dispatches_by_exact_key_and_rejects_fields_from_other_arms()
         }
     "#,
     );
+    let Finding::Reviewed {
+        fact: Fact::Parameter { presence, .. },
+    } = &mut ir.message_semantics.get_mut(&body).unwrap().finding
+    else {
+        unreachable!()
+    };
+    *presence = Presence::Conditional {
+        when: Predicate::ParameterEquals {
+            parameter: selector.clone(),
+            value: Literal::Text("W".into()),
+        },
+        otherwise: crate::workflows::message_semantics::Otherwise::Forbidden,
+    };
+    ir.message_semantics
+        .get_mut(&body)
+        .unwrap()
+        .requires
+        .insert(selector);
+    let cardinality = &mut ir
+        .message_semantics
+        .get_mut("message_semantic:entity:12:variant:W:cardinality")
+        .unwrap()
+        .finding;
+    let Finding::Reviewed {
+        fact: Fact::Cardinality { minimum, .. },
+    } = cardinality
+    else {
+        unreachable!()
+    };
+    *minimum = 1;
+    qualify_fixture(&ir, &entity, "conditional_variant", true);
 }
 
 #[test]
@@ -832,6 +967,8 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
         }
         append_test_evidence(&mut ir, id, &format!("{name}=<value>"));
     }
+    qualify_fixture(&ir, &entity, "conditional", true);
+    qualify_fixture(&ir, &entity, "conditional_encoder", false);
     let encoder = generate_text_encoder(&ir, &entity, true).unwrap();
     assert_eq!(
         verify_codec(&ir, &entity, "text_frame_encoder", &encoder),
@@ -853,11 +990,72 @@ fn conditional_named_fields_remain_required_or_forbidden_by_source_value() {
         "conditional",
         r#"
         assert!(Message::parse(b"MEASURE mode=normal\n").is_ok());
+        let ordinary = Message::new(ModeSelection::Normal).unwrap();
+        assert_eq!(ordinary.encode(), "MEASURE mode=normal\n");
+        let selected = Message::new(ModeSelection::Override { strength: Integer::from(-3) }).unwrap();
+        assert_eq!(selected.encode(), "MEASURE mode=override strength=-3\n");
         let chosen = Message::parse(b"MEASURE strength=-3 mode=override\n").unwrap();
         assert_eq!(chosen.strength().unwrap().as_str(), "-3");
         assert_eq!(Message::parse(b"MEASURE mode=override\n"), Err(ParseError::MissingValue));
         assert_eq!(Message::parse(b"MEASURE mode=normal strength=1\n"), Err(ParseError::InvalidValue));
         assert_eq!(Message::parse(b"MEASURE strength=2\n"), Err(ParseError::MissingValue));
+    "#,
+    );
+    // A second exclusive field on the same selector must have its own typed arm.
+    let priority = format!("{subject}:priority");
+    let mut record = ir.message_semantics[&strength].clone();
+    let Finding::Reviewed {
+        fact: Fact::Parameter {
+            binding, presence, ..
+        },
+    } = &mut record.finding
+    else {
+        unreachable!()
+    };
+    *binding = Binding::Key {
+        name: "priority".into(),
+        separator: "=".into(),
+    };
+    *presence = Presence::Conditional {
+        when: Predicate::ParameterEquals {
+            parameter: selector.clone(),
+            value: Literal::Text("normal".into()),
+        },
+        otherwise: Otherwise::Forbidden,
+    };
+    ir.message_semantics.insert(priority.clone(), record);
+    append_test_evidence(&mut ir, &priority, "priority=<value>");
+    let Finding::Reviewed {
+        fact: Fact::PayloadContract { parameters, .. },
+    } = &mut ir
+        .message_semantics
+        .get_mut(&format!("{subject}:payload_contract"))
+        .unwrap()
+        .finding
+    else {
+        unreachable!()
+    };
+    parameters.insert(priority);
+    let Finding::Reviewed {
+        fact: Fact::Cardinality { maximum, .. },
+    } = &mut ir
+        .message_semantics
+        .get_mut(&format!("{subject}:cardinality"))
+        .unwrap()
+        .finding
+    else {
+        unreachable!()
+    };
+    *maximum = 3;
+    qualify_fixture(&ir, &entity, "exclusive_fields", true);
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    check_generated(
+        &rust,
+        "exclusive-fields",
+        r#"
+        let ordinary = Message::new(ModeSelection::Normal { priority: 2.into() }).unwrap();
+        assert_eq!(ordinary.encode(), "MEASURE mode=normal priority=2\n");
+        assert!(Message::parse(b"MEASURE mode=normal strength=1 priority=2\n").is_err());
     "#,
     );
 }
@@ -894,10 +1092,10 @@ fn independent_encoder_checks_reject_compiling_wire_regressions() {
         (r#"SEPARATOR: &str = "\t""#, r#"SEPARATOR: &str = " ""#),
         (r#"ENDING: &str = "\r\n""#, r#"ENDING: &str = "\n""#),
         (
-            "!allow_short && self.field_1.is_none()",
-            "false && self.field_1.is_none()",
+            "slot_field_1.ok_or(ParseError::MissingValue)?",
+            "slot_field_1.unwrap_or_else(|| Integer::from(1))",
         ),
-        ("1 => message.field_2 = Some", "2 => message.field_2 = Some"),
+        ("1 => slot_field_2 = Some", "2 => slot_field_2 = Some"),
         ("trim_end_matches('0')", "trim_end_matches('9')"),
     ] {
         assert!(rust.contains(original), "{original}");
@@ -921,13 +1119,10 @@ fn independent_codec_checks_source_wire_in_both_directions() {
 
     for (contract, mutation) in [
         ("MEASURE", "measure"),
+        ("Decimal::from(0i64)", "Decimal::from(9i64)"),
         (
-            r#"Decimal::parse_wire("0", SIGNED, FRACTION)"#,
-            r#"Decimal::parse_wire("9", SIGNED, FRACTION)"#,
-        ),
-        (
-            "const ALLOW_SHORT: bool = false",
-            "const ALLOW_SHORT: bool = true",
+            "slot_field_1.ok_or(ParseError::MissingValue)?",
+            "slot_field_1.unwrap_or_else(|| Integer::from(1))",
         ),
         (
             "const IGNORE_TAIL: bool = false",
@@ -1008,9 +1203,9 @@ fn rust_name_collisions_keep_distinct_source_values() {
         "identifier-collisions",
         r#"
         for (variant, wire) in [
-            (MessageField1Value::Mode, "MODE"),
-            (MessageField1Value::Mode2, "mode"),
-            (MessageField1Value::SelfValue, "self"),
+            (Field1::Mode, "MODE"),
+            (Field1::Mode2, "mode"),
+            (Field1::SelfValue, "self"),
         ] {
             let frame = format!("MEASURE {wire}\n");
             let message = Message::new(variant).unwrap();
@@ -1019,4 +1214,113 @@ fn rust_name_collisions_keep_distinct_source_values() {
         }
         "#,
     );
+}
+
+#[test]
+fn shared_numeric_types_convert_and_order_without_machine_precision_limits() {
+    check_generated(
+        &[INTEGER_CODE, DECIMAL_CODE, PARSE_ERROR].concat(),
+        "native-number-conversions",
+        r#"
+        assert_eq!(Integer::from(i128::MIN).to_string(), i128::MIN.to_string());
+        assert_eq!(u128::try_from(&Integer::from(u128::MAX)), Ok(u128::MAX));
+        let huge: Integer = "340282366920938463463374607431768211456".parse().unwrap();
+        assert!(u128::try_from(&huge).is_err());
+        assert!(huge > u128::MAX.into());
+        let values = ["-999999999999999999999999999999999999999", "-10.00001", "-10", "-0.1", "0", "0.001", "0.00100000000000000000000001", "0.01", "10"];
+        let decimals: Vec<Decimal> = values.iter().map(|value| value.parse().unwrap()).collect();
+        assert!(decimals.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_eq!(Decimal::from(10), decimals[8]);
+        assert_eq!("-0000.000".parse::<Decimal>().unwrap(), 0.into());
+        for (coefficient, scale, expected) in [(25, 1, "2.5"), (-225, 2, "-2.25"), (-4000, 3, "-4"), (200, 1, "20"), (-3, 5, "-0.00003")] {
+            assert_eq!(Decimal::from_scaled(coefficient, scale).unwrap().to_string(), expected);
+        }
+        assert_eq!(Decimal::from_scaled(0, usize::MAX).unwrap().to_string(), "0");
+        assert_eq!(Decimal::from_scaled(1, usize::MAX), Err(ParseError::CapacityExceeded));
+        let large: Integer = "123456789012345678901234567890123456789".parse().unwrap();
+        assert_eq!(Decimal::from_scaled(large, 2).unwrap().to_string(), "1234567890123456789012345678901234567.89");
+        assert_eq!(format!("{:.2}", decimals[6]), values[6]);
+        assert_eq!(decimals[6].to_string(), values[6]);
+        "#,
+    );
+}
+
+#[test]
+fn required_named_enum_and_tolerant_receive_have_distinct_rust_types() {
+    let (mut ir, entity) = fixture(
+        &[
+            ValueType::IntegerEnumeration {
+                values: [-1, 1].into(),
+            },
+            ValueType::LogicalDecimal {},
+        ],
+        1,
+    );
+    let subject = message_formalization::subject(&entity);
+    for (index, key) in ["relayState", "holdTime"].iter().enumerate() {
+        let id = format!("{subject}:field_{index}");
+        let record = ir.message_semantics.get_mut(&id).unwrap();
+        let Finding::Reviewed {
+            fact: Fact::Parameter {
+                binding, default, ..
+            },
+        } = &mut record.finding
+        else {
+            unreachable!()
+        };
+        *binding = Binding::Key {
+            name: key.to_string(),
+            separator: "=".into(),
+        };
+        *default = None;
+        append_test_evidence(&mut ir, &id, &format!("{key}=<value>"));
+    }
+    let Finding::Reviewed {
+        fact: Fact::TextWireSyntax { short, .. },
+    } = &mut ir
+        .message_semantics
+        .get_mut(message_wire::SYNTAX_RECORD)
+        .unwrap()
+        .finding
+    else {
+        unreachable!()
+    };
+    *short = Some(ShortMessage::ContinueWithoutValue);
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    let outgoing = rust
+        .split_once("pub struct Message {")
+        .unwrap()
+        .1
+        .split_once('}')
+        .unwrap()
+        .0;
+    assert!(outgoing.contains("relay_state: RelayState,"));
+    assert!(outgoing.contains("hold_time: Option<Decimal>,"));
+    for dynamic in [
+        "Vec<Value>",
+        "BTreeMap<String",
+        "HashMap<String",
+        "pub enum Value",
+    ] {
+        assert!(!rust.contains(dynamic));
+    }
+    check_generated(
+        &rust,
+        "required-and-tolerated",
+        r#"
+        let outgoing = Message::new(None, RelayState::Value1).unwrap();
+        assert_eq!(outgoing.relay_state(), &RelayState::Value1);
+        assert_eq!(outgoing.canonical_wire().as_deref(), Some("MEASURE relayState=1\n"));
+        let partial: ReceivedMessage = Message::parse(b"MEASURE holdTime=0.25\n").unwrap();
+        assert_eq!(partial.hold_time().unwrap().as_str(), "0.25");
+        assert!(partial.relay_state().is_none());
+        assert_eq!(Message::try_from(partial), Err(ParseError::MissingValue));
+        let received = Message::parse(b"MEASURE relayState=-1\n").unwrap();
+        assert_eq!(Message::try_from(received).unwrap().relay_state(), &RelayState::Negative1);
+        assert_eq!(Message::parse(b"MEASURE relayState=0\n"), Err(ParseError::InvalidValue));
+    "#,
+    );
+    qualify_fixture(&ir, &entity, "asymmetric", true);
+    let cases = type_rejections(&ir, &entity, "text_frame_codec");
+    assert_eq!(cases.len(), 4);
 }

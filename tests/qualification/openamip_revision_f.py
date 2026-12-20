@@ -195,6 +195,13 @@ def qualify(master, generated, required):
     results = {}
     with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
         tmp = Path(temp)
+        crate_report = run.get("cargo_crate", {})
+        cargo_cases = []
+        if crate_report.get("status") == "integration_tests_passed":
+            library = (generated / crate_report["path"]).resolve()
+            crate_manifest = read(library / "generation.json") if (library / "generation.json").is_file() else None
+        else:
+            crate_manifest = None
         for name in FRAMES:
             matches = [(key, msg) for key, msg in run["messages"].items() if msg["names"] == [name]]
             available = [(key, msg["scopes"]["text_frame_codec"]["artifact"]) for key, msg in matches
@@ -214,7 +221,23 @@ def qualify(master, generated, required):
             (tmp / "oracle.rs").write_text(program + "use codec::Message;\nfn main() {\n" + "\n".join(checks) + "\n}\n")
             subprocess.run(["rustc", "--edition=2024", "-o", tmp / "oracle", tmp / "oracle.rs"], check=True)
             subprocess.run([tmp / "oracle"], check=True)
+            if crate_manifest:
+                matches = [module for module, scope in crate_manifest["scopes"].items()
+                           if scope["entity"] == key and scope["scope"] == "text_frame_codec"]
+                assert len(matches) == 1, (key, matches)
+                cargo_cases.append(f'#[test]\nfn wire_{ord(name)}() {{\nuse protocol::{matches[0]}::Message;\n'
+                                   + "\n".join(checks) + "\n}")
             results[name] = {"wire_assertions": len(checks), "source_checked_parameter_records": field_count, "epoch_fields_checked": 4 if name == "c" else 0}
+        if cargo_cases:
+            cargo = tmp / "consumer"
+            (cargo / "tests").mkdir(parents=True)
+            package = crate_manifest["package"]
+            (cargo / "Cargo.toml").write_text(
+                '[workspace]\n[package]\nname = "source_wire_checks"\nversion = "0.0.0"\nedition = "2024"\n'
+                f'[dependencies]\nprotocol = {{ package = {json.dumps(package)}, path = {json.dumps(str(library))} }}\n'
+            )
+            (cargo / "tests" / "wire.rs").write_text("\n".join(cargo_cases))
+            subprocess.run(["cargo", "test", "--offline", "--all-targets"], cwd=cargo, check=True)
     results["partial_contract_assessment"] = assessment_of_open_fields(index, master, run, source)
     print(json.dumps(results, indent=2))
     missing = [k for k in required if k not in results or results[k] == "unavailable"]

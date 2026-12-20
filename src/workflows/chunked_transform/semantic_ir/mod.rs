@@ -28,11 +28,13 @@ mod message_payload_cardinality;
 mod message_payload_composition;
 mod message_payload_quality;
 mod message_rust_crate;
+mod message_rust_module;
 pub use message_batch::generate_message_batch;
 pub(super) use message_json::generate_collection;
 pub use message_json::{
     generate_from_json, publish_message_ir_json, publish_message_ir_json_with_policy,
 };
+use message_rust_module::{RuntimePart, RustModule};
 #[path = "message_catalogue.rs"]
 mod message_catalogue;
 #[path = "message_completion.rs"]
@@ -1928,6 +1930,9 @@ impl SemanticIr {
     }
 }
 
+mod message_scope;
+pub use message_scope::{ScopedRust, generate_scoped_message_crate};
+
 /// Lower a single source-validated, wire-ready message to a standalone Rust module.
 pub fn generate_message_rust(
     json: &str,
@@ -1935,17 +1940,7 @@ pub fn generate_message_rust(
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    ir.validate_graph(source, None)?;
-    message_projection::task(
-        &ir,
-        "wire",
-        &[entity.into()],
-        false,
-        allow_model_supported,
-        None,
-    )?;
-    message_wire_rust::generate(&ir, entity)
+    message_scope::standalone(json, source, entity, "wire", allow_model_supported, None)
 }
 
 /// Lower a scoped, source-validated application request to a standalone Rust module.
@@ -1975,19 +1970,9 @@ pub fn generate_application_packet_rust(
     allow_model_supported: bool,
     request_status_policy: Option<&RequestStatusPolicy>,
 ) -> Result<String, String> {
-    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    ir.validate_graph(source, None)?;
-    ir.derive_packet_integrity(source);
-    message_projection::task(
-        &ir,
-        scope,
-        &[entity.into()],
-        false,
-        allow_model_supported,
-        request_status_policy,
-    )?;
-    lower_application_packet(
-        &ir,
+    message_scope::standalone(
+        json,
+        source,
         entity,
         scope,
         allow_model_supported,
@@ -2001,7 +1986,7 @@ fn lower_application_packet(
     scope: &str,
     allow_model_supported: bool,
     request_status_policy: Option<&RequestStatusPolicy>,
-) -> Result<String, String> {
+) -> Result<RustModule, String> {
     use message_packet_rust::Mode;
     let mode = match (scope, request_status_policy) {
         ("application_request", Some(policy)) => Mode::Request(policy),
@@ -2024,17 +2009,14 @@ pub fn generate_stream_envelope_rust(
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    ir.validate_graph(source, None)?;
-    message_projection::task(
-        &ir,
+    message_scope::standalone(
+        json,
+        source,
+        entity,
         "escaped_stream_envelope",
-        &[entity.into()],
-        false,
         allow_model_supported,
         None,
-    )?;
-    message_packet_rust::generate_envelope(&ir, allow_model_supported, false)
+    )
 }
 
 /// Lower a codec for one complete, explicitly selected byte-stream envelope.
@@ -2044,18 +2026,14 @@ pub fn generate_stream_frame_rust(
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    let mut ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    ir.validate_graph(source, None)?;
-    ir.derive_stream_envelope_receive();
-    message_projection::task(
-        &ir,
+    message_scope::standalone(
+        json,
+        source,
+        entity,
         "escaped_stream_frame_codec",
-        &[entity.into()],
-        false,
         allow_model_supported,
         None,
-    )?;
-    message_packet_rust::generate_envelope(&ir, allow_model_supported, true)
+    )
 }
 
 /// Inspect a document's validated message inventory and its readiness.
@@ -2076,17 +2054,14 @@ pub fn generate_text_frame_rust(
     entity: &str,
     allow_model_supported: bool,
 ) -> Result<String, String> {
-    let ir: SemanticIr = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    ir.validate_graph(source, None)?;
-    message_projection::task(
-        &ir,
+    message_scope::standalone(
+        json,
+        source,
+        entity,
         "text_frame_codec",
-        &[entity.into()],
-        false,
         allow_model_supported,
         None,
-    )?;
-    message_wire_rust::generate_text_frame(&ir, entity, allow_model_supported)
+    )
 }
 
 impl EdgeKind {
