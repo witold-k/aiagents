@@ -473,6 +473,21 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
         assert!(!partial.records.contains_key(&format!("{subject}:rx2")));
         if name == "B" {
             assert!(partial.records.contains_key(&format!("{subject}:tx2")));
+            // The degraded production history had a finite envelope over
+            // concrete keys. Withdrawing it must create a valid subject issue.
+            let previous =
+                super::super::super::message_payload_composition::compose(&prior, &subject)
+                    .unwrap();
+            let previously_bounded = offer
+                .family_draft(&previous, "rx", &answer)
+                .unwrap()
+                .reconcile::<()>(|_| panic!("identical member"))
+                .unwrap()
+                .unwrap()
+                .0;
+            let issue = &previously_bounded.records[&format!("{subject}:payload_issue")];
+            assert_eq!(issue.requires, [subject.clone()].into());
+            assert!(base.supports_subject_evidence(issue));
             // Simulate a misqualified concrete member, keeping the original
             // source cell. Reconciliation is separate from the final family audit.
             let mut disputed = prior.clone();
@@ -494,9 +509,16 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
                     issue: "uses a particular indexed member".into(),
                 },
             };
-            assert!(
-                make()
-                    .has_external_dependents(&[("other:rule".into(), external)].into(), &disputed)
+            let records = [("other:rule".into(), external)].into();
+            assert!(make().has_external_dependents(&records, &disputed));
+            // Broad payload proposals are subject to the same guard as single-family drafts.
+            assert_eq!(
+                external_member_reference(&records, &disputed, &partial),
+                Some(("other:rule", member.as_str()))
+            );
+            assert_eq!(
+                external_member_reference(&records, &disputed, &disputed),
+                None
             );
             for invalid in [
                 r#"{"decision":"covered","member_evidence":[],"family_evidence":[1]}"#,
@@ -686,4 +708,197 @@ fn the_final_rate_is_recoverable_without_assembling_the_partial_time_tuple() {
             .records
             .contains_key(&format!("{}:payload_contract", offer.subject()))
     );
+}
+
+#[test]
+fn existing_optional_angular_operands_retain_their_ids_through_independent_property_repair() {
+    let source = include_str!("fixtures/rejected-catalogue/sender-table.html");
+    let start = source.find("conical scan setup (optional)").unwrap();
+    let end = source[start..].find("<img").unwrap() + start;
+    let source = &source[start..end];
+    let col = source.find("float1 -AZ").unwrap();
+    let col = col..col + source[col..].find("</td>").unwrap();
+    let count = source.find(">5</td>").unwrap() + 1;
+    let count = count..count + 1;
+    let (base, mut prior) = source_offer(source, "c");
+    let subject = base.subject();
+    let proof = base.declaration_proof.clone();
+    let names = [
+        "azimuth_negative",
+        "elevation_positive",
+        "azimuth_positive",
+        "elevation_negative",
+    ];
+    let ids = names.map(|n| format!("{subject}:{n}"));
+    for (index, id) in ids.iter().enumerate() {
+        prior.records.insert(
+            id.clone(),
+            Record {
+                requires: [subject.clone(), format!("{subject}:operative")].into(),
+                evidence: proof.clone(),
+                finding: Finding::ModelSupported {
+                    fact: Fact::Parameter {
+                        message: subject.clone(),
+                        binding: Binding::Position { index },
+                        value: ValueType::LogicalDecimal {},
+                        presence: Presence::Optional {},
+                        unit: Some("degrees".into()),
+                        default: None,
+                    },
+                },
+            },
+        );
+    }
+    assert_eq!(base.missing_positions(&prior, 5), [4].into());
+    let units = super::super::message_payload_quality::UnitConflict {
+        fields: ids.iter().map(String::as_str).collect(),
+        documented_unit: None,
+        epoch_based: true,
+        evidence: proof.clone(),
+    };
+    let corrections = base.position_corrections(&prior, &count, &col, Some(&units), |_| false);
+    assert_eq!(corrections.len(), 4);
+    let mut repaired = prior.clone();
+    for change in corrections {
+        assert_eq!(change.id, ids[change.index]);
+        assert_eq!(change.properties, ["unit", "outgoing_presence"]);
+        let previous = &prior.records[&change.id];
+        let (unit_only, unit_context) = change.single_property(previous, "unit").unwrap();
+        assert!(matches!(
+            unit_only.finding.supported_fact(),
+            Some(Fact::Parameter {
+                unit: None,
+                presence: Presence::Optional {},
+                ..
+            })
+        ));
+        assert!(proof.is_subset(&unit_only.evidence));
+        let (presence_only, presence_context) = change
+            .single_property(previous, "outgoing_presence")
+            .unwrap();
+        assert!(
+            matches!(presence_only.finding.supported_fact(), Some(Fact::Parameter { unit: Some(u), presence: Presence::Required{}, .. }) if u == "degrees")
+        );
+        assert_ne!(unit_context, presence_context);
+        assert!(change.single_property(previous, "default").is_none());
+        assert!(proof.is_subset(&change.field.evidence));
+        assert!(matches!(
+            change.field.finding.supported_fact(),
+            Some(Fact::Parameter {
+                presence: Presence::Required {},
+                unit: None,
+                ..
+            })
+        ));
+        repaired.records.insert(change.id, change.field);
+    }
+    assert!(
+        base.position_corrections(&repaired, &count, &col, None, |_| false)
+            .is_empty()
+    );
+    assert_eq!(base.missing_positions(&repaired, 5), [4].into());
+    assert!(
+        !repaired
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+    );
+    let preserved =
+        base.position_corrections(&prior, &count, &col, Some(&units), |index| index == 1);
+    assert_eq!(preserved[1].properties, ["unit"]);
+    assert!(matches!(
+        preserved[1].field.finding.supported_fact(),
+        Some(Fact::Parameter {
+            presence: Presence::Optional {},
+            ..
+        })
+    ));
+}
+
+#[test]
+fn rejected_combined_binding_can_be_reviewed_from_two_declared_properties() {
+    for (name, source) in [
+        (
+            "B",
+            include_str!("fixtures/archived-indexed/frequency.html"),
+        ),
+        (
+            "P",
+            include_str!("fixtures/archived-indexed/polarization.html"),
+        ),
+    ] {
+        let (base, mut prior) = source_offer(source, name);
+        if name == "B" {
+            let subject = base.subject();
+            for key in ["rx2", "rx3", "tx2", "tx3"] {
+                prior.records.insert(
+                    format!("{subject}:{key}"),
+                    Record {
+                        requires: [subject.clone(), format!("{subject}:operative")].into(),
+                        evidence: base.declaration_proof.clone(),
+                        finding: Finding::ModelSupported {
+                            fact: Fact::Parameter {
+                                message: subject.clone(),
+                                binding: Binding::Key {
+                                    name: key.into(),
+                                    separator: "=".into(),
+                                },
+                                value: ValueType::LogicalDecimal {},
+                                unit: Some("MHz".into()),
+                                presence: Presence::Optional {},
+                                default: None,
+                            },
+                        },
+                    },
+                );
+            }
+        }
+        let offer = base.indexed_offer(&prior).unwrap();
+        for prefix in ["rx", "tx"] {
+            let (key, extent) = offer.binding_witnesses(prefix).unwrap();
+            assert!(key.contains(&format!(r#""key_prefix":"{prefix}""#)));
+            assert!(key.contains(r#""first_index":2"#));
+            assert!(extent.contains(r#""upper_bound":null"#));
+            assert_ne!(key, extent);
+            let source_domain = offer.source_family_value(&prior, prefix).unwrap();
+            let proposal: serde_json::Value = serde_json::from_str(&source_domain).unwrap();
+            assert!(!proposal["evidence"].as_array().unwrap().is_empty());
+            if name == "B" {
+                assert_eq!(proposal["value"]["kind"], "logical_decimal");
+                assert_eq!(proposal["unit"], "MHz");
+            } else {
+                let unrelated = serde_json::json!({"value":{"kind":"logical_decimal"},"unit":null,"evidence":[1]});
+                assert_eq!(
+                    offer
+                        .family_draft(&prior, prefix, &unrelated.to_string())
+                        .err(),
+                    Some("indexed_value_conflicts_with_declared_literals")
+                );
+
+                let mut whole = offer.draft_from_enum().unwrap();
+                whole
+                    .groups
+                    .iter_mut()
+                    .find(|g| g.prefix == prefix)
+                    .unwrap()
+                    .value = ValueType::LogicalDecimal {};
+                offer.attach_open_evidence(&mut whole);
+                assert!(
+                    offer.admit(&prior, &whole).is_none(),
+                    "a complete proposal must obey the same literal evidence"
+                );
+
+                assert_eq!(
+                    proposal["value"]["values"],
+                    serde_json::json!(["H", "L", "R", "V"])
+                );
+                assert!(proposal["unit"].is_null());
+            }
+        }
+        assert!(offer.binding_witnesses("RX").is_none());
+    }
+    let source = "Example: tray2=red tray3=blue (...). No maximum index for tray.";
+    let (base, prior) = source_offer(source, "inventory");
+    if let Some(offer) = base.indexed_offer(&prior) {
+        assert!(offer.binding_witnesses("tray").is_none());
+    }
 }

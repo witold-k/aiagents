@@ -43,7 +43,7 @@ def compare_records(old, new, batch, source):
     return changes
 
 
-def qualify(original, tools, root, config, model):
+def qualify(original, tools, root, config, model, compare=compare_records):
     doc, checkpoint = original, original.with_name(original.stem + "_messages.v10.checkpoint.json")
     inputs = [doc, *sorted(doc.parent.glob(doc.stem + "_messages.v10.checkpoint*.json"))]
     hashes = {p.name: digest(p) for p in inputs}
@@ -73,7 +73,7 @@ def qualify(original, tools, root, config, model):
     assert old["graph"] == new["graph"] and old["message_index"] == new["message_index"]
     original_facts = old["message_semantics"]
     facts = new["message_semantics"]
-    changes = compare_records(original_facts, facts, after, doc.read_bytes())
+    changes = compare(original_facts, facts, after, doc.read_bytes())
     return case.name, {"input_hashes": hashes, "verified_scopes": len(verified_scopes(after)),
                        "verified_codecs": sorted(name for row in after["messages"].values()
                                                  if row["scopes"]["text_frame_codec"].get("independent_verification") == "verified"
@@ -83,7 +83,7 @@ def qualify(original, tools, root, config, model):
                        "revised_findings": changes, "withdrawn_records": [], "provider_calls": 0}
 
 
-if __name__ == "__main__":
+def main(compare=compare_records):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
@@ -105,5 +105,9 @@ if __name__ == "__main__":
     tools = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     sources = [Path(s).resolve() for s in read(args.sources)]
     with ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        results = dict(executor.map(lambda source: qualify(source, tools, root, config, args.cache_model), sources))
+        results = dict(executor.map(lambda source: qualify(source, tools, root, config, args.cache_model, compare), sources))
     print(json.dumps(results, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

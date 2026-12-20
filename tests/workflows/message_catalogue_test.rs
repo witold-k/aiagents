@@ -1320,3 +1320,117 @@ fn keyed_domain_lists_retain_case_disagreements_and_original_member_cells() {
     check("Fast", "fast", &["slow", "fast"]);
     check("fast", "unrelated", &[]);
 }
+
+#[test]
+fn corroborate_consecutive_braced_key_declarations_in_owned_field_cells() {
+    fn assess(
+        description: &str,
+        fields: &str,
+    ) -> (BTreeSet<String>, BTreeMap<String, Vec<BTreeSet<String>>>) {
+        let source = format!(
+            "# Probe\n<table><tr><th>Command</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>READ</td><td>{description}</td><td>1(minimum)</td><td>{fields}</td></tr></table>"
+        );
+        let (graph, _) = graph(&source, &["READ"]);
+        let index = message_projection::project(&graph);
+        let message = index.values().next().unwrap();
+        let catalogue = Catalogue::from_graph(&graph);
+        let labels = catalogue
+            .named_slots(message)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let domains = catalogue
+            .named_enumerations(message)
+            .into_iter()
+            .map(|(key, evidence)| {
+                (
+                    key.to_owned(),
+                    evidence
+                        .into_iter()
+                        .map(|e| e.values.into_iter().map(str::to_owned).collect())
+                        .collect(),
+                )
+            })
+            .collect();
+        (labels, domains)
+    }
+    let fields = "int count(optional)mode={park, run}phase={open, closed}";
+    let declaration = "Mode (mode) selects {park, run}Phase (phase) determines {open, closed}";
+    let (keys, domains) = assess(declaration, fields);
+    assert_eq!(keys, ["mode".into(), "phase".into()].into());
+    assert_eq!(domains["mode"].len(), 2);
+    assert_eq!(domains["phase"].len(), 2);
+    assert_eq!(domains["mode"][0], ["park".into(), "run".into()].into());
+    assert_eq!(domains["phase"][0], ["open".into(), "closed".into()].into());
+    assert!(
+        assess("Mode (Mode) selects {park, run}", fields)
+            .0
+            .is_empty()
+    );
+    assert!(
+        assess("Mode (mode) examples include {park, run}", fields)
+            .1
+            .is_empty()
+    );
+    assert!(
+        assess(declaration, "Example: mode={park, run}phase={open, closed}")
+            .1
+            .is_empty()
+    );
+    assert!(
+        !assess(
+            "Mode (mode) sets a quantity. Phase (phase) selects {open, closed}",
+            fields
+        )
+        .1
+        .contains_key("mode")
+    );
+}
+
+#[test]
+fn assigned_optional_group_cannot_satisfy_the_minimum_positional_count() {
+    fn check(fields: &str, description: &str, presence: &str) -> BTreeSet<String> {
+        let source = format!(
+            "<table><tr><th>Command</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>READ</td><td>{description}</td><td>2(minimum)</td><td>{fields}</td></tr></table>"
+        );
+        let (graph, _) = graph(&source, &["READ"]);
+        let index = message_projection::project(&graph);
+        let message = index.values().next().unwrap();
+        let subject = "message_semantic:probe";
+        let records = ["phase", "mode"].into_iter().map(|name| {
+            let field = serde_json::json!({"requires":[subject],"evidence":[],
+                "finding":{"status":"model_supported","fact":{"kind":"parameter","message":subject,
+                "binding":{"kind":"key","name":name,"separator":"="},"value":{"kind":"logical_integer"},
+                "presence":{"kind":presence},"unit":null}}});
+            (format!("{subject}:{name}"), serde_json::from_value(field).unwrap())
+        }).collect();
+        Catalogue::from_graph(&graph)
+            .uncovered_named_presence(message, &records, subject)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    }
+    let fields = "int gain int gain_limit(optional)mode={park, run}phase={open, closed}";
+    let description = "Two gains. (Optional named parameters) Mode (mode) selects {park, run}Phase (phase) determines {open, closed}";
+    assert_eq!(
+        check(fields, description, "required"),
+        ["mode".into(), "phase".into()].into()
+    );
+    assert!(check(fields, description, "optional").is_empty());
+    assert!(
+        !check(
+            fields,
+            &description.replace("(Optional named parameters)", "(Examples)"),
+            "required"
+        )
+        .contains("phase")
+    );
+    assert!(
+        !check(
+            &fields.replace("phase=", "(required)phase="),
+            description,
+            "required"
+        )
+        .contains("phase")
+    );
+}

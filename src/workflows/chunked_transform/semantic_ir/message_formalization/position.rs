@@ -97,7 +97,218 @@ fn final_operand<'a>(
     )
 }
 
+pub(in super::super) struct PositionCorrection {
+    pub(in super::super) index: usize,
+    pub(in super::super) id: String,
+    pub(in super::super) field: Record,
+    pub(in super::super) properties: Vec<&'static str>,
+    source_context: String,
+    pub(in super::super) context: String,
+}
+
+impl PositionCorrection {
+    /// Build a narrower candidate from the original field. An unsuccessful
+    /// combined review supplies no authority to alter any sibling property.
+    pub(in super::super) fn single_property(
+        &self,
+        original: &Record,
+        property: &str,
+    ) -> Option<(Record, String)> {
+        if self.properties.len() < 2 || !self.properties.contains(&property) {
+            return None;
+        }
+        let mut field = original.clone();
+        let Finding::ModelSupported {
+            fact:
+                Fact::Parameter {
+                    value,
+                    presence,
+                    unit,
+                    ..
+                },
+        } = &mut field.finding
+        else {
+            return None;
+        };
+        let Some(Fact::Parameter {
+            value: revised_value,
+            presence: revised_presence,
+            unit: revised_unit,
+            ..
+        }) = self.field.finding.supported_fact()
+        else {
+            return None;
+        };
+        match property {
+            "unit" => unit.clone_from(revised_unit),
+            "value_domain" => value.clone_from(revised_value),
+            "outgoing_presence" => presence.clone_from(revised_presence),
+            _ => return None,
+        }
+        field.evidence.extend(self.field.evidence.iter().cloned());
+        let context = format!(
+            "{}\n{}",
+            self.source_context,
+            serde_json::json!({
+                "position":self.index, "prior":original, "proposal":field,
+                "property_to_adjudicate":property
+            })
+        );
+        Some((field, context))
+    }
+}
+
 impl Offer<'_> {
+    /// Re-evaluate the individual properties of already-bound scalar fields.
+    /// A complete numeric column and a distinct omission clause provide a
+    /// proposal. Only the subsequent independent review may change a record.
+    pub(in super::super) fn position_corrections(
+        &self,
+        prior: &Review,
+        count_span: &Range<usize>,
+        column: &Range<usize>,
+        units: Option<&message_payload_quality::UnitConflict<'_>>,
+        source_marks_optional: impl Fn(usize) -> bool,
+    ) -> Vec<PositionCorrection> {
+        let subject = self.subject();
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_contract"))
+            || prior
+                .records
+                .contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            return Vec::new();
+        }
+        let Some(count) = self
+            .source
+            .get(count_span.clone())
+            .and_then(|s| s.trim().parse::<usize>().ok())
+        else {
+            return Vec::new();
+        };
+        let Some(types) = self
+            .source
+            .get(column.clone())
+            .and_then(declared_numeric_types)
+            .filter(|types| types.len() == count)
+        else {
+            return Vec::new();
+        };
+        let scope = self.recovery_scope(prior);
+        let covering = |span: &Range<usize>| {
+            scope
+                .iter()
+                .filter(|id| span_contains(&self.excerpts[*id], span))
+                .min_by_key(|id| self.excerpts[*id].len())
+                .cloned()
+        };
+        let (Some(count_id), Some(column_id)) = (covering(count_span), covering(column)) else {
+            return Vec::new();
+        };
+        let mut omission = scope
+            .iter()
+            .filter_map(|id| {
+                let quote = &self.source[self.excerpts[id].clone()];
+                Some((id, final_default_clause(count, quote)?))
+            })
+            .collect::<Vec<_>>();
+        omission.sort_by_key(|(id, _)| self.excerpts[*id].len());
+        let final_omission = omission
+            .first()
+            .filter(|(_, first)| omission.iter().all(|(_, next)| next == first));
+        let mut fields = BTreeMap::<usize, Vec<&String>>::new();
+        for (id, record) in &prior.records {
+            if let Some(Fact::Parameter {
+                message, binding, ..
+            }) = record.finding.supported_fact()
+            {
+                if message != &subject {
+                    continue;
+                }
+                let Binding::Position { index } = binding else {
+                    return Vec::new();
+                };
+                fields.entry(*index).or_default().push(id);
+            }
+        }
+        let mut work = Vec::new();
+        for (index, ids) in fields {
+            let ([id], Some(declared)) = (ids.as_slice(), types.get(index)) else {
+                continue;
+            };
+            let mut field = prior.records[*id].clone();
+            let Finding::ModelSupported {
+                fact:
+                    Fact::Parameter {
+                        value,
+                        presence,
+                        default,
+                        unit,
+                        ..
+                    },
+            } = &mut field.finding
+            else {
+                continue;
+            };
+            if !matches!(presence, Presence::Required {} | Presence::Optional {}) {
+                continue;
+            }
+            let mut properties = Vec::new();
+            if value != declared
+                && matches!(
+                    value,
+                    ValueType::LogicalInteger {}
+                        | ValueType::LogicalDecimal {}
+                        | ValueType::LogicalText {}
+                )
+                && default
+                    .as_ref()
+                    .is_none_or(|d| declared.contains_literal(d))
+            {
+                *value = declared.clone();
+                properties.push("value_domain");
+            }
+            if let Some(conflict) = units.filter(|c| c.fields.contains(id.as_str())) {
+                *unit = conflict.documented_unit.map(str::to_owned);
+                field.evidence.extend(conflict.evidence.iter().cloned());
+                properties.push("unit");
+            }
+            if let Some((witness, _)) = final_omission
+                && index + 1 < count
+                && !source_marks_optional(index)
+                && matches!(presence, Presence::Optional {})
+                && default.is_none()
+            {
+                *presence = Presence::Required {};
+                field.evidence.insert((*witness).clone());
+                properties.push("outgoing_presence");
+            }
+            if properties.is_empty() {
+                continue;
+            }
+            field.evidence.extend([count_id.clone(), column_id.clone()]);
+            let source_context = self.context(Some(&scope));
+            let context = format!(
+                "{source_context}\n{}",
+                serde_json::json!({
+                    "position":index,"field_count_cell":self.source[count_span.clone()],
+                    "ordered_type_cell":self.source[column.clone()], "prior":prior.records[*id],
+                    "proposal":field,"properties_to_adjudicate":properties
+                })
+            );
+            work.push(PositionCorrection {
+                index,
+                id: (*id).clone(),
+                field,
+                properties,
+                context,
+                source_context,
+            });
+        }
+        work
+    }
+
     pub(in super::super) fn missing_positions(
         &self,
         prior: &Review,

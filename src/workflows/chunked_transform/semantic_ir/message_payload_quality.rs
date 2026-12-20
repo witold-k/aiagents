@@ -9,6 +9,57 @@ use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, Valu
 pub(super) const UNIT_ISSUE: &str = ":source_unit_issue";
 pub(super) const TIME_QUANTITY: &str = ":source_time_quantity";
 
+/// Detect a previously admitted pair of integer literals which omits the
+/// interior of an explicitly declared inclusive interval for the same key.
+pub(super) fn endpoint_only_domain(
+    quote: &str,
+    key: &str,
+    value: &ValueType,
+) -> Option<(i64, i64)> {
+    let ValueType::IntegerEnumeration { values } = value else {
+        return None;
+    };
+    if values.len() != 2 {
+        return None;
+    }
+    let (text, _) = crate::utils::stringutils::decoded_entity_view(quote);
+    let normative = text
+        .split_once("Example:")
+        .map_or(text.as_str(), |(before, _)| before);
+    for (at, _) in normative.match_indices('=') {
+        if message_formalization::assigned_key(normative, at) != Some(key) {
+            continue;
+        }
+        let Some((inside, _)) = normative[at + 1..]
+            .trim_start()
+            .strip_prefix('<')
+            .and_then(|tail| tail.split_once('>'))
+        else {
+            continue;
+        };
+        let parts: Vec<_> = inside.split_whitespace().collect();
+        let [kind, low, "to", high] = parts.as_slice() else {
+            continue;
+        };
+        if !["integer", "int"]
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(kind))
+        {
+            continue;
+        }
+        let (Ok(low), Ok(high)) = (low.parse::<i64>(), high.parse::<i64>()) else {
+            continue;
+        };
+        if low.checked_add(1).is_some_and(|inside| inside < high)
+            && values.contains(&low)
+            && values.contains(&high)
+        {
+            return Some((low, high));
+        }
+    }
+    None
+}
+
 pub(super) struct TimeWitness {
     pub(super) count: usize,
     pub(super) unit: Option<&'static str>,

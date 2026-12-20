@@ -7,6 +7,7 @@ tolerance, invalid inputs and Rust compile-fail cases are independent expectatio
 """
 import argparse
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,6 +23,22 @@ def qualify(batch):
     imports = "\n".join(f'use protocol::{names[key]} as {alias};' for key, alias in
                         [("M", "mute"), ("a", "interval"), ("c", "timing"),
                          ("B", "frequency"), ("P", "polarization")])
+    # Different reviewed extraction histories can retain different source
+    # labels. Use the public names of the two typed positions. The expected
+    # wire order and the actual enum literals below remain source oracles.
+    polarization_scope, = [s for s in scopes.values() if s["scope"] == "text_frame_codec"
+                            and s["wire_selector"]["value"] == "P"]
+    primary = {v["wire_binding"]["index"]: v["outgoing_rust_type"]
+               for v in polarization_scope["parameter_types"].values()
+               if v["wire_binding"]["kind"] == "position"}
+    assert primary.keys() == {0, 1}
+    assert all(re.fullmatch(r"[A-Z][A-Za-z0-9_]*", t) for t in primary.values())
+    imports += f"\nuse polarization::{{{primary[0]} as PrimaryRx, {primary[1]} as PrimaryTx}};"
+    frequency_scope, = [s for s in scopes.values() if s["scope"] == "text_frame_codec"
+                         and s["wire_selector"]["value"] == "B"]
+    rx_getter, = [name.split("::")[-1] for name, value in frequency_scope["parameter_types"].items()
+                  if value["wire_binding"].get("prefix") == "rx" and value["wire_binding"]["kind"] == "indexed_key"]
+    assert re.fullmatch(r"[a-z][a-z0-9_]*", rx_getter)
     rust = r'''
 use protocol::{Decimal, UnsignedInteger};
 #[test]
@@ -51,8 +68,8 @@ fn two_independent_sparse_frequency_families_use_shared_exact_numbers() {
 }
 #[test]
 fn polarized_families_retain_their_own_enum_types() {
-    use polarization::{Field2, Rx, Tx, TxPolarization};
-    let msg = polarization::Message::new(TxPolarization::H, Field2::V,
+    use polarization::{Rx, Tx};
+    let msg = polarization::Message::new(PrimaryRx::H, PrimaryTx::V,
         [("3".parse().unwrap(), Rx::L)].into(), [("5".parse().unwrap(), Tx::R)].into()).unwrap();
     assert_eq!(msg.encode(), "P H V rx3=L tx5=R\n");
     assert_eq!(polarization::Message::parse(b"P H V tx5=R rx3=L\n").unwrap().rx()
@@ -85,6 +102,7 @@ fn epoch_fields_preserve_precision_and_the_rate_distinguishes_omission_from_zero
     assert!(timing::Message::parse(b"c 1 2 3 4 0.5\n").is_err());
 }
 '''
+    rust = rust.replace("decoded.rx().get", f"decoded.{rx_getter}().get")
     with tempfile.TemporaryDirectory(dir=batch.parent) as temporary:
         consumer = Path(temporary)
         (consumer / "src").mkdir()

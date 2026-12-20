@@ -22,7 +22,7 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def check_case(folder):
+def check_case(folder, check_additional_findings=None):
     assert inventory(folder / "master") == read(folder / "input-hashes.json")
     before, after = [read(folder / f"{side}-output-hashes.json") for side in ("baseline", "candidate")]
     for side, saved in (("baseline", before), ("candidate", after)):
@@ -94,12 +94,14 @@ def check_case(folder):
             del total[key]
     candidate["counts"]["unsupported_open_key_extension_contracts"] -= entities["open_key_extensions"]
     candidate["counts"]["unresolved_source_named_enumerations"] -= entities["named_enumerations"]
+    if check_additional_findings:
+        entities.update(check_additional_findings(folder, base, candidate, source))
     assert base == candidate, f"{folder.name}: unexplained semantic or readiness difference"
     return {"verified_scopes": len(scopes), "additional_scope_blockers": dict(additions),
             "additional_source_obligations": dict(entities), "changed_files": sorted(changed)}
 
 
-if __name__ == "__main__":
+def main(check_additional_findings=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", type=Path)
     parser.add_argument("masters", type=Path)
@@ -122,7 +124,11 @@ if __name__ == "__main__":
             previous, _ = run(args.baseline.resolve(), saved / "manifest.json", case / "baseline")
             candidate, _ = run(args.candidate.resolve(), saved / "manifest.json", case / "candidate")
             assert candidate["exit"] == previous["exit"], (label, previous, candidate)
-        return label, check_case(case)
+        return label, check_case(case, check_additional_findings)
     with ThreadPoolExecutor(max_workers=args.jobs) as executor:
         cases = dict(executor.map(qualify, sorted(masters)))
     print(json.dumps(cases, indent=2))
+
+
+if __name__ == "__main__":
+    main()

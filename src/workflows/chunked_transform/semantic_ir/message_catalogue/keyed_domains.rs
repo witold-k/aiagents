@@ -38,13 +38,94 @@ fn alternatives(text: &str) -> Option<BTreeSet<&str>> {
 }
 
 impl<'a> Catalogue<'a> {
+    /// Field lists sometimes place several literal assignments in a single
+    /// cell. Resolve each wire name against its own description in the same
+    /// physical row. Two printed lists provide separate source witnesses.
+    pub(super) fn paired_braced_domains(
+        &self,
+        message: &MessageProjection,
+    ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
+        let mut domains = BTreeMap::<_, Vec<_>>::new();
+        for row in self.payload_rows(message) {
+            if !row
+                .cells
+                .iter()
+                .any(|cell| cell.quote.contains('=') && cell.quote.contains('{'))
+            {
+                continue;
+            }
+            let Some([_, _, _, fields]) = self.count_and_field_cells(row) else {
+                continue;
+            };
+            if fields.quote.to_ascii_lowercase().contains("example") {
+                continue;
+            }
+            for (key, wire) in message_formalization::keyed_enumerations(fields.quote) {
+                let marker = format!("({key})");
+                for description in row.cells.iter().filter(|c| c.column != fields.column) {
+                    let mut mentions = description.quote.match_indices(&marker);
+                    let Some((at, _)) = mentions.next() else {
+                        continue;
+                    };
+                    if mentions.next().is_some()
+                        || description.quote[..at]
+                            .to_ascii_lowercase()
+                            .contains("example")
+                    {
+                        continue;
+                    }
+                    let tail = &description.quote[at + marker.len()..];
+                    let Some((intro, rest)) = tail.split_once('{') else {
+                        continue;
+                    };
+                    let lower = intro.to_ascii_lowercase();
+                    if intro.contains(['(', ')', '{', '}', '=', '\n'])
+                        || lower.len() > 240
+                        || [
+                            "example",
+                            "such as",
+                            "including",
+                            "include",
+                            "among",
+                            "not limited",
+                            "e.g.",
+                        ]
+                        .iter()
+                        .any(|cue| lower.contains(cue))
+                    {
+                        continue;
+                    }
+                    let Some((choices, _)) = rest.split_once('}') else {
+                        continue;
+                    };
+                    let Some(listed) = message_formalization::braced_literals(choices) else {
+                        continue;
+                    };
+                    // Both a local name and a literal inventory are needed to
+                    // distinguish an operand declaration from a prose example.
+                    domains.entry(key).or_default().extend([
+                        DomainWitness {
+                            values: wire.clone(),
+                            span: fields.span,
+                        },
+                        DomainWitness {
+                            values: listed,
+                            span: description.span,
+                        },
+                    ]);
+                }
+            }
+        }
+        domains
+    }
+
     pub(super) fn described_key_domains(
         &self,
         message: &MessageProjection,
     ) -> BTreeMap<&'a str, Vec<DomainWitness<'a>>> {
         let known = self.named_slots(message);
         let rows: Vec<_> = self.payload_rows(message).collect();
-        let mut domains = BTreeMap::<_, Vec<_>>::new();
+        let mut domains = self.paired_braced_domains(message);
         for (start, row) in rows.iter().enumerate() {
             for binding in &row.cells {
                 let Some((key, rhs)) = binding.quote.trim().split_once('=') else {

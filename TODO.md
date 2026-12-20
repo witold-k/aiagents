@@ -4,6 +4,13 @@ This is a hobby project — the journey is the goal. This file is not intended a
 a strict roadmap. It is a reminder of interesting or necessary places to resume
 work after a pause.
 
+## Reliable continuation
+
+- [x] Reproduce negative indexed bindings, a historical concrete-member reconciliation rejection and misqualified operands through compatible extractor-produced histories. Preserve the checkpoint, source and response receipts for repeatable qualification.
+- [ ] Qualify the original seven-identity user checkpoint when it becomes available. Its reported source hash, cursor and negative decisions are documented in the [qualification report](docs/reviews/reliable_semantic_recovery.md).
+- [ ] Represent bounded text-wire integer intervals before admitting a field whose operative definition specifies the entire interval. Preserve evidence of disagreements with endpoint-only enumerations.
+- [ ] Extend source-grounded assembly for mixed binary-valued positional and optional named fields, including independently established presence and value domains.
+
 ## Current milestone: automatic implementation-ready message semantics
 
 AIAGENTS4 was merged at `37f8e94d`. See the [post-merge review](docs/reviews/aiagents4_post_merge.md).

@@ -47,6 +47,8 @@ struct Proposal {
 
 pub(in super::super) const MEMBER_REVIEW: &str = r#"Adjudicate one previously accepted literal key against the proposed indexed declaration. Read both original sets of numbered citations. Check exact member ownership, index, domain, unit, required or optional presence, fixed values, omission default and conditional exceptions. Return {"decision":"covered","member_evidence":[1],"family_evidence":[2]} only if the earlier discrepancy is an illustrative instance or an incorrect extraction and the normative declaration establishes the general rule for this exact index. Cite original excerpts for both claims. For an operative exception return {"decision":"special_case"} and for insufficient or contradictory evidence return {"decision":"unresolved"}."#;
 
+pub(in super::super) const MEMBER_CITATIONS: &str = r#"Adjudicate one previously accepted literal key against the proposed indexed declaration. Read the original member and family excerpts. Check exact ownership, index, domain, unit, required or optional presence, fixed values, omission default and conditional exceptions. Return a JSON object with decision "covered" and two arrays: member_evidence drawn from member_citations, and family_evidence drawn from family_citations. Choose supporting excerpt numbers separately for each claim. Coverage requires the operative rule to apply to this particular member and explicitly accounts for any discrepancy in earlier facts. If there is a specific exception return {"decision":"special_case"}. If either claim lacks adequate evidence return {"decision":"unresolved"}."#;
+
 struct MemberCheck {
     context: String,
     original: BTreeSet<usize>,
@@ -57,20 +59,46 @@ pub(in super::super) struct FamilyDraft {
     candidate: Review,
     context: String,
     conflicts: Vec<MemberCheck>,
-    members: BTreeSet<String>,
+}
+
+/// A named parameter can be the operand of a different rule. Its numeric
+/// family does not identify that particular member for the dependent rule.
+pub(in super::super) fn external_member_reference<'a>(
+    records: &'a BTreeMap<String, Record>,
+    prior: &Review,
+    candidate: &Review,
+) -> Option<(&'a str, &'a str)> {
+    let removed: BTreeSet<_> = prior.records.iter().filter_map(|(id, record)| {
+        if candidate.records.contains_key(id) {
+            return None;
+        }
+        let Fact::Parameter { binding: Binding::Key { name, separator }, message, .. } = record.finding.supported_fact()? else {
+            return None;
+        };
+        candidate.records.values().any(|r| matches!(r.finding.supported_fact(),
+            Some(Fact::Parameter { message: owner, binding: Binding::IndexedKey{prefix, separator: delimiter, domain}, .. })
+            if owner == message && separator == delimiter && name.strip_prefix(prefix).is_some_and(|s| domain.contains(s))
+        )).then_some(id.as_str())
+    }).collect();
+    records
+        .iter()
+        .filter(|(id, _)| !prior.records.contains_key(*id))
+        .find_map(|(id, record)| {
+            let member = record
+                .requires
+                .iter()
+                .find(|r| removed.contains(r.as_str()))?;
+            Some((id.as_str(), member.as_str()))
+        })
 }
 
 impl FamilyDraft {
-    /// A concrete member can be a condition or behavioral operand. A family
-    /// does not identify that individual instance in those dependent facts.
     pub(in super::super) fn has_external_dependents(
         &self,
         records: &BTreeMap<String, Record>,
         prior: &Review,
     ) -> bool {
-        records.iter().any(|(id, r)| {
-            !prior.records.contains_key(id) && !self.members.is_disjoint(&r.requires)
-        })
+        external_member_reference(records, prior, &self.candidate).is_some()
     }
 
     pub(in super::super) fn reconcile<E>(
@@ -88,18 +116,38 @@ impl FamilyDraft {
             Unresolved,
         }
         for conflict in self.conflicts {
-            match parse_stage_response::<Decision>(&review(&conflict.context)?) {
+            let classify = |raw: &str| match parse_stage_response::<Decision>(raw) {
                 Ok(Decision::Covered {
                     member_evidence,
                     family_evidence,
                 }) if !member_evidence.is_empty()
                     && member_evidence.is_subset(&conflict.original)
                     && !family_evidence.is_empty()
-                    && family_evidence.is_subset(&conflict.family) => {}
-                Ok(Decision::Covered { .. }) => return Ok(Err("invalid_indexed_member_citation")),
-                Ok(Decision::SpecialCase) => return Ok(Err("operative_indexed_member_exception")),
-                Ok(Decision::Unresolved) => return Ok(Err("unresolved_concrete_indexed_member")),
-                Err(reason) => return Ok(Err(reason)),
+                    && family_evidence.is_subset(&conflict.family) =>
+                {
+                    Ok(())
+                }
+                Ok(Decision::Covered { .. }) => Err("invalid_indexed_member_citation"),
+                Ok(Decision::SpecialCase) => Err("operative_indexed_member_exception"),
+                Ok(Decision::Unresolved) => Err("unresolved_concrete_indexed_member"),
+                Err(reason) => Err(reason),
+            };
+            let first = review(&conflict.context)?;
+            let mut result = classify(&first);
+            if matches!(
+                result,
+                Err("invalid_indexed_member_citation" | "invalid_response_schema")
+            ) {
+                let context = format!(
+                    "{}\nThe previous response failed validation: {}. Re-evaluate the evidence. Use the actual member and family excerpt numbers, or return unresolved. Previous response: {}",
+                    conflict.context,
+                    result.unwrap_err(),
+                    serde_json::json!(first)
+                );
+                result = classify(&review(&context)?);
+            }
+            if let Err(reason) = result {
+                return Ok(Err(reason));
             }
         }
         Ok(Ok((self.candidate, self.context)))
@@ -360,17 +408,11 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         let mut partial = prior.clone();
         partial.records.insert(id.to_owned(), field.clone());
         if partial.records.remove(&contract).is_some() {
-            partial.records.insert(
-                format!("{subject}:payload_issue"),
-                Record {
-                    evidence: field.evidence.clone(),
-                    requires: BTreeSet::from([subject.clone(), format!("{subject}:operative")]),
-                    finding: Finding::Unknown {
-                        issue:
-                            "A source-backed indexed parameter reopens outgoing payload coverage"
-                                .into(),
-                    },
-                },
+            record_issue(
+                &mut partial.records,
+                &subject,
+                "payload",
+                "A source-backed indexed parameter reopens outgoing payload coverage",
             );
         }
         validate_records(&partial.records, |id| self.base.excerpts.contains_key(id)).ok()?;
@@ -401,6 +443,186 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         bindings
     }
 
+    /// Independent review material for a rejected combined binding. Index
+    /// spelling and starting index are checked against the declaration, and
+    /// open extent and applicability against the clauses that describe them.
+    pub(in super::super) fn binding_witnesses(&self, prefix: &str) -> Option<(String, String)> {
+        let minimum = self.patterns.get(prefix)?;
+        let open = self.open_evidence(prefix);
+        if open.is_empty() {
+            return None;
+        }
+        let mut keys = BTreeSet::new();
+        let mut coverage = BTreeSet::new();
+        for (i, (id, span)) in self.base.ordered().into_iter().enumerate() {
+            if !self.selected.contains(id) {
+                continue;
+            }
+            let quote = &self.base.source[span.clone()];
+            // Example tokens can show spelling but cannot certify a lower bound.
+            let operative = quote
+                .split_once("Example:")
+                .map_or(quote, |(before, _)| before);
+            if indexed_assignments(operative).any(|(name, n)| name == prefix && n == *minimum) {
+                keys.insert(id.to_owned());
+            }
+            if open.contains(&(i + 1)) {
+                coverage.insert(id.to_owned());
+            }
+        }
+        if keys.is_empty() {
+            return None;
+        }
+        keys.extend(coverage.iter().cloned());
+        let shape = serde_json::json!({"key_prefix":prefix,"separator":"=","first_index":minimum});
+        let key = format!(
+            "{}\nOperative key declarations: {}\nProposed key: {shape}",
+            self.context,
+            self.base.context(Some(&keys))
+        );
+        // Include all owned definition fragments in this second review. A
+        // locally supported spelling must not hide a finite or special case.
+        let scope = format!(
+            "{}\n{}",
+            self.base.context(Some(&self.selected)),
+            serde_json::json!({
+                "key":shape,"open_clauses":open,"proposal":{"optional":true,"upper_bound":null}
+            })
+        );
+        Some((key, scope))
+    }
+
+    /// Reconsider a disputed lower bound only when the owned declaration
+    /// actually prints a continuing sequence and the named configuration
+    /// independently establishes the numbering of that same channel.
+    pub(in super::super) fn configured_binding(
+        &self,
+        ir: &SemanticIr,
+        relationships: &BTreeMap<String, Record>,
+        prefix: &str,
+    ) -> Option<String> {
+        use crate::workflows::message_semantics::Relation;
+        let first = *self.patterns.get(prefix)?;
+        let second = first.checked_add(1)?;
+        let subject = self.base.subject();
+        let local = self
+            .selected
+            .iter()
+            .filter(|id| {
+                let quote = &self.base.source[self.base.excerpts[*id].clone()];
+                let before = quote
+                    .split_once("Example:")
+                    .map_or(quote, |(before, _)| before);
+                let mut keys = indexed_assignments(before)
+                    .filter(|(p, _)| *p == prefix)
+                    .map(|(_, n)| n);
+                (before.contains("...") || before.contains('…'))
+                    && keys.next() == Some(first)
+                    && keys.next() == Some(second)
+            })
+            .cloned()
+            .collect::<BTreeSet<_>>();
+        if local.is_empty() {
+            return None;
+        }
+        let mut peers = BTreeMap::new();
+        for r in relationships.values() {
+            let Finding::Structural {
+                fact:
+                    Fact::Relationship {
+                        from,
+                        to,
+                        relation: Relation::UsesConfigurationOf,
+                    },
+            } = &r.finding
+            else {
+                continue;
+            };
+            if from != &subject {
+                continue;
+            }
+            for field in ir.message_semantics.values() {
+                let Some(Fact::Parameter {
+                    message,
+                    binding:
+                        Binding::IndexedKey {
+                            prefix: other,
+                            separator,
+                            domain,
+                        },
+                    ..
+                }) = field.finding.supported_fact()
+                else {
+                    continue;
+                };
+                if message != to
+                    || other != prefix
+                    || separator != "="
+                    || domain.minimum != first
+                    || domain.maximum.is_some()
+                {
+                    continue;
+                }
+                let evidence = r.evidence.union(&field.evidence).collect::<BTreeSet<_>>();
+                let quotes = ir
+                    .graph
+                    .nodes
+                    .iter()
+                    .filter_map(|node| {
+                        let NodeData::Evidence { quote, .. } = &node.data else {
+                            return None;
+                        };
+                        evidence.contains(&node.id).then(|| {
+                            (
+                                node.id.clone(),
+                                crate::utils::stringutils::compact_embedded_data_uris(quote),
+                            )
+                        })
+                    })
+                    .collect::<BTreeMap<_, _>>();
+                if quotes.len() == evidence.len() {
+                    peers.insert(to, quotes);
+                }
+            }
+        }
+        if peers.len() != 1 {
+            return None;
+        }
+        let context = format!(
+            "{}\n{}",
+            self.base.context(Some(&local)),
+            serde_json::json!({
+                "source_of_configuration_and_relationship":peers,"local_key_prefix":prefix,
+                "first_additional_index":first,"local_open_declaration":self.open_evidence(prefix)
+            })
+        );
+        (context.len() <= 20_000).then_some(context)
+    }
+
+    /// The whole-layout draft may have failed for an unrelated field. Its
+    /// single-family domain can still be submitted for independent review.
+    pub(in super::super) fn source_family_value(
+        &self,
+        prior: &Review,
+        prefix: &str,
+    ) -> Option<String> {
+        let drafts = [self.draft_from_enum(), self.draft_from_numbered_families()];
+        let mut groups = drafts
+            .into_iter()
+            .flatten()
+            .flat_map(|draft| draft.groups)
+            .filter(|group| group.prefix == prefix)
+            .chain(self.prior_group(prior, prefix, *self.patterns.get(prefix)?));
+        let mut candidate = groups.next()?;
+        for next in groups {
+            if next.value != candidate.value || next.unit != candidate.unit {
+                return None;
+            }
+            candidate.evidence.extend(next.evidence);
+        }
+        Some(serde_json::json!({"value":candidate.value, "unit":candidate.unit, "evidence":candidate.evidence}).to_string())
+    }
+
     fn concrete_members<'r>(
         &self,
         prior: &'r Review,
@@ -419,6 +641,55 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             serde_json::json!(prefix),
             serde_json::json!(self.concrete_members(prior, prefix))
         )
+    }
+
+    /// A literal assignment alone cannot establish a closed domain. When
+    /// that same literal is enumerated by the source and used on this exact
+    /// key, a proposed domain which cannot express it needs adjudication.
+    fn contradicts_declared_literal(&self, prefix: &str, proposed: &ValueType) -> bool {
+        let Some(declaration) = self.draft_from_enum() else {
+            return false;
+        };
+        let Some(ValueType::CanonicalEnumeration { values }) = declaration
+            .groups
+            .iter()
+            .find(|group| group.prefix == prefix)
+            .map(|g| &g.value)
+        else {
+            return false;
+        };
+        self.selected.iter().any(|id| {
+            let quote = &self.base.source[self.base.excerpts[id].clone()];
+            quote.match_indices('=').any(|(at, _)| {
+                let Some(key) = assigned_key(quote, at) else {
+                    return false;
+                };
+                if !key.strip_prefix(prefix).is_some_and(|suffix| {
+                    !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
+                }) {
+                    return false;
+                }
+                let tail = &quote[at + 1..];
+                let token = tail
+                    .split(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-'))
+                    .next()
+                    .unwrap_or_default();
+                if !values.contains(token) {
+                    return false;
+                }
+                match proposed {
+                    ValueType::CanonicalEnumeration { values: proposed } => {
+                        !proposed.contains(token)
+                    }
+                    ValueType::LogicalInteger {}
+                    | ValueType::LogicalDecimal {}
+                    | ValueType::IntegerEnumeration { .. } => {
+                        token.starts_with(|ch: char| ch.is_ascii_alphabetic())
+                    }
+                    _ => false,
+                }
+            })
+        })
     }
 
     pub(in super::super) fn family_draft(
@@ -495,6 +766,9 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         {
             return Err("unwitnessed_indexed_value_qualification");
         }
+        if self.contradicts_declared_literal(prefix, &answer.value) {
+            return Err("indexed_value_conflicts_with_declared_literals");
+        }
         let subject = self.base.subject();
         let mut revised = prior.clone();
         let concrete = self.concrete_members(prior, prefix);
@@ -514,10 +788,6 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                 }
             }
         }
-        let members = concrete
-            .keys()
-            .map(|id| (**id).clone())
-            .collect::<BTreeSet<_>>();
         for (id, field) in &concrete {
             let Finding::ModelSupported {
                 fact:
@@ -608,7 +878,6 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             candidate,
             context,
             conflicts,
-            members,
         })
     }
 
@@ -720,22 +989,102 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         Ok(true)
     }
 
+    fn excerpt_indices(&self, predicate: impl Fn(&str, &str) -> bool) -> BTreeSet<usize> {
+        self.base
+            .ordered()
+            .iter()
+            .enumerate()
+            .filter(|(_, (id, span))| {
+                self.selected.contains(*id) && predicate(id, &self.base.source[(**span).clone()])
+            })
+            .map(|(index, _)| index + 1)
+            .collect::<BTreeSet<_>>()
+    }
+
+    fn prior_group(&self, prior: &Review, prefix: &str, minimum_index: u64) -> Option<Group> {
+        if let Some((record, value, unit)) = prior.records.values().find_map(|record| {
+            let Fact::Parameter {
+                binding:
+                    Binding::IndexedKey {
+                        prefix: known,
+                        separator,
+                        domain,
+                    },
+                presence: Presence::Optional {},
+                default: None,
+                value,
+                unit,
+                ..
+            } = record.finding.supported_fact()?
+            else {
+                return None;
+            };
+            (known == prefix
+                && separator == "="
+                && domain.minimum == minimum_index
+                && domain.maximum.is_none())
+            .then_some((record, value, unit))
+        }) {
+            let evidence = self.excerpt_indices(|evidence, _| record.evidence.contains(evidence));
+            if !evidence.is_empty() {
+                return Some(Group {
+                    prefix: prefix.to_owned(),
+                    minimum_index,
+                    value: value.clone(),
+                    unit: unit.clone(),
+                    evidence,
+                });
+            }
+        }
+        let domain = IndexDomain {
+            minimum: minimum_index,
+            maximum: None,
+        };
+        let matching: Vec<_> = prior
+            .records
+            .values()
+            .filter_map(|record| {
+                let Fact::Parameter {
+                    binding: Binding::Key { name, .. },
+                    value,
+                    unit,
+                    ..
+                } = record.finding.supported_fact()?
+                else {
+                    return None;
+                };
+                name.strip_prefix(prefix)
+                    .filter(|suffix| domain.contains(suffix))?;
+                Some((record, value, unit))
+            })
+            .collect();
+        let (_, value, unit) = matching.first()?;
+        if matching.len() < 2
+            || !matching
+                .iter()
+                .all(|(_, other, other_unit)| other == value && other_unit == unit)
+        {
+            return None;
+        }
+        let evidence = self.excerpt_indices(|id, quote| {
+            matching
+                .iter()
+                .any(|(record, _, _)| record.evidence.contains(id))
+                || open_patterns(std::iter::once(quote)).get(prefix) == Some(&minimum_index)
+        });
+        Some(Group {
+            prefix: prefix.to_owned(),
+            minimum_index,
+            value: (*value).clone(),
+            unit: (*unit).clone(),
+            evidence,
+        })
+    }
+
     fn draft_from_prior(&self, prior: &Review) -> Option<Proposal> {
         let count = self.position_count?;
-        let excerpt_ids = self.base.ordered();
-        let indices = |predicate: &dyn Fn(&str, &str) -> bool| {
-            excerpt_ids
-                .iter()
-                .enumerate()
-                .filter(|(_, (id, span))| {
-                    self.selected.contains(*id)
-                        && predicate(id, &self.base.source[(**span).clone()])
-                })
-                .map(|(index, _)| index + 1)
-                .collect::<BTreeSet<_>>()
-        };
-        let cardinality_evidence =
-            indices(&|_, quote| minimum_count_hint(std::iter::once(quote)) == Some(count));
+        let cardinality_evidence = self
+            .excerpt_indices(|_, quote| minimum_count_hint(std::iter::once(quote)) == Some(count));
         let positions = (0..count)
             .map(|index| {
                 let (record, value, unit) = prior.records.values().find_map(|record| {
@@ -750,7 +1099,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
                     };
                     (*slot == index).then_some((record, value, unit))
                 })?;
-                let evidence = indices(&|id, _| record.evidence.contains(id));
+                let evidence = self.excerpt_indices(|id, _| record.evidence.contains(id));
                 (!evidence.is_empty()).then(|| Position {
                     index,
                     value: value.clone(),
@@ -762,85 +1111,7 @@ impl<'a, 'doc> Offer<'a, 'doc> {
         let groups = self
             .patterns
             .iter()
-            .map(|(prefix, &minimum_index)| {
-                if let Some((record, value, unit)) = prior.records.values().find_map(|record| {
-                    let Fact::Parameter {
-                        binding:
-                            Binding::IndexedKey {
-                                prefix: known,
-                                separator,
-                                domain,
-                            },
-                        presence: Presence::Optional {},
-                        default: None,
-                        value,
-                        unit,
-                        ..
-                    } = record.finding.supported_fact()?
-                    else {
-                        return None;
-                    };
-                    (known == prefix
-                        && separator == "="
-                        && domain.minimum == minimum_index
-                        && domain.maximum.is_none())
-                    .then_some((record, value, unit))
-                }) {
-                    let evidence = indices(&|evidence, _| record.evidence.contains(evidence));
-                    if !evidence.is_empty() {
-                        return Some(Group {
-                            prefix: prefix.clone(),
-                            minimum_index,
-                            value: value.clone(),
-                            unit: unit.clone(),
-                            evidence,
-                        });
-                    }
-                }
-                let domain = IndexDomain {
-                    minimum: minimum_index,
-                    maximum: None,
-                };
-                let matching: Vec<_> = prior
-                    .records
-                    .values()
-                    .filter_map(|record| {
-                        let Fact::Parameter {
-                            binding: Binding::Key { name, .. },
-                            value,
-                            unit,
-                            ..
-                        } = record.finding.supported_fact()?
-                        else {
-                            return None;
-                        };
-                        name.strip_prefix(prefix)
-                            .filter(|suffix| domain.contains(suffix))?;
-                        Some((record, value, unit))
-                    })
-                    .collect();
-                let (_, value, unit) = matching.first()?;
-                if matching.len() < 2
-                    || !matching
-                        .iter()
-                        .all(|(_, other, other_unit)| other == value && other_unit == unit)
-                {
-                    return None;
-                }
-                let evidence = indices(&|id, quote| {
-                    matching
-                        .iter()
-                        .any(|(record, _, _)| record.evidence.contains(id))
-                        || open_patterns(std::iter::once(quote)).get(prefix) == Some(&minimum_index)
-                });
-                Some(Group {
-                    prefix: prefix.clone(),
-                    minimum_index,
-                    value: (*value).clone(),
-                    unit: (*unit).clone(),
-                    evidence,
-                })
-            })
+            .map(|(prefix, &minimum_index)| self.prior_group(prior, prefix, minimum_index))
             .collect::<Option<Vec<_>>>()?;
         (!cardinality_evidence.is_empty()).then_some(Proposal {
             positions,
@@ -1013,6 +1284,10 @@ impl<'a, 'doc> Offer<'a, 'doc> {
             .map(|group| (group.prefix.clone(), group.minimum_index))
             .collect();
         if indexed != self.patterns
+            || proposal
+                .groups
+                .iter()
+                .any(|g| self.contradicts_declared_literal(&g.prefix, &g.value))
             || indexed.len() != proposal.groups.len()
             || self
                 .position_count

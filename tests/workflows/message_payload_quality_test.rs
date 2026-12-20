@@ -120,3 +120,37 @@ fn partial_integer_omission_default_preserves_other_facts_and_checks_domain() {
             .is_none()
     );
 }
+
+#[test]
+fn an_interval_is_neither_a_pair_of_wire_literals_nor_a_neighboring_keys_domain() {
+    let endpoints = ValueType::IntegerEnumeration {
+        values: [-2, 5].into(),
+    };
+    assert_eq!(
+        endpoint_only_domain("tier=&lt;int -2 to 5&gt;", "tier", &endpoints),
+        Some((-2, 5))
+    );
+    for source in [
+        "Example: tier=<int -2 to 5>",
+        "Tier=<int -2 to 5>",
+        "peer=<int -2 to 5>",
+        "tier=<-2 or 5>",
+        "tier=<int 5 to -2>",
+    ] {
+        assert_eq!(
+            endpoint_only_domain(source, "tier", &endpoints),
+            None,
+            "{source}"
+        );
+    }
+    assert_eq!(
+        endpoint_only_domain(
+            "flag=<int 0 to 1>",
+            "flag",
+            &ValueType::IntegerEnumeration {
+                values: [0, 1].into()
+            }
+        ),
+        None
+    );
+}

@@ -1138,6 +1138,15 @@ impl Batch<'_> {
                     ),
                 });
             }
+            for (field, evidence) in &gaps.interval_conflicts {
+                blockers.push(Blocker {
+                    requirement: "source_integer_interval".into(),
+                    status: "unsupported_representation".into(),
+                    detail: Some(format!(
+                        "{field}; endpoint-only enumeration, source {evidence:?}"
+                    )),
+                });
+            }
             if !gaps.open_key_extensions.is_empty() {
                 blockers.push(Blocker {
                     requirement: "open_key_extension_namespace".into(),
@@ -1731,6 +1740,34 @@ fn render_report(report: &Value) -> String {
         let outcome = &completion["message_outcomes"][id];
         if let Some(blocker) = outcome["primary_blocker"].as_str() {
             writeln!(output, "Primary semantic blocker `{blocker}`.\n").unwrap();
+        }
+        if let Some(work) = outcome["focused_property_work"].as_object() {
+            let reasons = work
+                .values()
+                .filter_map(|v| {
+                    let properties = v["properties"]
+                        .as_array()?
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    let reason = v["remaining_review_reasons"]
+                        .as_array()?
+                        .first()
+                        .and_then(Value::as_str)
+                        .or_else(|| v["scan_outcome"].as_str())?;
+                    Some(format!("{properties} ({reason})"))
+                })
+                .take(3)
+                .collect::<Vec<_>>();
+            if !reasons.is_empty() {
+                writeln!(
+                    output,
+                    "Outstanding properties include {}.\n",
+                    reasons.join(", ")
+                )
+                .unwrap();
+            }
         }
         render_scopes(&mut output, &message["scopes"]);
     }

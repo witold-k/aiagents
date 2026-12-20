@@ -4,6 +4,8 @@
 //! Bounded formalization over already extracted message identities.
 
 use super::*;
+#[path = "message_formalization/behavior.rs"]
+mod behavior;
 #[path = "message_formalization/counted_prefix.rs"]
 mod counted_prefix;
 #[path = "message_formalization/indexed.rs"]
@@ -555,7 +557,7 @@ pub(super) fn assigned_key(source: &str, offset: usize) -> Option<&str> {
 
 /// Retrieve literal candidate selectors in an explicit keyed enumeration.
 /// The grammar of an enumeration alone does not establish a payload variant.
-fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
+pub(super) fn keyed_enumerations(source: &str) -> Vec<(&str, BTreeSet<&str>)> {
     parsed_keyed_enumerations(source, false)
 }
 
@@ -585,37 +587,44 @@ fn parsed_keyed_enumerations(source: &str, explicit_domain: bool) -> Vec<(&str, 
                     label.as_str(),
                     "one of" | "must be one of" | "shall be one of"
                 ))
-            || (choices.contains(',') && choices.contains('|'))
         {
             continue;
         }
-        let choices: Vec<_> = choices
-            .split([',', '|'])
-            .map(|choice| {
-                let choice = choice.trim();
-                ['\'', '"']
-                    .into_iter()
-                    .find_map(|quote| choice.strip_prefix(quote)?.strip_suffix(quote))
-                    .unwrap_or(choice)
-            })
-            .collect();
-        if choices.len() >= 2
-            && choices.len() <= 16
-            && choices.iter().all(|member| {
-                !member.is_empty()
-                    && member.len() <= 48
-                    && member
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
-            })
-        {
-            let distinct: BTreeSet<_> = choices.iter().copied().collect();
-            if distinct.len() == choices.len() {
-                candidates.push((key, distinct));
-            }
+        if let Some(choices) = braced_literals(choices) {
+            candidates.push((key, choices));
         }
     }
     candidates
+}
+
+pub(super) fn braced_literals(choices: &str) -> Option<BTreeSet<&str>> {
+    if choices.contains(',') && choices.contains('|') {
+        return None;
+    }
+    let choices: Vec<_> = choices
+        .split([',', '|'])
+        .map(|choice| {
+            let choice = choice.trim();
+            ['\'', '"']
+                .into_iter()
+                .find_map(|quote| choice.strip_prefix(quote)?.strip_suffix(quote))
+                .unwrap_or(choice)
+        })
+        .collect();
+    if choices.len() >= 2
+        && choices.len() <= 16
+        && choices.iter().all(|member| {
+            !member.is_empty()
+                && member.len() <= 48
+                && member
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+        })
+    {
+        let distinct: BTreeSet<_> = choices.iter().copied().collect();
+        return (distinct.len() == choices.len()).then_some(distinct);
+    }
+    None
 }
 
 fn selector_only_clause(source: &str, key: &str, literal: &str) -> bool {
@@ -2327,134 +2336,13 @@ impl<'a> Offer<'a> {
             records.insert(id, record);
         }
         if let Some(rule) = proposal.rule
-            && let Some(id) = local_id(&format!("{root}:rule"), &rule.id)
             && let Some(parameter) =
                 local_id(&root, &rule.parameter).filter(|id| fields.contains(id))
             && let Some(evidence) = bind(&rule.evidence)
+            && let Some((id, record)) =
+                rule.record(&root, &records[&parameter], parameter, evidence)
         {
-            let copy_request = matches!(rule.effect, RuleEffect::RequestValueChange);
-            let effect = match (rule.effect, rule.state, rule.state_value) {
-                (RuleEffect::DisablePeriodicSending, None, None) => {
-                    Some(Effect::DisablePeriodicSending {})
-                }
-                (RuleEffect::ExecuteImmediately, None, None) => Some(Effect::ExecuteImmediately {}),
-                (RuleEffect::SetState, Some(state), Some(value)) => Some(Effect::SetState {
-                    state,
-                    value: value.into(),
-                }),
-                (RuleEffect::RequestValueChange, Some(state), None)
-                    if rule.equals.is_none() && !rule.absent && rule.before_context.is_none() =>
-                {
-                    Some(Effect::RequestValueChange {
-                        state,
-                        parameter: parameter.clone(),
-                    })
-                }
-                _ => None,
-            };
-            let predicate = match (
-                &records[&parameter].finding,
-                rule.equals,
-                rule.absent,
-                rule.before_context,
-            ) {
-                (
-                    Finding::ModelSupported {
-                        fact: Fact::Parameter { value: domain, .. },
-                    },
-                    Some(value),
-                    false,
-                    None,
-                ) => {
-                    let value = value.into();
-                    domain
-                        .contains_literal(&value)
-                        .then(|| Predicate::ParameterEquals {
-                            parameter: parameter.clone(),
-                            value,
-                        })
-                }
-                (
-                    Finding::ModelSupported {
-                        fact:
-                            Fact::Parameter {
-                                presence: Presence::Optional {} | Presence::Conditional { .. },
-                                ..
-                            },
-                    },
-                    None,
-                    true,
-                    None,
-                ) => Some(Predicate::Absent {
-                    parameter: parameter.clone(),
-                }),
-                (
-                    Finding::ModelSupported {
-                        fact:
-                            Fact::Parameter {
-                                value,
-                                unit,
-                                presence,
-                                ..
-                            },
-                    },
-                    None,
-                    optional_absence,
-                    Some(context),
-                ) if value.is_numeric()
-                    && (!optional_absence || !matches!(presence, Presence::Required {})) =>
-                {
-                    let before = Predicate::LessThan {
-                        parameter: parameter.clone(),
-                        context,
-                        unit: unit.clone(),
-                    };
-                    Some(if optional_absence {
-                        Predicate::Any {
-                            terms: vec![
-                                Predicate::Absent {
-                                    parameter: parameter.clone(),
-                                },
-                                before,
-                            ],
-                        }
-                    } else {
-                        before
-                    })
-                }
-                _ => None,
-            };
-            let context = rule.context_flag.map(|input| Predicate::RuntimeFlag {
-                input,
-                enabled: true,
-                source_condition: rule.scope_witness,
-            });
-            let predicate = match (context, predicate, copy_request) {
-                (Some(context), Some(predicate), false) => Some(Predicate::All {
-                    terms: vec![context, predicate],
-                }),
-                (Some(context), None, true) => Some(context),
-                (None, predicate, false) => predicate,
-                _ => None,
-            };
-            if let Some(effect) = effect
-                && let Some(predicate) = predicate
-            {
-                let fact = Fact::BehaviorRule {
-                    message: root.clone(),
-                    modality: rule.modality,
-                    applicability: Applicability::When { predicate },
-                    effect,
-                };
-                records.insert(
-                    id,
-                    Record {
-                        evidence,
-                        requires: BTreeSet::from([root.clone(), operative_id.clone(), parameter]),
-                        finding: Finding::ModelSupported { fact },
-                    },
-                );
-            }
+            records.insert(id, record);
         }
         if let Some(gate) = proposal.gate
             && let Some(evidence) = bind(&gate.evidence)
@@ -2811,6 +2699,64 @@ impl<'a> Offer<'a> {
             .collect()
     }
 
+    /// Reopen only an unresolved declaration. Conflicting authority and
+    /// rejected anchors require their original contradiction review.
+    pub(super) fn counted_declaration(
+        &self,
+        prior: &Review,
+        rows: &BTreeMap<String, AuthorityRow>,
+    ) -> Option<(Review, String)> {
+        let subject = self.subject();
+        if self.prior_authority_conflict
+            || self.authority_challenge.is_some()
+            || !self.rejected_authority_anchors.is_empty()
+            || self.declaration_proof.len() != 1
+            || rows.len() != 1
+            || !matches!(
+                prior
+                    .records
+                    .get(&format!("{subject}:authority_issue"))?
+                    .finding,
+                Finding::Unknown { .. }
+            )
+            || prior
+                .records
+                .values()
+                .any(|r| r.finding.supported_fact().is_some())
+        {
+            return None;
+        }
+        let (anchor, row) = rows.first_key_value()?;
+        if !self.declaration_proof.contains(anchor) {
+            return None;
+        }
+        let proof = self.ordered().iter().position(|(id, _)| id == anchor)? + 1;
+        let records = self.finish(
+            Proposal {
+                operative: [proof].into(),
+                payload: PayloadCoverage::Partial,
+                fields: Vec::new(),
+                rule: None,
+                gate: None,
+                blank_terminator: None,
+                fields_well_formed: true,
+            },
+            Decision {
+                operative: true,
+                complete_payload: false,
+                accepted: BTreeSet::new(),
+            },
+        );
+        let context = format!("{}\n{}", row.table_context, row.row_context);
+        Some((
+            Review {
+                fingerprint: self.fingerprint(),
+                records,
+            },
+            context,
+        ))
+    }
+
     pub(super) fn authority_fingerprint(&self, rows: &BTreeMap<String, AuthorityRow>) -> String {
         extraction_fingerprint(
             &serde_json::json!(rows).to_string(),
@@ -2835,6 +2781,15 @@ impl<'a> Offer<'a> {
 
     pub(super) fn refinement_fingerprint(&self, prior: &Review) -> String {
         let keys = self.named_refinement_keys(prior);
+        let bound_positions = prior.records.values().any(|r| {
+            matches!(
+                r.finding.supported_fact(),
+                Some(Fact::Parameter {
+                    binding: Binding::Position { .. },
+                    ..
+                })
+            )
+        });
         let prior = serde_json::json!(prior.records).to_string();
         let mut prompts = vec![PAYLOAD_REFINEMENT, prior.as_str()];
         let named = serde_json::json!(keys).to_string();
@@ -2842,6 +2797,9 @@ impl<'a> Offer<'a> {
             prompts.extend([MIXED_PAYLOAD_REFINEMENT, &named]);
         }
         if self.numbered_numeric_hint().is_some() {
+            if bound_positions {
+                prompts.push("preserve declared positional identities and check occupied slots v1");
+            }
             prompts.extend([
                 NUMBERED_TUPLE,
                 NUMBERED_TUPLE_GRAMMAR,
@@ -4109,6 +4067,33 @@ impl<'a> Offer<'a> {
             serde_json::json!(types)
         );
         let mut existing_names = BTreeMap::new();
+        // Preserve the actual operand identities when a counted declaration is
+        // reconstructed from partial records. Identity is independent of the
+        // correctness of a previously inferred unit or presence.
+        let subject = self.subject();
+        for (id, record) in &prior.records {
+            if let Some(Fact::Parameter {
+                message, binding, ..
+            }) = record.finding.supported_fact()
+            {
+                let Binding::Position { index } = binding else {
+                    return Ok(None);
+                };
+                let Some(name) = id.strip_prefix(&format!("{subject}:")) else {
+                    return Ok(None);
+                };
+                if message != &subject
+                    || *index >= types.len()
+                    || local_id(&subject, name).as_ref() != Some(id)
+                    || existing_names.insert(*index, name.to_owned()).is_some()
+                {
+                    return Ok(None);
+                }
+            }
+        }
+        if !replacing_qualifications && !existing_names.is_empty() {
+            input.push_str("\nThe table headings describe the message and its parameter column separately. Check whether each numbered position is occupied on transmission, including positions transmitted with a zero value. Use the measured quantity for each operand and an unspecified unit where the source gives only a reference system.");
+        }
         if replacing_qualifications {
             let subject = self.subject();
             let Some(Fact::PayloadContract { parameters, .. }) = prior
@@ -4118,26 +4103,6 @@ impl<'a> Offer<'a> {
             else {
                 return Ok(None);
             };
-            for id in parameters {
-                let Some(Fact::Parameter {
-                    binding: Binding::Position { index },
-                    ..
-                }) = prior
-                    .records
-                    .get(id)
-                    .and_then(|record| record.finding.supported_fact())
-                else {
-                    return Ok(None);
-                };
-                let Some(name) = id.strip_prefix(&format!("{subject}:")) else {
-                    return Ok(None);
-                };
-                if local_id(&subject, name).as_ref() != Some(id)
-                    || existing_names.insert(*index, name.to_owned()).is_some()
-                {
-                    return Ok(None);
-                }
-            }
             if existing_names.keys().copied().ne(0..types.len()) {
                 return Ok(None);
             }
@@ -4928,42 +4893,8 @@ impl<'a> Offer<'a> {
                         }
                     }
                 }
-                let bind_rule = |mut rule: Rule| {
-                    let copy_request = matches!(rule.effect, RuleEffect::RequestValueChange);
-                    let trigger = match (&rule.equals, rule.absent, &rule.before_context) {
-                        (Some(value), false, None) => {
-                            !copy_request && contains_token(&rule.witness, &value.spelling())
-                        }
-                        (None, true, None) => !copy_request,
-                        (None, _, Some(context)) => !copy_request && !context.trim().is_empty(),
-                        (None, false, None) => copy_request && rule.context_flag.is_some(),
-                        _ => false,
-                    };
-                    if !trigger
-                        || !decision.accepted.contains(&rule.parameter)
-                        || rule.evidence.is_empty()
-                        || !rule.evidence.iter().all(|&n| {
-                            n.checked_sub(1)
-                                .and_then(|i| ordered.get(i))
-                                .is_some_and(|(id, _)| selected.contains(*id))
-                        })
-                    {
-                        return None;
-                    }
-                    let witness =
-                        self.bind_rule_quote(&ordered, &selected, &rule.evidence, &rule.witness)?;
-                    rule.evidence.insert(witness);
-                    match (&rule.context_flag, &rule.scope_witness) {
-                        (Some(input), Some(quote)) if !input.trim().is_empty() => {
-                            let scope =
-                                self.bind_rule_quote(&ordered, &selected, &rule.evidence, quote)?;
-                            rule.evidence.insert(scope);
-                        }
-                        (None, None) => {}
-                        _ => return None,
-                    }
-                    Some(rule)
-                };
+                let bind_rule =
+                    |rule| self.witnessed_rule(rule, &ordered, &selected, &decision.accepted);
                 let approved = serde_json::json!(
                     proposal
                         .fields

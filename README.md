@@ -183,6 +183,14 @@ The revision F qualification includes a matched continuation from nine to eleven
 verified identities and a separate fresh production run.
 [Obligation-driven semantic completeness](docs/reviews/obligation_driven_semantic_completeness.md)
 
+A compatible online continuation can reconsider a rejected indexed binding using
+its spelling, extent and referenced configuration. It can correct the unit and
+sender presence of an existing positional operand while retaining the operand's
+identity and original witnesses. The per-message completion audit records each
+scoped decision, its evidence and whether the current invocation used the
+provider. The [reliable recovery qualification](docs/reviews/reliable_semantic_recovery.md)
+includes exact-input comparisons and instructions for continuing a saved run.
+
 Document-wide runs publish the JSON master under `<stem>_messages-json-ir`
 before Rust generation. Its manifest identifies an immutable snapshot with the
 validated Semantic IR, one JSON file per projected identity, the original

@@ -82,6 +82,7 @@ fn completed_refinement_markers_and_interrupted_attempts_have_distinct_retry_rul
         provider_calls: 2,
         issues: Vec::new(),
         pending_framing: None,
+        previous_decisions: BTreeMap::new(),
         outcome: AttemptOutcome::Admitted { binding: None },
     };
     let stored = serde_json::to_string(&admitted).unwrap();
@@ -261,4 +262,24 @@ fn role_only_crosscheck_is_limited_to_a_misbound_descriptive_label() {
     ] {
         assert!(!descriptive_allocation_labels(&rejected, &expected));
     }
+}
+
+#[test]
+fn legacy_model_receipts_remain_usable_and_new_negative_reviews_track_the_provider() {
+    assert!(compatible_profile(
+        "model_limits",
+        "v2/model_limits/provider-one"
+    ));
+    assert!(!compatible_profile(
+        "other_limits",
+        "v2/model_limits/provider-one"
+    ));
+    assert!(!compatible_profile(
+        "v2/model_limits/provider-one",
+        "v2/model_limits/provider-two"
+    ));
+    assert!(compatible_profile(
+        "v2/model_limits/provider-one",
+        "v2/model_limits/provider-one"
+    ));
 }

@@ -61,6 +61,9 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Equivalence grouping must preserve conditions, scope, modality, negation, conflicts and all evidence. Do not promote diagnostic hypotheses into verified facts.
 - Keep diagnostic reports separate from authoritative outputs. An LLM judgment is not a formal proof.
 
+- Qualify autonomous recovery on byte-identical copies of a degraded checkpoint, including persisted negative decisions. Distinguish controlled response histories from original production inputs.
+- Scope persisted negative reviews to the proposal, evidence, validation strategy and inference profile. Report waiting prerequisites and no-change scans separately from interpreted or independently reviewed semantic facts.
+
 ## Generated Rust protocol libraries
 
 - Publish a complete standalone Cargo library by default from the validated JSON master. Full and selective generation must work offline with the exact dependency closure and preserve case-sensitive source identities.

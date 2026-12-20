@@ -81,7 +81,7 @@ impl PositionalSlot {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub(super) struct PayloadGaps<'a> {
     pub(super) named: BTreeSet<&'a str>,
     pub(super) indexed: BTreeSet<String>,
@@ -95,6 +95,8 @@ pub(super) struct PayloadGaps<'a> {
     pub(super) named_presence_groups: BTreeSet<String>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub(super) open_key_extensions: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) interval_conflicts: BTreeMap<String, BTreeSet<String>>,
     pub(super) named_presence: BTreeSet<&'a str>,
 }
 
@@ -109,6 +111,7 @@ impl PayloadGaps<'_> {
             && self.numeric_positions.is_empty()
             && self.named_enumerations.is_empty()
             && self.named_presence.is_empty()
+            && self.interval_conflicts.is_empty()
             && self.open_key_extensions.is_empty()
             && self.named_presence_groups.is_empty()
     }
@@ -804,6 +807,14 @@ impl<'a> Catalogue<'a> {
                 }
             }
         }
+        for (key, domains) in self.paired_braced_domains(message) {
+            let proof = witnesses.entry(key).or_default();
+            for cell in domains {
+                if !proof.contains(&cell.span) {
+                    proof.push(cell.span);
+                }
+            }
+        }
         witnesses
     }
 
@@ -925,12 +936,22 @@ impl<'a> Catalogue<'a> {
             return true;
         }
         let mut gaps = self.payload_gaps(ir, entity, message);
+        if !gaps.interval_conflicts.is_empty() {
+            gaps.interval_conflicts.clear();
+            if self
+                .issue_for_gaps(ir, entity, message, gaps.clone())
+                .as_ref()
+                == Some(record)
+            {
+                return true;
+            }
+        }
         let original = self.literal_key_domains(message);
         // Old receipts can omit domains recovered from neighboring physical
         // rows. Reconstruct the prior obligation subset exactly. Readiness
         // always uses the complete current source check.
         let prior_domains = self.described_key_domains(message);
-        let mut old_domains = self.payload_gaps(ir, entity, message);
+        let mut old_domains = gaps.clone();
         old_domains
             .named_enumerations
             .retain(|name| !prior_domains.contains_key(name) || original.contains_key(name));
@@ -1035,6 +1056,7 @@ impl<'a> Catalogue<'a> {
             )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
+        evidence.extend(gaps.interval_conflicts.values().flatten().cloned());
         if !gaps.named_presence_groups.is_empty() {
             evidence.extend(
                 self.named_presence_groups(message, &subject)
@@ -1077,6 +1099,9 @@ impl<'a> Catalogue<'a> {
         );
         if !gaps.named_presence_groups.is_empty() {
             issue.push_str(". The source requires a choice among named fields. Independent field presence does not express this constraint.");
+        }
+        if !gaps.interval_conflicts.is_empty() {
+            issue.push_str(&format!(". Endpoint-only enumerations omit the interior of a declared integer interval: {:?}.",gaps.interval_conflicts.keys().collect::<Vec<_>>()));
         }
         if !gaps.open_key_extensions.is_empty() {
             issue.push_str(". The source permits vendor-defined keyed extensions that the typed contract cannot represent.");
@@ -1327,7 +1352,24 @@ impl<'a> Catalogue<'a> {
                 })
                 .collect()
         };
+        let mut interval_conflicts = BTreeMap::<String, BTreeSet<String>>::new();
+        for (binding, value, ..) in &bindings {
+            let Binding::Key { name, .. } = binding else {
+                continue;
+            };
+            for cell in self.payload_cells(message) {
+                if let Some((low, high)) =
+                    message_payload_quality::endpoint_only_domain(cell.quote, name, value)
+                {
+                    interval_conflicts
+                        .entry(format!("{name} = {low}..={high}"))
+                        .or_default()
+                        .insert(message_formalization::evidence_id(cell.span));
+                }
+            }
+        }
         PayloadGaps {
+            interval_conflicts,
             named_presence_groups: self.named_presence_groups(message,subject).into_keys().collect(),
             open_key_extensions: self.payload_cells(message).filter(|cell|admits_vendor_defined_keys(cell.quote))
                 .map(|cell|format!("evidence:{}:{}",cell.span.start,cell.span.end)).collect(),
@@ -1526,24 +1568,13 @@ impl<'a> Catalogue<'a> {
         let mut rows=self.payload_rows(message).filter_map(|row| {
             let mut lists=BTreeMap::new();
             for cell in &row.cells {
-                let lower=cell.quote.to_ascii_lowercase();
-                let mut markers=lower.match_indices("(optional");
-                let Some((at,_))=markers.next().filter(|_|markers.next().is_none()) else {continue};
-                let Some(close)=lower[at..].find(')') else {continue};
-                let end=at+close+1;
-                let marker=&lower[at..end];
-                let kind=match marker {
-                    "(optional)" => "wire_list",
-                    "(optional key-value format parameters)"|"(optional key-value pairs)"|"(optional key value pairs)"|"(optional named parameters)"=>"descriptions",
-                    _=>continue
-                };
-                let (before,after)=(&cell.quote[..at],&cell.quote[end..]);
+                let Some((kind, before, marker, after)) = optional_section(cell.quote) else { continue };
                 let mentions=|text:&str,key:&str| if kind=="wire_list" {
                     text.match_indices(key).any(|(at,_)|!text[..at].ends_with(|c:char|c.is_ascii_alphanumeric() || c=='_') && text[at+key.len()..].trim_start().starts_with('='))
                 } else { text.contains(&format!("({key})")) };
                 if !primary.iter().all(|key|mentions(before,key) && !mentions(after,key)) ||
                    !optional.iter().all(|key|mentions(after,key) && !mentions(before,key)) {continue;}
-                let slice=serde_json::json!({"cell":[cell.span.start,cell.span.end],"before":before,"marker":&cell.quote[at..end],"after":after});
+                let slice=serde_json::json!({"cell":[cell.span.start,cell.span.end],"before":before,"marker":marker,"after":after});
                 if lists.insert(kind,slice).is_some() {return None;}
             }
             (lists.len()==2).then(||serde_json::json!(lists))
@@ -1587,6 +1618,70 @@ impl<'a> Catalogue<'a> {
         presence
     }
 
+    /// A named group can follow positional operands. Check an existing binding
+    /// against both the field-list marker and the corresponding description
+    /// marker. Missing keys already have a separate source inventory.
+    pub(super) fn bound_named_presence(
+        &self,
+        message: &MessageProjection,
+        records: &BTreeMap<String, Record>,
+        subject: &str,
+    ) -> BTreeMap<&'a str, Vec<(bool, &'a Range<usize>)>> {
+        use crate::workflows::message_semantics::{Binding, Fact};
+        let mut presence = self.named_presence(message);
+        let keys: BTreeSet<_> = payload_fields(records, subject)
+            .filter_map(|field| match field.finding.supported_fact()? {
+                Fact::Parameter {
+                    message,
+                    binding: Binding::Key { name, .. },
+                    ..
+                } if message == subject => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        if keys.is_empty() {
+            return presence;
+        }
+        let domains = self.paired_braced_domains(message);
+        for row in self.payload_rows(message) {
+            let Some([_, _, _, fields]) = self.count_and_field_cells(row) else {
+                continue;
+            };
+            let Some(("wire_list", _, _, tail)) = optional_section(fields.quote) else {
+                continue;
+            };
+            for (name, _) in message_formalization::keyed_enumerations(tail) {
+                let Some(proof) = domains.get(name).filter(|_| keys.contains(name)) else {
+                    continue;
+                };
+                for description in &row.cells {
+                    let Some(("descriptions", before, _, after)) =
+                        optional_section(description.quote)
+                    else {
+                        continue;
+                    };
+                    let marker = format!("({name})");
+                    if before.contains(&marker)
+                        || !after.contains(&marker)
+                        || description.column == fields.column
+                        || ![fields.span, description.span]
+                            .iter()
+                            .all(|span| proof.iter().any(|w| w.span == *span))
+                    {
+                        continue;
+                    }
+                    let entries = presence.entry(name).or_default();
+                    for span in [fields.span, description.span] {
+                        if !entries.contains(&(true, span)) {
+                            entries.push((true, span));
+                        }
+                    }
+                }
+            }
+        }
+        presence
+    }
+
     pub(super) fn uncovered_named_presence(
         &self,
         message: &MessageProjection,
@@ -1597,7 +1692,7 @@ impl<'a> Catalogue<'a> {
         if records.contains_key(&format!("{subject}:payload_alternatives")) {
             return BTreeSet::new();
         }
-        self.named_presence(message)
+        self.bound_named_presence(message, records, subject)
             .into_iter()
             .filter_map(|(name, witnesses)| {
                 let covered = payload_fields(records, subject).any(|record| {
@@ -1627,7 +1722,7 @@ impl<'a> Catalogue<'a> {
         if gaps.is_empty() {
             return None;
         }
-        let annotated = self.named_presence(message);
+        let annotated = self.bound_named_presence(message, records, subject);
         let evidence = gaps
             .iter()
             .flat_map(|name| &annotated[name])
@@ -2525,6 +2620,33 @@ fn illustrative_sections<'a>(headings: &[(&'a Range<usize>, &str)]) -> Vec<&'a R
         }
     }
     examples
+}
+
+/// Split a single explicit declaration section. Later qualifiers make its
+/// extent ambiguous and are left for separate review.
+fn optional_section(text: &str) -> Option<(&'static str, &str, &str, &str)> {
+    let lower = text.to_ascii_lowercase();
+    let mut markers = lower.match_indices("(optional");
+    let (at, _) = markers.next()?;
+    if markers.next().is_some() {
+        return None;
+    }
+    let end = at + lower[at..].find(')')? + 1;
+    let kind = match &lower[at..end] {
+        "(optional)" => "wire_list",
+        "(optional key-value format parameters)"
+        | "(optional key-value pairs)"
+        | "(optional key value pairs)"
+        | "(optional named parameters)" => "descriptions",
+        _ => return None,
+    };
+    if ["(required", "(mandatory", "(conditional"]
+        .iter()
+        .any(|s| lower[end..].contains(s))
+    {
+        return None;
+    }
+    Some((kind, &text[..at], &text[at..end], &text[end..]))
 }
 
 fn payload_fields<'a>(

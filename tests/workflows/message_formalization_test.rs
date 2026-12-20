@@ -2250,3 +2250,65 @@ fn a_field_locator_repair_cannot_replace_the_value_or_guess_an_original_excerpt(
     assert_eq!(field.evidence, [1].into());
     assert!(matches!(field.value, FieldValue::Integer));
 }
+
+#[test]
+fn a_newly_bound_scalar_reopens_only_its_source_witnessed_behavior() {
+    let source = offer();
+    let mut payload: serde_json::Value = serde_json::from_str(PROPOSAL).unwrap();
+    let rule = payload.as_object_mut().unwrap().remove("rule").unwrap();
+    let prior = source
+        .interpret_with(|prompt, _| {
+            Ok::<_, ()>(match prompt {
+                PROPOSE => payload.to_string(),
+                RULE_PROPOSE | TIMING_PROPOSE => "null".to_owned(),
+                _ => "1".to_owned(),
+            })
+        })
+        .unwrap();
+    assert!(source.scalar_condition(&prior).is_some());
+    let (operand, context) = source
+        .scalar_behavior_context(&prior)
+        .expect("existing field with a conditional source clause");
+    let run = |proposal: &serde_json::Value, decision: bool| {
+        source
+            .scalar_behavior_with(&prior, &operand, &context, |prompt, _, _, review| {
+                Ok::<_, ()>(if review {
+                    assert_eq!(prompt, RULE_REVIEW);
+                    serde_json::json!({"entailed":decision}).to_string()
+                } else {
+                    assert_eq!(prompt, RULE_PROPOSE);
+                    proposal.to_string()
+                })
+            })
+            .unwrap()
+    };
+    let recovered = run(&rule, true).unwrap();
+    assert!(source.scalar_behavior_context(&recovered).is_none());
+    let root = source.subject();
+    assert!(
+        recovered.records[&format!("{root}:rule:suppress")]
+            .requires
+            .contains(&format!("{root}:interval"))
+    );
+    for (id, field) in &prior.records {
+        if id != &format!("{root}:behavior_issue") {
+            assert_eq!(recovered.records.get(id), Some(field));
+        }
+    }
+    assert_eq!(
+        run(&rule, false).unwrap_err(),
+        "independent_behavior_review_rejected"
+    );
+    for (property, wrong) in [
+        ("parameter", serde_json::json!("unbound")),
+        ("witness", serde_json::json!("0 means keep reporting")),
+        ("evidence", serde_json::json!([999])),
+    ] {
+        let mut disputed = rule.clone();
+        disputed[property] = wrong;
+        assert_eq!(
+            run(&disputed, true).unwrap_err(),
+            "scalar_behavior_condition_or_binding_unwitnessed"
+        );
+    }
+}
