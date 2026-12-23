@@ -147,6 +147,18 @@ def generation_fingerprint(content):
     return f"{result:016x}"
 
 
+def snapshot_independent_metadata(package, master):
+    """Check the snapshot references and expose every other README byte and metadata field."""
+    metadata = json.loads((package / "generation.json").read_bytes())
+    snapshot = metadata.pop("master_snapshot")
+    assert snapshot == Path(json.loads(master.read_bytes())["semantic_ir"]).parent.name
+    readme = (package / "README.md").read_bytes()
+    marker = f"Validated JSON master snapshot `{snapshot}`".encode()
+    assert readme.count(marker) == 1
+    assert metadata["file_fingerprints"].pop("README.md") == generation_fingerprint(readme)
+    return readme.split(marker), metadata
+
+
 def run(tool, master, output, message):
     subprocess.run(
         [tool, "--generate-from-json", master, "--output", output, *(["--message", message] if message else [])],

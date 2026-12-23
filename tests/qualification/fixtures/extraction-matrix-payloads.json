@@ -1,0 +1,29 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "complete_payload_references": ["A", "r"],
+  "shared": [[64497, 64827], [65070, 65919]],
+  "sections": {"ordinary messages": [[67321, 67659], [91343, 91523], [114085, 114270], [114703, 114939], [143135, 143185], [143325, 143389], [146543, 146584], [147894, 147948]]},
+  "cases": {
+    "A": {"section": "ordinary messages", "row": [67498, 67659], "regions": [[64497, 64827], [65070, 65919], [67321, 67659], [143135, 143185], [143325, 143389]], "targets": {
+      "sender_receiver": ["Give the sender and recipient in the order shown by the named original direction, using modem or antenna in lowercase, separated by a comma.", "modem,antenna", "Messages from Modem to Antenna Controller"],
+      "count": ["What number of positions is declared in this outgoing definition? Give the integer.", "1", "<td>1</td>"],
+      "interval_type": ["What type of interval occupies the declared position? Copy the short source type.", "int", "int interval, seconds"],
+      "interval_unit": ["What unit is printed for the interval? Copy the source word.", "seconds", "int interval, seconds"],
+      "interval_presence": ["Is that position required or optional for the defined outgoing message? Give one word.", "required", ["Each type of message requires a minimum number of parameters", "<td>1</td>"]],
+      "zero_behavior": ["What does the source say zero means? Copy the short phrase.", "never repeat", "0 means never repeat"],
+      "example_payload": ["Copy the canonical example including selector and payload, excluding comments and terminator.", "A 10", "A 10 # Alive"],
+      "fixed_interval": ["What fixed positive value must be sent in every A frame? Give null if none is imposed.", null, null]
+    }},
+    "r": {"section": "ordinary messages", "row": [114703, 114777], "regions": [[64497, 64827], [65070, 65919], [91343, 91523], [114085, 114270], [114703, 114939], [146543, 146584], [147894, 147948]], "targets": {
+      "sender_receiver": ["Give the sender and recipient in the order shown by the named original direction, using modem or antenna in lowercase, separated by a comma.", "antenna,modem", "Messages from Antenna Controller to Modem"],
+      "count": ["What number of positions is declared in this outgoing definition? Give the integer.", "2", "2 int frequency MHz"],
+      "frequency_type": ["Which short source type is printed for the first position?", "int", "int frequency MHz"],
+      "frequency_unit": ["What unit is printed for the first position? Copy its symbol.", "MHz", "Frequency is in MHz."],
+      "selector_type": ["Which short source type is printed for the second position?", "string", "string Reference Used By"],
+      "required_positions": ["Give the number of required positions for the defined outgoing message as an integer.", "2", ["Each type of message requires a minimum number of parameters", "2 int frequency MHz"]],
+      "selector_domain": ["Which codes are explicitly enumerated for the second position? Copy every distinct code in ascending case-sensitive order, separated by commas without spaces.", "B,R,T", ["string Reference Used By: R, T,", "or B (for example"]],
+      "example_payload": ["Copy the canonical example including selector and payload, excluding comments and terminator.", "r 10 B", "r 10 B # reference frequency"],
+      "fixed_frequency": ["What fixed frequency must every r frame carry? Give null if none is imposed.", null, null]
+    }}
+  }
+}

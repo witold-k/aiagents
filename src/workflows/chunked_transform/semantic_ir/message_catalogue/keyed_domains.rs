@@ -6,6 +6,35 @@
 
 use super::*;
 
+pub(super) fn complete_meanings(
+    values: &BTreeSet<&str>,
+    witnesses: &[DomainWitness<'_>],
+) -> Option<(BTreeMap<String, String>, BTreeSet<String>)> {
+    let mut labels = BTreeMap::new();
+    let mut evidence = BTreeSet::new();
+    for witness in witnesses {
+        let Some((literal, label)) = witness.assignment else {
+            continue;
+        };
+        if labels
+            .insert(literal, label)
+            .is_some_and(|earlier| earlier != label)
+        {
+            return None;
+        }
+        evidence.insert(message_formalization::evidence_id(witness.span));
+    }
+    labels.keys().copied().eq(values.iter().copied()).then(|| {
+        (
+            labels
+                .into_iter()
+                .map(|(value, label)| (value.to_owned(), label.to_owned()))
+                .collect(),
+            evidence,
+        )
+    })
+}
+
 fn alternatives(text: &str) -> Option<BTreeSet<&str>> {
     let (intro, tail) = text.trim().split_once('{')?;
     let (keyword, placeholder) = intro.trim().split_once(' ')?;
@@ -107,10 +136,12 @@ impl<'a> Catalogue<'a> {
                         DomainWitness {
                             values: wire.clone(),
                             span: fields.span,
+                            assignment: None,
                         },
                         DomainWitness {
                             values: listed,
                             span: description.span,
+                            assignment: None,
                         },
                     ]);
                 }
@@ -134,13 +165,17 @@ impl<'a> Catalogue<'a> {
                 if !known.contains(key) {
                     continue;
                 }
-                let Some(description) = row
+                let marker = format!("({key})");
+                let mut descriptions = row
                     .cells
                     .iter()
-                    .find(|c| c.column != binding.column && c.quote.contains(&format!("({key})")))
-                else {
+                    .filter(|cell| cell.column != binding.column && cell.quote.contains(&marker));
+                let Some(description) = descriptions.next() else {
                     continue;
                 };
+                let unique_description = descriptions.next().is_none()
+                    && description.quote.match_indices(&marker).count() == 1
+                    && !description.quote.to_ascii_lowercase().contains("example");
                 // Alternative spellings recorded after this binding belong
                 // only to consecutive rows in the same table and column.
                 let mut assignments = BTreeMap::new();
@@ -160,23 +195,30 @@ impl<'a> Catalogue<'a> {
                     };
                     let printed = if offset == 0 {
                         cell.quote
-                            .split_once(&format!("({key})"))
+                            .split_once(&marker)
                             .map(|(_, tail)| tail)
                             .unwrap_or_default()
                     } else {
                         cell.quote
                     };
                     let assignment = printed.split_once('=').and_then(|(lhs, meaning)| {
-                        let lhs = lhs.rsplit(',').next()?.trim();
-                        (!meaning.trim().is_empty()
-                            && !lhs.is_empty()
-                            && lhs
+                        let literal = lhs.rsplit(',').next()?.trim();
+                        let meaning = meaning.trim();
+                        (!meaning.is_empty()
+                            && !literal.is_empty()
+                            && literal
                                 .chars()
                                 .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-')))
-                        .then_some(lhs)
+                        .then_some((
+                            literal,
+                            (unique_description
+                                && offset < binding.rowspan
+                                && (offset == 0 || lhs.trim() == literal))
+                                .then_some(meaning),
+                        ))
                     });
-                    if let Some(literal) = assignment {
-                        if assignments.insert(literal, cell.span).is_some() {
+                    if let Some((literal, meaning)) = assignment {
+                        if assignments.insert(literal, (cell.span, meaning)).is_some() {
                             declared = None;
                             break;
                         }
@@ -216,11 +258,23 @@ impl<'a> Catalogue<'a> {
                 // Differing case is retained as two original witnesses. The
                 // existing conflict gate requires exact, case-sensitive equality.
                 let entries = domains.entry(key).or_default();
-                entries.push(DomainWitness { values: wire, span });
-                for span in std::iter::once(binding.span).chain(assignments.values().copied()) {
+                entries.push(DomainWitness {
+                    values: wire,
+                    span,
+                    assignment: None,
+                });
+                entries.push(DomainWitness {
+                    values: names.clone(),
+                    span: binding.span,
+                    assignment: None,
+                });
+                for (literal, (witness, meaning)) in assignments {
                     entries.push(DomainWitness {
                         values: names.clone(),
-                        span,
+                        span: witness,
+                        assignment: meaning
+                            .filter(|_| span == binding.span)
+                            .map(|meaning| (literal, meaning)),
                     });
                 }
             }

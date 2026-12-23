@@ -258,6 +258,33 @@ fn a_malformed_reference_does_not_remove_a_source_grounded_sibling() {
 }
 
 #[test]
+fn rejected_duplicate_locators_offer_only_unambiguous_original_segments() {
+    let source = "First evidence.\n\nSecond evidence.";
+    for (fields, expected) in [
+        (r#""segment_id":"S1","segment_id":"S1""#, Some("S1")),
+        (r#""segment_id":"S1","segment_id":"S2""#, None),
+        (r#""segment_id":"S2","segment_id":"S1""#, None),
+        (r#""segment_id":"S1","segment_id":null"#, None),
+        (r#""segment_id":"absent","segment_id":"absent""#, None),
+    ] {
+        let reply = format!(
+            r#"{{"facts":[{{"statement":"Do not admit this interpretation.",{fields}}},{{"statement":"Second evidence.","segment_id":"S2"}}]}}"#
+        );
+        let (valid, rejected) =
+            stage_window_assertions(&reply, source, 0..source.len(), "w-", 0).unwrap();
+        assert_eq!(valid.len(), 1);
+        assert_eq!(valid[0].facts[0].statement, "Second evidence.");
+        assert_eq!(rejected.len(), 1);
+        assert_eq!(rejected[0].reason, StagingRejectionReason::MalformedEntry);
+        let segments = schema_recovery_segments(source, &rejected);
+        assert_eq!(
+            segments.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
+            expected.into_iter().collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
 fn a_live_rejected_interpretation_can_recover_only_verbatim_evidence_in_its_original_segment() {
     let source = include_str!("fixtures/rejected-extraction/numbered-segment.txt");
     let invalid = include_str!("fixtures/rejected-extraction/rejected-entry.json");
@@ -278,7 +305,8 @@ fn a_live_rejected_interpretation_can_recover_only_verbatim_evidence_in_its_orig
     assert_eq!(segments.len(), 1);
     let exact = "Time is specified as (seconds since the GPS epoch).";
     let recovery = serde_json::json!({"facts":[
-        {"statement":kept,"segment_id":"S1"},{"statement":exact,"segment_id":"S1"},
+        {"statement":kept,"segment_id":"S1"}, {"statement":42,"segment_id":"S1"},
+        {"statement":exact,"segment_id":"S1"},
         {"statement":"GPS time is mandatory.","segment_id":"S1"},{"statement":exact,"segment_id":"S99"},
         {"statement":exact,"segment_id":"S1"}
     ]}).to_string();

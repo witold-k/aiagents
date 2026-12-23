@@ -556,7 +556,10 @@ impl SemanticIr {
         let unresolved_messages: usize = blockers
             .iter()
             .filter(|(reason, _)| {
-                !matches!(**reason, "reserved_declaration" | "illustrative_occurrence")
+                !matches!(
+                    **reason,
+                    "reserved_declaration" | "illustrative_occurrence" | "supplemental_reference"
+                )
             })
             .map(|(_, count)| count)
             .sum();
@@ -663,6 +666,24 @@ impl SemanticIr {
             pending_properties.len(),
             &dispositions,
         );
+        let syntax = completion
+            .ir
+            .message_semantics
+            .get(message_wire::SYNTAX_RECORD);
+        let (short, tail, comment) = match syntax.and_then(|record| record.finding.supported_fact())
+        {
+            Some(Fact::TextWireSyntax {
+                short,
+                tail,
+                comment,
+                ..
+            }) => (*short, *tail, *comment),
+            _ => (None, None, None),
+        };
+        let receive_attempt = completion
+            .checkpoint
+            .message_completion_attempts
+            .get(message_wire::SYNTAX_TARGET);
         let report = json!({
             "stop": stop,
             "passes": passes,
@@ -687,6 +708,18 @@ impl SemanticIr {
                 "shared_text_framing": {
                     "complete": matches!(message_wire_rust::fact(completion.ir,message_framing::RECORD), Some(Fact::Framing { .. })),
                     "retained_properties": completion.ir.message_semantics.keys().filter(|id|message_framing::is_property(id)).collect::<Vec<_>>(),
+                    "receive_policies": {
+                        "complete": short.is_some() && tail.is_some() && comment.is_some(),
+                        "short_message": short,
+                        "trailing_fields": tail,
+                        "comment_body": comment,
+                        "syntax_evidence": syntax.map(|record| &record.evidence),
+                        "shared_syntax_attempt": receive_attempt.map(|attempt| json!({
+                            "fingerprint": attempt.fingerprint,
+                            "outcome": attempt.outcome,
+                            "issues": attempt.issues,
+                        })),
+                    },
                 },
             },
             "semantic_record_changes_across_completed_passes": {
@@ -1541,6 +1574,7 @@ impl<'document> Completion<'document, '_> {
                 RequirementStatus::Conflicting => Some("conflicting_local_identity"),
                 RequirementStatus::Unresolved => Some("unresolved_local_identity"),
                 _ if authority == Some(message_catalogue::DeclarationRole::Reserved) => Some("reserved_declaration"),
+                _ if authority == Some(message_catalogue::DeclarationRole::SupplementalReference) => Some("supplemental_reference"),
                 _ if authority == Some(message_catalogue::DeclarationRole::Illustrative) => Some("illustrative_occurrence"),
                 _ if authority.is_some() => Some("operative_declaration_authority"),
                 _ => None,
@@ -1565,7 +1599,7 @@ impl<'document> Completion<'document, '_> {
                 }
             }).or_else(|| self.blocked.get(id).map(String::as_str));
             let mut requirements = BTreeMap::new();
-            if !matches!(authority,Some(message_catalogue::DeclarationRole::Reserved | message_catalogue::DeclarationRole::Illustrative | message_catalogue::DeclarationRole::Historical | message_catalogue::DeclarationRole::Header)) {
+            if !matches!(authority,Some(message_catalogue::DeclarationRole::Reserved | message_catalogue::DeclarationRole::SupplementalReference | message_catalogue::DeclarationRole::Illustrative | message_catalogue::DeclarationRole::Historical | message_catalogue::DeclarationRole::Header)) {
                 let operative = has(&format!("{subject}:operative"));
                 requirements.insert("local_identity", identity);
                 requirements.insert("operative_declaration", if authority.is_none() && operative { RequirementStatus::Resolved } else { RequirementStatus::Unresolved });
@@ -1966,7 +2000,7 @@ impl<'document> Completion<'document, '_> {
             message.wire_discriminator,
             Some(message_identifier::IdentifierAssessment::ModelSupported { .. })
         ) || catalogue.authority_gap(message).is_some()
-            || catalogue.counted_position_column(message).is_none()
+            || catalogue.counted_size(message).is_none()
         {
             return Ok(());
         }
@@ -3129,6 +3163,7 @@ impl<'document> Completion<'document, '_> {
         subject: &str,
     ) -> Result<(), super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently verify the proposed exact enumeration for this one named field. Check that the selected operative clauses define a closed exhaustive value set for this exact wire key. Confirm that examples, alternative layouts and later extension rules do not change the domain. Confirm all other field qualifications are preserved. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const NEW_FIELD_AUDIT: &str = r#"Independently verify the proposed new sender field using the original declaration and its owned continuation cells. Judge this field in isolation from the completeness of the payload. Check the exact wire key, separator, outgoing presence, defaults and applicable conditions. Follow a presence heading into its continuation rows only where the heading still applies. Read the wire value list and accompanying descriptions together. Compare every literal with its exact case and check for additional allowed values, conflicting definitions and any qualifications missing from the proposal. Reply exactly {"entailed":true} or {"entailed":false}."#;
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
@@ -3168,11 +3203,16 @@ impl<'document> Completion<'document, '_> {
                     })?;
                     let context = offer.field_repair_context(&prior, &candidate, &id, &evidence)?;
                     let target = format!("named_enumeration_review:{entity}:{name}");
+                    let prompt = if prior.records.contains_key(&id) {
+                        AUDIT
+                    } else {
+                        NEW_FIELD_AUDIT
+                    };
                     (!self
-                        .refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])))
+                        .refinement_finished(&target, &extraction_fingerprint(&context, &[prompt])))
                     .then_some(PayloadAudit {
                         target,
-                        prompt: AUDIT,
+                        prompt,
                         context,
                         note: "source_bound_named_enumeration_repair",
                         candidate,
@@ -3287,10 +3327,25 @@ impl<'document> Completion<'document, '_> {
         // A numbered type column can ground reassembly after separate field
         // reviews. Keep both exhaustive layout and domain audits below.
         if counted_complete.is_none()
-            && let Some((count, _, _))=catalogue.counted_position_column(message)
+            && let Some(count)=catalogue.counted_size(message)
             && (0..count).all(|n| prior.records.values().any(|r| matches!(r.finding.supported_fact(),Some(Fact::Parameter{message,binding:crate::workflows::message_semantics::Binding::Position{index},..}) if *index==n && message==subject)))
             {
             counted_complete=message_payload_composition::compose_counted_positions(&prior,subject);
+        }
+        if counted_complete.is_none()
+            && catalogue.joined_contract(message).is_some()
+            && let Some(record) = prior.records.get(&format!("{subject}:payload_contract"))
+            && !record.finding.is_reviewed()
+            && !catalogue
+                .joined_contract_gaps(message, subject, &prior.records)
+                .is_empty()
+        {
+            let mut fields = prior.clone();
+            fields
+                .records
+                .remove(&format!("{subject}:payload_contract"));
+            counted_complete =
+                message_payload_composition::compose_counted_positions(&fields, subject);
         }
         let counted_layout = counted_complete.is_some();
         let Some(candidate) =
@@ -3575,6 +3630,16 @@ impl<'document> Completion<'document, '_> {
         prior: FormalizationReview,
         audit: PayloadAudit,
     ) -> Result<bool, super::super::WorkflowResult> {
+        self.review_payload_change(entity, prior, audit, false)
+    }
+
+    fn review_payload_change(
+        &mut self,
+        entity: &str,
+        prior: FormalizationReview,
+        audit: PayloadAudit,
+        constrained_verdict: bool,
+    ) -> Result<bool, super::super::WorkflowResult> {
         let PayloadAudit {
             target,
             prompt,
@@ -3582,12 +3647,38 @@ impl<'document> Completion<'document, '_> {
             note,
             candidate,
         } = audit;
-        let fingerprint = extraction_fingerprint(&context, &[prompt]);
+        let fingerprint = if constrained_verdict {
+            extraction_fingerprint(&context, &[prompt, message_framing::REVIEW_JSON])
+        } else {
+            extraction_fingerprint(&context, &[prompt])
+        };
         if self.refinement_finished(&target, &fingerprint) {
             return Ok(false);
         }
-        let (verdict, calls) =
-            self.request_payload_audit(&target, &fingerprint, prompt, &context)?;
+        let (verdict, calls) = if constrained_verdict {
+            let before = self.calls();
+            let reply = self.llm.evidence_review(|| {
+                self.llm.run_text_grammar_step(
+                    prompt,
+                    &context,
+                    self.llm.max_tokens().min(64),
+                    message_framing::REVIEW_JSON,
+                )
+            });
+            let calls = self.calls() - before;
+            *self.stage_calls.entry(target.clone()).or_default() += calls;
+            let verdict = match reply {
+                Ok(raw) => parse_stage_response::<PayloadAuditVerdict>(&raw).ok(),
+                Err(LlmCallResult::BlankTextCompletion) => None,
+                Err(error) => {
+                    self.interrupt_attempt(&target, fingerprint, calls, Vec::new(), &error, None)?;
+                    return Err(super::super::WorkflowResult::LlmCallResult(error));
+                }
+            };
+            (verdict, calls)
+        } else {
+            self.request_payload_audit(&target, &fingerprint, prompt, &context)?
+        };
         let (issues, outcome) = match verdict {
             Some(PayloadAuditVerdict { entailed: true }) => {
                 self.accept_payload_change(entity, prior, candidate, note)
@@ -3810,6 +3901,84 @@ impl<'document> Completion<'document, '_> {
             .map(str::to_owned)
     }
 
+    fn recover_receive_rules(&mut self) -> Result<(), super::super::WorkflowResult> {
+        use super::super::WorkflowResult;
+        use message_wire::{Offer, ReceiveRule, SYNTAX_RECORD, SYNTAX_TARGET};
+
+        for rule in ReceiveRule::ALL {
+            let target = rule.target();
+            if !self
+                .checkpoint
+                .message_completion_attempts
+                .get(SYNTAX_TARGET)
+                .is_some_and(|attempt| {
+                    attempt
+                        .issues
+                        .iter()
+                        .any(|issue| issue == rule.rejected_audit())
+                })
+            {
+                continue;
+            }
+            let Some(current) = self.ir.message_semantics.get(SYNTAX_RECORD) else {
+                return Ok(());
+            };
+            let Some(offer) = Offer::new(self.ir, self.source, SYNTAX_TARGET) else {
+                return Ok(());
+            };
+            let Some((context, fingerprint)) = offer.receive_rule_context(rule, current) else {
+                continue;
+            };
+            if let Some(reason) = self.exhausted_reason(target, &fingerprint) {
+                self.blocked.insert(target.into(), reason);
+                continue;
+            }
+            let before = self.calls();
+            let llm = self.llm.scoped_text_cache(&fingerprint);
+            let result = offer.review_receive_rule(rule, current, &context, &llm);
+            let calls = self.calls() - before;
+            *self.stage_calls.entry(target.into()).or_default() += calls;
+            let outcome = match result {
+                Ok(Ok(candidate)) => {
+                    // This adds one formerly absent policy. The existing
+                    // syntax, authority and dependents remain applicable.
+                    let old = self.ir.message_semantics.remove(SYNTAX_RECORD).unwrap();
+                    match self.admit(SYNTAX_TARGET, &candidate) {
+                        Ok(()) => {
+                            let reviews = &mut self.checkpoint.message_formalization_reviews;
+                            if let Some(prior) = reviews.insert(SYNTAX_TARGET.into(), candidate) {
+                                let digest =
+                                    extraction_fingerprint(&json!(prior.records).to_string(), &[]);
+                                reviews.insert(
+                                    format!("superseded_automatic_review:{SYNTAX_TARGET}:{digest}"),
+                                    prior,
+                                );
+                            }
+                            AttemptOutcome::Admitted { binding: None }
+                        }
+                        Err(reason) => {
+                            self.ir.message_semantics.insert(SYNTAX_RECORD.into(), old);
+                            self.ir.schema_version = self.ir.expected_schema();
+                            AttemptOutcome::Exhausted {
+                                reason: format!("review_admission_rejected:{reason}"),
+                            }
+                        }
+                    }
+                }
+                Ok(Err(reason)) => AttemptOutcome::Exhausted {
+                    reason: reason.into(),
+                },
+                Err(error) => {
+                    self.interrupt_attempt(target, fingerprint, calls, Vec::new(), &error, None)?;
+                    return Err(WorkflowResult::LlmCallResult(error));
+                }
+            };
+            self.finish_refinement(target, fingerprint, calls, Vec::new(), outcome);
+            self.persist()?;
+        }
+        Ok(())
+    }
+
     fn stage(&mut self, target: &str) -> Result<(), super::super::WorkflowResult> {
         use super::super::WorkflowResult;
         use message_wire::WireOffer;
@@ -3882,6 +4051,9 @@ impl<'document> Completion<'document, '_> {
         } else if target.starts_with("wire:") {
             if self.current_wire_result(target)? {
                 self.blocked.remove(target);
+                if target == message_wire::SYNTAX_TARGET {
+                    return self.recover_receive_rules();
+                }
                 return Ok(());
             }
             let shared_dependency = match target {
@@ -3918,7 +4090,21 @@ impl<'document> Completion<'document, '_> {
                     .insert(target.into(), "prerequisite_missing".into());
                 return Ok(());
             }
-            let fingerprint = offer.attempt_fingerprint(self.ir);
+            let previous = offer.attempt_fingerprint(self.ir);
+            let fingerprint = if target == message_wire::SYNTAX_TARGET {
+                if let Some(reason) = self.exhausted_reason(target, &previous)
+                    && !message_wire::missed_shared_audit_retry(&reason)
+                {
+                    self.blocked.insert(target.into(), reason);
+                    return Ok(());
+                }
+                extraction_fingerprint(
+                    &previous,
+                    &["structured verdict after unanswered shared audit"],
+                )
+            } else {
+                previous
+            };
             if let Some(reason) = self.exhausted_reason(target, &fingerprint) {
                 self.blocked.insert(target.into(), reason);
                 return Ok(());
@@ -4055,7 +4241,11 @@ impl<'document> Completion<'document, '_> {
                 .message_formalization_reviews
                 .insert(target.into(), review);
         }
-        self.persist()
+        self.persist()?;
+        if target == message_wire::SYNTAX_TARGET {
+            self.recover_receive_rules()?;
+        }
+        Ok(())
     }
 
     fn record_attempt(

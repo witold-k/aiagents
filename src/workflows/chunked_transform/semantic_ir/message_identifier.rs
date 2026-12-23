@@ -123,6 +123,7 @@ pub(super) struct Offer<'a> {
     names: BTreeSet<&'a str>,
     operative_evidence: BTreeSet<&'a str>,
     catalogue_table: Option<TableContext<'a>>,
+    fragmented_selector: Option<&'a str>,
     detailed: Option<DetailedSelector<'a>>,
 }
 
@@ -645,14 +646,35 @@ impl<'a> Offer<'a> {
                 Some((end, source.get(start..end)?))
             })
             .collect();
-        let context = serde_json::json!({
+        // A reviewed catalogue name can occupy only a prefix of a merged cell.
+        // Match the exact original row, not another occurrence of the name.
+        let fragmented = (catalogue.len() == 1
+            && tables.values().any(|table| {
+                table.cited_row.len() == 2
+                    && table.cited_row.iter().any(|cell| {
+                        cell.column == 0
+                            && cell
+                                .quote
+                                .split_once(char::is_whitespace)
+                                .is_some_and(|(token, _)| names.contains(token))
+                    })
+            }))
+        .then(|| {
+            super::message_catalogue::Catalogue::from_graph(graph).reviewed_fragments(declarations)
+        })
+        .and_then(|mut entries| entries.remove(*catalogue.first()?));
+        let mut context = serde_json::json!({
             "declaration_names": names,
             "source_excerpts": evidence,
             "structural_headings_by_excerpt": headings,
             "structural_tables_by_excerpt": tables,
             "original_source_before_tables_by_table_start": preceding_tables,
-        })
-        .to_string();
+        });
+        if let Some(entry) = &fragmented {
+            context["fragmented_entry"] = serde_json::json!(entry);
+        }
+        let context = context.to_string();
+
         let catalogue_table = if catalogue.len() == 1 {
             catalogue.first().and_then(|id| tables.get(id)).cloned()
         } else {
@@ -721,6 +743,7 @@ impl<'a> Offer<'a> {
             names,
             operative_evidence,
             catalogue_table,
+            fragmented_selector: fragmented.map(|entry| entry.selector),
             detailed,
         })
     }
@@ -1148,6 +1171,11 @@ impl<'a> Offer<'a> {
             .find(|cell| cell.column == column.column && cell.column_span == 1)?;
         let quote = cell.quote.trim();
         let (token, alternative) = match column.encoding {
+            Encoding::Text if column.column == 0 && self.fragmented_selector.is_some() => {
+                let name = self.fragmented_selector?;
+                (quote.strip_prefix(name)?.starts_with(char::is_whitespace))
+                    .then_some((name, None))?
+            }
             Encoding::Text => (quote, None),
             Encoding::Integer => integer_spellings(quote)?,
         };

@@ -1,0 +1,34 @@
+{
+  "extends_pilot": true,
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": {
+    "P": {
+      "section": "modem", "row": [80383, 80475], "regions": [[67321, 67498], [80383, 81658]],
+      "targets": {
+        "min_count": ["What minimum number of polarization operands is required? Give the integer.", "2", "minimum of 2 parameters for primary Rx and Tx"],
+        "first_rx_extension": ["Which wire key is printed for the first additional receive polarization? Exclude equals.", "rx2", "$rx2=$"],
+        "first_tx_extension": ["Which wire key is printed for the first additional transmit polarization? Exclude equals.", "tx2", "$tx2=$"],
+        "max_polarizations": ["What fixed numeric upper limit does this command specify for Rx or Tx polarizations?", null, null]
+      }
+    }
+  },
+  "amend_cases": {
+    "A": {"row": [67498, 67659], "targets": {
+      "count": ["What exact number of operands is printed? Give the integer.", "1", "<td>1</td>"],
+      "zero_behavior": ["What does the source say zero means? Copy the short phrase.", "never repeat", "0 means never repeat"]
+    }},
+    "r": {"row": [114703, 114777], "regions": [[91377, 91523], [114085, 114270], [114703, 114939], [147894, 147948]], "targets": {
+      "count": ["What exact number of operands is printed? Give the integer.", "2", "2 int frequency MHz"],
+      "second_type": ["What type is printed for the second operand? Use int, float or string if stated.", "string", "string Reference Used By"],
+      "second_values": ["Which case-sensitive codes are printed for the second operand? List in printed order using commas without spaces.", "R,T,B", ["string Reference Used By: R, T,", "or B (for example"]]
+    }},
+    "B": {"row": [67659, 67996]},
+    "H": {"row": [72341, 72544]},
+    "I": {"row": [74353, 74502]},
+    "W": {"row": [86497, 86834]},
+    "c": {"row": [91762, 92324]},
+    "s": {"row": [115087, 117821], "targets": {
+      "search_default": ["What value does the Search Count operand take when omitted? Give the integer.", "0", "when the antenna has performed a full sweep for the satellite. If omitted, this parameter is assumed to be 0."]
+    }}
+  }
+}

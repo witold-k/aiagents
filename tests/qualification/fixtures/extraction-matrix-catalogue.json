@@ -1,0 +1,102 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "shared": [[64497, 64827], [65070, 65919]],
+  "sections": {
+    "modem first table": [[67321, 79403]],
+    "modem continued table": [[79360, 91325]],
+    "antenna catalogue": [[91377, 92566], [106432, 114085], [119043, 125312]]
+  },
+  "cases": {
+    "C": {"section": "modem first table", "row": [68995, 69851], "regions": [[67321, 67498], [68995, 69851]], "targets": {
+      "printed_count": ["What operand count is printed for C? Give the integer.", "5", "<td>5</td>"],
+      "first_unit": ["What is the first CNR field's unit? Copy the symbol.", "dB", "float CNR (SNR) in dB, measured on headers and pilots"]
+    }},
+    "E": {"section": "modem first table", "row": [69905, 70204], "regions": [[67321, 67498], [69905, 70204]], "targets": {
+      "printed_count": ["What operand count is printed for E? Give the integer.", "1", "<td>1</td>"],
+      "first_unit": ["What is the expected power unit? Copy the symbol.", "dBm", "the output of the modem minus cable loss, in dBm"]
+    }},
+    "F": {"section": "modem first table", "row": [70204, 70764], "regions": [[67321, 67498], [70204, 70764]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "0", "0(minimum)"],
+      "time_epoch": ["Which named epoch is used for the time key? Give the abbreviation only.", "GPS", "seconds since the GPS epoch"]
+    }},
+    "G": {"section": "modem first table", "row": [70764, 70851], "regions": [[67321, 67498], [70764, 72341]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "0", "0(minimum)"]
+    }},
+    "K": {"section": "modem first table", "row": [75833, 76098], "regions": [[67321, 67498], [75833, 76098]], "targets": {
+      "printed_count": ["What operand count is printed? Give the integer.", "2", "<td>2</td>"],
+      "minimum_omission": ["What value is assumed for an omitted minimum skew? Give the number.", "0", "Minimum skew defaults to zero if absent"],
+      "unit": ["What unit do the skew operands use? Copy the word.", "degrees", "to the geosynchronous arc, in degrees"]
+    }},
+    "L": {"section": "modem first table", "row": [76098, 77181], "regions": [[67321, 67498], [76098, 77181]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "2", "2(minimum)"],
+      "period_command": ["Which case-sensitive command sets L's periodic interval? Give the selector.", "a", "intervals specified by the antenna in the \"a\" message"]
+    }},
+    "M": {"section": "modem first table", "row": [77181, 77861], "regions": [[67321, 67498], [77181, 77861]], "targets": {
+      "mute_key": ["What wire key is given for the explicit BUC mute state? Exclude equals.", "txMuteState", "Mute State (txMuteState)"],
+      "unmute_value": ["Which field value means unmuted? Give the integer.", "0", "0 (unmuted)"]
+    }},
+    "N": {"section": "modem first table", "row": [77861, 78154], "regions": [[67321, 67498], [77861, 79403]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "0", "0(minimum)"]
+    }},
+    "0": {"section": "modem continued table", "row": [79403, 79550], "regions": [[67321, 67498], [79403, 80383]], "targets": {
+      "printed_selector": ["What glyph appears in the selector cell of the Ephemeris row? Copy the single glyph.", "0", "<td rowspan=\"5\">0</td>"],
+      "selector_disagreement": ["Does the selector cell and its owned description establish one consistent selector? Give the selector only if both agree.", null, null],
+      "printed_string_length": ["How many characters does the row give for the TLE string? Give the integer.", "139", "TLE string (139 characters)"]
+    }},
+    "R": {"section": "modem continued table", "row": [81712, 82163], "regions": [[67321, 67498], [81712, 82163]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "1", "1(minimum)"],
+      "omitted_interval_reports": ["How many reports does the antenna send if reportingInterval is unspecified? Give the integer.", "1", "the antenna will report back only once"]
+    }},
+    "S": {"section": "modem continued table", "row": [83544, 84039], "regions": [[67321, 67498], [83544, 84137]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "3", "3(minimum)"],
+      "first_unit": ["What is the first longitude field's unit? Copy the word.", "degrees", "float longitude (degrees)"]
+    }},
+    "T": {"section": "modem continued table", "row": [84137, 84568], "regions": [[67321, 67498], [84137, 84830]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "2", "2(minimum)"],
+      "first_unit": ["What is the transmit frequency field's unit? Copy the symbol.", "MHz", "float Tx frequency, MHz"]
+    }},
+    "V": {"section": "modem continued table", "row": [84884, 85226], "regions": [[67321, 67498], [84884, 85226]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "0", "0(minimum)"],
+      "sender": ["Which endpoint sends this catalogue? Use Modem or Antenna as printed.", "Modem", "communicated from Modem to Antenna"]
+    }},
+    "X": {"section": "modem continued table", "row": [88650, 89192], "regions": [[67321, 67498], [88650, 89192]], "targets": {
+      "printed_count": ["What operand count is printed? Give the integer.", "1", "<td>1</td>"],
+      "first_type": ["What is the operand type? Use int, float or string if stated.", "string", "<td>string</td>"],
+      "consumer_command": ["On receipt of which case-sensitive command are the contents processed? Give the selector.", "F", "processed on receipt of an F"]
+    }},
+    "Y": {"section": "modem continued table", "row": [89192, 90780], "regions": [[67321, 67498], [89192, 91263]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "1", "1(minimum)"],
+      "request_key": ["Which key is labelled for the listed getConfigB and getConfigP commands? Exclude equals.", "extCmd", "extCmd=,where cmd is one of {getConfigB,getConfigP"]
+    }},
+    "a": {"section": "antenna catalogue", "row": [91523, 91708], "regions": [[91377, 91523], [91523, 91708]], "targets": {
+      "printed_count": ["What operand count is printed? Give the integer.", "1", "<td>1</td>"],
+      "interval_unit": ["What interval unit is printed? Copy the word.", "seconds", "int repeat interval, seconds"],
+      "requested_report": ["Which case-sensitive message does this command request? Give the selector.", "L", "Antenna requests to see an L message"]
+    }},
+    "g": {"section": "antenna catalogue", "row": [106711, 107282], "regions": [[91377, 91523], [106711, 107720]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "4", "4(minimum)"],
+      "request": ["Which case-sensitive command triggers this immediate response? Give the selector.", "G", "immediately in response to the G command"]
+    }},
+    "i": {"section": "antenna catalogue", "row": [110102, 110231], "regions": [[91377, 91523], [110102, 110424]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "2", "2(minimum)"],
+      "first_type": ["What is the first operand type? Use int, float or string if stated.", "string", "string: manufacturer and string: model"]
+    }},
+    "q": {"section": "antenna catalogue", "row": [111837, 114084], "regions": [[111691, 111837], [111837, 114084]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "2", "2(minimum)"],
+      "interval_command": ["Which case-sensitive command owns the reportingInterval parameter? Give the selector.", "R", "parameter of the ‘R’ message"]
+    }},
+    "v": {"section": "antenna catalogue", "row": [119201, 119555], "regions": [[119043, 119201], [119201, 119555]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "0", "0(minimum)"],
+      "sender": ["Which endpoint sends this catalogue? Use Modem or Antenna as printed.", "Antenna", "communicated from Antenna to the Modem"]
+    }},
+    "w": {"section": "antenna catalogue", "row": [120689, 121799], "regions": [[119043, 119201], [120689, 121799]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "4", "4 (minimum)"],
+      "latitude_unit": ["What is the latitude field's unit? Copy the word.", "degrees", "float latitude (degrees)"],
+      "period_command": ["Which case-sensitive command sets this period? Give the selector.", "W", "The period is set by the W command"]
+    }},
+    "y": {"section": "antenna catalogue", "row": [123944, 124748], "regions": [[119043, 119201], [123944, 124748]], "targets": {
+      "min_count": ["What printed minimum number of operands is given? Give the integer.", "1", "1(minimum)"],
+      "response_key": ["Which named key identifies the request being answered? Exclude equals.", "replyTo", "replyTo is the response to information requests"]
+    }}
+  }
+}

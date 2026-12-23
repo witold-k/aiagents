@@ -1,0 +1,5613 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "source_bytes": 165101,
+  "source": "OpenAMIP Standard 1.17 Revision F",
+  "original_archive": "post-crash-cX8szBu4/source-only-matched",
+  "historical_group_capture": "grouped-context-LyfA81DE",
+  "local_run": "hybrid-jNmWUyu",
+  "previous_prose_source_revision": "7eb1c3f",
+  "candidate_source_revision": "bc4d8e2",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "limited_reference": {
+    "witness_occurrences": 71,
+    "raw_properties": 28
+  },
+  "experiment": {
+    "individual": {
+      "binary_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 252,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 12,
+        "generated_artifacts": 13,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 54,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 104,
+          "unresolved": 19
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 387,
+        "cache_hits": 44,
+        "evidence_review_calls": 218,
+        "interpretation_calls": 169
+      },
+      "wall_seconds": 118.27103328704834,
+      "original_archive_binary_sha256": "28d207c61d221532e70444a7c1d532d7f0c49472ca54a2d10eb60c0af395623a",
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 102,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 2,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 98,
+          "indexed_payload_review": 6,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 4,
+          "positional_field": 17,
+          "positional_field_audit": 18,
+          "refinement": 24,
+          "source_cardinality_review": 11,
+          "source_labelled_operand": 1,
+          "source_named_presence_review": 2,
+          "source_partitioned_presence": 1,
+          "source_presence_counterexamples": 1,
+          "source_presence_marker_scope": 1,
+          "source_sender_key_roles": 1,
+          "source_sender_key_roles_audit": 1,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 256,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "ordered_original",
+      "cli_receipts": {
+        "usage_receipts": 678,
+        "prompt_tokens": 766634,
+        "completion_tokens": 146517,
+        "cached_tokens": 176782,
+        "model_seconds": 1026.7922879999996,
+        "response_exhaustions": 14,
+        "requests": 678
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 522,
+          "prompt_tokens": 631042,
+          "completion_tokens": 133639,
+          "cached_tokens": 139711,
+          "model_seconds": 906.041183,
+          "response_exhaustions": 14,
+          "requests": 522
+        },
+        "other_interpretation": {
+          "usage_receipts": 57,
+          "prompt_tokens": 68216,
+          "completion_tokens": 4361,
+          "cached_tokens": 12539,
+          "model_seconds": 45.237398999999996,
+          "response_exhaustions": 0,
+          "requests": 57
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 31,
+          "prompt_tokens": 31345,
+          "completion_tokens": 8239,
+          "cached_tokens": 13812,
+          "model_seconds": 49.826568,
+          "response_exhaustions": 0,
+          "requests": 31
+        },
+        "independent_field_review": {
+          "usage_receipts": 64,
+          "prompt_tokens": 30760,
+          "completion_tokens": 133,
+          "cached_tokens": 10708,
+          "model_seconds": 3.4659709999999992,
+          "response_exhaustions": 0,
+          "requests": 64
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5271,
+          "completion_tokens": 145,
+          "cached_tokens": 12,
+          "model_seconds": 22.221166999999998,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 4,
+        "prompt_tokens": 4219,
+        "completion_tokens": 51,
+        "cached_tokens": 604,
+        "model_seconds": 75.249925,
+        "response_exhaustions": 0,
+        "requests": 4,
+        "proxy_seconds": 75.85527940400016
+      },
+      "outer_selective": {},
+      "provider_equivalent_responses": 678,
+      "provider_equivalent_prompt_tokens": 766634,
+      "provider_equivalent_completion_tokens": 146517,
+      "individual_at_initial_boundary": {
+        "request_count": 31
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 52,
+        "scored_raw_targets": 28,
+        "raw_matches": 17,
+        "grounded_raw_matches": 16,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 3
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {},
+      "published_reference_comparison": {
+        "consistent": 35,
+        "consistent_with_literal_reference_witness": 35,
+        "no_value_recorded": 2,
+        "record_absent": 21,
+        "different_binding": 1
+      },
+      "strict_replay": {
+        "exit": 0,
+        "starting_input": "source_only",
+        "tool_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+        "input_hashes": {
+          "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+        },
+        "first": 1,
+        "last": 678,
+        "replayed": 678,
+        "mismatches": [],
+        "inference_calls": 0
+      },
+      "active_publication_files_byte_equal": 89,
+      "qualification_wall_seconds": null,
+      "recorded_usage_benchmark": {
+        "usage_receipts": 678,
+        "prompt_tokens": 766634,
+        "completion_tokens": 146517,
+        "cached_tokens": 176782,
+        "model_seconds": 1026.7922879999996,
+        "response_exhaustions": 14,
+        "requests": 678
+      },
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00356.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00357.request.json",
+                "00359.request.json",
+                "00366.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00357.request.json",
+                "00359.request.json",
+                "00366.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00555.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00556.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00564.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00565.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00565.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "single_array": {
+      "binary_sha256": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 250,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 11,
+        "generated_artifacts": 12,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 12,
+        "independently_verified_message_identities": 11,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 57,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 103,
+          "unresolved": 20
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 386,
+        "cache_hits": 51,
+        "evidence_review_calls": 215,
+        "interpretation_calls": 171
+      },
+      "wall_seconds": 31.80962085723877,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 107,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 90,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 3,
+          "positional_field": 20,
+          "positional_field_audit": 21,
+          "refinement": 31,
+          "source_cardinality_review": 9,
+          "source_named_presence_review": 2,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 263,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "historical_group",
+      "cli_receipts": {
+        "usage_receipts": 663,
+        "prompt_tokens": 744054,
+        "completion_tokens": 142644,
+        "cached_tokens": 175874,
+        "model_seconds": 1007.339348,
+        "response_exhaustions": 14,
+        "requests": 677
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 518,
+          "prompt_tokens": 628605,
+          "completion_tokens": 134123,
+          "cached_tokens": 144061,
+          "model_seconds": 907.5906120000003,
+          "response_exhaustions": 14,
+          "requests": 518
+        },
+        "other_interpretation": {
+          "usage_receipts": 58,
+          "prompt_tokens": 70820,
+          "completion_tokens": 4907,
+          "cached_tokens": 13483,
+          "model_seconds": 47.832150999999996,
+          "response_exhaustions": 0,
+          "requests": 58
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 14
+        },
+        "independent_field_review": {
+          "usage_receipts": 66,
+          "prompt_tokens": 21949,
+          "completion_tokens": 137,
+          "cached_tokens": 10648,
+          "model_seconds": 2.5134029999999994,
+          "response_exhaustions": 0,
+          "requests": 66
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 17,
+          "prompt_tokens": 17409,
+          "completion_tokens": 3332,
+          "cached_tokens": 7670,
+          "model_seconds": 27.182015,
+          "response_exhaustions": 0,
+          "requests": 17
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5271,
+          "completion_tokens": 145,
+          "cached_tokens": 12,
+          "model_seconds": 22.221166999999998,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {},
+      "outer_selective": {},
+      "provider_equivalent_responses": 694,
+      "provider_equivalent_prompt_tokens": 778968,
+      "provider_equivalent_completion_tokens": 148891,
+      "individual_at_initial_boundary": {
+        "request_count": 17
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 53,
+        "scored_raw_targets": 28,
+        "raw_matches": 15,
+        "grounded_raw_matches": 14,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 2
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "parameter": [
+            "message_semantic:entity:72362:specInv",
+            "message_semantic:entity:77189:txMuteState",
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmdRepeatInterval"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:67679:rx_lo_frequency",
+            "message_semantic:entity:67679:tx_lo_frequency",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:84157:tx_bandwidth_mhz"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:77189:rule:muteTime",
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "enumeration_meanings": [
+            "message_semantic:entity:77189:txMuteState:source_enumeration_meanings"
+          ],
+          "illustrative_field_spellings": [
+            "message_semantic:entity:77189:txMuteState:illustrative_field_spellings"
+          ],
+          "parameter": [
+            "message_semantic:entity:67679:indexed_layout:position:0",
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:72362:frequency",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77189:payload_contract"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 31,
+        "consistent_with_literal_reference_witness": 31,
+        "no_value_recorded": 2,
+        "record_absent": 24,
+        "different_binding": 2
+      },
+      "group_capture": "31_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00361.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00362.request.json",
+                "00366.request.json",
+                "00367.request.json"
+              ],
+              "published": {
+                "status": "different_binding",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": {
+                  "kind": "position",
+                  "index": 0
+                },
+                "evidence": [
+                  "evidence:77181:77861"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00362.request.json",
+                "00366.request.json",
+                "00367.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00549.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00550.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00558.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00559.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00559.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "pair_array": {
+      "binary_sha256": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+      "counts": {
+        "typed_parameter_records": 49,
+        "typed_semantic_records": 255,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 11,
+        "generated_artifacts": 11,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 11,
+        "independently_verified_message_identities": 11,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 57,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 103,
+          "unresolved": 20
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 401,
+        "cache_hits": 52,
+        "evidence_review_calls": 228,
+        "interpretation_calls": 173
+      },
+      "wall_seconds": 31.632071256637573,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 114,
+          "bound_named_field_value": 22,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 2,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 109,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 31,
+          "payload_composition": 3,
+          "positional_field": 16,
+          "positional_field_audit": 16,
+          "refinement": 32,
+          "source_cardinality_review": 7,
+          "source_named_presence_review": 2,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 259,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "historical_group",
+      "cli_receipts": {
+        "usage_receipts": 663,
+        "prompt_tokens": 734386,
+        "completion_tokens": 140493,
+        "cached_tokens": 174981,
+        "model_seconds": 896.648496,
+        "response_exhaustions": 14,
+        "requests": 692
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 516,
+          "prompt_tokens": 623554,
+          "completion_tokens": 135111,
+          "cached_tokens": 140237,
+          "model_seconds": 857.8483520000003,
+          "response_exhaustions": 14,
+          "requests": 516
+        },
+        "other_interpretation": {
+          "usage_receipts": 61,
+          "prompt_tokens": 74152,
+          "completion_tokens": 4833,
+          "cached_tokens": 16195,
+          "model_seconds": 33.781888,
+          "response_exhaustions": 0,
+          "requests": 61
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 29
+        },
+        "independent_field_review": {
+          "usage_receipts": 80,
+          "prompt_tokens": 30010,
+          "completion_tokens": 165,
+          "cached_tokens": 17507,
+          "model_seconds": 2.861037,
+          "response_exhaustions": 0,
+          "requests": 80
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 2,
+          "prompt_tokens": 1398,
+          "completion_tokens": 241,
+          "cached_tokens": 1030,
+          "model_seconds": 1.07637,
+          "response_exhaustions": 0,
+          "requests": 2
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5272,
+          "completion_tokens": 143,
+          "cached_tokens": 12,
+          "model_seconds": 1.080849,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {},
+      "outer_selective": {},
+      "provider_equivalent_responses": 679,
+      "provider_equivalent_prompt_tokens": 760945,
+      "provider_equivalent_completion_tokens": 150098,
+      "individual_at_initial_boundary": {
+        "request_count": 2
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 55,
+        "scored_raw_targets": 28,
+        "raw_matches": 13,
+        "grounded_raw_matches": 12,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 0
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "behavior_rule": [
+            "message_semantic:entity:91531:rule:stop"
+          ],
+          "parameter": [
+            "message_semantic:entity:72362:specInv",
+            "message_semantic:entity:77189:txMuteState",
+            "message_semantic:entity:84904:end"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmdRepeatInterval"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:114705:frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:69003:c_rate",
+            "message_semantic:entity:72362:rxDevice",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:91531:repeat_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:77189:rule:muteTime",
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "enumeration_meanings": [
+            "message_semantic:entity:77189:txMuteState:source_enumeration_meanings"
+          ],
+          "illustrative_field_spellings": [
+            "message_semantic:entity:77189:txMuteState:illustrative_field_spellings"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:72362:frequency",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:91531:alive_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77189:payload_contract"
+          ],
+          "relationship": [
+            "message_semantic:entity:91531:relationship:controls_period_of"
+          ],
+          "text_wire_message": [
+            "message_semantic:entity:91531:text_wire"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 33,
+        "consistent_with_literal_reference_witness": 33,
+        "no_value_recorded": 2,
+        "record_absent": 21,
+        "different_value": 1,
+        "different_binding": 2
+      },
+      "group_capture": "16_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00369.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00370.request.json",
+                "00374.request.json",
+                "00375.request.json"
+              ],
+              "published": {
+                "status": "different_binding",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": {
+                  "kind": "position",
+                  "index": 0
+                },
+                "evidence": [
+                  "evidence:77181:77861"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00370.request.json",
+                "00374.request.json",
+                "00375.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00569.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00570.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:repeat_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00578.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00579.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00579.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "triple_array": {
+      "binary_sha256": "647be67afe795a658682fed22d7997c7a5415e67e5ca3bdf550edf28ce6ca58d",
+      "counts": {
+        "typed_parameter_records": 48,
+        "typed_semantic_records": 255,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 10,
+        "generated_artifacts": 10,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 10,
+        "independently_verified_message_identities": 10,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 59,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 102,
+          "unresolved": 21
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 386,
+        "cache_hits": 67,
+        "evidence_review_calls": 219,
+        "interpretation_calls": 167
+      },
+      "wall_seconds": 335.14178919792175,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 106,
+          "bound_named_field_value": 20,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 101,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 29,
+          "payload_composition": 2,
+          "positional_field": 18,
+          "positional_field_audit": 20,
+          "refinement": 34,
+          "source_cardinality_review": 6,
+          "source_named_presence_review": 2,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 252,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "historical_group",
+      "cli_receipts": {
+        "usage_receipts": 652,
+        "prompt_tokens": 739422,
+        "completion_tokens": 140529,
+        "cached_tokens": 176942,
+        "model_seconds": 910.4647939999995,
+        "response_exhaustions": 14,
+        "requests": 677
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 504,
+          "prompt_tokens": 612793,
+          "completion_tokens": 132953,
+          "cached_tokens": 141172,
+          "model_seconds": 860.2952659999997,
+          "response_exhaustions": 14,
+          "requests": 504
+        },
+        "other_interpretation": {
+          "usage_receipts": 64,
+          "prompt_tokens": 78641,
+          "completion_tokens": 5304,
+          "cached_tokens": 18269,
+          "model_seconds": 36.20253399999999,
+          "response_exhaustions": 0,
+          "requests": 64
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 6,
+          "prompt_tokens": 5263,
+          "completion_tokens": 1976,
+          "cached_tokens": 2579,
+          "model_seconds": 9.110438,
+          "response_exhaustions": 0,
+          "requests": 6
+        },
+        "independent_field_review": {
+          "usage_receipts": 74,
+          "prompt_tokens": 37453,
+          "completion_tokens": 153,
+          "cached_tokens": 14910,
+          "model_seconds": 3.7734779999999994,
+          "response_exhaustions": 0,
+          "requests": 74
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 25
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5272,
+          "completion_tokens": 143,
+          "cached_tokens": 12,
+          "model_seconds": 1.083078,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 108,
+        "prompt_tokens": 89679,
+        "completion_tokens": 4798,
+        "cached_tokens": 33502,
+        "model_seconds": 26.947723999999997,
+        "response_exhaustions": 0,
+        "requests": 108,
+        "proxy_seconds": 303.85289677600304
+      },
+      "outer_selective": {},
+      "provider_equivalent_responses": 663,
+      "provider_equivalent_prompt_tokens": 763203,
+      "provider_equivalent_completion_tokens": 151215,
+      "individual_at_initial_boundary": {
+        "request_count": 6
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 50,
+        "scored_raw_targets": 28,
+        "raw_matches": 12,
+        "grounded_raw_matches": 11,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 1
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "behavior_rule": [
+            "message_semantic:entity:91531:rule:stop"
+          ],
+          "parameter": [
+            "message_semantic:entity:72362:specInv",
+            "message_semantic:entity:77189:txMuteState",
+            "message_semantic:entity:84904:end",
+            "message_semantic:entity:89212:extCmdRepeatInterval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:80403:payload_contract",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:72362:rxDevice",
+            "message_semantic:entity:76106:rx_lock_state",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:77189:tx_mute_state",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:89212:extCmd",
+            "message_semantic:entity:91531:repeat_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:77189:rule:muteTime",
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "cardinality": [
+            "message_semantic:entity:114705:cardinality",
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:72362:frequency",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth",
+            "message_semantic:entity:84157:tx_frequency_mhz",
+            "message_semantic:entity:91531:alive_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:77189:payload_contract"
+          ],
+          "relationship": [
+            "message_semantic:entity:91531:relationship:controls_period_of"
+          ],
+          "text_wire_message": [
+            "message_semantic:entity:91531:text_wire"
+          ]
+        },
+        "witness_or_prerequisite_revised": {
+          "parameter": [
+            "message_semantic:entity:76106:networkStatus"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "record_absent": 22,
+        "no_value_recorded": 2,
+        "consistent": 31,
+        "consistent_with_literal_reference_witness": 31,
+        "different_value": 1,
+        "different_binding": 1
+      },
+      "group_capture": "11_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00363.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00552.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00553.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:repeat_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00561.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "different_value",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": null,
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "triple_rejected_unit_check": {
+      "binary_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+      "counts": {
+        "typed_parameter_records": 48,
+        "typed_semantic_records": 255,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 10,
+        "generated_artifacts": 10,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 10,
+        "independently_verified_message_identities": 10,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 59,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 102,
+          "unresolved": 21
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 387,
+        "cache_hits": 67,
+        "evidence_review_calls": 220,
+        "interpretation_calls": 167
+      },
+      "wall_seconds": 28.038063764572144,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 106,
+          "bound_named_field_value": 20,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 102,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 29,
+          "payload_composition": 2,
+          "positional_field": 18,
+          "positional_field_audit": 20,
+          "refinement": 34,
+          "source_cardinality_review": 6,
+          "source_named_presence_review": 2,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 252,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_single_new_review",
+      "cli_receipts": {
+        "usage_receipts": 653,
+        "prompt_tokens": 739600,
+        "completion_tokens": 140531,
+        "cached_tokens": 176942,
+        "model_seconds": 910.5212119999995,
+        "response_exhaustions": 14,
+        "requests": 678
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 504,
+          "prompt_tokens": 612793,
+          "completion_tokens": 132953,
+          "cached_tokens": 141172,
+          "model_seconds": 860.2952659999997,
+          "response_exhaustions": 14,
+          "requests": 504
+        },
+        "other_interpretation": {
+          "usage_receipts": 64,
+          "prompt_tokens": 78641,
+          "completion_tokens": 5304,
+          "cached_tokens": 18269,
+          "model_seconds": 36.20253399999999,
+          "response_exhaustions": 0,
+          "requests": 64
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 6,
+          "prompt_tokens": 5263,
+          "completion_tokens": 1976,
+          "cached_tokens": 2579,
+          "model_seconds": 9.110438,
+          "response_exhaustions": 0,
+          "requests": 6
+        },
+        "independent_field_review": {
+          "usage_receipts": 74,
+          "prompt_tokens": 37453,
+          "completion_tokens": 153,
+          "cached_tokens": 14910,
+          "model_seconds": 3.7734779999999994,
+          "response_exhaustions": 0,
+          "requests": 74
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 25
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5272,
+          "completion_tokens": 143,
+          "cached_tokens": 12,
+          "model_seconds": 1.083078,
+          "response_exhaustions": 0,
+          "requests": 4
+        },
+        "continued_unit_review": {
+          "usage_receipts": 1,
+          "prompt_tokens": 178,
+          "completion_tokens": 2,
+          "cached_tokens": 0,
+          "model_seconds": 0.05641800000000001,
+          "response_exhaustions": 0,
+          "requests": 1
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 1,
+        "prompt_tokens": 178,
+        "completion_tokens": 2,
+        "cached_tokens": 0,
+        "model_seconds": 0.05641800000000001,
+        "response_exhaustions": 0,
+        "requests": 1,
+        "proxy_seconds": 0.05804572900160565
+      },
+      "outer_selective": {},
+      "provider_equivalent_responses": 664,
+      "provider_equivalent_prompt_tokens": 763381,
+      "provider_equivalent_completion_tokens": 151217,
+      "individual_at_initial_boundary": {
+        "request_count": 6
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 50,
+        "scored_raw_targets": 28,
+        "raw_matches": 12,
+        "grounded_raw_matches": 11,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 1
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "behavior_rule": [
+            "message_semantic:entity:91531:rule:stop"
+          ],
+          "parameter": [
+            "message_semantic:entity:72362:specInv",
+            "message_semantic:entity:77189:txMuteState",
+            "message_semantic:entity:84904:end",
+            "message_semantic:entity:89212:extCmdRepeatInterval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:80403:payload_contract",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:72362:rxDevice",
+            "message_semantic:entity:76106:rx_lock_state",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:77189:tx_mute_state",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:89212:extCmd",
+            "message_semantic:entity:91531:repeat_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:77189:rule:muteTime",
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "cardinality": [
+            "message_semantic:entity:114705:cardinality",
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:72362:frequency",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth",
+            "message_semantic:entity:84157:tx_frequency_mhz",
+            "message_semantic:entity:91531:alive_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:77189:payload_contract"
+          ],
+          "relationship": [
+            "message_semantic:entity:91531:relationship:controls_period_of"
+          ],
+          "text_wire_message": [
+            "message_semantic:entity:91531:text_wire"
+          ]
+        },
+        "witness_or_prerequisite_revised": {
+          "parameter": [
+            "message_semantic:entity:76106:networkStatus"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "record_absent": 22,
+        "no_value_recorded": 2,
+        "consistent": 31,
+        "consistent_with_literal_reference_witness": 31,
+        "different_value": 1,
+        "different_binding": 1
+      },
+      "group_capture": "11_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00363.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00552.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00553.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:repeat_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00561.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "different_value",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": null,
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "triple_verified_unit_check": {
+      "binary_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+      "counts": {
+        "typed_parameter_records": 48,
+        "typed_semantic_records": 255,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 11,
+        "generated_artifacts": 11,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 11,
+        "independently_verified_message_identities": 11,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 57,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 103,
+          "unresolved": 20
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 382,
+        "cache_hits": 66,
+        "evidence_review_calls": 218,
+        "interpretation_calls": 164
+      },
+      "wall_seconds": 31.898680448532104,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 106,
+          "bound_named_field_value": 20,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 102,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 29,
+          "payload_composition": 3,
+          "positional_field": 18,
+          "positional_field_audit": 19,
+          "refinement": 29,
+          "source_cardinality_review": 6,
+          "source_named_presence_review": 2,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 247,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_new_heading_review",
+      "cli_receipts": {
+        "usage_receipts": 648,
+        "prompt_tokens": 736830,
+        "completion_tokens": 140204,
+        "cached_tokens": 177601,
+        "model_seconds": 908.3072939999996,
+        "response_exhaustions": 14,
+        "requests": 673
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 503,
+          "prompt_tokens": 612619,
+          "completion_tokens": 132948,
+          "cached_tokens": 142158,
+          "model_seconds": 860.1724799999998,
+          "response_exhaustions": 14,
+          "requests": 503
+        },
+        "other_interpretation": {
+          "usage_receipts": 62,
+          "prompt_tokens": 76255,
+          "completion_tokens": 4986,
+          "cached_tokens": 18054,
+          "model_seconds": 34.55196599999999,
+          "response_exhaustions": 0,
+          "requests": 62
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 6,
+          "prompt_tokens": 5263,
+          "completion_tokens": 1976,
+          "cached_tokens": 2579,
+          "model_seconds": 9.110438,
+          "response_exhaustions": 0,
+          "requests": 6
+        },
+        "independent_field_review": {
+          "usage_receipts": 72,
+          "prompt_tokens": 37137,
+          "completion_tokens": 149,
+          "cached_tokens": 14792,
+          "model_seconds": 3.3328929999999994,
+          "response_exhaustions": 0,
+          "requests": 72
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 25
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5272,
+          "completion_tokens": 143,
+          "cached_tokens": 12,
+          "model_seconds": 1.08734,
+          "response_exhaustions": 0,
+          "requests": 4
+        },
+        "continued_unit_review": {
+          "usage_receipts": 1,
+          "prompt_tokens": 284,
+          "completion_tokens": 2,
+          "cached_tokens": 6,
+          "model_seconds": 0.052177,
+          "response_exhaustions": 0,
+          "requests": 1
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 6,
+        "prompt_tokens": 4974,
+        "completion_tokens": 145,
+        "cached_tokens": 1875,
+        "model_seconds": 0.9444800000000001,
+        "response_exhaustions": 0,
+        "requests": 6,
+        "proxy_seconds": 1.3162139430060051
+      },
+      "outer_selective": {},
+      "provider_equivalent_responses": 659,
+      "provider_equivalent_prompt_tokens": 760611,
+      "provider_equivalent_completion_tokens": 150890,
+      "individual_at_initial_boundary": {
+        "request_count": 6
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 50,
+        "scored_raw_targets": 28,
+        "raw_matches": 12,
+        "grounded_raw_matches": 11,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 1
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "behavior_rule": [
+            "message_semantic:entity:91531:rule:stop"
+          ],
+          "parameter": [
+            "message_semantic:entity:72362:specInv",
+            "message_semantic:entity:77189:txMuteState",
+            "message_semantic:entity:84904:end",
+            "message_semantic:entity:89212:extCmdRepeatInterval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:80403:payload_contract",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:72362:rxDevice",
+            "message_semantic:entity:76106:rx_lock_state",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:77189:tx_mute_state",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:89212:extCmd",
+            "message_semantic:entity:91531:repeat_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:77189:rule:muteTime",
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:72362:frequency",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth",
+            "message_semantic:entity:84157:tx_frequency_mhz",
+            "message_semantic:entity:91531:alive_interval"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77189:payload_contract"
+          ],
+          "relationship": [
+            "message_semantic:entity:91531:relationship:controls_period_of"
+          ],
+          "text_wire_message": [
+            "message_semantic:entity:91531:text_wire"
+          ]
+        },
+        "witness_or_prerequisite_revised": {
+          "parameter": [
+            "message_semantic:entity:76106:networkStatus"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 33,
+        "consistent_with_literal_reference_witness": 33,
+        "no_value_recorded": 2,
+        "record_absent": 21,
+        "different_binding": 1
+      },
+      "supported_delta_from_triple": {
+        "finding_revised": {
+          "parameter": [
+            "message_semantic:entity:114705:frequency"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:114705:cardinality"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract"
+          ]
+        }
+      },
+      "following_live_turns": [
+        563,
+        564,
+        565,
+        566,
+        567,
+        643
+      ],
+      "group_capture": "11_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00363.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00364.request.json",
+                "00366.request.json",
+                "00371.request.json",
+                "00373.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00552.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00553.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:repeat_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00561.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774",
+                  "evidence:114779:114799"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00562.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:frequency",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777",
+                  "evidence:114755:114774",
+                  "evidence:114779:114799"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "pair_hybrid_recorded": {
+      "binary_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+      "counts": {
+        "typed_parameter_records": 49,
+        "typed_semantic_records": 258,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 12,
+        "generated_artifacts": 13,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 53,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 104,
+          "unresolved": 19
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 407,
+        "cache_hits": 45,
+        "evidence_review_calls": 232,
+        "interpretation_calls": 175
+      },
+      "wall_seconds": 29.912617683410645,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 111,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 2,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 109,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 4,
+          "positional_field": 15,
+          "positional_field_audit": 15,
+          "refinement": 31,
+          "source_cardinality_review": 10,
+          "source_labelled_operand": 1,
+          "source_named_presence_review": 2,
+          "source_partitioned_presence": 1,
+          "source_presence_counterexamples": 1,
+          "source_presence_marker_scope": 1,
+          "source_sender_key_roles": 1,
+          "source_sender_key_roles_audit": 1,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 265,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_recorded_retries",
+      "cli_receipts": {
+        "usage_receipts": 675,
+        "prompt_tokens": 747225,
+        "completion_tokens": 141110,
+        "cached_tokens": 171065,
+        "model_seconds": 987.8178530000001,
+        "response_exhaustions": 14,
+        "requests": 698
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 527,
+          "prompt_tokens": 633410,
+          "completion_tokens": 135222,
+          "cached_tokens": 136272,
+          "model_seconds": 900.2929350000003,
+          "response_exhaustions": 14,
+          "requests": 527
+        },
+        "other_interpretation": {
+          "usage_receipts": 59,
+          "prompt_tokens": 72075,
+          "completion_tokens": 4330,
+          "cached_tokens": 13891,
+          "model_seconds": 45.388721999999994,
+          "response_exhaustions": 0,
+          "requests": 59
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 23
+        },
+        "independent_field_review": {
+          "usage_receipts": 77,
+          "prompt_tokens": 29387,
+          "completion_tokens": 159,
+          "cached_tokens": 17293,
+          "model_seconds": 2.78382,
+          "response_exhaustions": 0,
+          "requests": 77
+        },
+        "selective_individual_proposal": {
+          "usage_receipts": 6,
+          "prompt_tokens": 5684,
+          "completion_tokens": 1013,
+          "cached_tokens": 2567,
+          "model_seconds": 16.054839,
+          "response_exhaustions": 0,
+          "requests": 6
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 2,
+          "prompt_tokens": 1398,
+          "completion_tokens": 241,
+          "cached_tokens": 1030,
+          "model_seconds": 1.07637,
+          "response_exhaustions": 0,
+          "requests": 2
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5271,
+          "completion_tokens": 145,
+          "cached_tokens": 12,
+          "model_seconds": 22.221166999999998,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {},
+      "outer_selective": {
+        "calls": 6,
+        "seconds": 0.0006701749953208491,
+        "recorded_individual_retry": 6,
+        "prompt_tokens": 5684,
+        "completion_tokens": 1013
+      },
+      "provider_equivalent_responses": 691,
+      "provider_equivalent_prompt_tokens": 773784,
+      "provider_equivalent_completion_tokens": 150715,
+      "individual_at_initial_boundary": {
+        "request_count": 2
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 55,
+        "scored_raw_targets": 28,
+        "raw_matches": 14,
+        "grounded_raw_matches": 13,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 0
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "payload_contract": [
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmdRepeatInterval"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:69003:c_rate",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "parameter": [
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:80403:tx_polarization"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 36,
+        "consistent_with_literal_reference_witness": 36,
+        "no_value_recorded": 2,
+        "record_absent": 19,
+        "different_value": 1,
+        "different_binding": 1
+      },
+      "group_capture": "16_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00366.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00367.request.json",
+                "00369.request.json",
+                "00376.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00367.request.json",
+                "00369.request.json",
+                "00376.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00566.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00567.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00575.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00576.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00576.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "triples_hybrid_recorded": {
+      "binary_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+      "counts": {
+        "typed_parameter_records": 45,
+        "typed_semantic_records": 254,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 12,
+        "generated_artifacts": 13,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 53,
+        "conflicting_findings": 1,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "missing": 1,
+          "resolved": 104,
+          "unresolved": 19
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 392,
+        "cache_hits": 42,
+        "evidence_review_calls": 222,
+        "interpretation_calls": 170
+      },
+      "wall_seconds": 31.730209350585938,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 107,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 97,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 4,
+          "positional_field": 18,
+          "positional_field_audit": 19,
+          "refinement": 25,
+          "source_cardinality_review": 11,
+          "source_labelled_operand": 1,
+          "source_named_presence_review": 2,
+          "source_partitioned_presence": 1,
+          "source_presence_counterexamples": 1,
+          "source_presence_marker_scope": 1,
+          "source_sender_key_roles": 1,
+          "source_sender_key_roles_audit": 1,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 15
+        },
+        "focused_recovery_including_its_reviews": 262,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_recorded_retries",
+      "cli_receipts": {
+        "usage_receipts": 663,
+        "prompt_tokens": 755758,
+        "completion_tokens": 141350,
+        "cached_tokens": 168965,
+        "model_seconds": 1003.093924,
+        "response_exhaustions": 14,
+        "requests": 683
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 527,
+          "prompt_tokens": 634116,
+          "completion_tokens": 134167,
+          "cached_tokens": 138573,
+          "model_seconds": 908.5766900000001,
+          "response_exhaustions": 14,
+          "requests": 527
+        },
+        "other_interpretation": {
+          "usage_receipts": 56,
+          "prompt_tokens": 69248,
+          "completion_tokens": 4335,
+          "cached_tokens": 12512,
+          "model_seconds": 45.266450999999996,
+          "response_exhaustions": 0,
+          "requests": 56
+        },
+        "original_individual_proposal": {
+          "prompt_tokens": 663,
+          "completion_tokens": 144,
+          "cached_tokens": 514,
+          "model_seconds": 0.636193,
+          "response_exhaustions": 0,
+          "requests": 6,
+          "usage_receipts": 1
+        },
+        "independent_field_review": {
+          "usage_receipts": 65,
+          "prompt_tokens": 34861,
+          "completion_tokens": 135,
+          "cached_tokens": 13262,
+          "model_seconds": 3.582512999999999,
+          "response_exhaustions": 0,
+          "requests": 65
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 15
+        },
+        "selective_individual_proposal": {
+          "usage_receipts": 10,
+          "prompt_tokens": 11599,
+          "completion_tokens": 2424,
+          "cached_tokens": 4092,
+          "model_seconds": 22.81091,
+          "response_exhaustions": 0,
+          "requests": 10
+        },
+        "wire_interpretation": {
+          "usage_receipts": 4,
+          "prompt_tokens": 5271,
+          "completion_tokens": 145,
+          "cached_tokens": 12,
+          "model_seconds": 22.221166999999998,
+          "response_exhaustions": 0,
+          "requests": 4
+        }
+      },
+      "live_cli_replies": {},
+      "outer_selective": {
+        "calls": 10,
+        "seconds": 0.001117818996135611,
+        "recorded_individual_retry": 10,
+        "prompt_tokens": 11599,
+        "completion_tokens": 2424
+      },
+      "provider_equivalent_responses": 679,
+      "provider_equivalent_prompt_tokens": 779539,
+      "provider_equivalent_completion_tokens": 152036,
+      "individual_at_initial_boundary": {
+        "request_count": 6
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 50,
+        "scored_raw_targets": 28,
+        "raw_matches": 13,
+        "grounded_raw_matches": 12,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 1
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "payload_contract": [
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "parameter": [
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth",
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 35,
+        "consistent_with_literal_reference_witness": 35,
+        "no_value_recorded": 2,
+        "record_absent": 21,
+        "different_binding": 1
+      },
+      "group_capture": "11_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00357.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00358.request.json",
+                "00360.request.json",
+                "00367.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00358.request.json",
+                "00360.request.json",
+                "00367.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00547.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00548.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00556.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00557.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00557.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:r",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            }
+          }
+        }
+      }
+    },
+    "pair_hybrid_live": {
+      "binary_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+      "counts": {
+        "typed_parameter_records": 49,
+        "typed_semantic_records": 259,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 12,
+        "generated_artifacts": 13,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 53,
+        "conflicting_findings": 2,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "conflicting": 1,
+          "missing": 1,
+          "resolved": 104,
+          "unresolved": 18
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 408,
+        "cache_hits": 51,
+        "evidence_review_calls": 233,
+        "interpretation_calls": 175
+      },
+      "wall_seconds": 33.70764756202698,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 111,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 2,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 110,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 4,
+          "positional_field": 15,
+          "positional_field_audit": 15,
+          "refinement": 32,
+          "source_cardinality_review": 11,
+          "source_labelled_operand": 1,
+          "source_named_presence_review": 2,
+          "source_partitioned_presence": 1,
+          "source_presence_counterexamples": 1,
+          "source_presence_marker_scope": 1,
+          "source_sender_key_roles": 1,
+          "source_sender_key_roles_audit": 1,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 13
+        },
+        "focused_recovery_including_its_reviews": 267,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_live_retries",
+      "cli_receipts": {
+        "usage_receipts": 676,
+        "prompt_tokens": 748649,
+        "completion_tokens": 141367,
+        "cached_tokens": 171792,
+        "model_seconds": 899.0533900000004,
+        "response_exhaustions": 14,
+        "requests": 699
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 527,
+          "prompt_tokens": 634485,
+          "completion_tokens": 135208,
+          "cached_tokens": 136270,
+          "model_seconds": 856.4539220000004,
+          "response_exhaustions": 14,
+          "requests": 527
+        },
+        "other_interpretation": {
+          "usage_receipts": 60,
+          "prompt_tokens": 73528,
+          "completion_tokens": 4595,
+          "cached_tokens": 14662,
+          "model_seconds": 32.87951699999999,
+          "response_exhaustions": 0,
+          "requests": 60
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 23
+        },
+        "independent_field_review": {
+          "usage_receipts": 78,
+          "prompt_tokens": 29565,
+          "completion_tokens": 161,
+          "cached_tokens": 17296,
+          "model_seconds": 2.81285,
+          "response_exhaustions": 0,
+          "requests": 78
+        },
+        "selective_individual_proposal": {
+          "usage_receipts": 6,
+          "prompt_tokens": 5684,
+          "completion_tokens": 1052,
+          "cached_tokens": 2525,
+          "model_seconds": 5.002866,
+          "response_exhaustions": 0,
+          "requests": 6
+        },
+        "original_individual_proposal": {
+          "usage_receipts": 2,
+          "prompt_tokens": 1398,
+          "completion_tokens": 241,
+          "cached_tokens": 1030,
+          "model_seconds": 1.07637,
+          "response_exhaustions": 0,
+          "requests": 2
+        },
+        "wire_interpretation": {
+          "usage_receipts": 3,
+          "prompt_tokens": 3989,
+          "completion_tokens": 110,
+          "cached_tokens": 9,
+          "model_seconds": 0.8278650000000001,
+          "response_exhaustions": 0,
+          "requests": 3
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 10,
+        "prompt_tokens": 8499,
+        "completion_tokens": 478,
+        "cached_tokens": 798,
+        "model_seconds": 2.8394690000000002,
+        "response_exhaustions": 0,
+        "requests": 10,
+        "proxy_seconds": 3.3567933900012576
+      },
+      "outer_selective": {
+        "calls": 6,
+        "seconds": 5.30837087799955,
+        "live_individual_retry": 6,
+        "prompt_tokens": 5684,
+        "completion_tokens": 1052
+      },
+      "provider_equivalent_responses": 692,
+      "provider_equivalent_prompt_tokens": 775208,
+      "provider_equivalent_completion_tokens": 150972,
+      "individual_at_initial_boundary": {
+        "request_count": 2
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 58,
+        "scored_raw_targets": 28,
+        "raw_matches": 16,
+        "grounded_raw_matches": 15,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 0
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "cardinality": [
+            "message_semantic:entity:123964:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:123964:replyTo"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmdRepeatInterval"
+          ],
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:114705:reference_frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:69003:c_rate",
+            "message_semantic:entity:76106:tx_enable",
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "behavior_rule": [
+            "message_semantic:entity:89212:rule:extCmd_repeat_interval_default"
+          ],
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:80403:tx_polarization"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 35,
+        "consistent_with_literal_reference_witness": 35,
+        "no_value_recorded": 2,
+        "record_absent": 19,
+        "different_value": 2,
+        "different_binding": 1
+      },
+      "group_capture": "16_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00366.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00367.request.json",
+                "00369.request.json",
+                "00376.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00367.request.json",
+                "00369.request.json",
+                "00376.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00567.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00568.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00576.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00577.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:reference_frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00577.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:reference_frequency",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [
+                "00578.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": [
+                "R",
+                "T",
+                "B"
+              ],
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        }
+      }
+    },
+    "triples_hybrid_live": {
+      "binary_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+      "counts": {
+        "typed_parameter_records": 45,
+        "typed_semantic_records": 255,
+        "indexed_parameter_families": 4,
+        "complete_directional_payload_contracts": 12,
+        "generated_artifacts": 13,
+        "confirmed_relationships": 3,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12,
+        "failed_verification_scopes": 0,
+        "verification_unavailable_scopes": 0,
+        "unresolved_findings": 53,
+        "conflicting_findings": 2,
+        "operative_outgoing_identities": 31,
+        "operative_response_identities": 0,
+        "projected_identities": 34,
+        "requirements": {
+          "conflicting": 1,
+          "missing": 1,
+          "resolved": 104,
+          "unresolved": 18
+        }
+      },
+      "generation_manifest_source_fingerprint": "66fa1c8d7d8d09a3",
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": "focused_strategies_at_fixed_point",
+      "audit_formalization_calls": {
+        "calls": 386,
+        "cache_hits": 48,
+        "evidence_review_calls": 216,
+        "interpretation_calls": 170
+      },
+      "wall_seconds": 32.89795279502869,
+      "provider_stages": {
+        "formalization_by_scheduler_stage": {
+          "authority_refinement": 100,
+          "bound_named_field_value": 23,
+          "catalogue_allocation_crosscheck": 1,
+          "catalogue_allocation_roles": 1,
+          "counted_position_prefix": 1,
+          "discriminators": 12,
+          "disputed_selector_authority": 2,
+          "document": 6,
+          "duplicate_named_position": 1,
+          "entity": 98,
+          "indexed_payload_review": 5,
+          "named_enumeration_review": 1,
+          "named_parameter_refinement": 32,
+          "payload_composition": 4,
+          "positional_field": 18,
+          "positional_field_audit": 19,
+          "refinement": 26,
+          "source_cardinality_review": 12,
+          "source_labelled_operand": 1,
+          "source_named_presence_review": 2,
+          "source_partitioned_presence": 1,
+          "source_presence_counterexamples": 1,
+          "source_presence_marker_scope": 1,
+          "source_sender_key_roles": 1,
+          "source_sender_key_roles_audit": 1,
+          "source_typed_named_field": 2,
+          "variant_review": 1,
+          "wire": 13
+        },
+        "focused_recovery_including_its_reviews": 257,
+        "catalogue_admission_calls": 54,
+        "other_extraction_and_diagnostic_calls": 237
+      },
+      "mode": "controlled_live_retries",
+      "cli_receipts": {
+        "usage_receipts": 657,
+        "prompt_tokens": 755745,
+        "completion_tokens": 142819,
+        "cached_tokens": 177604,
+        "model_seconds": 919.3610300000003,
+        "response_exhaustions": 15,
+        "requests": 677
+      },
+      "recorded_or_live_prompt_families": {
+        "other_workflow_prompt": {
+          "usage_receipts": 526,
+          "prompt_tokens": 634895,
+          "completion_tokens": 134146,
+          "cached_tokens": 143110,
+          "model_seconds": 864.2929510000002,
+          "response_exhaustions": 14,
+          "requests": 526
+        },
+        "other_interpretation": {
+          "usage_receipts": 57,
+          "prompt_tokens": 70701,
+          "completion_tokens": 4600,
+          "cached_tokens": 15177,
+          "model_seconds": 32.596431,
+          "response_exhaustions": 0,
+          "requests": 57
+        },
+        "original_individual_proposal": {
+          "prompt_tokens": 663,
+          "completion_tokens": 144,
+          "cached_tokens": 514,
+          "model_seconds": 0.636193,
+          "response_exhaustions": 0,
+          "requests": 6,
+          "usage_receipts": 1
+        },
+        "independent_field_review": {
+          "usage_receipts": 60,
+          "prompt_tokens": 33898,
+          "completion_tokens": 125,
+          "cached_tokens": 13111,
+          "model_seconds": 3.4516889999999996,
+          "response_exhaustions": 0,
+          "requests": 60
+        },
+        "synthetic_group_projection": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "cached_tokens": 0,
+          "model_seconds": 0.0,
+          "response_exhaustions": 0,
+          "requests": 15
+        },
+        "selective_individual_proposal": {
+          "usage_receipts": 10,
+          "prompt_tokens": 11599,
+          "completion_tokens": 3694,
+          "cached_tokens": 5683,
+          "model_seconds": 17.555901000000002,
+          "response_exhaustions": 1,
+          "requests": 10
+        },
+        "wire_interpretation": {
+          "usage_receipts": 3,
+          "prompt_tokens": 3989,
+          "completion_tokens": 110,
+          "cached_tokens": 9,
+          "model_seconds": 0.8278650000000001,
+          "response_exhaustions": 0,
+          "requests": 3
+        }
+      },
+      "live_cli_replies": {
+        "usage_receipts": 10,
+        "prompt_tokens": 8499,
+        "completion_tokens": 478,
+        "cached_tokens": 7574,
+        "model_seconds": 2.2645530000000003,
+        "response_exhaustions": 0,
+        "requests": 10,
+        "proxy_seconds": 2.892481910002971
+      },
+      "outer_selective": {
+        "calls": 10,
+        "seconds": 18.438648082999862,
+        "live_individual_retry": 10,
+        "prompt_tokens": 11599,
+        "completion_tokens": 3694
+      },
+      "provider_equivalent_responses": 673,
+      "provider_equivalent_prompt_tokens": 779526,
+      "provider_equivalent_completion_tokens": 153505,
+      "individual_at_initial_boundary": {
+        "request_count": 6
+      },
+      "limited_reference": {
+        "positive_witness_targets": 71,
+        "found_in_proposal": 70,
+        "found_in_first_review_window": 51,
+        "scored_raw_targets": 28,
+        "raw_matches": 15,
+        "grounded_raw_matches": 14,
+        "grounding_losses": 0,
+        "unusable_proposal_objects": 2
+      },
+      "matched_source_dossiers": 31,
+      "supported_record_delta_from_individual": {
+        "finding_revised": {
+          "cardinality": [
+            "message_semantic:entity:123964:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:123964:replyTo"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:114705:payload_contract",
+            "message_semantic:entity:67679:payload_contract",
+            "message_semantic:entity:80403:payload_contract"
+          ]
+        },
+        "newly_supported": {
+          "cardinality": [
+            "message_semantic:entity:77881:cardinality"
+          ],
+          "parameter": [
+            "message_semantic:entity:106731:antenna_functional",
+            "message_semantic:entity:114705:reference_frequency",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:tx_disabled",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ],
+          "payload_contract": [
+            "message_semantic:entity:77881:payload_contract"
+          ]
+        },
+        "support_withdrawn": {
+          "parameter": [
+            "message_semantic:entity:114705:r",
+            "message_semantic:entity:67679:tx",
+            "message_semantic:entity:80403:tx_polarization",
+            "message_semantic:entity:84157:tx_bandwidth",
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ]
+        }
+      },
+      "published_reference_comparison": {
+        "consistent": 34,
+        "consistent_with_literal_reference_witness": 34,
+        "no_value_recorded": 2,
+        "record_absent": 21,
+        "different_value": 1,
+        "different_binding": 1
+      },
+      "group_capture": "11_array_calls",
+      "traced_loss_properties": {
+        "M": {
+          "turn": "00357.request.json",
+          "properties": {
+            "mute_key": {
+              "expected": "txMuteState",
+              "proposal_witness": true,
+              "review_turns": [
+                "00358.request.json",
+                "00360.request.json",
+                "00367.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:77189:txMuteState",
+                "value": "txMuteState",
+                "evidence": [
+                  "evidence:77181:77861",
+                  "evidence:77199:77740",
+                  "evidence:77768:77851"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": null,
+              "raw_matches": false,
+              "grounded_raw_match": false
+            },
+            "unmute_value": {
+              "expected": "0",
+              "proposal_witness": true,
+              "review_turns": [
+                "00358.request.json",
+                "00360.request.json",
+                "00367.request.json"
+              ]
+            }
+          }
+        },
+        "a": {
+          "turn": "00541.request.json",
+          "properties": {
+            "interval_unit": {
+              "expected": "seconds",
+              "proposal_witness": true,
+              "review_turns": [
+                "00542.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:91531:alive_interval",
+                "value": "seconds",
+                "evidence": [
+                  "evidence:91523:91708"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "seconds",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        },
+        "r": {
+          "turn": "00550.request.json",
+          "properties": {
+            "first_type": {
+              "expected": "int",
+              "proposal_witness": true,
+              "review_turns": [
+                "00551.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:reference_frequency",
+                "value": "int",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "int",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "first_unit": {
+              "expected": "MHz",
+              "proposal_witness": true,
+              "review_turns": [
+                "00551.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:reference_frequency",
+                "value": "MHz",
+                "evidence": [
+                  "evidence:114703:114777"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": "MHz",
+              "raw_matches": true,
+              "grounded_raw_match": true
+            },
+            "second_values": {
+              "expected": "R,T,B",
+              "proposal_witness": true,
+              "review_turns": [
+                "00552.request.json"
+              ],
+              "published": {
+                "status": "consistent",
+                "record_id": "message_semantic:entity:114705:Reference_Used_By",
+                "value": [
+                  "B",
+                  "R",
+                  "T"
+                ],
+                "evidence": [
+                  "evidence:114755:114774",
+                  "evidence:114802:114833",
+                  "evidence:114894:114921"
+                ],
+                "finding_status": "model_supported"
+              },
+              "raw": [
+                "R",
+                "T",
+                "B"
+              ],
+              "raw_matches": true,
+              "grounded_raw_match": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "model_runtime": {
+    "weights_revision": "6823cbe023756796ec86dc37864be826bfcd9fde",
+    "weights_source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF",
+    "backend": "CIDE 0.13 native wrapper on RTX 5080",
+    "wrapper_sha256": "77130e3763eaee87bdb64ba3e37de8ff65e2ff8f0157bef5f4438e711df4d1e8",
+    "devices": 1,
+    "slots": 1,
+    "context_tokens": 28160,
+    "logical_batch": 1024,
+    "physical_batch": 256,
+    "threads": 5,
+    "batch_threads": 5,
+    "configured_timeout_seconds": 600,
+    "original_inputs": "Byte-identical Markdown, source-only for grouped comparisons",
+    "individual_allowed_output_tokens": 1600,
+    "pair_allowed_output_tokens": [
+      1600,
+      3200
+    ],
+    "triple_allowed_output_tokens": [
+      1600,
+      4800
+    ]
+  },
+  "trial_source_revision": "4e4bfad",
+  "exact_candidate_binary_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+  "remaining_current_work": [
+    "P0 artifact comparison",
+    "single unavailable archived raw-IR input",
+    "grouped production qualification"
+  ],
+  "scope_traces": {
+    "M": {
+      "owner": "entity:77189",
+      "scope": "outgoing/text_frame_codec",
+      "declared_row": [
+        77181,
+        77861
+      ],
+      "initial_individual_turn": 356,
+      "single_array_turn": 361,
+      "pair_turn": 369,
+      "triple_turn": 363,
+      "independent_variants": [
+        "partial projection omits muteTime",
+        "wrong positional bindings with heading citation",
+        "two fields share zero-based position 0"
+      ],
+      "expected": {
+        "txMuteState": {
+          "binding": "named",
+          "presence": "required",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "muteTime": {
+          "binding": "named",
+          "presence": "optional",
+          "epoch": "GPS"
+        }
+      }
+    },
+    "a": {
+      "owner": "entity:91531",
+      "scope": "outgoing/wire",
+      "declared_row": [
+        91523,
+        91708
+      ],
+      "sender_section": [
+        91343,
+        91375
+      ],
+      "wire_individual_turn": 559,
+      "wire_pair_turn": 573,
+      "wire_triple_turn": 556,
+      "baseline_endpoints": [
+        "antenna",
+        "modem"
+      ],
+      "rejected_group_endpoints": [
+        "A",
+        "A"
+      ],
+      "payload_property_retained": "required seconds interval",
+      "effects": [
+        "text codec retained",
+        "wire and relationship to L withheld"
+      ]
+    },
+    "r": {
+      "owner": "entity:114705",
+      "scope": "outgoing/text_frame_codec",
+      "declared_row": [
+        114703,
+        114777
+      ],
+      "operand_cell": [
+        114755,
+        114774
+      ],
+      "unit_continuation": [
+        114779,
+        114799
+      ],
+      "initial_individual_turn": 564,
+      "initial_triple_turn": 561,
+      "first_unit_verdict": "2",
+      "unit_verdict_with_headings": "1",
+      "new_review_turn": 563,
+      "authority_headings": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "operand_declarations": [
+        13,
+        15
+      ],
+      "cited_unit_cells": [
+        13,
+        14
+      ],
+      "source_gate": "No unit can transfer from q or s",
+      "final_correction": [
+        "frequency unit",
+        "fixed cardinality",
+        "outgoing contract"
+      ]
+    },
+    "R": {
+      "owner": "entity:81733",
+      "fixture": "tests/qualification/fixtures/revision-f-nested-offsets.json",
+      "expanded_review_turns": [
+        397,
+        398,
+        399,
+        400
+      ],
+      "unsupported_positional_bindings_before": 4,
+      "after_countercheck": 0,
+      "called_with_same_two_original_ranges": [
+        [
+          83120,
+          83245
+        ],
+        [
+          83245,
+          83326
+        ]
+      ],
+      "repaired_production_context": "Expanded nested-row import remains unshipped"
+    },
+    "W": {
+      "owner": "entity:86518",
+      "first_proposal_turn": 436,
+      "initial_main_row": [
+        86497,
+        86834
+      ],
+      "missing_named_time_row": [
+        87375,
+        87467
+      ],
+      "source_graph_discovered": true,
+      "kept_in_initial_proposal": false,
+      "mapped_owned_continuation": false,
+      "expanded_context_contained_row": true,
+      "still_omitted_named_time": true
+    }
+  },
+  "historic_group_costs": {
+    "31_array_calls": {
+      "cost": {
+        "usage_receipts": 31,
+        "prompt_tokens": 34914,
+        "completion_tokens": 6247,
+        "cached_tokens": 16952,
+        "model_seconds": 29.522781000000002,
+        "response_exhaustions": 1,
+        "requests": 31
+      },
+      "seconds": 0.0026325179987907177,
+      "proposed_owners": 14,
+      "attempted_owners": 31,
+      "projection_issues": {
+        "A": [
+          "array"
+        ],
+        "B": [
+          "array"
+        ],
+        "C": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "E": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "F": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "G": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "H": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "I": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "K": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "L": [
+          "array",
+          "missing_owner"
+        ],
+        "M": [
+          "array"
+        ],
+        "N": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "0": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "P": [
+          "array"
+        ],
+        "R": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "S": [
+          "array"
+        ],
+        "T": [
+          "array"
+        ],
+        "V": [
+          "array"
+        ],
+        "W": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "X": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "Y": [
+          "array"
+        ],
+        "a": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "c": [
+          "array"
+        ],
+        "g": [
+          "array"
+        ],
+        "i": [
+          "response_exhausted",
+          "missing_owner"
+        ],
+        "q": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "r": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "s": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "v": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "w": [
+          "array"
+        ],
+        "y": [
+          "array",
+          "invalid_claim_or_citation"
+        ]
+      }
+    },
+    "16_array_calls": {
+      "cost": {
+        "usage_receipts": 16,
+        "prompt_tokens": 26559,
+        "completion_tokens": 9605,
+        "cached_tokens": 6657,
+        "model_seconds": 45.561923,
+        "response_exhaustions": 0,
+        "requests": 16
+      },
+      "seconds": 0.0014366329969561775,
+      "proposed_owners": 29,
+      "attempted_owners": 31,
+      "projection_issues": {
+        "A": [
+          "array"
+        ],
+        "B": [
+          "array"
+        ],
+        "C": [
+          "array"
+        ],
+        "E": [
+          "array"
+        ],
+        "F": [
+          "array"
+        ],
+        "G": [
+          "array"
+        ],
+        "H": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "I": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "K": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "L": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "M": [
+          "array"
+        ],
+        "N": [
+          "array"
+        ],
+        "0": [
+          "array"
+        ],
+        "P": [
+          "array"
+        ],
+        "R": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "S": [
+          "array"
+        ],
+        "T": [
+          "array"
+        ],
+        "V": [
+          "array"
+        ],
+        "W": [
+          "array"
+        ],
+        "X": [
+          "array"
+        ],
+        "Y": [
+          "array"
+        ],
+        "a": [
+          "array"
+        ],
+        "c": [
+          "array"
+        ],
+        "g": [
+          "array"
+        ],
+        "i": [
+          "array"
+        ],
+        "q": [
+          "array"
+        ],
+        "r": [
+          "array"
+        ],
+        "s": [
+          "array"
+        ],
+        "v": [
+          "array"
+        ],
+        "w": [
+          "array"
+        ],
+        "y": [
+          "array"
+        ]
+      }
+    },
+    "11_array_calls": {
+      "cost": {
+        "usage_receipts": 11,
+        "prompt_tokens": 23781,
+        "completion_tokens": 10686,
+        "cached_tokens": 3290,
+        "model_seconds": 52.567164999999996,
+        "response_exhaustions": 0,
+        "requests": 11
+      },
+      "seconds": 145.68024651399992,
+      "proposed_owners": 25,
+      "attempted_owners": 31,
+      "projection_issues": {
+        "A": [
+          "array"
+        ],
+        "B": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "C": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "E": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "F": [
+          "array"
+        ],
+        "G": [
+          "array"
+        ],
+        "H": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "I": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "K": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "L": [
+          "array"
+        ],
+        "M": [
+          "array"
+        ],
+        "N": [
+          "array"
+        ],
+        "0": [
+          "array"
+        ],
+        "P": [
+          "array"
+        ],
+        "R": [
+          "array"
+        ],
+        "S": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "T": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "V": [
+          "array"
+        ],
+        "W": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "X": [
+          "array"
+        ],
+        "Y": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "a": [
+          "array"
+        ],
+        "c": [
+          "array",
+          "invalid_claim_or_citation"
+        ],
+        "g": [
+          "array",
+          "missing_owner"
+        ],
+        "i": [
+          "array"
+        ],
+        "q": [
+          "array"
+        ],
+        "r": [
+          "array"
+        ],
+        "s": [
+          "array"
+        ],
+        "v": [
+          "array"
+        ],
+        "w": [
+          "array"
+        ],
+        "y": [
+          "array",
+          "invalid_claim_or_citation"
+        ]
+      }
+    }
+  },
+  "selective_retry_plans": {
+    "hybrid-2-live": {
+      "states": {
+        "complete_supported": 8,
+        "unresolved_no_distinct_follow_up": 15,
+        "individual_follow_up": 6,
+        "ordinary_transport_fallback": 2
+      },
+      "selected": [
+        {
+          "owner": "entity:72362",
+          "token": "H",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00336.request.json"
+        },
+        {
+          "owner": "entity:77189",
+          "token": "M",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00356.request.json"
+        },
+        {
+          "owner": "entity:84904",
+          "token": "V",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00421.request.json"
+        },
+        {
+          "owner": "entity:91531",
+          "token": "a",
+          "reason": [
+            "rejected_wire_direction"
+          ],
+          "source_request": "00555.request.json"
+        },
+        {
+          "owner": "entity:114705",
+          "token": "r",
+          "reason": [
+            "rejected_wire_direction"
+          ],
+          "source_request": "00564.request.json"
+        },
+        {
+          "owner": "entity:123964",
+          "token": "y",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00498.request.json"
+        }
+      ]
+    },
+    "hybrid-3-live": {
+      "states": {
+        "complete_supported": 5,
+        "ordinary_transport_fallback": 6,
+        "unresolved_no_distinct_follow_up": 10,
+        "individual_follow_up": 10
+      },
+      "selected": [
+        {
+          "owner": "entity:72362",
+          "token": "H",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00336.request.json"
+        },
+        {
+          "owner": "entity:76106",
+          "token": "L",
+          "reason": [
+            "competing_positional_bindings"
+          ],
+          "source_request": "00350.request.json"
+        },
+        {
+          "owner": "entity:77189",
+          "token": "M",
+          "reason": [
+            "competing_positional_bindings"
+          ],
+          "source_request": "00356.request.json"
+        },
+        {
+          "owner": "entity:84904",
+          "token": "V",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00421.request.json"
+        },
+        {
+          "owner": "entity:89212",
+          "token": "Y",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00444.request.json"
+        },
+        {
+          "owner": "entity:91531",
+          "token": "a",
+          "reason": [
+            "rejected_wire_direction"
+          ],
+          "source_request": "00555.request.json"
+        },
+        {
+          "owner": "entity:110123",
+          "token": "i",
+          "reason": [
+            "unresolved_named_binding",
+            "competing_positional_bindings"
+          ],
+          "source_request": "00469.request.json"
+        },
+        {
+          "owner": "entity:111839",
+          "token": "q",
+          "reason": [
+            "competing_positional_bindings"
+          ],
+          "source_request": "00480.request.json"
+        },
+        {
+          "owner": "entity:114705",
+          "token": "r",
+          "reason": [
+            "missing_continued_unit",
+            "rejected_wire_direction"
+          ],
+          "source_request": "00564.request.json"
+        },
+        {
+          "owner": "entity:123964",
+          "token": "y",
+          "reason": [
+            "unresolved_named_binding"
+          ],
+          "source_request": "00498.request.json"
+        }
+      ]
+    }
+  },
+  "native": {
+    "heading_candidate_clean": {
+      "wall_seconds": 898.134,
+      "model_requests": 672,
+      "wrapped_model_input_tokens_evaluated": 559831,
+      "wrapped_model_output_tokens": 146328,
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 252,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12
+      },
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "formalization_calls": 381,
+      "termination": "focused_strategies_at_fixed_point",
+      "binary_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956"
+    },
+    "heading_candidate_compatible_replay": {
+      "wall_seconds": 57.558,
+      "model_requests": 24,
+      "wrapped_model_input_tokens_evaluated": 17995,
+      "wrapped_model_output_tokens": 8434,
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 252,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12
+      },
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "formalization_calls": 0,
+      "termination": "focused_strategies_at_fixed_point",
+      "binary_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+      "neighbor_checkpoint_hashes_equal": true
+    },
+    "prose_control_clean": {
+      "wall_seconds": 901.191,
+      "model_requests": 672,
+      "wrapped_model_input_tokens_evaluated": 559831,
+      "wrapped_model_output_tokens": 146328,
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 252,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12
+      },
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "formalization_calls": 381,
+      "termination": "focused_strategies_at_fixed_point",
+      "binary_sha256": "59541c5c4164ae17f5f78f6da77e75d5c0b88a8dec2ab581d58bca5e14084439"
+    },
+    "final_candidate_compatible_replay": {
+      "wall_seconds": 54.205,
+      "model_requests": 24,
+      "wrapped_model_input_tokens_evaluated": 19846,
+      "wrapped_model_output_tokens": 7534,
+      "counts": {
+        "typed_parameter_records": 44,
+        "typed_semantic_records": 252,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13,
+        "independently_verified_message_identities": 12
+      },
+      "verified_scopes": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "wire"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ],
+      "formalization_calls": 0,
+      "termination": "focused_strategies_at_fixed_point",
+      "binary_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+      "neighbor_checkpoint_hashes_equal": true
+    }
+  },
+  "native_publication_comparison": {
+    "clean_prose_control_to_clean_heading_candidate": {
+      "active_files_before": 89,
+      "active_files_after": 89,
+      "active_files_byte_identical": 89,
+      "shared_verified_scope_artifacts": 13,
+      "byte_identical_verified_scope_artifacts": 13,
+      "added_scopes": [],
+      "withdrawn_scopes": [],
+      "supported_record_changes": {}
+    },
+    "clean_to_heading_candidate_replay": {
+      "active_files_before": 89,
+      "active_files_after": 89,
+      "active_files_byte_identical": 89,
+      "shared_verified_scope_artifacts": 13,
+      "byte_identical_verified_scope_artifacts": 13,
+      "added_scopes": [],
+      "withdrawn_scopes": [],
+      "supported_record_changes": {}
+    },
+    "clean_to_final_candidate_replay": {
+      "active_files_before": 89,
+      "active_files_after": 89,
+      "active_files_byte_identical": 89,
+      "shared_verified_scope_artifacts": 13,
+      "byte_identical_verified_scope_artifacts": 13,
+      "added_scopes": [],
+      "withdrawn_scopes": [],
+      "supported_record_changes": {}
+    }
+  },
+  "assisted_pair_direction": {
+    "duration_seconds": 0.7405857119993016,
+    "provider_calls": 1,
+    "usage": {
+      "completion_tokens": 37,
+      "prompt_tokens": 1358,
+      "total_tokens": 1395,
+      "prompt_tokens_details": {
+        "cached_tokens": 3
+      }
+    },
+    "draft": {
+      "selector": "a",
+      "sender": "antenna",
+      "receiver": "modem",
+      "evidence": [
+        3,
+        4
+      ]
+    },
+    "manually_focused_review": true,
+    "ordinary_cli_result": {
+      "binary": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+      "source": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "input_checkpoint": null,
+      "start": 1797885928.3997686,
+      "suppressed": [],
+      "exit": 0,
+      "elapsed": 29.295478343963623,
+      "calls": 692,
+      "output_checkpoint": "e5477f562a7c08f7d88a6d87c7c3f8548172dbd7f3d08f9daa62b4bc826fa70e"
+    },
+    "supported_contracts": 11,
+    "verified_scopes": 12,
+    "a_wire_verified": true,
+    "new_live_downstream_requests": 0,
+    "historical_a_wire_checks": {
+      "passed": 12,
+      "failed": 0
+    },
+    "retained_grouped_accessor": "repeat_interval",
+    "historical_accessor_compile_exit": 101
+  },
+  "qualification": {
+    "debug_repository": {
+      "passed": 973,
+      "failed": 0
+    },
+    "release_repository": {
+      "passed": 973,
+      "failed": 0
+    },
+    "historical_oracles": {
+      "passed": 107,
+      "failed": 0
+    },
+    "saved_amip_crate_combined_debug_release": {
+      "passed": 52,
+      "failed": 0
+    },
+    "saved_bmip_crate_combined_debug_release": {
+      "passed": 148,
+      "failed": 0
+    },
+    "historical_frozen_openbmip_structured": {
+      "bmip-polarization-baseline": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+          "input_hashes": {
+            "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md": "4edc682ef0d87251c93f79d747928210e4b93a1b4660c7d49eeff0454e646dd3"
+          },
+          "first": 1,
+          "last": 62,
+          "replayed": 62,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "typed_parameters": 4,
+        "contracts": 4,
+        "verified_scopes": 0
+      },
+      "bmip-structured-array-admitted": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+          "input_hashes": {
+            "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md": "4edc682ef0d87251c93f79d747928210e4b93a1b4660c7d49eeff0454e646dd3"
+          },
+          "first": 1,
+          "last": 61,
+          "replayed": 61,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "typed_parameters": 2,
+        "contracts": 2,
+        "verified_scopes": 0
+      },
+      "bmip-polarization-neighbors-ordinary": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+          "input_hashes": {
+            "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md": "c889503aebc9989d68ab975fa8d191bb715e21e8a538222ef22c2b87f2cb04c0"
+          },
+          "first": 1,
+          "last": 82,
+          "replayed": 82,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "typed_parameters": 1,
+        "contracts": 2,
+        "verified_scopes": 0
+      },
+      "bmip-function-tables-baseline": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+          "input_hashes": {
+            "OpenBMIP-Standard-version-11-T0000683-RevF-102723.md": "c9d877a7b27a731b09b48ad4d1685211ba39f1cb3283c9aba24ed1b2756e156f"
+          },
+          "first": 1,
+          "last": 91,
+          "replayed": 91,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "typed_parameters": 0,
+        "contracts": 5,
+        "verified_scopes": 0
+      }
+    },
+    "synthetic": {
+      "prose-ordered-baseline": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+          "input_hashes": {
+            "extraction-matrix-synthetic.md": "77ccb83ba9901b5b14f9a6d26e5a527963f0077e24ca1136caaf5e9f7a0359a6"
+          },
+          "first": 1,
+          "last": 25,
+          "replayed": 25,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "contracts": 1,
+        "typed_parameters": 1
+      },
+      "prose-ordered": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "12e5b0f011d15cfd564b3ee54711ddc1f868c5848a9d8fabf68e3f6b853690aa",
+          "input_hashes": {
+            "extraction-matrix-synthetic.md": "77ccb83ba9901b5b14f9a6d26e5a527963f0077e24ca1136caaf5e9f7a0359a6"
+          },
+          "first": 1,
+          "last": 27,
+          "replayed": 27,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "contracts": 2,
+        "typed_parameters": 2
+      },
+      "grouped-exhaustion-admitted": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+          "input_hashes": {
+            "extraction-matrix-synthetic.md": "77ccb83ba9901b5b14f9a6d26e5a527963f0077e24ca1136caaf5e9f7a0359a6"
+          },
+          "first": 1,
+          "last": 27,
+          "replayed": 27,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "contracts": 2,
+        "typed_parameters": 2
+      },
+      "wrong-owner-citation-admitted": {
+        "ordered_result": {
+          "exit": 0,
+          "starting_input": "source_only",
+          "tool_sha256": "036dec09038a37eecc653a4d03a800153c859712971d4ce11241bf8535b1c956",
+          "input_hashes": {
+            "extraction-matrix-synthetic.md": "77ccb83ba9901b5b14f9a6d26e5a527963f0077e24ca1136caaf5e9f7a0359a6"
+          },
+          "first": 1,
+          "last": 27,
+          "replayed": 27,
+          "mismatches": [],
+          "inference_calls": 0
+        },
+        "contracts": 2,
+        "typed_parameters": 2
+      }
+    },
+    "ordered_individual": {
+      "exit": 0,
+      "starting_input": "source_only",
+      "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+      "input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      },
+      "first": 1,
+      "last": 678,
+      "replayed": 678,
+      "mismatches": [],
+      "inference_calls": 0
+    },
+    "ordered_corrected_triple": {
+      "exit": 0,
+      "starting_input": "source_only",
+      "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+      "input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      },
+      "first": 1,
+      "last": 673,
+      "replayed": 673,
+      "mismatches": [],
+      "inference_calls": 0
+    },
+    "ordered_continuation": {
+      "exit": 0,
+      "starting_input": "compatible_checkpoint",
+      "tool_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+      "input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "ce3e09bcfd508f5fa660e1f7dd2076684c12747de1110f7fa433640118664341",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "efefa08068a13fba93ea69c4b2aa5392053bd15f9f27fb59f779abb68a350d76",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+      },
+      "first": 1,
+      "last": 39,
+      "replayed": 39,
+      "mismatches": [],
+      "inference_calls": 0
+    },
+    "offline_mode_results": {
+      "graph": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "no-codegen": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "offline": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "repeat": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "json-only": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "incompatible": {
+        "exit": 1,
+        "provider_requests": 0
+      }
+    },
+    "checkpoint_comparisons": {
+      "snapshots": 19,
+      "accepted": 19,
+      "expected_rejections": 0,
+      "verified_scopes_range": [
+        0,
+        10
+      ],
+      "provider_requests": 0
+    },
+    "master_comparisons": {
+      "snapshots": 40,
+      "accepted": 38,
+      "expected_rejections": 2,
+      "verified_scopes_range": [
+        0,
+        40
+      ],
+      "provider_requests": null
+    },
+    "saved_ir": {
+      "amip": {
+        "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "input_ir_sha256": "13d4a4c08a86118346c0b6ca636ab49b3f880f3120a7483406a0ca96f579ac2e",
+        "independently_verified_scopes": 9,
+        "verified_identities": 8,
+        "semantic_ir_schemas": [
+          15,
+          15
+        ],
+        "added_records": [],
+        "changed_crate_files": [],
+        "crate_files": 40
+      },
+      "bmip": {
+        "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+        "input_ir_sha256": "a74ad3124da358ffac44d975693985d3b2ead3d206f459cdcdcfb1f41bab049c",
+        "independently_verified_scopes": 40,
+        "verified_identities": 16,
+        "semantic_ir_schemas": [
+          12,
+          12
+        ],
+        "added_records": [],
+        "changed_crate_files": [],
+        "crate_files": 135
+      },
+      "controlled-seven": {
+        "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "input_ir_sha256": "9823063791bf1045ac360f1f798d5cd3411ef48e593c5808629fc9464a2f94ef",
+        "independently_verified_scopes": 7,
+        "verified_identities": 7,
+        "semantic_ir_schemas": [
+          16,
+          16
+        ],
+        "added_records": [],
+        "changed_crate_files": [],
+        "crate_files": 34
+      }
+    },
+    "selective_interruption": {
+      "source": "OpenAMIP Revision F",
+      "mode": "recorded paired retry interruption",
+      "selected_owners": 6,
+      "retained_before_interruption": 2,
+      "resumed": {
+        "retained_individual_retry": 2,
+        "recorded_individual_retry": 4
+      },
+      "unchanged_repeat": {
+        "retained_individual_retry": 6
+      },
+      "live_provider_calls": 0
+    },
+    "repaired_triple_json_boundaries": {
+      "standalone-json": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "standalone-r": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "saved-ir-to-master": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "saved-ir-master-to-rust": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "verified_scopes": 11,
+      "crate_files_byte_identical": 46
+    },
+    "managed_independent_source_tests": {
+      "passed": 11,
+      "failed": 0
+    },
+    "managed_independent_reference_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "missing_saved_ir_input": {
+      "name": "matched-archived",
+      "raw_ir_sha256": "7b92fb04ac59898abe94b08105d8b6b0d5883938026d4e2521b33e7c2230bce0"
+    }
+  },
+  "normalized_verified_scope_artifacts": {
+    "corrected_triple_from_triple": {
+      "identical": 10,
+      "compared": 10,
+      "new": [
+        [
+          "entity:114705",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "managed_candidate_from_individual": {
+      "identical": 13,
+      "compared": 13
+    },
+    "pair_hybrid_from_individual": {
+      "identical": 10,
+      "compared": 13,
+      "changed_labels": [
+        "B",
+        "P",
+        "r"
+      ]
+    },
+    "triple_hybrid_from_individual": {
+      "identical": 10,
+      "compared": 13,
+      "changed_labels": [
+        "B",
+        "P",
+        "r"
+      ]
+    }
+  },
+  "hybrid_unresolved_record_deltas": {
+    "T": {
+      "owner": "entity:84157",
+      "triple_array_call": 6,
+      "original_dossier_turn": 409,
+      "proposed_owned_excerpt": [
+        84137,
+        84568
+      ],
+      "removed_by_projection": [
+        "tx_frequency_mhz",
+        "tx_bandwidth_mhz"
+      ],
+      "group_projection_issue": "invalid_claim_or_citation",
+      "precise_validator_failure": null,
+      "retried": false,
+      "lost_supported_positions": [
+        0,
+        1
+      ],
+      "lost_reviewed_unit": "MHz",
+      "codec_remained_blocked": true
+    },
+    "y": {
+      "owner": "entity:123964",
+      "retry_dossier_turn": 498,
+      "operative_row": [
+        123944,
+        124748
+      ],
+      "partial_binding": "replyTo",
+      "partial_presence": [
+        "required",
+        "optional"
+      ],
+      "minimum_cardinality": [
+        1,
+        0
+      ],
+      "closed_domain_preserved": true,
+      "named_binding_resolved": false,
+      "codec_remained_blocked": true
+    }
+  },
+  "p0": {
+    "status": "missing_exact_user_artifacts",
+    "reported_contract_delta": [
+      13,
+      11
+    ],
+    "reported_resolved_requirement_delta": [
+      101,
+      98
+    ],
+    "merge_recommendation": "hold"
+  },
+  "execution": {
+    "task_start_utc": "2026-12-21 19:04:27 UTC",
+    "consolidation_start_utc": "2026-12-21 20:44:27 UTC",
+    "verification_checkpoint_utc": "2026-12-21 21:04:28 UTC",
+    "elapsed_seconds": 7201,
+    "work_before_consolidation_seconds": 6000,
+    "consolidation_seconds": 1201,
+    "local_commits_before_accounting": [
+      "7eb1c3fec2ca962bcf15c8084e09d13c726e47ac",
+      "7d9c3d7e080f43854fbcb6e0afd82094eb76215a",
+      "5d71fff5f1be5478b2cf475f78b15f9379bb8cb1",
+      "dadac8ca2d68dcf8c07a299320fa6f82ba82a8a9",
+      "4e4bfadbc19446224a3f560c50fb2698fe3ce304",
+      "9588b3db60e087b63a9ad5158aeaa64d5ecd1c1a",
+      "bc4d8e27879a9cb05ccec10709c0d373ec0e0826",
+      "ea3d1457b35ab1321eb3505389b54cf51582a23b",
+      "a6b07c310e12caaa653d36da9bea3faf0cc94af9",
+      "0011ab7a1756931dda101cee13f4d171b52f5d0a",
+      "e12b9c53e221908ecced5a3091b12f58a08a9ec1",
+      "4e18ed4562b18b782f8bfba27e4b8b4e4fd69dae",
+      "832ad97ce027d8a24684d5c2fd2923c58d5bd3b0",
+      "879c8d399a56fbd9178c4a7cbbc126a4ea06ec51",
+      "8519fbeb140dae8f822b264322dcb8872911cf56",
+      "276e75fe4306ed46efc423a22beea3d13dc22443",
+      "830d127a7bfe00e5cf007dcc38dfd8cec6312c73",
+      "5827695cf399e824b3f527bf0ea44efcc0e03d5b"
+    ],
+    "integrity_manifest": "../source-driven-qualification/hybrid-jNmWUyu/qualification-integrity.json"
+  }
+}

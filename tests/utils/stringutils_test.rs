@@ -469,3 +469,18 @@ fn compact_image_evidence_retains_surrounding_source_and_newlines() {
     );
     assert_eq!(mask_embedded_data_uris(&source).len(), source.len());
 }
+#[test]
+fn split_period_clauses_keeps_decimal_points_and_short_abbreviations() {
+    use aiagents::utils::stringutils::split_period_clauses;
+
+    let text = "Precision is 0.25.The interval applies. For example, e.g.The interval is 1.5.";
+    let parts: Vec<_> = split_period_clauses(text, "The interval").collect();
+    assert_eq!(
+        parts,
+        [
+            "Precision is 0.25",
+            "The interval applies",
+            "For example, e.g.The interval is 1.5.",
+        ]
+    );
+}

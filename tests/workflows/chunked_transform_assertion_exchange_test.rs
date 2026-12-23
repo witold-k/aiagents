@@ -650,27 +650,32 @@ fn budget_resumption_reuses_pending_framing_and_preserves_attempt_counts() {
 
 #[test]
 fn fresh_document_fixture_generates_a_case_sensitive_text_codec() {
-    exercise_automatic_text_codec(false, false, false, false);
+    exercise_automatic_text_codec(false, false, false, false, false);
 }
 
 #[test]
 fn failed_joint_framing_can_recover_through_discriminator_and_codec_generation() {
-    exercise_automatic_text_codec(true, false, false, false);
+    exercise_automatic_text_codec(true, false, false, false, false);
 }
 
 #[test]
 fn damaged_receive_grammar_generates_only_the_verified_empty_frame_encoder() {
-    exercise_automatic_text_codec(false, true, false, false);
+    exercise_automatic_text_codec(false, true, false, false, false);
 }
 
 #[test]
 fn fresh_partial_receive_contract_generates_and_replays_a_text_encoder() {
-    exercise_automatic_text_codec(false, false, true, false);
+    exercise_automatic_text_codec(false, false, true, false, false);
 }
 
 #[test]
 fn an_unresolved_selector_proposal_can_recover_from_an_exact_operative_occurrence() {
-    exercise_automatic_text_codec(false, false, false, true);
+    exercise_automatic_text_codec(false, false, false, true, false);
+}
+
+#[test]
+fn rejected_receive_bundle_recovers_through_separate_source_reviews() {
+    exercise_automatic_text_codec(false, false, false, false, true);
 }
 
 fn exercise_automatic_text_codec(
@@ -678,6 +683,7 @@ fn exercise_automatic_text_codec(
     outbound_only: bool,
     partial_receive: bool,
     recover_selector: bool,
+    recover_receive: bool,
 ) {
     const DEFINITION: &str =
         "ReadV2 is the case-sensitive wire selector for an empty gauge-read request.";
@@ -719,13 +725,15 @@ fn exercise_automatic_text_codec(
     });
     let (dir, mut command, output) = run_fixture_with_options(
         &format!(
-            "generate-synthetic-text-codec-{recover_framing}-{outbound_only}-{partial_receive}-{recover_selector}"
+            "generate-synthetic-text-codec-{recover_framing}-{outbound_only}-{partial_receive}-{recover_selector}-{recover_receive}"
         ),
         source,
         if recover_framing {
-            21
+            22
         } else if outbound_only {
             20
+        } else if recover_receive {
+            23
         } else if partial_receive {
             17
         } else {
@@ -807,9 +815,34 @@ fn exercise_automatic_text_codec(
                 "1".into()
             } else if prompt.contains("Extract only outgoing logical payload values") {
                 r#"{"payload":"empty","fields":[]}"#.into()
+            } else if recover_receive
+                && ((prompt.starts_with("Audit every non-null proposed fact")
+                    && prompt.contains("The receiver must reject unexpected trailing fields"))
+                    || prompt
+                        .starts_with("Independently verify the proposed grammar and the single"))
+            {
+                r#"{"entailed":false}"#.into()
+            } else if recover_receive
+                && prompt.starts_with("Read the original prose for the specified receive condition")
+            {
+                assert!(prompt.contains("The receiver must reject unexpected trailing fields"));
+                assert!(!prompt.contains("<message>::="));
+                if prompt.contains("extra fields appended after") {
+                    r#"{"tail":"reject","short":null,"evidence":[3]}"#.into()
+                } else {
+                    r#"{"tail":null,"short":"reject","evidence":[3]}"#.into()
+                }
+            } else if recover_receive
+                && prompt.starts_with("Independently verify only the proposed recipient action")
+            {
+                assert!(prompt.contains("The receiver must reject unexpected trailing fields"));
+                r#"{"entailed":true}"#.into()
             } else if recover_framing && prompt.contains("Audit the shared framing") {
                 "{".into()
+            } else if recover_framing && prompt.starts_with("Audit every non-null proposed fact") {
+                "null".into()
             } else if [
+                "Independently audit the proposed wire syntax",
                 "Independently review this limited outgoing frame",
                 "Independently verify the proposed encoding",
                 "Independently verify the proposed framing property",
@@ -885,6 +918,10 @@ fn exercise_automatic_text_codec(
     let manifest = read_json(&dir.join("generated/manifest.json"));
     if recover_framing {
         assert_eq!(
+            manifest["completion"]["attempts"]["wire:document"]["issues"],
+            json!(["semantic_review/1/incomplete_response"])
+        );
+        assert_eq!(
             manifest["completion"]["attempts"]["document"]["issues"],
             json!([
                 "proposal/1/invalid_evidence_reference",
@@ -919,6 +956,23 @@ fn exercise_automatic_text_codec(
         .values()
         .next()
         .unwrap()["scopes"];
+    let receive = &manifest["completion"]["termination"]["shared_text_framing"]["receive_policies"];
+    if recover_receive {
+        assert_eq!(receive["short_message"], "reject");
+        assert_eq!(receive["trailing_fields"], "reject");
+        for property in ["short_message", "trailing_fields"] {
+            let attempt = &manifest["completion"]["attempts"][format!("receive_rule:{property}")];
+            assert_eq!(attempt["outcome"]["status"], "admitted");
+            assert_eq!(attempt["provider_calls"], 2);
+        }
+        let evidence = receive["syntax_evidence"].as_array().unwrap();
+        assert!(ir["graph"]["nodes"].as_array().unwrap().iter().any(|node| {
+            evidence.contains(&node["id"])
+                && node["quote"].as_str().is_some_and(|quote| {
+                    quote.contains("The receiver must reject unexpected trailing fields")
+                })
+        }));
+    }
     let profile = if outbound_only {
         assert_eq!(
             manifest["completion"]["attempts"]["document"]["pending_framing"]["encoding"]["value"],
@@ -929,6 +983,18 @@ fn exercise_automatic_text_codec(
         "text_empty_frame_encoder"
     } else if partial_receive {
         assert_eq!(
+            manifest["completion"]["termination"]["shared_text_framing"]["complete"],
+            true
+        );
+        assert_eq!(receive["complete"], false);
+        assert!(receive["short_message"].is_null());
+        assert!(!receive["trailing_fields"].is_null());
+        assert!(!receive["comment_body"].is_null());
+        assert_eq!(
+            receive["shared_syntax_attempt"]["outcome"]["status"],
+            "admitted"
+        );
+        assert_eq!(
             scopes["text_frame_codec"]["requirements"]["framing"],
             "unresolved"
         );
@@ -937,6 +1003,7 @@ fn exercise_automatic_text_codec(
         assert_eq!(scopes["text_frame_encoder"]["ready"], true);
         "text_frame_encoder"
     } else {
+        assert_eq!(receive["complete"], true);
         assert!(scopes["text_frame_encoder"]["artifact"].is_null());
         "text_frame_codec"
     };
@@ -5723,35 +5790,48 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
 
 #[test]
 fn the_default_workflow_binds_an_exact_catalogue_role_without_a_per_message_wire_review() {
-    check_catalogue_text_codec(false, false, false, false);
+    check_catalogue_text_codec(false, false, false, CatalogueCase::Regular);
 }
 
 #[test]
 fn a_recovered_packed_key_is_generated_and_verified_from_its_exact_cell_witnesses() {
-    check_catalogue_text_codec(true, false, false, false);
+    check_catalogue_text_codec(true, false, false, CatalogueCase::Regular);
 }
 
 #[test]
 fn a_continued_catalogue_caption_preserves_the_abbreviated_selector_role() {
-    check_catalogue_text_codec(false, true, false, false);
+    check_catalogue_text_codec(false, true, false, CatalogueCase::Regular);
 }
 
 #[test]
 fn a_named_field_proposal_can_cite_the_description_using_an_independent_wire_binding() {
-    check_catalogue_text_codec(true, false, true, false);
+    check_catalogue_text_codec(true, false, true, CatalogueCase::Regular);
 }
 
 #[test]
 fn an_explicit_receive_rejection_example_withholds_a_source_inconsistent_codec() {
-    check_catalogue_text_codec(true, false, false, true);
+    check_catalogue_text_codec(true, false, false, CatalogueCase::RejectedExample);
+}
+
+#[test]
+fn an_independent_inventory_recovers_a_message_from_a_rejected_table_through_publication() {
+    check_catalogue_text_codec(false, false, false, CatalogueCase::RejectedTable);
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum CatalogueCase {
+    Regular,
+    RejectedExample,
+    RejectedTable,
 }
 
 fn check_catalogue_text_codec(
     mixed: bool,
     continued: bool,
     description_only: bool,
-    rejected_example: bool,
+    case: CatalogueCase,
 ) {
+    let rejected_example = case == CatalogueCase::RejectedExample;
     const SOURCE: &str = concat!(
         "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
         "## Grammar\n```\n",
@@ -5795,10 +5875,16 @@ fn check_catalogue_text_codec(
     };
     let (dir, _, output) = run_fixture_with_options(
         &format!(
-            "exact-catalogue-role-to-verified-codec-{mixed}-{continued}-{description_only}-{rejected_example}"
+            "exact-catalogue-role-to-verified-codec-{mixed}-{continued}-{description_only}-{case:?}"
         ),
         &source,
-        if mixed { 24 } else { 16 },
+        if mixed {
+            24
+        } else if case == CatalogueCase::RejectedTable {
+            15
+        } else {
+            16
+        },
         false,
         &[],
         &[],
@@ -5807,13 +5893,22 @@ fn check_catalogue_text_codec(
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Independently review this original occurrence.") {
+                assert_eq!(case, CatalogueCase::RejectedTable);
+                assert!(prompt.contains("Measure report with no parameters"));
+                assert!(prompt.contains(r#""proposed_name":"M""#));
+                r#"{"role":"operative_row","name":"M"}"#.into()
             } else if prompt.contains("Classify the candidate cell") {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
                 && !prompt.contains("Interpret the supplied table")
             {
-                r#"{"role":"catalogue","identifier_column":0}"#.into()
+                if case == CatalogueCase::RejectedTable {
+                    r#"{"role":"other"}"#.into()
+                } else {
+                    r#"{"role":"catalogue","identifier_column":0}"#.into()
+                }
             } else if prompt.contains("Extract only outgoing logical payload values") {
                 if mixed {
                     let context = prompt
@@ -5939,6 +6034,32 @@ fn check_catalogue_text_codec(
         assert_eq!(codec["source_example_spans"].as_array().unwrap().len(), 2);
     } else {
         assert_eq!(codec["independent_verification"], "verified");
+    }
+    if case == CatalogueCase::RejectedTable {
+        let plan = read_json(&dir.join("audit.json.source-plan.json"));
+        let occurrence = plan["source_occurrences"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["source"]["token"] == "M" && r["outcome"] == "represented")
+            .unwrap();
+        assert_eq!(occurrence["focused_reviews"].as_array().unwrap().len(), 1);
+        let id = occurrence["matched_entities"][0].as_str().unwrap();
+        assert_eq!(manifest["messages"][id]["names"], json!(["M"]));
+        let master = dir.join("source_messages-json-ir");
+        let index = read_json(&master.join("manifest.json"));
+        let global = read_json(&master.join(index["semantic_ir"].as_str().unwrap()));
+        let component = read_json(&master.join(index["messages"][id].as_str().unwrap()));
+        assert_eq!(component["id"], id);
+        for property in ["operative", "payload_contract"] {
+            let key = format!("message_semantic:{id}:{property}");
+            let record = &component["message_semantics"][&key];
+            assert_eq!(
+                record["finding"]["fact"]["message"],
+                format!("message_semantic:{id}")
+            );
+            assert_eq!(global["message_semantics"][&key], *record);
+        }
     }
     let example = &codec["source_example_spans"][0];
     let span =

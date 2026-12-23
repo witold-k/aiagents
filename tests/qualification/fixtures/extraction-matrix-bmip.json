@@ -1,0 +1,23 @@
+{
+  "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+  "sections": {"function tables": [[739527, 740409]]},
+  "cases": {
+    "GPAPOWER": {
+      "section": "function tables", "row": [739635, 739959], "regions": [[739527, 739960]],
+      "targets": {
+        "code": ["What decimal CMD_CODE is printed? Give the integer.", "2", "| CMD_CODE | 2 |"],
+        "request_data": ["Copy exactly the documented Command DATA body, including braces.", "{}", "| Command DATA | {} |"],
+        "response_data": ["Copy only the braced Response DATA form.", "{ABC}", "| Response DATA | {ABC}"],
+        "response_encoding": ["What character encoding does the response row explicitly name? Copy the abbreviation.", "ASCII", "ASCII representation of hex value"]
+      }
+    },
+    "GHEARTBEAT": {
+      "section": "function tables", "row": [740071, 740409], "regions": [[739960, 740409]],
+      "targets": {
+        "code": ["What decimal CMD_CODE is printed? Give the integer.", "4", "| CMD_CODE | 4 |"],
+        "request_data": ["Copy exactly the documented Command DATA body, including braces.", "{}", "| Command DATA | {} |"],
+        "universal_temperature": ["What fixed numeric temperature is required for every response?", null, null]
+      }
+    }
+  }
+}

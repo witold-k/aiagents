@@ -98,6 +98,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [AIAGENTS7 automatic formalization](docs/reviews/automated_message_semantics7.md) — schema-4 payload/behaviour facts and independently verified Rust
 - [Message implementation readiness](docs/reviews/implementation_ready_message_model.md) — OpenAMIP and OpenBMIP Rust experiments
 - [Extraction quality criteria](docs/extraction-quality-audit.md) — protocol-neutral acceptance tests and failure modes
+- [Scoped source context and selective proposals](docs/reviews/hybrid_source_context.md) — independent field review and grouped qualification
 - [Runtime tests](runtests/README.md) — fixtures and local results
 - [TODO](TODO.md) — pending work
 - [Current status and metrics](docs/current_status.md) — dated checkpoint numbers, readiness and pipeline graphs
@@ -173,6 +174,17 @@ Completion follows newly supported local prerequisites within its call and time 
 
 Failure-specific recovery, real provider measurements and the matched production continuation are documented in the [adaptive semantic recovery qualification](docs/reviews/adaptive_semantic_recovery.md).
 
+The default extractor also writes a source inventory beside the coverage audit as
+`*.source-plan.json`. It links original catalogue cells, uncertain occurrences,
+missing declarations, reviewed alternatives and remaining property gaps to the
+validated message identities. If several declarations share a spelling, the
+planner uses an example for focused review only when its section identifies a
+single occurrence. The audit retains the locations of ambiguous examples.
+Supplemental field-unit evidence must match at least two distinct field labels
+in the primary definition. Each matching explanation retains its source span.
+The per-message JSON master supplies the input to
+generation. [Source-driven qualification](docs/reviews/source_driven_semantic_completeness.md)
+
 On a compatible online continuation the scheduler rechecks open semantic
 properties against the current evidence and their dependencies. An incomplete
 message can retain independently supported fields, time references and closed
@@ -190,6 +202,36 @@ identity and original witnesses. The per-message completion audit records each
 scoped decision, its evidence and whether the current invocation used the
 provider. The [reliable recovery qualification](docs/reviews/reliable_semantic_recovery.md)
 includes exact-input comparisons and instructions for continuing a saved run.
+
+The initial extraction qualification compares source-fragment citations,
+paragraph and table context, and structured response layouts using isolated
+model receipts. It measures extraction, grounding, production admission and
+executable verification at their respective boundaries.
+[Initial extraction experiments](docs/reviews/initial_semantic_extraction_experiments.md)
+
+The JSON master can retain an explicitly documented measurement for a named
+field while its typed domain is unresolved. The original description and wire
+key must belong to the same operative row. When a named wire definition and
+its owned continuation rows agree on a complete set of case-sensitive
+literals, the master can also retain the original value descriptions.
+Admission of a new typed enumeration still requires independent review of its
+binding, presence and domain. Reporting-interval relationships use the exact
+operative declarations and the controlling field’s source witnesses.
+[Revision F semantic loss qualification](docs/reviews/semantic_information_loss.md)
+
+When an aggregate field proposal exceeds its review limit, the individual
+workflow can still review distinct positions in the original counted operand
+column. A documented field unit can survive independently of wire readiness.
+A one-off response on omission requires a matching, case-sensitive report
+relationship and corroboration in the request definition and the named key’s
+own description. The [field-condition qualification](docs/reviews/semantic_field_conditions.md)
+covers the resulting JSON, executable sender and receiver behavior, and
+portable interruption and replay histories.
+
+When a document has complete outgoing payloads and shared text framing but no
+generated scopes, the completion report identifies the missing shared syntax
+review or local applicability decisions and lists the affected declarations.
+[Wire applicability qualification](docs/reviews/wire_applicability.md)
 
 Document-wide runs publish the JSON master under `<stem>_messages-json-ir`
 before Rust generation. Its manifest identifies an immutable snapshot with the
@@ -250,6 +292,15 @@ the workflow publishes the validated partial JSON master and returns the
 request error. Completion reports are included in the Rust manifest and
 written to the audit sidecar when Rust generation is disabled or analysis-only
 mode is used.
+The shared text framing summary reports short-message, trailing-field and
+comment-body policies under `receive_policies`, with the admitted syntax
+evidence and the shared syntax review's disposition when available.
+If an independent grammar review preserves the sending syntax after a
+receive-policy rejection, completion can review the missing policy separately
+against the original recipient prose. Each proposal is constrained to one
+policy and numbered citations. A supported policy is retained even
+when the other is unresolved. The completion report records the distinct
+strategy under `receive_rule:trailing_fields` or `receive_rule:short_message`.
 `AIFIX_OFFLINE_REPLAY=1` with `AIFIX_IDENTITY_REPLAY=1` overrides inherited
 inference flags and uses only saved extraction and semantic evidence.
 
@@ -331,6 +382,12 @@ applicability, scope blockers and the selected assurance and operator policy.
 [AIAGENTS12 evaluation](docs/reviews/reliable_semantic_completion12.md) ·
 [AIAGENTS13 evaluation](docs/reviews/automatic_message_semantic_completeness13.md) ·
 [Structure-grounded qualification](docs/reviews/structure_grounded_semantic_completion.md)
+When a document has reviewed or model-supported text framing, no generation-ready
+message scopes and multiple complete outgoing payloads with unknown text applicability,
+the manifest lists the affected owners under `withheld_text_scopes`. The report
+identifies the shared syntax review or the missing local binding reviews and
+includes the original framing witnesses. The completion stage retries an unanswered
+boolean shared syntax audit once with its original criteria and a constrained verdict.
 
 See [extraction task guide](docs/tasks/extract_message_tables/README.md),
 [Semantic IR](docs/semantic_ir.md), [current status](docs/current_status.md)

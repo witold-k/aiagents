@@ -1,0 +1,23 @@
+{
+  "source_sha256": "77ccb83ba9901b5b14f9a6d26e5a527963f0077e24ca1136caaf5e9f7a0359a6",
+  "sections": {"reading reports": [[0, 606]]},
+  "cases": {
+    "Sample.X": {
+      "section": "reading reports", "row": [43, 203], "regions": [[43, 231]],
+      "targets": {
+        "type": ["What type of reading does the command take? Copy its type.", "signed integer", "signed integer argument named `reading`"],
+        "unit": ["What is the reading unit? Copy the word.", "millikelvin", "reading is expressed in millikelvin"],
+        "presence": ["Is the reading required or optional? Give one word.", "required", "The sender must always supply it."],
+        "fixed_reading": ["What fixed numeric reading must every frame carry?", null, null]
+      }
+    },
+    "sample.X": {
+      "section": "reading reports", "row": [231, 377], "regions": [[231, 404]],
+      "targets": {
+        "enum": ["Which closed set of values is specified for the state? Copy the values in source order using a comma without spaces.", "low,high", "Its only valid values are `low` and `high`"],
+        "presence": ["Is the state required or optional? Give one word.", "required", "The sender must always supply it."],
+        "fixed_reading": ["What fixed numerical reading must every frame carry?", null, null]
+      }
+    }
+  }
+}

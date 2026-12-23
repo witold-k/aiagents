@@ -379,7 +379,11 @@ fn select_message<'a>(ir: &'a SemanticIr, query: &str) -> Result<&'a str, String
         .filter(|(_, projection)| {
             projection.declarations.iter().any(|id| {
                 declarations.contains(id.as_str())
-                    && catalogue.role(id) != message_catalogue::DeclarationRole::Illustrative
+                    && !matches!(
+                        catalogue.role(id),
+                        message_catalogue::DeclarationRole::Illustrative
+                            | message_catalogue::DeclarationRole::SupplementalReference
+                    )
             })
         })
         .collect::<Vec<_>>()

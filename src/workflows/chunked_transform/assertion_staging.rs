@@ -279,6 +279,41 @@ pub(super) enum StagingRejectionReason {
 
 pub(super) type StagedAssertions = Result<(Vec<AssertionCandidate>, Vec<StagingRejection>), String>;
 
+/// Extract only a search location from a rejected entry. Deserializing
+/// into a JSON object here would overwrite earlier duplicate fields.
+fn recovery_locator(raw: &str) -> Option<String> {
+    use serde::de::{Error, IgnoredAny, MapAccess, Visitor};
+
+    struct Locator;
+    impl<'de> Visitor<'de> for Locator {
+        type Value = Option<String>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("an assertion object with an unambiguous segment ID")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut locator = None;
+            while let Some(key) = map.next_key::<String>()? {
+                if key == "segment_id" {
+                    let id = map.next_value::<String>()?;
+                    if locator.as_ref().is_some_and(|previous| previous != &id) {
+                        return Err(Error::custom("conflicting segment IDs"));
+                    }
+                    locator = Some(id);
+                } else {
+                    map.next_value::<IgnoredAny>()?;
+                }
+            }
+            Ok(locator)
+        }
+    }
+
+    serde::Deserializer::deserialize_map(&mut serde_json::Deserializer::from_str(raw), Locator)
+        .ok()
+        .flatten()
+}
+
 /// A malformed interpretation can still identify a real source segment.
 pub(super) fn schema_recovery_segments(
     window: &str,
@@ -313,23 +348,21 @@ pub(super) fn recover_verbatim(
     segments: &[super::EvidenceSegment],
     found: &[AssertionCandidate],
 ) -> Option<String> {
-    #[derive(Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Selection {
-        facts: Vec<SourceQuote>,
-    }
-    let selection: Selection =
-        serde_json::from_str(crate::utils::stringutils::strip_code_fences(response.trim()).trim())
-            .ok()?;
+    let response = crate::utils::stringutils::strip_code_fences(response.trim());
+    let selection: WindowAssertions<'_> = serde_json::from_str(response.trim()).ok()?;
+    let quoted: Vec<SourceQuote> = selection
+        .facts
+        .into_iter()
+        .take(24)
+        .filter_map(|raw| serde_json::from_str(raw.get()).ok())
+        .collect();
     let mut existing = found
         .iter()
         .flat_map(|candidate| &candidate.facts)
         .map(|fact| (fact.segment_id.as_str(), fact.statement.as_str()))
         .collect::<std::collections::BTreeSet<_>>();
-    let facts = selection
-        .facts
+    let facts = quoted
         .iter()
-        .take(24)
         .filter_map(|entry| {
             let quote = entry.statement.trim();
             if quote.is_empty()
@@ -382,13 +415,7 @@ pub(super) fn stage_window_assertions(
                 ));
             }
             let entry: WindowAssertion<'_> = serde_json::from_str(value.get()).map_err(|err| {
-                #[derive(Deserialize)]
-                struct Locator {
-                    segment_id: String,
-                }
-                proposed_segment = serde_json::from_str::<Locator>(value.get())
-                    .ok()
-                    .map(|locator| locator.segment_id);
+                proposed_segment = recovery_locator(value.get());
                 (
                     StageReject::MalformedEntry,
                     format!("Invalid assertion fields: {err}"),

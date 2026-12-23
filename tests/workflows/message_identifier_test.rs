@@ -12,6 +12,7 @@ fn offer() -> Offer<'static> {
         names: BTreeSet::new(),
         operative_evidence: BTreeSet::new(),
         catalogue_table: None,
+        fragmented_selector: None,
         detailed: None,
     }
 }
@@ -290,6 +291,7 @@ fn table_interpretation_checks_case_and_same_column_header_evidence() {
         names: BTreeSet::from(["C"]),
         operative_evidence: BTreeSet::new(),
         catalogue_table: None,
+        fragmented_selector: None,
         detailed: None,
         row_cells: BTreeMap::from([("evidence:30:33", vec!["evidence:30:31", "evidence:32:33"])]),
         headers: BTreeMap::from([

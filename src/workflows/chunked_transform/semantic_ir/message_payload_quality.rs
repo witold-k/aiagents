@@ -8,6 +8,7 @@ use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, Valu
 
 pub(super) const UNIT_ISSUE: &str = ":source_unit_issue";
 pub(super) const TIME_QUANTITY: &str = ":source_time_quantity";
+const TIME_UNITS: [&str; 4] = ["seconds", "milliseconds", "microseconds", "nanoseconds"];
 
 /// Detect a previously admitted pair of integer literals which omits the
 /// interior of an explicitly declared inclusive interval for the same key.
@@ -330,14 +331,12 @@ pub(super) fn time_quantity(clause: &str) -> Option<TimeDescription<'_>> {
                 .strip_prefix(noun)
                 .filter(|tail| tail.is_empty() || tail.starts_with([' ', ',', '.', '(']))
         })?;
-    let unit = ["seconds", "milliseconds", "microseconds", "nanoseconds"]
-        .into_iter()
-        .find(|unit| {
-            tail.strip_prefix(" in ")
-                .or_else(|| tail.strip_prefix(" ("))
-                .and_then(|rest| rest.strip_prefix(unit))
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', ')', ',', '.']))
-        });
+    let unit = TIME_UNITS.into_iter().find(|unit| {
+        tail.strip_prefix(" in ")
+            .or_else(|| tail.strip_prefix(" ("))
+            .and_then(|rest| rest.strip_prefix(unit))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', ')', ',', '.']))
+    });
     let parenthetical = tail
         .strip_prefix(" (")
         .and_then(|rest| rest.split_once(')'))
@@ -363,6 +362,166 @@ pub(super) fn time_quantity(clause: &str) -> Option<TimeDescription<'_>> {
         epoch_based,
         source_reference,
     })
+}
+
+/// Recognize a printed time measurement without assigning a numeric type or
+/// asserting which senders can use fractional values.
+pub(super) fn named_time_measurement(text: &str) -> Option<(&str, &str)> {
+    let (label, rest) = text.split_once(" (")?;
+    if !label
+        .chars()
+        .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-'))
+        || !label
+            .split_whitespace()
+            .last()?
+            .eq_ignore_ascii_case("time")
+    {
+        return None;
+    }
+    let (key, description) = rest.split_once(')')?;
+    let measurement = description
+        .trim()
+        .strip_prefix("Time in ")?
+        .strip_suffix('.')?;
+    let (unit, reference) = measurement
+        .split_once(" since the ")
+        .map_or((measurement, None), |(unit, reference)| {
+            (unit, Some(reference))
+        });
+    if !TIME_UNITS.contains(&unit) {
+        return None;
+    }
+    if let Some(reference) = reference.filter(|reference| *reference != "epoch") {
+        let epoch = reference.strip_suffix(" epoch")?;
+        if epoch.is_empty()
+            || !epoch.split_whitespace().all(|word| {
+                word.starts_with(|c: char| c.is_ascii_uppercase() || c.is_ascii_digit())
+                    && word
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+            })
+        {
+            return None;
+        }
+    }
+    Some((key, measurement))
+}
+
+/// A repeated field noun introduces a parenthesized measurement in its own
+/// column. The caller establishes the named binding and row continuity.
+pub(super) fn continued_time_unit(text: &str) -> Option<&str> {
+    let (noun, description) = text.split_once(" (in ")?;
+    let (unit, tail) = description.split_once(") ")?;
+    if !noun.chars().all(char::is_alphabetic)
+        || !TIME_UNITS.contains(&unit)
+        || !(tail.starts_with("at which ") || tail.starts_with("between "))
+    {
+        return None;
+    }
+    let measurement = tail.split('.').next()?;
+    if measurement.split(|c: char| !c.is_alphabetic()).any(|word| {
+        matches!(
+            word.to_ascii_lowercase().as_str(),
+            "if" | "when" | "unless" | "or" | "until" | "only" | "not"
+        )
+    }) {
+        return None;
+    }
+    // A later sentence can change the scale of the very same field. An
+    // independent omission clause is compatible with a documented unit.
+    let qualified = tail.split(|c: char| !c.is_alphabetic()).any(|word| {
+        let lower = word.to_ascii_lowercase();
+        TIME_UNITS.contains(&lower.as_str())
+            || matches!(
+                lower.as_str(),
+                "otherwise"
+                    | "except"
+                    | "example"
+                    | "examples"
+                    | "historical"
+                    | "formerly"
+                    | "previously"
+                    | "instead"
+                    | "alternatively"
+                    | "replaced"
+            )
+    });
+    (!qualified).then_some(unit)
+}
+
+/// A field column can name both an abbreviated epoch unit and its full
+/// definition. Retain the measurement independently of type, index and presence.
+pub(super) fn column_epoch_units(column: &str) -> Vec<(&str, &str)> {
+    let scalar_types = [
+        "float", "decimal", "integer", "int", "binary", "text", "string",
+    ];
+    let mut words = column
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty());
+    if !words
+        .next()
+        .is_some_and(|first| scalar_types.contains(&first))
+        || words.any(|word| {
+            matches!(
+                word.to_ascii_lowercase().as_str(),
+                "if" | "when"
+                    | "unless"
+                    | "except"
+                    | "otherwise"
+                    | "example"
+                    | "examples"
+                    | "historical"
+                    | "previously"
+                    | "formerly"
+                    | "not"
+                    | "instead"
+                    | "either"
+            )
+        })
+    {
+        return Vec::new();
+    }
+    column
+        .match_indices(" since the ")
+        .filter_map(|(start, separator)| {
+            let (before, unit) = column[..start].rsplit_once(" in ")?;
+            if !TIME_UNITS.contains(&unit) {
+                return None;
+            }
+            let (description, label) = before.rsplit_once(") ")?;
+            let (prefix, abbreviated) = description.rsplit_once(" (")?;
+            if label.is_empty()
+                || !label.chars().all(|c| c.is_alphanumeric() || c == '_')
+                || prefix.split_whitespace().next_back() != Some(label)
+                || column.match_indices(&format!("{label} (")).count() != 1
+            {
+                return None;
+            }
+            let (reference, rest) = column[start + separator.len()..].split_once('.')?;
+            let rest = rest.trim_start_matches([' ', ';']);
+            if !rest.is_empty()
+                && !scalar_types.iter().any(|ty| {
+                    rest.strip_prefix(ty)
+                        .is_some_and(|body| body.starts_with(char::is_whitespace))
+                })
+            {
+                return None;
+            }
+            let epoch = reference.strip_suffix(" epoch")?;
+            if epoch.is_empty()
+                || !epoch
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+                || abbreviated.strip_suffix(unit)?.strip_suffix(' ')? != epoch
+            {
+                return None;
+            }
+            Some((
+                label,
+                &column[start - unit.len()..start + separator.len() + reference.len()],
+            ))
+        })
+        .collect()
 }
 
 fn decimal_positions<'a>(

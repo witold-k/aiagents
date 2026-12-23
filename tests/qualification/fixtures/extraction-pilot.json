@@ -1,0 +1,55 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "shared": [[64497,64827],[65070,65919],[151232,152021]],
+  "sections": {
+    "modem": [[67321,91325]],
+    "antenna": [[91377,92566],[114085,117821],[147894,147948]]
+  },
+  "cases": {
+    "r": {
+      "section":"antenna", "regions":[[91377,91523],[114085,114939],[147894,147948]],
+      "targets":{
+        "first_type":["What is the first transmitted operand's type? Use int, float or string if stated.","int", "int frequency MHz"],
+        "first_unit":["What is its first operand's unit? Give the symbol.","MHz","frequency MHz"],
+        "example":["Give the complete example frame without comment or terminator.","r 10 B","r 10 B"],
+        "first_default":["What is the default value for an omitted first operand? Give null if unspecified.",null,null]
+      }
+    },
+    "H": {
+      "section":"modem", "regions":[[67321,67498],[72341,74353]],
+      "targets":{
+        "first_unit":["What is the first positional operand's unit? Give the symbol.","MHz","frequency in MHz"],
+        "rolloff_default":["What numeric roll-off factor is assumed when omitted?","1.2","assumed to be 1.2"],
+        "min_count":["What minimum number of operands is printed? Give the integer.","2","2 (minimum)"]
+      }
+    },
+    "B": {
+      "section":"modem", "regions":[[67321,67498],[67659,68995]],
+      "targets":{
+        "first_extra_rx":["What is the first index for an additional receive oscillator? Give the integer.","2","starting with index ‘2’"],
+        "min_count":["What minimum number of operands is printed? Give the integer.","2","2(minimum)"],
+        "max_rx":["What numeric upper limit on the number of receivers is specified? Give null if none.",null,null]
+      }
+    },
+    "A": {
+      "section":"modem", "regions":[[67321,67659]],
+      "targets":{"first_type":["What is the first transmitted operand's type? Use int, float or string if stated.","int","int interval"],"interval_unit":["What unit is printed for the interval? Copy the word.","seconds","interval, seconds"]}
+    },
+    "I": {
+      "section":"modem", "regions":[[67321,67498],[74353,75779]],
+      "targets":{"serial_key":["Which named key holds the serial number? Give the wire key without equals.","modemSerialNo","modemSerialNo="],"min_count":["What minimum number is printed in the identification payload row? Give the integer.","2","2(minimum)"]}
+    },
+    "c": {
+      "section":"antenna", "regions":[[91377,91523],[91762,92566]],
+      "targets":{"omission_default":["What is the reporting rate if the fifth operand is absent? Give the number.","0","rate is zero"],"rate_unit":["What unit is spelled out for reporting rate? Copy the word.","Hertz","rate in Hertz"]}
+    },
+    "W": {
+      "section":"modem", "regions":[[67321,67498],[86497,88650]],
+      "targets":{"epoch_key":["Which named key gives seconds since the GPS epoch? Give the wire key without equals.","time","GPS Time (time)"],"sync_spelling":["Which single spelling for the out-of-sync wire value is established unambiguously? Give null for conflict.",null,null]}
+    },
+    "s": {
+      "section":"antenna", "regions":[[91377,91523],[114941,117821]],
+      "targets":{"search_default":["What number does the third parameter take when omitted? Give the number.","0","If omitted, this parameter is assumed to be 0."],"trigger":["What command triggers an immediate status response? Give its selector.","F","response to the F command"]}
+    }
+  }
+}

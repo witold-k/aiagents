@@ -5,12 +5,19 @@
 
 use super::*;
 
+#[path = "message_catalogue/defaults.rs"]
+mod defaults;
+#[path = "message_catalogue/fragmented.rs"]
+pub(super) mod fragmented;
 #[path = "message_catalogue/keyed_domains.rs"]
 mod keyed_domains;
+#[path = "message_catalogue/supplemental.rs"]
+mod supplemental;
 
 struct Cell<'a> {
     column: usize,
     rowspan: usize,
+    colspan: usize,
     span: &'a Range<usize>,
     quote: &'a str,
     header: bool,
@@ -29,6 +36,7 @@ pub(super) struct Catalogue<'a> {
     logical: BTreeMap<&'a str, Vec<usize>>,
     declaration_cells: BTreeMap<&'a str, Vec<(usize, usize)>>,
     repeated_leading: BTreeSet<usize>,
+    explanatory_names: BTreeSet<(usize, &'a str)>,
     conflicting_declarations: BTreeSet<&'a str>,
     revision_sections: Vec<&'a Range<usize>>,
     example_sections: Vec<&'a Range<usize>>,
@@ -43,6 +51,7 @@ pub(super) struct LiteralWitness<Span> {
 pub(super) struct DomainWitness<'a> {
     pub(super) values: BTreeSet<&'a str>,
     pub(super) span: &'a Range<usize>,
+    assignment: Option<(&'a str, &'a str)>,
 }
 
 pub(super) fn represents_fixed_value(
@@ -83,6 +92,8 @@ impl PositionalSlot {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub(super) struct PayloadGaps<'a> {
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub(super) fragmented_properties: BTreeSet<String>,
     pub(super) named: BTreeSet<&'a str>,
     pub(super) indexed: BTreeSet<String>,
     pub(super) fixed: BTreeSet<&'a str>,
@@ -102,7 +113,8 @@ pub(super) struct PayloadGaps<'a> {
 
 impl PayloadGaps<'_> {
     pub(super) fn is_empty(&self) -> bool {
-        self.named.is_empty()
+        self.fragmented_properties.is_empty()
+            && self.named.is_empty()
             && self.indexed.is_empty()
             && self.fixed.is_empty()
             && self.positional_defaults.is_empty()
@@ -142,6 +154,7 @@ pub(super) enum DeclarationRole {
     ConflictingDeclaration,
     Historical,
     Illustrative,
+    SupplementalReference,
     Reserved,
 }
 
@@ -172,6 +185,7 @@ impl<'a> Catalogue<'a> {
             let Some(NodeData::Cell {
                 grid_column,
                 rowspan,
+                colspan,
                 header,
                 ..
             }) = nodes.get(edge.from.as_str())
@@ -201,6 +215,7 @@ impl<'a> Catalogue<'a> {
             row.cells.push(Cell {
                 column: *grid_column,
                 rowspan: *rowspan,
+                colspan: *colspan,
                 span,
                 quote,
                 header: *header,
@@ -308,7 +323,8 @@ impl<'a> Catalogue<'a> {
                 _ => None,
             })
             .collect();
-        Self {
+        let mut catalogue = Self {
+            explanatory_names: BTreeSet::new(),
             rows,
             nodes,
             logical,
@@ -318,7 +334,9 @@ impl<'a> Catalogue<'a> {
             revision_sections,
             example_sections,
             sections,
-        }
+        };
+        catalogue.explanatory_names = catalogue.explanatory_name_spans();
+        catalogue
     }
 
     fn locations(&self, declaration: &str) -> Vec<(usize, &Cell<'a>)> {
@@ -662,6 +680,12 @@ impl<'a> Catalogue<'a> {
             return DeclarationRole::Illustrative;
         }
         let locations = self.locations(declaration);
+        if locations.is_empty() && let Some(NodeData::Declaration {alternatives,..})=self.nodes.get(declaration)
+            && !alternatives.is_empty() && alternatives.iter().all(|a| !a.origin.is_reviewed_catalogue() &&
+                matches!(self.nodes.get(a.name_evidence.as_str()),Some(NodeData::Evidence{span,..})
+                    if self.explanatory_names.contains(&(span.start,a.name.as_str())))) {
+            return DeclarationRole::SupplementalReference;
+        }
         if locations.is_empty() {
             return DeclarationRole::Candidate;
         }
@@ -723,6 +747,8 @@ impl<'a> Catalogue<'a> {
             Some(DeclarationRole::Historical)
         } else if roles.contains(&DeclarationRole::Illustrative) {
             Some(DeclarationRole::Illustrative)
+        } else if roles.contains(&DeclarationRole::SupplementalReference) {
+            Some(DeclarationRole::SupplementalReference)
         } else if roles.contains(&DeclarationRole::Reserved) {
             Some(DeclarationRole::Reserved)
         } else {
@@ -903,6 +929,9 @@ impl<'a> Catalogue<'a> {
                     ]
                     .iter()
                     .any(|cue| lower.starts_with(cue))
+                        || distance == 0
+                            && cell.quote.contains(". If this parameter is omitted,")
+                            && continues_named_description(row, key, cell)
                         || lower.starts_with(&format!("{} is specified ", key.to_ascii_lowercase()))
                     {
                         context.cells.push(cell.span.clone());
@@ -990,7 +1019,7 @@ impl<'a> Catalogue<'a> {
         let named = self.named_witnesses(message);
         let fixed = self.fixed_values(message);
         let positional_defaults = self.positional_defaults(message);
-        let named_defaults = self.named_defaults(message);
+        let named_defaults = self.printed_defaults(message);
         let optional_positions = self.optional_positions(message);
         let open_indexes = self.open_index_witnesses(message);
         let numeric = self.numeric_positions(message);
@@ -1056,6 +1085,16 @@ impl<'a> Catalogue<'a> {
             )
             .map(|span| format!("evidence:{}:{}", span.start, span.end))
             .collect();
+        if !gaps.fragmented_properties.is_empty()
+            && let Some(entry) = self.joined_contract(message)
+        {
+            evidence.extend(
+                entry
+                    .cells
+                    .iter()
+                    .map(|cell| message_formalization::evidence_id(&cell.span)),
+            );
+        }
         evidence.extend(gaps.interval_conflicts.values().flatten().cloned());
         if !gaps.named_presence_groups.is_empty() {
             evidence.extend(
@@ -1074,9 +1113,15 @@ impl<'a> Catalogue<'a> {
         let conflict = ir.payload_alternatives(&subject).is_none()
             && evidence.len() >= 2
             && (domain_conflict
+                || named_defaults.values().any(|values| {
+                    values.first().is_some_and(|first| {
+                        values.iter().any(|other| {
+                            other.spelling != first.spelling || other.typed != first.typed
+                        })
+                    })
+                })
                 || fixed
                     .values()
-                    .chain(named_defaults.values())
                     .chain(positional_defaults.values())
                     .any(|values| {
                         values.first().is_some_and(|first| {
@@ -1116,6 +1161,12 @@ impl<'a> Catalogue<'a> {
             issue.push_str(&format!(
                 ". Missing or incompatible named enumerations: {:?}",
                 gaps.named_enumerations
+            ));
+        }
+        if !gaps.fragmented_properties.is_empty() {
+            issue.push_str(&format!(
+                ". Properties of the original fragmented entry needing review: {:?}",
+                gaps.fragmented_properties
             ));
         }
         Some(Record {
@@ -1369,6 +1420,7 @@ impl<'a> Catalogue<'a> {
             }
         }
         PayloadGaps {
+            fragmented_properties: self.joined_contract_gaps(message,subject,records),
             interval_conflicts,
             named_presence_groups: self.named_presence_groups(message,subject).into_keys().collect(),
             open_key_extensions: self.payload_cells(message).filter(|cell|admits_vendor_defined_keys(cell.quote))
@@ -1415,11 +1467,17 @@ impl<'a> Catalogue<'a> {
                     (!covered).then_some(name)
                 })
                 .collect(),
-            named_defaults: self.named_defaults(message).into_iter().filter_map(|(name, required)| {
+            named_defaults: self.printed_defaults(message).into_iter().filter_map(|(name, required)| {
+                let bound = bindings.iter().any(|(binding, ..)| matches!(binding, Binding::Key {name:key, ..} if key == name));
+                // A missing binding is already an open named-slot obligation. Its printed
+                // decimal remains separately visible in the master throughout recovery.
+                if !bound && required.iter().all(|w| w.typed.is_none()) {
+                    return None;
+                }
                 let covered = bindings.iter().any(|(binding, _, presence, default)| {
                     matches!(binding, Binding::Key { name: key, .. } if key == name)
                         && matches!(presence, Presence::Optional {})
-                        && required.iter().all(|witness| default.as_ref() == Some(&witness.value))
+                        && required.iter().all(|witness| witness.typed.is_some() && default.as_ref() == witness.typed.as_ref())
                 });
                 (!covered).then_some(name)
             }).collect(),
@@ -1450,6 +1508,60 @@ impl<'a> Catalogue<'a> {
     ) -> BTreeMap<String, Record> {
         use crate::workflows::message_semantics::{Binding, Fact, Finding, ValueType};
         let mut meanings = BTreeMap::new();
+        if let Some(entry) = self.joined_contract(message) {
+            let mut fields_by_position = BTreeMap::<_, Vec<_>>::new();
+            for (id, record) in records {
+                let Some(Fact::Parameter {
+                    message: owner,
+                    binding: Binding::Position { index },
+                    value,
+                    ..
+                }) = record.finding.supported_fact()
+                else {
+                    continue;
+                };
+                if owner == subject {
+                    fields_by_position
+                        .entry(*index)
+                        .or_default()
+                        .push((id, record, value));
+                }
+            }
+            for (index, fields) in fields_by_position {
+                let [(id, record, value)] = fields.as_slice() else {
+                    continue;
+                };
+                let Some(gloss) = entry.position_meanings(index) else {
+                    continue;
+                };
+                let expected = gloss.labels.keys().map(String::as_str).collect();
+                if !message_payload_quality::represents_domain(value, &expected)
+                    || !entry.fields[index]
+                        .evidence
+                        .iter()
+                        .all(|span| fragmented::cites(record, span))
+                {
+                    continue;
+                }
+                meanings.insert(
+                    format!("{id}:source_enumeration_meanings"),
+                    Record {
+                        requires: [(*id).clone()].into(),
+                        evidence: gloss
+                            .witnesses
+                            .iter()
+                            .map(message_formalization::evidence_id)
+                            .collect(),
+                        finding: Finding::Structural {
+                            fact: Fact::EnumerationMeanings {
+                                parameter: (*id).clone(),
+                                labels: gloss.labels,
+                            },
+                        },
+                    },
+                );
+            }
+        }
         for (id, field) in records {
             let Some(Fact::Parameter {
                 message: owner,
@@ -1776,6 +1888,7 @@ impl<'a> Catalogue<'a> {
                     domains.entry(key).or_default().push(DomainWitness {
                         values,
                         span: cell.span,
+                        assignment: None,
                     });
                 }
             }
@@ -2082,6 +2195,80 @@ impl<'a> Catalogue<'a> {
             .filter(move |cell| !declared_name_spans.contains(&(cell.span.start, cell.span.end)))
     }
 
+    pub(super) fn joined_at(
+        &self,
+        index: usize,
+    ) -> Option<super::super::message_fragments::Entry<'a>> {
+        use super::super::message_fragments::{Cell as OriginalCell, joined_entry};
+        let first = &self.rows[index];
+        let pairs = self.rows[index..]
+            .iter()
+            .enumerate()
+            .map_while(|(step, row)| {
+                if row.table != first.table
+                    || row.grid_row != first.grid_row + step
+                    || self.header_row(row)
+                {
+                    return None;
+                }
+                let [left, right] = row.cells.as_slice() else {
+                    return None;
+                };
+                (left.column == 0
+                    && right.column == 1
+                    && [left, right]
+                        .iter()
+                        .all(|cell| !cell.header && cell.colspan == 1 && cell.rowspan == 1))
+                .then(|| {
+                    [left, right].map(|cell| OriginalCell {
+                        span: cell.span.clone(),
+                        quote: cell.quote,
+                    })
+                })
+            });
+        joined_entry(pairs)
+    }
+
+    /// The original cell and declaration name must agree at the same offset.
+    /// No declaration can acquire this evidence by spelling alone.
+    pub(super) fn reviewed_fragments(
+        &self,
+        declarations: &BTreeSet<String>,
+    ) -> BTreeMap<String, super::super::message_fragments::Entry<'a>> {
+        let mut entries = BTreeMap::new();
+        for id in declarations {
+            let Some(NodeData::Declaration { alternatives, .. }) = self.nodes.get(id.as_str())
+            else {
+                continue;
+            };
+            if self.role(id) != DeclarationRole::Candidate {
+                continue;
+            }
+            for alt in alternatives
+                .iter()
+                .filter(|alt| alt.origin.is_reviewed_catalogue())
+            {
+                let Some(NodeData::Evidence { span, .. }) =
+                    self.nodes.get(alt.name_evidence.as_str())
+                else {
+                    continue;
+                };
+                for (index, cell) in self.locations(id) {
+                    if cell.column == 0
+                        && cell.quote.trim_start().starts_with(&alt.name)
+                        && span.start
+                            == cell.span.start + cell.quote.len() - cell.quote.trim_start().len()
+                        && let Some(entry) = self.joined_at(index)
+                        && entry.selector == alt.name
+                    {
+                        entries.insert(alt.declaration_evidence.clone(), entry);
+                    }
+                }
+            }
+        }
+        entries
+    }
+
     fn owned_rows(&self, index: usize, cell: &Cell<'_>) -> BTreeSet<usize> {
         let first = &self.rows[index];
         let mut rows: BTreeSet<_> = self.logical[first.logical].iter().copied().collect();
@@ -2345,18 +2532,17 @@ impl<'a> Catalogue<'a> {
         }
         let bindings = self.named_witnesses(message);
         let defaults = self
-            .named_defaults(message)
+            .printed_defaults(message)
             .into_iter()
             .filter_map(|(key, witnesses)| {
-                let first = &witnesses.first()?.value;
-                if !witnesses.iter().all(|w| &w.value == first) {
+                let first = witnesses.first()?;
+                if !witnesses
+                    .iter()
+                    .all(|w| w.spelling == first.spelling && w.typed == first.typed)
+                {
                     return None;
                 }
-                let spelling = match first {
-                    Literal::Integer(n) => n.to_string(),
-                    Literal::Text(text) => text.clone(),
-                    Literal::Boolean(b) => b.to_string(),
-                };
+                let spelling = first.spelling.clone();
                 let evidence = bindings
                     .get(key)?
                     .iter()
@@ -2379,34 +2565,164 @@ impl<'a> Catalogue<'a> {
                     },
                 ))
             });
-        let domains =
-            self.described_key_domains(message)
-                .into_iter()
-                .filter_map(|(key, witnesses)| {
-                    let first = &witnesses.first()?.values;
-                    if witnesses.iter().any(|w| &w.values != first) {
+        let domains = self
+            .described_key_domains(message)
+            .into_iter()
+            .filter_map(|(key, witnesses)| {
+                let values = &witnesses.first()?.values;
+                if witnesses.iter().any(|w| &w.values != values) {
+                    return None;
+                }
+                let domain = format!("{subject}:source_named_domain:{key}");
+                let evidence = witnesses
+                    .iter()
+                    .map(|w| message_formalization::evidence_id(w.span))
+                    .collect();
+                let meanings = keyed_domains::complete_meanings(values, &witnesses).map(
+                    |(labels, evidence)| {
+                        (
+                            format!("{subject}:source_named_meanings:{key}"),
+                            Record {
+                                evidence,
+                                requires: [subject.to_owned(), domain.clone()].into(),
+                                finding: Finding::Structural {
+                                    fact: Fact::NamedValueMeanings {
+                                        message: subject.into(),
+                                        key: key.into(),
+                                        labels,
+                                    },
+                                },
+                            },
+                        )
+                    },
+                );
+                let record = Record {
+                    evidence,
+                    requires: [subject.to_owned(), operative.clone()].into(),
+                    finding: Finding::Structural {
+                        fact: Fact::NamedValueDomain {
+                            message: subject.into(),
+                            key: key.into(),
+                            values: values.iter().map(|value| (*value).to_owned()).collect(),
+                        },
+                    },
+                };
+                Some(std::iter::once((domain, record)).chain(meanings))
+            })
+            .flatten();
+        let mut time_units = BTreeMap::<_, Vec<_>>::new();
+        let rows: Vec<_> = self.payload_rows(message).collect();
+        for (index, row) in rows.iter().enumerate() {
+            for cell in &row.cells {
+                let inline = message_payload_quality::named_time_measurement(cell.quote)
+                    .map(|(key, unit)| (key, unit, None));
+                let continued = || {
+                    let (_, key) = cell.quote.trim().strip_suffix(')')?.rsplit_once(" (")?;
+                    let next = rows.get(index + 1)?;
+                    if row.table != next.table
+                        || row.grid_row.checked_add(1) != Some(next.grid_row)
+                        || next
+                            .cells
+                            .iter()
+                            .any(|other| bindings.values().any(|spans| spans.contains(&other.span)))
+                    {
                         return None;
                     }
-                    let fact = Fact::NamedValueDomain {
-                        message: subject.into(),
-                        key: key.into(),
-                        values: first.iter().map(|value| (*value).to_owned()).collect(),
-                    };
-                    let evidence = witnesses
+                    let mut matches = next
+                        .cells
                         .iter()
-                        .map(|w| message_formalization::evidence_id(w.span))
-                        .collect();
+                        .filter(|other| other.column == cell.column);
+                    let other = matches.next().filter(|_| matches.next().is_none())?;
+                    if !continues_named_description(row, key, other) {
+                        return None;
+                    }
                     Some((
-                        format!("{subject}:source_named_domain:{key}"),
-                        Record {
-                            evidence,
-                            requires: [subject.to_owned(), operative.clone()].into(),
-                            finding: Finding::Structural { fact },
-                        },
+                        key,
+                        message_payload_quality::continued_time_unit(other.quote)?,
+                        Some(other.span),
                     ))
+                };
+                let Some((key, unit, continuation)) = inline.or_else(continued) else {
+                    continue;
+                };
+                let placeholder = format!("{key}=");
+                let mut operands = row.cells.iter().filter(|operand| {
+                    operand.column != cell.column
+                        && operand.quote.trim() == placeholder
+                        && bindings
+                            .get(key)
+                            .is_some_and(|spans| spans.contains(&operand.span))
                 });
+                if let Some(operand) = operands.next().filter(|_| operands.next().is_none()) {
+                    time_units.entry(key).or_default().push((
+                        unit,
+                        cell.span,
+                        operand.span,
+                        continuation,
+                    ));
+                }
+            }
+        }
+        let time_units = time_units.into_iter().filter_map(|(key, witnesses)| {
+            let unit = witnesses.first()?.0;
+            let spans: Vec<_> = witnesses
+                .iter()
+                .flat_map(|(_, text, operand, continuation)| {
+                    [*text, *operand].into_iter().chain(*continuation)
+                })
+                .collect();
+            if witnesses.iter().any(|(other, ..)| *other != unit)
+                || !bindings[key].iter().all(|span| spans.contains(span))
+            {
+                return None;
+            }
+            Some((
+                format!("{subject}:source_named_unit:{key}"),
+                Record {
+                    evidence: spans
+                        .into_iter()
+                        .map(message_formalization::evidence_id)
+                        .collect(),
+                    requires: BTreeSet::from([subject.to_owned(), operative.clone()]),
+                    finding: Finding::Structural {
+                        fact: Fact::DocumentedFieldUnit {
+                            message: subject.to_owned(),
+                            label: key.to_owned(),
+                            unit: unit.to_owned(),
+                        },
+                    },
+                },
+            ))
+        });
+        let mut column_units = BTreeMap::new();
+        if let Some((_, count, column)) = self.counted_position_column(message)
+            && let Some(NodeData::Evidence { quote, .. }) = self
+                .nodes
+                .get(message_formalization::evidence_id(column).as_str())
+        {
+            for (label, unit) in message_payload_quality::column_epoch_units(quote) {
+                column_units.insert(
+                    format!("{subject}:source_field_unit:{label}"),
+                    Record {
+                        evidence: [count, column]
+                            .map(message_formalization::evidence_id)
+                            .into(),
+                        requires: [subject.to_owned(), operative.clone()].into(),
+                        finding: Finding::Structural {
+                            fact: Fact::DocumentedFieldUnit {
+                                message: subject.to_owned(),
+                                label: label.to_owned(),
+                                unit: unit.to_owned(),
+                            },
+                        },
+                    },
+                );
+            }
+        }
         defaults
             .chain(domains)
+            .chain(time_units)
+            .chain(column_units)
             .chain(self.named_presence_groups(message, subject))
             .collect()
     }
@@ -2697,6 +3013,43 @@ pub(super) struct NamedContext {
     pub(super) cells: Vec<Range<usize>>,
     pub(super) optional_headers: Vec<Range<usize>>,
     pub(super) required_header: bool,
+}
+
+/// A following description may introduce the field before referring to
+/// "this parameter". Require the preceding key caption in the same column.
+fn continues_named_description(row: &Row<'_>, key: &str, cell: &Cell<'_>) -> bool {
+    let Some(opening) = cell.quote.split_whitespace().next() else {
+        return false;
+    };
+    row.cells
+        .iter()
+        .filter(|title| title.column == cell.column)
+        .any(|title| {
+            title
+                .quote
+                .trim()
+                .strip_suffix(&format!(" ({key})"))
+                .filter(|caption| {
+                    caption
+                        .chars()
+                        .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-'))
+                        && !caption.split_whitespace().any(|word| {
+                            matches!(
+                                word.to_ascii_lowercase().as_str(),
+                                "example"
+                                    | "illustration"
+                                    | "historical"
+                                    | "former"
+                                    | "previous"
+                                    | "if"
+                                    | "when"
+                                    | "unless"
+                            )
+                        })
+                })
+                .and_then(|caption| caption.split_whitespace().last())
+                .is_some_and(|noun| opening.eq_ignore_ascii_case(noun))
+        })
 }
 
 fn named_presence_header<'a>(

@@ -1,0 +1,712 @@
+{
+  "status": "blocked_original_user_input",
+  "merge_gate": "hold",
+  "branch": "feature/source-driven-semantic-completeness",
+  "candidate_revision": "135b640e71f44116502a71b35459766d00fa2133",
+  "linked_historical_qualification": "e524155",
+  "retained_workspace": "../source-driven-qualification/current-branch-TU5yTxhe",
+  "reported_user_pair": {
+    "before": {
+      "complete_directional_payload_contracts": 13,
+      "typed_semantic_records": 234,
+      "structural_facts": 47,
+      "typed_parameter_records": 45,
+      "source_named_omission_defaults": 2,
+      "independently_verified_scopes": 9,
+      "indexed_parameter_families": 0,
+      "unresolved_source_indexed_families": 4,
+      "failed_verification_scopes": 0,
+      "resolved_operative_requirements": 101,
+      "open_operative_requirements": 31
+    },
+    "after": {
+      "complete_directional_payload_contracts": 11,
+      "typed_semantic_records": 238,
+      "structural_facts": 51,
+      "typed_parameter_records": 45,
+      "source_named_omission_defaults": 3,
+      "independently_verified_scopes": 9,
+      "indexed_parameter_families": 0,
+      "unresolved_source_indexed_families": 4,
+      "failed_verification_scopes": 0,
+      "resolved_operative_requirements": 98,
+      "open_operative_requirements": 30
+    },
+    "verified_names": [
+      "A",
+      "E",
+      "F",
+      "G",
+      "K",
+      "M",
+      "S",
+      "a",
+      "c"
+    ],
+    "comparison_starting_input_identity": "unknown",
+    "complete_directional_contract_delta": null,
+    "operative_requirement_delta": null,
+    "requested_local_clean_run_available": false
+  },
+  "input_search": {
+    "generation_manifests_examined": {
+      "../aiagents14-evaluation": 15,
+      "../aiagents12-evaluation": 26,
+      "../source-driven-qualification": 885,
+      "../obligation-qualification": 660,
+      "../typed-rust-codegen-qualification-20261220": 309,
+      "target": 618,
+      "../reliable-qualification": 768
+    },
+    "similar_count": 0,
+    "read_errors": 0,
+    "artifact_sha256": "795bde251743c35e3311b6db0cf2bec2550478f4fc5d71c75e8b74d09147bf09"
+  },
+  "resume_requires": [
+    "original Markdown bytes",
+    "compatible pre-run checkpoint and sidecars",
+    "before and after generation manifests and JSON masters or Semantic IR",
+    "actual binaries or their revisions and digests",
+    "provider and cache configuration for the reported run"
+  ],
+  "controlled_matched_continuation": {
+    "starting_input": "compatible_checkpoint",
+    "input_hashes": {
+      "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "ce3e09bcfd508f5fa660e1f7dd2076684c12747de1110f7fa433640118664341",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "efefa08068a13fba93ea69c4b2aa5392053bd15f9f27fb59f779abb68a350d76",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+    },
+    "baseline_revision": "cdb08dc0a2c48d2bafa6cf2c582f5962fa3fbb64",
+    "baseline_binary": "28d207c61d221532e70444a7c1d532d7f0c49472ca54a2d10eb60c0af395623a",
+    "candidate_binary": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+    "recorded_replies_per_revision": 39,
+    "live_inference_calls_per_revision": 0,
+    "completed_checkpoint_sha256": "50d5d26d595ae721548331f591b1fc07bb6c991f803850a48a9872500ba610d6",
+    "complete_directional_contracts_per_revision": 12,
+    "resolved_operative_requirements_per_revision": 104,
+    "open_operative_requirements_per_revision": 20,
+    "classification": "strategy_fixed_point",
+    "active_publication_files": 89,
+    "active_publication_differences": [],
+    "directional_readiness_changes": [],
+    "operative_requirement_changes": [],
+    "delta_artifact_sha256": "eae153ba300106a92c3c7eaf289f811e33c9a9596258956e1fc9d38407abda76",
+    "retained_ready_contract_record_changes": []
+  },
+  "controlled_interruption_resume": {
+    "forced_disconnect_at_request": 27,
+    "resumed_recorded_replies": 38,
+    "live_inference_calls": 0,
+    "directional_readiness_changes": [
+      {
+        "owner": "entity:114705",
+        "direction": "outgoing",
+        "before": null,
+        "after": {
+          "names": [
+            "r"
+          ],
+          "ready": true,
+          "status": "ready",
+          "operative": true,
+          "blockers": [],
+          "declaration_roles": {
+            "declaration:114705": "candidate"
+          },
+          "subject": "message_semantic:entity:114705"
+        },
+        "record_ids": [
+          "message_semantic:entity:114705",
+          "message_semantic:entity:114705:Reference_Used_By",
+          "message_semantic:entity:114705:Reference_Used_By:source_enumeration_meanings",
+          "message_semantic:entity:114705:behavior_issue",
+          "message_semantic:entity:114705:cardinality",
+          "message_semantic:entity:114705:operative",
+          "message_semantic:entity:114705:payload_contract",
+          "message_semantic:entity:114705:r",
+          "message_semantic:entity:114705:text_wire_use"
+        ]
+      }
+    ],
+    "operative_requirement_changes": [
+      {
+        "owner": "entity:114705",
+        "requirements": {
+          "local_identity": {
+            "before": null,
+            "after": "resolved"
+          },
+          "operative_declaration": {
+            "before": null,
+            "after": "resolved"
+          },
+          "outgoing_payload": {
+            "before": null,
+            "after": "resolved"
+          },
+          "wire_selector": {
+            "before": null,
+            "after": "resolved"
+          }
+        },
+        "before": {
+          "declaration_authority_gap": null,
+          "primary_blocker": null,
+          "source_declarations": null
+        },
+        "after": {
+          "declaration_authority_gap": null,
+          "primary_blocker": null,
+          "source_declarations": [
+            "declaration:114705"
+          ]
+        }
+      }
+    ],
+    "source_declarations": {
+      "declaration:114705": {
+        "before": {
+          "id": "declaration:114705",
+          "kind": "declaration",
+          "alternatives": [
+            {
+              "category": "parameter",
+              "origin": "extracted_assertion",
+              "name": "r",
+              "name_evidence": "evidence:114705:114706",
+              "declaration_evidence": "evidence:114703:114777",
+              "aliases": []
+            }
+          ],
+          "identity_conflict": false,
+          "category_disagreement": false
+        },
+        "after": {
+          "id": "declaration:114705",
+          "kind": "declaration",
+          "alternatives": [
+            {
+              "category": "parameter",
+              "origin": "extracted_assertion",
+              "name": "r",
+              "name_evidence": "evidence:114705:114706",
+              "declaration_evidence": "evidence:114703:114777",
+              "aliases": []
+            },
+            {
+              "category": "message",
+              "origin": "reviewed_original_operative_row",
+              "name": "r",
+              "name_evidence": "evidence:114705:114706",
+              "declaration_evidence": "evidence:114703:114777",
+              "aliases": []
+            }
+          ],
+          "identity_conflict": false,
+          "category_disagreement": true
+        }
+      }
+    },
+    "delta_artifact_sha256": "2d9a3b53eaf8fab6909ec9990b1324103c62ae99f26d8190b7e6c75f70fe319f",
+    "retained_ready_contract_record_changes": []
+  },
+  "qualification": {
+    "formatting": "passed",
+    "strict_clippy_debug": "passed",
+    "strict_clippy_release": "passed",
+    "just_build_release": "passed",
+    "tests": {
+      "debug": 971,
+      "release": 971,
+      "historical_consumers": 107
+    },
+    "offline_checkpoint_comparisons": 19,
+    "offline_checkpoint_provider_requests": 0,
+    "saved_master_comparisons": 40,
+    "saved_master_preserved_rejections": 2,
+    "saved_ir_verified_scopes": {
+      "amip": 9,
+      "bmip": 40,
+      "controlled-seven": 7,
+      "matched-archived": 10
+    },
+    "standalone_modes": {
+      "graph": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "no-codegen": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "offline": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "repeat": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "json-only": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "incompatible": {
+        "exit": 1,
+        "provider_requests": 0
+      }
+    },
+    "cdb_offline_checkpoint_comparisons": 19,
+    "cdb_offline_checkpoint_provider_requests": 0,
+    "generated_cargo_amip": "format, offline check, strict Clippy, debug/release tests and doctests passed",
+    "generated_cargo_bmip": "format, offline check, strict Clippy, debug/release tests and doctests passed"
+  },
+  "matched_local_online": {
+    "provider": "qwen3-4b-cide",
+    "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "cache_identity": "Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14",
+    "weights_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "backend": "llama.cpp-b11632-62df1815b-RTX5080",
+    "context_tokens": 28160,
+    "outcomes": {
+      "live-cdb": {
+        "binary": "28d207c61d221532e70444a7c1d532d7f0c49472ca54a2d10eb60c0af395623a",
+        "source": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "input_checkpoint": "efefa08068a13fba93ea69c4b2aa5392053bd15f9f27fb59f779abb68a350d76",
+        "exit": 0,
+        "elapsed": 59.80192947387695,
+        "calls": 39,
+        "output_checkpoint": "50d5d26d595ae721548331f591b1fc07bb6c991f803850a48a9872500ba610d6",
+        "prompt_tokens": 39754,
+        "completion_tokens": 8463,
+        "cached_prompt_tokens": 9939,
+        "formalization_calls": 13,
+        "semantic_change_passes": 3,
+        "local_dependency_rescan_passes": 1,
+        "open_operative_requirements": 20,
+        "property_dispositions": {
+          "prior_scoped_decisions_available": 42,
+          "waiting_for_operative_declaration": 6,
+          "waiting_for_source_or_prerequisite": 31
+        },
+        "verified_scopes": 13
+      },
+      "live-current": {
+        "binary": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+        "source": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "input_checkpoint": "efefa08068a13fba93ea69c4b2aa5392053bd15f9f27fb59f779abb68a350d76",
+        "exit": 0,
+        "elapsed": 58.73690414428711,
+        "calls": 39,
+        "output_checkpoint": "50d5d26d595ae721548331f591b1fc07bb6c991f803850a48a9872500ba610d6",
+        "prompt_tokens": 39754,
+        "completion_tokens": 8572,
+        "cached_prompt_tokens": 38365,
+        "formalization_calls": 13,
+        "semantic_change_passes": 3,
+        "local_dependency_rescan_passes": 1,
+        "open_operative_requirements": 20,
+        "property_dispositions": {
+          "prior_scoped_decisions_available": 42,
+          "waiting_for_operative_declaration": 6,
+          "waiting_for_source_or_prerequisite": 31
+        },
+        "verified_scopes": 13
+      },
+      "live-repeat": {
+        "binary": "794f40ac16a15b3803c6ecbb37243b241703c019cb92555df3943d77e3dd95d5",
+        "source": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "input_checkpoint": "50d5d26d595ae721548331f591b1fc07bb6c991f803850a48a9872500ba610d6",
+        "exit": 0,
+        "elapsed": 52.84931516647339,
+        "calls": 24,
+        "output_checkpoint": "50d5d26d595ae721548331f591b1fc07bb6c991f803850a48a9872500ba610d6",
+        "prompt_tokens": 28861,
+        "completion_tokens": 7512,
+        "cached_prompt_tokens": 9827,
+        "formalization_calls": 0,
+        "semantic_change_passes": 0,
+        "local_dependency_rescan_passes": 0,
+        "open_operative_requirements": 20,
+        "property_dispositions": {
+          "prior_scoped_decisions_available": 42,
+          "waiting_for_operative_declaration": 6,
+          "waiting_for_source_or_prerequisite": 31
+        },
+        "verified_scopes": 13
+      }
+    },
+    "identical_request_bodies": 39,
+    "identical_reply_choices": 31,
+    "paired_active_file_differences": [],
+    "repeat_active_file_differences": []
+  },
+  "controlled_prerequisite_reconsideration": {
+    "recorded_unchanged_replies": 24,
+    "recorded_reopened_replies": 36,
+    "live_inference_calls": 0,
+    "input_checkpoint_sha256": "2949b59e91dae5953b64f036c776d8c4646399e2828a7c01fedecd92b1020ab3",
+    "unchanged_checkpoint_sha256": "2949b59e91dae5953b64f036c776d8c4646399e2828a7c01fedecd92b1020ab3",
+    "reopened_checkpoint_sha256": "9989e66d05c0e001c9ade90d4946c04a06350d43b4fce3b29ab11b813b221c31",
+    "affected_owner_directions": [
+      {
+        "owner": "entity:114705",
+        "direction": "outgoing"
+      }
+    ],
+    "operative_requirement_changes": [
+      {
+        "owner": "entity:114705",
+        "requirements": {
+          "local_identity": {
+            "before": null,
+            "after": "resolved"
+          },
+          "operative_declaration": {
+            "before": null,
+            "after": "resolved"
+          },
+          "outgoing_payload": {
+            "before": null,
+            "after": "resolved"
+          },
+          "wire_selector": {
+            "before": null,
+            "after": "resolved"
+          }
+        },
+        "before": {
+          "declaration_authority_gap": null,
+          "primary_blocker": null,
+          "source_declarations": null
+        },
+        "after": {
+          "declaration_authority_gap": null,
+          "primary_blocker": null,
+          "source_declarations": [
+            "declaration:114705"
+          ]
+        }
+      }
+    ],
+    "delta_artifact_sha256": "508d7119c99b9bb36db8ab3aa0c1fb3fa4e164978d48dae59b0945be972dd89c"
+  },
+  "independent_managed_clean_and_replay": {
+    "clean": {
+      "exit": 0,
+      "completed_inference_slots": 672,
+      "truncated_slots": 0,
+      "evaluated_prompt_tokens": 559831,
+      "generated_tokens": 146317,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "98286d883b65589d034b617fe76ed55ea5123e771242034a5a5e8af051c6c07a",
+      "counts": {
+        "typed_parameter_records": 44,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13
+      },
+      "termination": "strategy_fixed_point"
+    },
+    "replay": {
+      "exit": 0,
+      "completed_inference_slots": 24,
+      "truncated_slots": 0,
+      "evaluated_prompt_tokens": 17995,
+      "generated_tokens": 8434,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "98286d883b65589d034b617fe76ed55ea5123e771242034a5a5e8af051c6c07a",
+      "counts": {
+        "typed_parameter_records": 44,
+        "complete_directional_payload_contracts": 12,
+        "independently_verified_scopes": 13
+      },
+      "termination": "strategy_fixed_point"
+    },
+    "matched_historical_clean": {
+      "reference_active": 89,
+      "candidate_active": 89,
+      "active_differences": [],
+      "changed_manifest_sections": [
+        "completion"
+      ],
+      "before": [
+        [
+          "A",
+          "text_frame_codec"
+        ],
+        [
+          "B",
+          "text_frame_codec"
+        ],
+        [
+          "E",
+          "text_frame_codec"
+        ],
+        [
+          "F",
+          "text_frame_codec"
+        ],
+        [
+          "G",
+          "text_frame_codec"
+        ],
+        [
+          "K",
+          "text_frame_codec"
+        ],
+        [
+          "M",
+          "text_frame_codec"
+        ],
+        [
+          "P",
+          "text_frame_codec"
+        ],
+        [
+          "S",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "wire"
+        ],
+        [
+          "c",
+          "text_frame_codec"
+        ],
+        [
+          "r",
+          "text_frame_codec"
+        ]
+      ],
+      "after": [
+        [
+          "A",
+          "text_frame_codec"
+        ],
+        [
+          "B",
+          "text_frame_codec"
+        ],
+        [
+          "E",
+          "text_frame_codec"
+        ],
+        [
+          "F",
+          "text_frame_codec"
+        ],
+        [
+          "G",
+          "text_frame_codec"
+        ],
+        [
+          "K",
+          "text_frame_codec"
+        ],
+        [
+          "M",
+          "text_frame_codec"
+        ],
+        [
+          "P",
+          "text_frame_codec"
+        ],
+        [
+          "S",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "wire"
+        ],
+        [
+          "c",
+          "text_frame_codec"
+        ],
+        [
+          "r",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": [
+        "strategy_fixed_point",
+        "strategy_fixed_point"
+      ],
+      "property_changes": {},
+      "obligations": {
+        "retained_projection_identities": 34,
+        "previously_open_on_retained_identities": 37,
+        "currently_open_on_retained_identities": 37,
+        "new_identities": [],
+        "withdrawn_identities": [],
+        "no_longer_open_on_retained_identities": {},
+        "newly_open_on_retained_identities": {}
+      }
+    },
+    "matched_fresh_to_replay": {
+      "reference_active": 89,
+      "candidate_active": 89,
+      "active_differences": [],
+      "changed_manifest_sections": [
+        "completion"
+      ],
+      "before": [
+        [
+          "A",
+          "text_frame_codec"
+        ],
+        [
+          "B",
+          "text_frame_codec"
+        ],
+        [
+          "E",
+          "text_frame_codec"
+        ],
+        [
+          "F",
+          "text_frame_codec"
+        ],
+        [
+          "G",
+          "text_frame_codec"
+        ],
+        [
+          "K",
+          "text_frame_codec"
+        ],
+        [
+          "M",
+          "text_frame_codec"
+        ],
+        [
+          "P",
+          "text_frame_codec"
+        ],
+        [
+          "S",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "wire"
+        ],
+        [
+          "c",
+          "text_frame_codec"
+        ],
+        [
+          "r",
+          "text_frame_codec"
+        ]
+      ],
+      "after": [
+        [
+          "A",
+          "text_frame_codec"
+        ],
+        [
+          "B",
+          "text_frame_codec"
+        ],
+        [
+          "E",
+          "text_frame_codec"
+        ],
+        [
+          "F",
+          "text_frame_codec"
+        ],
+        [
+          "G",
+          "text_frame_codec"
+        ],
+        [
+          "K",
+          "text_frame_codec"
+        ],
+        [
+          "M",
+          "text_frame_codec"
+        ],
+        [
+          "P",
+          "text_frame_codec"
+        ],
+        [
+          "S",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "text_frame_codec"
+        ],
+        [
+          "a",
+          "wire"
+        ],
+        [
+          "c",
+          "text_frame_codec"
+        ],
+        [
+          "r",
+          "text_frame_codec"
+        ]
+      ],
+      "termination": [
+        "strategy_fixed_point",
+        "strategy_fixed_point"
+      ],
+      "property_changes": {},
+      "obligations": {
+        "retained_projection_identities": 34,
+        "previously_open_on_retained_identities": 37,
+        "currently_open_on_retained_identities": 37,
+        "new_identities": [],
+        "withdrawn_identities": [],
+        "no_longer_open_on_retained_identities": {},
+        "newly_open_on_retained_identities": {}
+      }
+    },
+    "user_reported_clean_run": false
+  }
+}

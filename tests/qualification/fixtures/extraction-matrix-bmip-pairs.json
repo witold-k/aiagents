@@ -1,0 +1,21 @@
+{
+  "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+  "sections": {"paired commands": [[819758, 820254], [825047, 825312], [845632, 846722]]},
+  "cases": {
+    "RSTATUSLATCH": {"section": "paired commands", "row": [820076, 820254], "regions": [[819758, 820254]], "targets": {
+      "code": ["What decimal CMD_CODE is printed? Give the integer.", "9", "| CMD_CODE | 9 |"],
+      "request_data": ["Copy exactly the documented Command DATA body, including braces.", "{}", "| Command DATA | {} |"],
+      "response_data": ["Copy exactly the documented Response DATA body, including braces.", "{}", "| Response DATA | {} |"]
+    }},
+    "BUC_RST": {"section": "paired commands", "row": [825149, 825312], "regions": [[825047, 825312]], "targets": {
+      "code": ["What decimal CMD_CODE is printed? Give the integer.", "17", "| CMD_CODE | 17 |"],
+      "request_data": ["Copy exactly the documented Command DATA body, including braces.", "{}", "| Command DATA | {} |"],
+      "response_data": ["Copy exactly the documented Response DATA body, including braces.", "{}", "| Response DATA | {} |"]
+    }},
+    "SPOLARIZATION": {"section": "paired commands", "row": [846514, 846722], "regions": [[845632, 846722]], "targets": {
+      "code": ["What decimal CMD_CODE is printed? Give the integer.", "23", "| CMD_CODE | 23 |"],
+      "request_domain": ["Copy just the braced Command DATA form, preserving case and punctuation.", "{V,H,R,L}", "Command DATA | ASCII {V,H,R,L}"],
+      "empty_response_alternative": ["Which braced form is printed as the empty Response DATA alternative? Copy the braces.", "{}", "Response DATA | ASCII {V,H.R, or L} or {}"]
+    }}
+  }
+}

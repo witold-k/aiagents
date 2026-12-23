@@ -7,22 +7,35 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 ## Git workflow
 
 - Use the existing repository working directory for normal development. Create a temporary worktree only when isolated baseline regression tests genuinely require one. Remove it after testing if it contains no uncommitted changes or unique commits.
-- Work on the designated feature or experiment branch. Never commit directly to master or main. Commit and push only with explicit user permission.
+- Work on the designated feature or experiment branch. Never commit directly to master or main. The user's standing instruction authorizes and **requires local commits of task-related changes on the designated branch**. No separate confirmation is required for these local commits. Push only with explicit user permission.
+- **Mandatory incremental commits:** save task-owned implementation, tests, fixtures, scripts, documentation and task handoffs in logical commits as work progresses. Commit after each meaningful milestone and at regular short intervals (aim for no more than 15 minutes of unsaved active development when practical). Do not defer all commits until qualification succeeds or the session ends.
+- Before a long build/test/inference run, branch switch, context handoff, interruption, or task completion, checkpoint current task-owned changes in a local commit. If work is incomplete, use a clearly labelled WIP/checkpoint commit, record what is unverified or failing and the next reproducible step, and continue testing from it. A checkpoint commit does not imply correctness or merge readiness. Never leave completed or safely committable task work only in the working tree at handoff.
+- Inspect `git status` and staged changes before committing. Stage only task-owned files. Do not sweep up unrelated user modifications, secrets, private configuration, ignored files or generated caches. Where a task-related artifact cannot safely be committed, preserve it in an appropriate local artifact/backup location and explicitly record the location and reason.
+- Do not use blanket discard or destructive cleanup commands (including `git checkout .`, `git restore .`, `git reset --hard`, or `git clean`) on a working tree with unsaved changes. Preserve task work through local commits and protect unrelated user work first; obtain explicit authorization before discarding user changes. Verify the branch and working tree before any such operation.
 - **Never create a pull request (PR) unless the user explicitly authorizes it.**
 - **Never merge branches or pull requests unless the user explicitly authorizes the merge.**
 - Permission to implement, commit, push or test changes does not imply permission to create a PR or merge. A successful build or passing tests does not imply authorization either.
 - Preserve existing user changes. Do not force-push or rewrite history without authorization.
 - Keep changes focused and report commit IDs, outstanding work and verification results.
 
+## Active task and backlog
+
+- For autonomous engineering, read `NEXT_AGENT_TASK.md` at the repository root before implementation. It holds the single active assignment, including its scope, acceptance checks and resume point. Follow explicit user instructions first. Do not start queued engineering work during unrelated requests.
+- `BACKLOG_AGENT_TASK.md` is the ordered queue of future work and blocked remainders. Review it for dependencies. Work on the active assignment while useful progress remains. An interruption or the end of a session alone is not a blocker. In that case keep the assignment active and update its progress, remaining checks and next reproducible step.
+- Advance the queue automatically when the active assignment meets its acceptance criteria or when no further progress is possible after bounded investigation and all independent in-scope work is exhausted. Record completed work and verification evidence in the relevant review or project log before replacing the assignment. Never report an unverified outcome as passed.
+- If blocked, first preserve the unfinished work in the backlog with its original priority, completed steps, evidence, attempted remedies, exact blocker, condition for resuming and next action. Recheck that condition when selecting work. Skip blocked items and their dependents until prerequisites are met.
+- Move the highest-priority actionable item from the backlog into `NEXT_AGENT_TASK.md`. Carry over its constraints, dependencies and acceptance checks. Update both files together, leaving no duplicate active entry. Continue autonomously within the user's authorized scope and time budget. Queue advancement does not grant Git permissions or expand the authorized scope.
+- If nothing is actionable, leave an explicit idle or waiting state in `NEXT_AGENT_TASK.md`, identify any unblock conditions and report them. Do not cycle through unchanged blockers or invent work.
+
 ## Autonomous execution and time budgets
 
 - For autonomous engineering tasks, follow the user-specified minimum active execution duration. Unless the user specifies otherwise, plan for at least 120 minutes, reserving the final 20 minutes for consolidation, verification, documentation and merge preparation.
 - Measure elapsed execution time from task start. A passing test suite, completed initial plan or merge-ready checkpoint is an intermediate milestone, not a reason to terminate before the minimum duration.
-- When a milestone is reached early, preserve the verified state in a commit on the designated feature branch, push it when authorized, reassess remaining gaps, formulate the next prioritized engineering plan and continue on the same branch within the authorized scope. Do not merge or create a PR.
-- If a blocker cannot be resolved through bounded investigation, record it and switch to another productive work package. Do not invent semantics, broaden the domain or weaken verification gates to achieve a milestone.
+- When a milestone is reached early, preserve the verified state in a commit on the designated feature branch, push it when authorized, reassess remaining gaps, apply the active task and backlog rules and continue on the same branch within the authorized scope. Do not merge or create a PR.
+- If a blocker cannot be resolved through bounded investigation, record it, pursue remaining independent work and apply the backlog rules when the active task cannot progress. Do not invent semantics, broaden the domain or weaken verification gates to achieve a milestone.
 - Use the available time productively; do not pad runtime with sleeping, idle waiting, redundant tests or unnecessary inference. Reserve the final consolidation window rather than entering it prematurely.
 - Routine repository inspection, edits, builds, tests, local inference, feature-branch commits and pushes may proceed without repeated confirmation when authorized by the task and existing permissions. Prefer already permitted alternatives if platform approval is required. Never bypass security controls, broaden permissions or treat this policy as authorization for destructive operations, master commits, PRs or merges.
-- If a platform limit or interruption prevents the minimum duration, preserve completed work where possible, report the actual elapsed time and blocker, and resume from the latest verified checkpoint when execution continues. Do not claim the requested duration was reached if it was not.
+- If a platform limit or interruption prevents the minimum duration, preserve all safely committable task work in a local checkpoint commit when execution permits. Report the actual elapsed time, commit, verification status and blocker, and resume from the latest saved checkpoint when execution continues. Do not claim the requested duration was reached if it was not.
 - Final reports must include actual elapsed time, active development and consolidation time, intermediate commit IDs, revised plans, verification results, remaining blockers and a manual merge recommendation. Explicit user instructions override these default timing rules.
 
 ## Production workflow defaults
@@ -88,6 +101,7 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 
 ## Documentation and reporting
 
+- Every autonomous engineering handoff and final report, including interrupted or blocked runs, must include a concise measured results-statistics table (baseline vs candidate where comparable). Identify exact input and revision; include applicable semantic coverage and completeness, verified scopes/identities and failures, preserved/lost behavior, provider calls by stage and token/time usage, tests and elapsed development/consolidation time. Separate live, replay, fixture and historical results. Mark unavailable/not measured values explicitly. Include remaining blockers, commit IDs, merge recommendation and next local run mode (CLEAN REQUIRED: YES/NO where applicable).
 - Update README and TODO when behavior, architecture or roadmap changes.
 - Report actual changes, tests run, limitations, regressions and decisions made without explicit guidance.
 - Clearly distinguish implemented behavior from proposals and historical measurements.
@@ -131,15 +145,17 @@ Clean runs archive any previous workspace and copy the source into a fresh one;
 replay prefers an existing checkpoint beside the supplied source, otherwise uses
 that workspace and requires an identical source file and completed checkpoint.
 Both modes validate checkpoint compatibility. Schema 36 requires fresh extraction from a separate workspace when the existing checkpoint uses schema 35 or earlier.
-Replay explicitly enables the five model-backed diagnostic stages without repeating
-extraction or publishing output. Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
+Replay loads the completed extraction checkpoint, enables the five model-backed
+diagnostic stages and publishes the JSON master and qualified generated output.
+Both targets invoke `aifix -r default -t extract_message_tables`. The binary owns
 the inference server, waits for HTTP /health readiness (300 seconds), executes
 the task and stops its child server on exit. The server and workflow share the
 test log. Do not run concurrent tests against the same endpoint. Codex should
 use these targets for model-backed regression checks when the model and document
 are available, record exit status and compare audit reports; never claim a test
-passed if the server or input is unavailable. For offline checks use explicit
-identity replay without model stages. Do not migrate checkpoints or delete archives.
+passed if the server or input is unavailable. For offline checks invoke the CLI
+with `AIFIX_IDENTITY_REPLAY=1 AIFIX_OFFLINE_REPLAY=1`. Add `--graph-only`
+after the document name for diagnostic graph output alone. Do not migrate checkpoints or delete archives.
 
 Optional configuration: place `replayenv.json` in BUILD_DIR (not the isolated
 workspace). Both targets load its AIFIX_* environment overrides after defaults;

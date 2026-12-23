@@ -331,4 +331,4 @@ flowchart TD
     classDef hybrid fill:#404040,stroke:#111827,color:#FFFFFF,stroke-width:3px,stroke-dasharray:5 3
 ```
 
-The default document-wide path uses model-supported facts with source validation; this is not independent semantic verification. `--extract-only` selects the legacy extraction/publication path. `--no-codegen` completes the IR without publishing Rust. Bare identity replay is diagnostic. See [task guide](tasks/extract_message_tables/README.md) and [Semantic IR](semantic_ir.md).
+The default document-wide path uses model-supported facts with source validation. The manifest records independent verification separately. `--extract-only` selects the legacy extraction/publication path. `--no-codegen` completes the IR and publishes the JSON master. Bare identity replay also publishes the master and qualified Rust output. Use `--graph-only` during identity replay for diagnostic graph output alone. See [task guide](tasks/extract_message_tables/README.md) and [Semantic IR](semantic_ir.md).

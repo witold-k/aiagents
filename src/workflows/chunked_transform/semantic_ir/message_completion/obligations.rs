@@ -457,7 +457,10 @@ impl Work {
             }
             let mut fields = BTreeMap::<String, BTreeSet<String>>::new();
             for property in properties {
-                let key = if strategy == Strategy::PositionQualifications {
+                let key = if matches!(
+                    strategy,
+                    Strategy::Positions | Strategy::PositionQualifications
+                ) {
                     property
                         .split_once(':')
                         .map_or(property.as_str(), |(n, _)| n)
@@ -490,6 +493,32 @@ fn add(
 
 fn from_gaps(gaps: &message_catalogue::PayloadGaps<'_>) -> Properties {
     let mut tasks = Properties::new();
+    add(
+        &mut tasks,
+        Strategy::Positions,
+        gaps.fragmented_properties.iter().filter_map(|key| {
+            key.strip_prefix("position:")
+                .and_then(|property| property.split_once(':'))
+                .filter(|(_, property)| *property != "in_contract")
+                .map(|(index, property)| format!("{index}:fragment:{property}"))
+        }),
+    );
+    if gaps
+        .fragmented_properties
+        .iter()
+        .any(|key| key == "fixed_outgoing_count" || key.ends_with(":in_contract"))
+    {
+        add(
+            &mut tasks,
+            Strategy::Assembly,
+            gaps.fragmented_properties
+                .iter()
+                .filter(|key| {
+                    key.as_str() == "fixed_outgoing_count" || key.ends_with(":in_contract")
+                })
+                .cloned(),
+        );
+    }
     add(
         &mut tasks,
         Strategy::NamedBinding,
@@ -603,15 +632,26 @@ impl Completion<'_, '_> {
                 add(&mut properties, Strategy::Behavior, [operand]);
             }
             if facts.contains_key(&format!("{subject}:payload_issue"))
-                && let Some((count, _, _)) = catalogue.counted_position_column(message)
+                && let Some(count) = catalogue.counted_size(message)
             {
+                let measured = catalogue
+                    .counted_position_column(message)
+                    .map_or(0, |(_, count, column)| {
+                        offer.measured_prefix_length(count, column)
+                    });
                 add(
                     &mut properties,
                     Strategy::Positions,
                     offer
                         .missing_positions(&prior, count)
                         .into_iter()
-                        .map(|index| index.to_string()),
+                        .map(|index| {
+                            if index < measured {
+                                format!("{index}:measured_prefix")
+                            } else {
+                                index.to_string()
+                            }
+                        }),
                 );
             }
             if let Some((_, count_span, column)) = catalogue.counted_position_column(message) {
@@ -674,7 +714,9 @@ impl Completion<'_, '_> {
                 source,
                 &json!(work.properties).to_string(),
                 &work.decision_material(entity, &self.checkpoint.message_completion_attempts),
-                if work.strategy == Strategy::Indexed {
+                if work.properties.iter().any(|p| p.contains(":fragment:")) {
+                    message_formalization::position::JOINED_REVIEW
+                } else if work.strategy == Strategy::Indexed {
                     "indexed binding components and source domain v1"
                 } else {
                     "source obligations v1"
@@ -956,7 +998,7 @@ impl Completion<'_, '_> {
         entity: &str,
         only_position: Option<usize>,
     ) -> Result<bool, super::super::super::WorkflowResult> {
-        use message_formalization::position::{EXTRACT, REVIEW};
+        use message_formalization::position::{EXTRACT, JOINED_REVIEW, REVIEW};
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(false);
         };
@@ -969,21 +1011,53 @@ impl Completion<'_, '_> {
             return Ok(false);
         };
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
-        let Some((count, count_span, column)) = catalogue.counted_position_column(message) else {
+        let columns = catalogue.counted_position_column(message);
+        let joined = columns
+            .is_none()
+            .then(|| catalogue.joined_contract(message))
+            .flatten();
+        let Some(count) = columns
+            .map(|(count, _, _)| count)
+            .or_else(|| joined.as_ref().map(|entry| entry.count))
+        else {
             return Ok(false);
         };
-        for index in offer.missing_positions(&prior, count) {
+        let review_prompt = if joined.is_some() {
+            JOINED_REVIEW
+        } else {
+            REVIEW
+        };
+        let positions = joined.as_ref().map_or_else(
+            || offer.missing_positions(&prior, count),
+            |entry| {
+                message_catalogue::fragmented::needed_positions(
+                    entry,
+                    &offer.subject(),
+                    &prior.records,
+                )
+            },
+        );
+        for index in positions {
             if only_position.is_some_and(|n| n != index) {
                 continue;
             }
-            let Some(task) = offer.position_task(&prior, index, count, count_span, column) else {
-                continue;
+            let task = match (&joined, columns) {
+                (Some(entry), _) => offer.joined_position_task(&prior, index, entry),
+                (_, Some((_, count_span, column))) => {
+                    offer.position_task(&prior, index, count, count_span, column)
+                }
+                _ => None,
             };
+            let Some(task) = task else { continue };
             let target = format!("positional_field:{entity}:{index}");
-            let fingerprint = extraction_fingerprint(
-                &task.context,
-                &[task.source_proposal.as_deref().unwrap_or(EXTRACT), REVIEW],
-            );
+            let mut profile = vec![
+                task.source_proposal.as_deref().unwrap_or(EXTRACT),
+                review_prompt,
+            ];
+            if joined.is_some() || task.measured_prefix {
+                profile.push(message_framing::REVIEW_JSON);
+            }
+            let fingerprint = extraction_fingerprint(&task.context, &profile);
             if self.refinement_finished(&target, &fingerprint) {
                 continue;
             }
@@ -1012,20 +1086,41 @@ impl Completion<'_, '_> {
                     return Err(super::super::super::WorkflowResult::LlmCallResult(error));
                 }
             };
+            let result = result.and_then(|(candidate, context)| {
+                let subject = offer.subject();
+                if joined.is_some()
+                    && prior
+                        .records
+                        .contains_key(&format!("{subject}:payload_contract"))
+                    && candidate
+                        .records
+                        .keys()
+                        .any(|id| !prior.records.contains_key(id))
+                {
+                    // Preserve the independently reviewed new binding. A stale
+                    // aggregate must pass source coverage and layout review again.
+                    let reopened = partial_parameter_refinement(&prior, candidate)
+                        .ok_or("cannot_reopen_reviewed_or_dependent_payload")?;
+                    Ok((reopened, context))
+                } else {
+                    Ok((candidate, context))
+                }
+            });
             let calls = self.calls() - before;
             *self.stage_calls.entry(target.clone()).or_default() += calls;
             let (issues, outcome) = match result {
                 Ok((candidate, context)) => {
-                    if self.audit_payload_change(
+                    if self.review_payload_change(
                         entity,
                         prior.clone(),
                         PayloadAudit {
                             target: format!("positional_field_audit:{entity}:{index}"),
-                            prompt: REVIEW,
+                            prompt: review_prompt,
                             context,
                             note: "independently_reviewed_positional_field",
                             candidate,
                         },
+                        joined.is_some() || task.measured_prefix,
                     )? {
                         (Vec::new(), AttemptOutcome::Admitted { binding: None })
                     } else {

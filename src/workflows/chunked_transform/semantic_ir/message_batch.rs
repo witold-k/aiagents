@@ -498,6 +498,64 @@ fn directional_selector_family<'a>(
         .then_some(own)
 }
 
+/// Explain a document-wide lack of wire output using the already assessed scopes.
+/// A complete payload or a document framing rule alone cannot establish membership.
+fn withheld_text_scopes(
+    ir: &SemanticIr,
+    messages: &BTreeMap<&String, Value>,
+    completion: Option<&Value>,
+) -> Option<Value> {
+    let frame = ir.message_semantics.get(message_framing::RECORD)?;
+    if !matches!(frame.finding.supported_fact(), Some(Fact::Framing { .. })) {
+        return None;
+    }
+    let mut owners = Vec::new();
+    for (&id, row) in messages {
+        let scopes = &row["scopes"];
+        if row["operative"]["outgoing"] != true
+            || scopes["payload"]["ready"] != true
+            || scopes["text_frame_codec"]["status"] == "not_applicable"
+        {
+            continue;
+        }
+        // A scope which already has a binding, or a conflicting applicability
+        // assessment, has a different obstacle.
+        if scopes["text_frame_codec"]["status"] != "applicability_unknown"
+            || scopes["text_frame_encoder"]["status"] != "applicability_unknown"
+        {
+            return None;
+        }
+        owners.push(id);
+    }
+    if owners.len() < 2 {
+        return None;
+    }
+    let syntax = ir.message_semantics.get(message_wire::SYNTAX_RECORD);
+    let admitted_syntax = syntax.is_some_and(|record| {
+        matches!(
+            record.finding.supported_fact(),
+            Some(Fact::TextWireSyntax { .. })
+        )
+    });
+    let shared_attempt =
+        completion.and_then(|report| report["attempts"].get(message_wire::SYNTAX_TARGET));
+    Some(json!({
+        "reason": if admitted_syntax { "missing_message_text_bindings" } else { "missing_shared_text_wire_syntax" },
+        "affected_outgoing_payload_owners": owners,
+        "framing_record": message_framing::RECORD,
+        "framing_evidence": frame.evidence,
+        "syntax_record": message_wire::SYNTAX_RECORD,
+        "syntax_finding": syntax.map(|record| &record.finding),
+        "shared_review_target": message_wire::SYNTAX_TARGET,
+        "shared_review_outcome": shared_attempt.and_then(|attempt| attempt.get("outcome")),
+        "next_review_targets": if admitted_syntax {
+            owners.iter().map(|id| format!("{}{id}", message_wire::CODEC_PREFIX)).collect::<Vec<_>>()
+        } else {
+            vec![message_wire::SYNTAX_TARGET.to_owned()]
+        },
+    }))
+}
+
 impl Batch<'_> {
     fn report(
         &mut self,
@@ -967,7 +1025,10 @@ impl Batch<'_> {
             })
             .collect::<BTreeSet<_>>();
         counts["epoch_time_parameters_without_unit"] = json!(unqualified_epoch_parameters.len());
-        Ok(json!({
+        let withheld = (selected.is_none() && generation_ready_scopes == 0)
+            .then(|| withheld_text_scopes(ir, &messages, completion.as_ref()))
+            .flatten();
+        let mut report = json!({
             "cargo_crate": qualification.report,
             "schema_version": 1,
             "kind": MANIFEST_KIND,
@@ -998,6 +1059,8 @@ impl Batch<'_> {
                 "resolved_variants": resolved_variants,
                 "unresolved_variants": unresolved_variants,
                 "source_coverage": source_coverage,
+                "fragmented_source_occurrences": catalogue.fragment_inventory(ir),
+                "supplemental_source_occurrences": catalogue.supplemental(ir, source),
             },
             "counts": counts,
             "blockers_by_requirement_and_status": self.blockers,
@@ -1015,7 +1078,11 @@ impl Batch<'_> {
             }).collect::<Vec<_>>(),
             "shared_contract_consumers": self.shared_contract_consumers,
             "shared_transport_scopes": transport,
-        }))
+        });
+        if let Some(withheld) = withheld {
+            report["withheld_text_scopes"] = withheld;
+        }
+        Ok(report)
     }
 
     fn scope(
@@ -1145,6 +1212,19 @@ impl Batch<'_> {
                     detail: Some(format!(
                         "{field}; endpoint-only enumeration, source {evidence:?}"
                     )),
+                });
+            }
+            if !gaps.fragmented_properties.is_empty() {
+                blockers.push(Blocker {
+                    requirement: "fragmented_source_properties".into(),
+                    status: "unresolved".into(),
+                    detail: Some(
+                        gaps.fragmented_properties
+                            .iter()
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
                 });
             }
             if !gaps.open_key_extensions.is_empty() {
@@ -1700,6 +1780,16 @@ fn render_report(report: &Value) -> String {
         "{} independently verified scopes. Reference catalogue completeness requires external evaluation.",
         report["counts"]["independently_verified_scopes"],
     ).unwrap();
+    if let Some(owners) =
+        report["withheld_text_scopes"]["affected_outgoing_payload_owners"].as_array()
+    {
+        let detail = &report["withheld_text_scopes"];
+        writeln!(
+            output,
+            "\n{} complete outgoing payloads have unresolved text applicability. Review targets: {}. See `withheld_text_scopes` in the manifest for the affected owners and framing evidence.",
+            owners.len(), detail["next_review_targets"],
+        ).unwrap();
+    }
     let completion = &report["completion"];
     if let Some(stop) = completion["stop"].as_str() {
         writeln!(

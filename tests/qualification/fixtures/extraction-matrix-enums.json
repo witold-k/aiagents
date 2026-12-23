@@ -1,0 +1,18 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "shared": [[64497, 64827], [65070, 65919], [151232, 152021]],
+  "sections": {"reference frequency": [[91377, 92566], [114085, 117821], [147894, 147948]], "location": [[86497, 88650]]},
+  "cases": {
+    "r": {"section": "reference frequency", "row": [114703, 114777], "regions": [[91377, 91523], [114085, 114270], [114703, 114939], [147894, 147948]], "targets": {
+      "rx_code": ["Which code identifies the receive-only requirement? Copy the case-sensitive wire code.", "R", "Rx (R)"],
+      "tx_code": ["Which code identifies the transmit-only requirement? Copy the case-sensitive wire code.", "T", "Tx (T)"],
+      "both_code": ["Which code identifies the requirement for both? Copy the case-sensitive wire code.", "B", "both (B)"],
+      "closed_domain": ["Which distinct wire codes are explicitly enumerated for the second operand? List every code in ascending case-sensitive order, separated by commas without spaces.", "B,R,T", ["string Reference Used By: R, T,", "or B (for example"]]
+    }},
+    "W": {"section": "location", "row": [86497, 86834], "regions": [[67321, 67498], [86497, 88650]], "targets": {
+      "glossary_spelling": ["Copy the exact spelling introducing the line that defines the out-of-sync state in words.", "notinSync", "notinSync = Not in sync"],
+      "list_spelling": ["Copy the exact spelling of the out-of-sync member from the brace-delimited values list.", "notInSync", "lastMinOfDay59Sec,notInSync}"],
+      "sole_spelling": ["Which single case-sensitive out-of-sync wire spelling is unambiguously established by both passages?", null, null]
+    }}
+  }
+}

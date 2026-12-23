@@ -53,6 +53,90 @@ fn same_document_can_report_text_and_binary_applicability_independently() {
 }
 
 #[test]
+fn shared_wire_diagnostic_requires_multiple_complete_potential_text_owners() {
+    let mut ir = SemanticIr {
+        schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
+        document: Document {
+            name: "formats.md".into(),
+            source_bytes: 0,
+            source_fingerprint: String::new(),
+        },
+        graph: Builder::default().finish(),
+        message_index: None,
+        message_semantics: BTreeMap::new(),
+    };
+    let ids = [
+        "Probe.Read",
+        "probe.read",
+        "binary",
+        "illustration",
+        "incomplete",
+    ]
+    .map(str::to_owned);
+    let status = "applicability_unknown";
+    let row = |operative, complete, codec| {
+        json!({
+            "operative": {"outgoing": operative}, "scopes": {
+                "payload": {"ready": complete}, "text_frame_codec": {"status": codec},
+                "text_frame_encoder": {"status": codec}
+            }
+        })
+    };
+    let mut messages = BTreeMap::from([
+        (&ids[0], row(true, true, status)),
+        (&ids[1], row(true, true, status)),
+        (&ids[2], row(true, true, "not_applicable")),
+        (&ids[3], row(false, true, status)),
+        (&ids[4], row(true, false, status)),
+    ]);
+    assert!(withheld_text_scopes(&ir, &messages, None).is_none());
+    let framing = Record {
+        evidence: BTreeSet::from(["evidence:4:16".into()]),
+        requires: BTreeSet::new(),
+        finding: Finding::Reviewed {
+            fact: Fact::Framing {
+                encoding: "ASCII".into(),
+                delimiters: vec!["\n".into()],
+                field_separators: vec![" ".into()],
+                comment_prefix: None,
+            },
+        },
+    };
+    ir.message_semantics
+        .insert(message_framing::RECORD.into(), framing);
+    let completion = json!({"attempts": {"wire:document": {"outcome": {"status":"exhausted"}}}});
+    let shared = withheld_text_scopes(&ir, &messages, Some(&completion)).unwrap();
+    assert_eq!(shared["reason"], "missing_shared_text_wire_syntax");
+    assert_eq!(
+        shared["affected_outgoing_payload_owners"],
+        json!([ids[0], ids[1]])
+    );
+    assert_eq!(shared["next_review_targets"], json!(["wire:document"]));
+    assert_eq!(shared["shared_review_outcome"]["status"], "exhausted");
+    let syntax = Record {
+        evidence: BTreeSet::from(["evidence:42:96".into()]),
+        requires: BTreeSet::from([message_framing::RECORD.into()]),
+        finding: Finding::Reviewed { fact: Fact::TextWireSyntax {
+            framing: message_framing::RECORD.into(), integer: None, short: None, tail: None,
+            layout: Some(crate::workflows::message_semantics::TextBodyLayout::SelectorThenDelimitedFields),
+            comment: None,
+        }},
+    };
+    ir.message_semantics
+        .insert(message_wire::SYNTAX_RECORD.into(), syntax);
+    let local = withheld_text_scopes(&ir, &messages, None).unwrap();
+    assert_eq!(
+        local["next_review_targets"],
+        json!(["wire:codec:Probe.Read", "wire:codec:probe.read"])
+    );
+    assert!(local["shared_review_outcome"].is_null());
+    messages.insert(&ids[0], row(true, true, "blocked"));
+    assert!(withheld_text_scopes(&ir, &messages, None).is_none());
+    messages.remove(&ids[0]);
+    assert!(withheld_text_scopes(&ir, &messages, None).is_none());
+}
+
+#[test]
 fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
     let clause = "Binary application framing is not supported.";
     let evidence = format!("evidence:0:{}", clause.len());

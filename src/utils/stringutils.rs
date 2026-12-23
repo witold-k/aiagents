@@ -94,6 +94,29 @@ pub fn overlapping_match_offsets<'a>(
     })
 }
 
+/// Split period-delimited clauses, also recognizing a known clause opener when
+/// it follows a sentence-ending period whose space was lost in the source.
+pub fn split_period_clauses<'a>(
+    text: &'a str,
+    joined_clause_prefix: &'a str,
+) -> impl Iterator<Item = &'a str> + 'a {
+    text.match_indices('.')
+        .filter_map(move |(offset, _)| {
+            let before = &text.as_bytes()[..offset];
+            let after = &text[offset + 1..];
+            let joined_clause = !joined_clause_prefix.is_empty()
+                && after.starts_with(joined_clause_prefix)
+                && matches!(before, [.., a, b] if a.is_ascii_alphanumeric() && b.is_ascii_alphanumeric());
+            (after.starts_with(' ') || joined_clause).then_some(offset)
+        })
+        .chain(std::iter::once(text.len()))
+        .scan(0, move |start, end| {
+            let clause = text[*start..end].trim();
+            *start = end + 1;
+            Some(clause)
+        })
+}
+
 /// Match an exact literal surrounded by paired code ticks or quotation marks.
 pub fn contains_quoted_literal(statement: &str, identifier: &str) -> bool {
     !identifier.is_empty()

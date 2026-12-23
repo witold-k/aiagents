@@ -196,6 +196,100 @@ fn a_rejected_receive_bundle_can_preserve_one_independently_reviewed_rule() {
     );
 }
 
+#[test]
+fn source_first_receive_review_admits_only_the_supported_property_and_its_prose() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let current = Record {
+        evidence: offer.cited(&[2]).unwrap(),
+        requires: offer.requirements(),
+        finding: Finding::ModelSupported {
+            fact: Fact::TextWireSyntax {
+                framing: message_framing::RECORD.into(),
+                integer: Some(IntegerSyntax::SignedDecimal),
+                layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+                comment: Some(CommentBody::NonemptyPrintableAscii),
+                short: None,
+                tail: None,
+            },
+        },
+    };
+    let (context, _) = offer
+        .receive_rule_context(ReceiveRule::Trailing, &current)
+        .unwrap();
+    let accepted = offer
+        .review_receive_rule_with(
+            ReceiveRule::Trailing,
+            &current,
+            &context,
+            |prompt, context| {
+                Ok::<_, ()>(
+                    match prompt {
+                        PROPOSE_RECEIVE_RULE => r#"{"short":null,"tail":"ignore","evidence":[3]}"#,
+                        REVIEW_RECEIVE_RULE => {
+                            assert!(
+                                context
+                                    .contains("The receiver must ignore unexpected extra fields.")
+                            );
+                            assert!(!context.contains("<record>::="));
+                            r#"{"entailed":true}"#
+                        }
+                        _ => panic!("unexpected prompt"),
+                    }
+                    .into(),
+                )
+            },
+        )
+        .unwrap()
+        .unwrap();
+    let record = &accepted.records[SYNTAX_RECORD];
+    assert_eq!(record.evidence, offer.cited(&[2, 3]).unwrap());
+    assert!(matches!(
+        record.finding.supported_fact(),
+        Some(Fact::TextWireSyntax {
+            tail: Some(TrailingFields::Ignore),
+            short: None,
+            ..
+        })
+    ));
+
+    let (context, fingerprint) = offer
+        .receive_rule_context(ReceiveRule::Short, record)
+        .unwrap();
+    assert_eq!(
+        fingerprint,
+        offer
+            .receive_rule_context(ReceiveRule::Short, &current)
+            .unwrap()
+            .1
+    );
+    for (citation, verdict, reason) in [
+        (2, None, "invalid_evidence_reference"),
+        (99, None, "invalid_evidence_reference"),
+        (
+            3,
+            Some(r#"{"entailed":false}"#),
+            "semantic_review_rejection",
+        ),
+    ] {
+        let result = offer
+            .review_receive_rule_with(ReceiveRule::Short, record, &context, |prompt, _| {
+                Ok::<_, ()>(match prompt {
+                    PROPOSE_RECEIVE_RULE => serde_json::json!({
+                        "tail": null, "short": "reject", "evidence":[citation],
+                    })
+                    .to_string(),
+                    REVIEW_RECEIVE_RULE => {
+                        verdict.expect("invalid references must skip review").into()
+                    }
+                    _ => panic!("unexpected prompt"),
+                })
+            })
+            .unwrap();
+        assert_eq!(result.err(), Some(reason));
+    }
+}
+
 fn test_ir() -> (SemanticIr, String) {
     test_ir_for(SOURCE)
 }
@@ -713,6 +807,48 @@ fn shared_packet_payload_does_not_assign_a_text_message_to_the_packet_format() {
     let packet_target = format!("{}{entity}", message_packet_payload::PREFIX);
     assert!(WireOffer::new(&ir, &source, &packet_target).is_none());
     assert!(message_wire_rust::generate_text_frame(&ir, &entity, true).is_err());
+}
+
+#[test]
+fn legacy_shared_attempts_reopen_only_for_an_unanswered_boolean_audit() {
+    assert!(missed_shared_audit_retry(
+        "grammar/1/invalid_json,grammar_only_review/1/incomplete_response"
+    ));
+    for exhausted in [
+        "grammar/1/incomplete_response",
+        "semantic_review/1/semantic_review_rejection",
+        "proposal/1/invalid_evidence_reference",
+        "no_admissible_result",
+    ] {
+        assert!(!missed_shared_audit_retry(exhausted));
+    }
+}
+
+#[test]
+fn null_shared_wire_verdict_is_an_unanswered_boolean_review() {
+    let (ir, _) = test_ir();
+    let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();
+    let mut issues = Vec::new();
+    let mut retries = 0;
+    let review = offer.interpret_with(SYNTAX_TARGET, &mut issues, |prompt, context| {
+        Ok::<_, ()>(match prompt {
+            GRAMMAR => r#"{"layout":"selector_then_delimited_fields","comment":"nonempty_printable_ascii","evidence":[2]}"#,
+            INTEGER => "signed_decimal",
+            COMPATIBILITY => r#"{"tail":"ignore","short":"reject","evidence":[3]}"#,
+            AUDIT_SHARED => "null",
+            RECOVER_SYNTAX_AUDIT => {
+                retries += 1;
+                assert!(context.contains(AUDIT_SHARED));
+                assert!(context.contains("The receiver must ignore"));
+                assert!(context.contains(r#""layout":"selector_then_delimited_fields""#));
+                r#"{"entailed":true}"#
+            }
+            _ => "null",
+        }.into())
+    }).unwrap();
+    assert_eq!(retries, 1);
+    assert_eq!(issues, ["semantic_review/1/incomplete_response"]);
+    assert!(offer.supports_record(&review.records[SYNTAX_RECORD]));
 }
 
 #[test]

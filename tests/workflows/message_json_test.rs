@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use super::message_filename;
+use super::*;
 
 #[test]
 fn message_filenames_preserve_case_and_distinguish_duplicate_names() {
@@ -44,7 +44,6 @@ fn missing_and_blank_message_names_use_the_unknown_label() {
 
 #[test]
 fn message_selection_rejects_duplicate_exact_names_and_keeps_case() {
-    use super::*;
     let mut graph = Builder::default();
     for (index, name) in ["A", "A", "a"].into_iter().enumerate() {
         let entity = format!("entity:{index}");
@@ -88,9 +87,14 @@ fn message_selection_rejects_duplicate_exact_names_and_keeps_case() {
 
 #[test]
 fn a_named_selection_prefers_the_unique_current_definition_to_a_numbered_example() {
-    use super::*;
-    use simplelexer::tablelexer::DocumentAnalysis;
     let source = "## 3 Current definitions\n\nREAD is a current command.\n\n## 4 Examples\n\n## 4.1 Sample traffic\n\nREAD 3\n";
+    let (ir, identities) = selection_fixture(source);
+    assert_eq!(select_message(&ir, "READ").unwrap(), &identities[0]);
+    assert_eq!(select_message(&ir, &identities[1]).unwrap(), &identities[1]);
+}
+
+fn selection_fixture(source: &str) -> (SemanticIr, Vec<String>) {
+    use simplelexer::tablelexer::DocumentAnalysis;
     let analysis = DocumentAnalysis::parse(source);
     let tree = SourceTree::from_analysis(&analysis);
     let tables = super::super::super::logical_rows::reconstruct(&analysis);
@@ -99,6 +103,19 @@ fn a_named_selection_prefers_the_unique_current_definition_to_a_numbered_example
     let mut identities = Vec::new();
     for (offset, _) in source.match_indices("READ") {
         let evidence = builder.fragment(offset..offset + 4, source).unwrap();
+        let block = builder.nodes.values().find_map(|data| match data {
+            NodeData::Block {
+                block_kind: StructuralBlock::Prose,
+                span,
+            } if span.contains(&offset) => Some(span.clone()),
+            _ => None,
+        });
+        let declaration_evidence = block
+            .map_or_else(
+                || Ok(evidence.clone()),
+                |span| builder.fragment(span, source),
+            )
+            .unwrap();
         let declaration = declaration_id(DeclarationId(offset));
         let entity = format!("entity:{offset}");
         builder.node(&entity, NodeData::Entity).unwrap();
@@ -111,7 +128,7 @@ fn a_named_selection_prefers_the_unique_current_definition_to_a_numbered_example
                         origin: DeclarationOrigin::ExtractedAssertion,
                         name: "READ".into(),
                         name_evidence: evidence.clone(),
-                        declaration_evidence: evidence,
+                        declaration_evidence,
                         aliases: Vec::new(),
                     }],
                     identity_conflict: false,
@@ -134,6 +151,21 @@ fn a_named_selection_prefers_the_unique_current_definition_to_a_numbered_example
         message_semantics: BTreeMap::new(),
         graph,
     };
-    assert_eq!(select_message(&ir, "READ").unwrap(), &identities[0]);
-    assert_eq!(select_message(&ir, &identities[1]).unwrap(), &identities[1]);
+    (ir, identities)
+}
+
+#[test]
+fn supplemental_mentions_do_not_compete_with_current_definitions_in_name_selection() {
+    let source = "## Definitions\n\nREAD is a current command.\n\n## Additional notes\n\nThe “READ” command fields are explained below.\n";
+    let (ir, ids) = selection_fixture(source);
+    assert_eq!(select_message(&ir, "READ").unwrap(), &ids[0]);
+    assert_eq!(select_message(&ir, &ids[1]).unwrap(), &ids[1]);
+    let (ir, _) = selection_fixture(&format!(
+        "{source}\n## Independent channel\n\nREAD is a current command.\n"
+    ));
+    assert!(
+        select_message(&ir, "READ")
+            .unwrap_err()
+            .contains("Ambiguous")
+    );
 }

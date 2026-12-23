@@ -17,14 +17,17 @@ fn offer() -> Offer<'static> {
         excerpts: BTreeMap::from([(proof.clone(), span)]),
         declaration_proof: BTreeSet::from([proof.clone()]),
         catalogue_proof: BTreeSet::new(),
+        fragment_contexts: BTreeMap::new(),
         selector_anchors: BTreeSet::new(),
         names: BTreeSet::from(["R".into()]),
         empty_rows: Vec::new(),
+        counted_positions: None,
         named_cells: BTreeMap::new(),
         named_contexts: BTreeMap::new(),
         fixed_values: BTreeMap::new(),
         named_defaults: BTreeMap::new(),
         occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof]))]),
+        prose_passages: BTreeMap::new(),
         focused_occurrences: BTreeMap::new(),
         focused_excerpts: BTreeSet::new(),
         section_paths: BTreeMap::new(),
@@ -37,6 +40,100 @@ fn offer() -> Offer<'static> {
 
 fn model(prompt: &str, _: &str) -> Result<String, ()> {
     Ok(if prompt == PROPOSE { PROPOSAL } else { "1" }.into())
+}
+
+#[test]
+fn a_continued_unit_needs_the_accepted_position_and_its_own_review() {
+    let source = "| R reports a depth. | 1 int depth metres |\n| Depth is in metres. | |\n";
+    let end = source.find('\n').unwrap() + 1;
+    let start = source.find("1 int").unwrap();
+    let declaration = start..start + "1 int depth metres".len();
+    let supporting = end..source.len();
+    let anchor = evidence_id(&(0..end));
+    let mut offer = offer();
+    offer.source = source;
+    offer.excerpts = BTreeMap::from([
+        (anchor.clone(), 0..end),
+        (evidence_id(&declaration), declaration.clone()),
+        (evidence_id(&supporting), supporting.clone()),
+    ]);
+    offer.declaration_proof = [anchor.clone()].into();
+    offer.occurrences =
+        BTreeMap::from([(anchor.clone(), offer.excerpts.keys().cloned().collect())]);
+    offer.fragment_contexts.insert(
+        anchor,
+        FragmentContext {
+            authority: serde_json::json!({"fixture":true}),
+            headings: Vec::new(),
+            operand_declarations: vec![declaration.clone()],
+            units: BTreeMap::from([(
+                0,
+                FragmentUnit {
+                    unit: "metres".into(),
+                    kind: FieldValue::Integer,
+                    declaration: declaration.clone(),
+                    evidence: vec![declaration.clone(), supporting.clone()],
+                },
+            )]),
+        },
+    );
+    let field: Field = serde_json::from_value(serde_json::json!({
+        "id":"depth","at":0,"type":"integer","optional":false,"evidence":[1]
+    }))
+    .unwrap();
+    let selected = offer.excerpts.keys().cloned().collect();
+    assert!(
+        offer
+            .fragment_unit_review(&field, &offer.ordered(), &selected, &BTreeSet::from([1, 2]))
+            .is_none()
+    );
+    for (position, citation, answer, expected_reviews) in [
+        (0, 1, "1", 1),
+        (0, 1, "2", 1),
+        (1, 1, "1", 0),
+        (0, 3, "1", 0),
+    ] {
+        let mut reviews = 0;
+        let review = offer
+            .interpret_with(|prompt, data| {
+                if prompt == PROPOSE {
+                    assert!(data.contains("Depth is in metres."));
+                    return Ok::<_, ()>(
+                        serde_json::json!({"payload":"partial", "fields":[{
+                            "id":"depth","at":position,"type":"integer","optional":false,
+                            "evidence":[citation],
+                        }]})
+                        .to_string(),
+                    );
+                }
+                if prompt == FRAGMENT_UNIT_REVIEW {
+                    reviews += 1;
+                    assert!(data.contains("Depth is in metres."));
+                    assert!(data.contains("1 int depth metres"));
+                    let context: serde_json::Value = serde_json::from_str(data).unwrap();
+                    assert_eq!(
+                        context["ordered_operand_declarations"],
+                        serde_json::json!([
+                            {"n": 2, "text": "1 int depth metres"}
+                        ])
+                    );
+                    return Ok(answer.into());
+                }
+                Ok("1".into())
+            })
+            .unwrap();
+        assert_eq!(reviews, expected_reviews);
+        let field = &review.records[&format!("{}:depth", offer.subject())];
+        let Some(Fact::Parameter { unit, .. }) = field.finding.supported_fact() else {
+            panic!("expected a supported base field")
+        };
+        let promoted = expected_reviews == 1 && answer == "1";
+        assert_eq!(unit.as_deref(), promoted.then_some("metres"));
+        if promoted {
+            assert!(field.evidence.contains(&evidence_id(&declaration)));
+            assert!(field.evidence.contains(&evidence_id(&supporting)));
+        }
+    }
 }
 
 #[test]
@@ -813,6 +910,150 @@ fn fabricated_evidence_and_mistyped_rules_are_withheld() {
 
 fn ir_fixture(source: &str) -> SemanticIr {
     ir_fixture_at(source, 0)
+}
+
+#[test]
+fn staged_prose_continuation_reaches_proposal_and_independent_field_review() {
+    let source = include_str!("../qualification/fixtures/extraction-matrix-synthetic.md");
+    let mut builder = Builder::default();
+    let mut start = 0;
+    for (n, paragraph) in source.split_inclusive("\n\n").enumerate() {
+        let body = paragraph.trim_end_matches('\n');
+        if !body.starts_with('#') {
+            builder
+                .node(
+                    &format!("block:{n}"),
+                    NodeData::Block {
+                        block_kind: StructuralBlock::Prose,
+                        span: start..start + body.len(),
+                    },
+                )
+                .unwrap();
+        }
+        start += paragraph.len();
+    }
+    for (n, (name, witness)) in [
+        ("Sample.X", "The reading is expressed in millikelvin."),
+        ("sample.X", "Its only valid values are `low` and `high`."),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let start = source.find(&format!("The probe sends `{name}`")).unwrap();
+        let end = start + source[start..].find('\n').unwrap() + 1;
+        let name_start = start + source[start..end].find(name).unwrap();
+        let name_evidence = builder
+            .fragment(name_start..name_start + name.len(), source)
+            .unwrap();
+        let declaration_evidence = builder.fragment(start..end, source).unwrap();
+        let owner = format!("entity:{n}");
+        let declaration = format!("declaration:{n}");
+        builder.node(&owner, NodeData::Entity).unwrap();
+        builder
+            .node(
+                &declaration,
+                NodeData::Declaration {
+                    alternatives: vec![DeclarationAlternative {
+                        category: "command".into(),
+                        origin: DeclarationOrigin::ExtractedAssertion,
+                        name: name.into(),
+                        name_evidence,
+                        declaration_evidence,
+                        aliases: vec![],
+                    }],
+                    identity_conflict: false,
+                    category_disagreement: false,
+                },
+            )
+            .unwrap();
+        builder.edge(&owner, &declaration, EdgeKind::EntityDeclaration);
+        let start = source.find(witness).unwrap();
+        let end = start + source[start..].find('\n').unwrap() + 1;
+        let evidence = builder.fragment(start..end, source).unwrap();
+        let staged = format!("staged:{n}");
+        builder
+            .node(
+                &staged,
+                NodeData::StagedAssertion {
+                    statement: source[start..end].trim().into(),
+                proposed_scope: crate::workflows::chunked_transform::assertion_staging::AssertionScope::Entity,
+                    status: CandidateStatus::Unresolved,
+                    applicability_issue: None,
+                    retrieval: None,
+                    applicability_review: None,
+                },
+            )
+            .unwrap();
+        builder.edge(
+            &staged,
+            &evidence,
+            EdgeKind::Evidence {
+                role: EvidenceRole::Occurrence,
+                declaration: None,
+            },
+        );
+    }
+    let graph = builder.finish();
+    let mut ir = ir_fixture(source);
+    ir.message_index = Some(message_projection::project(&graph));
+    ir.graph = graph;
+    for (owner, expected, other) in [
+        ("entity:0", "millikelvin", "low` and `high"),
+        ("entity:1", "low` and `high", "millikelvin"),
+    ] {
+        let offer = Offer::new(&ir, owner, source).unwrap();
+        let mut field_reviewed = false;
+        let review = offer
+            .interpret_with(|prompt, data| {
+                if prompt == PROPOSE {
+                    let context: serde_json::Value = serde_json::from_str(data).unwrap();
+                    assert!(data.contains(expected), "{data}");
+                    assert!(!data.contains(other), "{data}");
+                    assert!(!data.contains("Example:"), "{data}");
+                    let number = context["numbered_excerpts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|row| row["text"].as_str().unwrap().contains(expected))
+                        .unwrap()["n"]
+                        .as_u64()
+                        .unwrap();
+                    let (kind, unit, values) = if owner == "entity:0" {
+                        ("integer", Some("millikelvin"), vec![])
+                    } else {
+                        ("enumeration", None, vec!["low", "high"])
+                    };
+                    return Ok::<_, ()>(
+                        serde_json::json!({"payload":"complete", "fields":[{
+                            "id":"value", "at":0, "type":kind, "unit":unit,
+                            "values":values, "optional":false, "evidence":[number]
+                        }]})
+                        .to_string(),
+                    );
+                }
+                if prompt == FIELD_REVIEW {
+                    field_reviewed = true;
+                    assert!(data.contains(expected), "{data}");
+                    assert!(!data.contains(other), "{data}");
+                }
+                Ok("1".into())
+            })
+            .unwrap();
+        assert!(field_reviewed);
+        let subject = offer.subject();
+        assert!(
+            review
+                .records
+                .contains_key(&format!("{subject}:payload_contract"))
+        );
+        let field = &review.records[&format!("{subject}:value")];
+        assert!(
+            field
+                .evidence
+                .iter()
+                .any(|id| source[offer.excerpts[id].clone()].contains(expected))
+        );
+    }
 }
 
 fn ir_fixture_at(source: &str, start: usize) -> SemanticIr {
@@ -2135,6 +2376,84 @@ fn the_text_key_is_not_a_one_value_enumeration() {
         .optional_headers
         .clear();
     assert!(offer.source_text_field("name", &selected).is_none());
+}
+
+#[test]
+fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
+    let source = "Sampler emits readings.\n3 (minimum)\nint count; decimal length in metres; decimal delay in seconds.\nDelay may be omitted when paused.\n";
+    let parts: Vec<_> = source
+        .split_inclusive('\n')
+        .scan(0usize, |start, text| {
+            let span = *start..*start + text.trim_end().len();
+            *start += text.len();
+            Some(span)
+        })
+        .collect();
+    let evidence: Vec<_> = parts.iter().map(evidence_id).collect();
+    let all: BTreeSet<_> = evidence.iter().cloned().collect();
+    let offer = Offer {
+        source,
+        names: BTreeSet::from(["Sampler".into()]),
+        excerpts: evidence
+            .iter()
+            .cloned()
+            .zip(parts.iter().cloned())
+            .collect(),
+        counted_positions: Some((3, parts[1].clone(), parts[2].clone())),
+        declaration_proof: BTreeSet::from([evidence[0].clone()]),
+        occurrences: BTreeMap::from([(evidence[0].clone(), BTreeSet::from([evidence[0].clone()]))]),
+        focused_occurrences: BTreeMap::from([(evidence[0].clone(), all)]),
+        ..offer()
+    };
+    assert!(offer.counted_positions.is_some());
+    let number = offer
+        .ordered()
+        .iter()
+        .position(|(id, _)| *id == evidence[2])
+        .unwrap()
+        + 1;
+    let payload: Vec<_> = (0..10).map(|i| serde_json::json!({
+        "id":format!("field_{i}"), "at":i, "type":"decimal", "unit": if i==1 {"metres"} else {"seconds"},
+        "optional":false, "evidence":[number]
+    })).collect();
+    let rows = BTreeMap::from([(evidence[0].clone(), source.to_owned())]);
+    let mut assessed = 0;
+    let review = offer
+        .interpret_with_authority(true, Some(&rows), |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                TABLE_ROW_AUTHORITY => "1".into(),
+                PROPOSE => serde_json::json!({"payload":"complete","fields":payload}).to_string(),
+                _ => {
+                    assert!(context.contains("Delay may be omitted when paused."));
+                    assessed += 1;
+                    if context.contains("\"unit\":\"metres\"") {
+                        "1".into()
+                    } else {
+                        "2".into()
+                    }
+                }
+            })
+        })
+        .unwrap();
+    let positions: Vec<_> = review
+        .records
+        .values()
+        .filter_map(|record| match record.finding.supported_fact()? {
+            Fact::Parameter {
+                binding: Binding::Position { index },
+                unit,
+                ..
+            } => Some((*index, unit.as_deref())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(assessed, 3);
+    assert_eq!(positions, [(1, Some("metres"))]);
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:payload_contract", offer.subject()))
+    );
 }
 
 #[test]

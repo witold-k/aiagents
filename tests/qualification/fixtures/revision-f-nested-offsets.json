@@ -1,0 +1,15 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "owner": "entity:81733",
+  "spans": [[83120, 83245], [83245, 83326]],
+  "printed_keys": ["offset1", "offset2", "offset3", "offset4", "offset5"],
+  "unsupported_position": 24,
+  "claims": {
+    "offset1": 397,
+    "offset2": 398,
+    "offset3": 399,
+    "offset4": 400
+  },
+  "expanded_review_reply": "1",
+  "binding_countercheck_reply": "2"
+}

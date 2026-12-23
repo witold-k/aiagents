@@ -1,0 +1,1905 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "reference_scope": "Outgoing relationships, selected named bindings, shared clauses and positive partial-field controls. This is a bounded addition to the existing reference inventories.",
+  "properties": [
+    {
+      "key": [
+        "R",
+        "outgoing",
+        81733,
+        "q_reporting_interval_dependency",
+        "reportingInterval supplied"
+      ],
+      "expected": {
+        "kind": "relationship",
+        "from": "message_semantic:entity:81733",
+        "to": "message_semantic:entity:111839",
+        "relation": "controls_period_of"
+      },
+      "witnesses": [
+        {
+          "span": [
+            111895,
+            112031
+          ],
+          "quote": "The reporting interval of this message from the Antenna is configured with the ‘reportingInterval’ parameter of the ‘R’ message.",
+          "role": "operative"
+        },
+        {
+          "span": [
+            82826,
+            82844
+          ],
+          "quote": "reportingInterval=",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "After relationship publication, qualify the separate interval type and omission behavior.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "not_applicable"
+        },
+        "raw_proposal": {
+          "state": "not_applicable"
+        },
+        "parsed_proposal": {
+          "state": "not_applicable"
+        },
+        "review_context": {
+          "state": "not_applicable"
+        },
+        "independent_review": {
+          "state": "not_applicable"
+        },
+        "admission": {
+          "state": "lost",
+          "reason": "owned_interval_clause_not_tokenized"
+        },
+        "semantic_ir": {
+          "state": "unresolved"
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:81733",
+      "record": "message_semantic:entity:81733:relationship:controls_period_of:entity:111839",
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "R",
+        "outgoing",
+        81733,
+        "reportingInterval.binding_and_unit",
+        "reportingInterval supplied"
+      ],
+      "expected": {
+        "binding": {
+          "name": "reportingInterval",
+          "separator": "="
+        },
+        "unit": "seconds"
+      },
+      "witnesses": [
+        {
+          "span": [
+            82826,
+            82844
+          ],
+          "quote": "reportingInterval=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            82862,
+            82958
+          ],
+          "quote": "Interval (in seconds) at which the antenna should report various metrics related to maximum ESD.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "The documented key and unit do not establish the numeric domain or a complete outgoing field.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "owned_interval_row_missing_from_initial_proposal",
+          "turns": [
+            393
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "named_seconds_proposed_as_positional_milliseconds",
+          "turns": [
+            393
+          ],
+          "reply_contains": "milliseconds"
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:81733",
+      "record": "message_semantic:entity:81733:source_named_unit:reportingInterval",
+      "published_fact": {
+        "kind": "documented_field_unit",
+        "message": "message_semantic:entity:81733",
+        "label": "reportingInterval",
+        "unit": "seconds"
+      },
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "R",
+        "outgoing",
+        81733,
+        "q_single_reply_on_interval_omission",
+        "reportingInterval absent"
+      ],
+      "expected": {
+        "reply": "q",
+        "count": 1
+      },
+      "witnesses": [
+        {
+          "span": [
+            82027,
+            82125
+          ],
+          "quote": "If no reporting interval (reportingInterval) is specified, the antenna will report back only once.",
+          "role": "omission"
+        },
+        {
+          "span": [
+            83027,
+            83092
+          ],
+          "quote": "If this parameter is omitted, the antenna will respond only once.",
+          "role": "omission"
+        }
+      ],
+      "next_blocker": "Establish the separate outgoing field domain and presence before enabling its codec.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            393
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "omission_proposed_as_equals_one_disabling_periodic_send",
+          "turns": [
+            393
+          ],
+          "reply_contains": "\"equals\":1"
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:81733",
+      "record": "message_semantic:entity:81733:single_response_on_omission:reportingInterval:entity:111839",
+      "published_fact": {
+        "kind": "single_response_on_omission",
+        "request": "message_semantic:entity:81733",
+        "key": "reportingInterval",
+        "response": "message_semantic:entity:111839"
+      },
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "C",
+        "outgoing",
+        69003,
+        "configured_by_c_reporting_rate",
+        "c fifth parameter present"
+      ],
+      "expected": {
+        "kind": "relationship",
+        "from": "message_semantic:entity:91782",
+        "to": "message_semantic:entity:69003",
+        "relation": "controls_period_of"
+      },
+      "witnesses": [
+        {
+          "span": [
+            69053,
+            69097
+          ],
+          "quote": "Reporting rate is configured by \"c\" message.",
+          "role": "operative"
+        },
+        {
+          "span": [
+            92267,
+            92314
+          ],
+          "quote": "int reporting rate in Hertz for “c” message",
+          "role": "binding"
+        },
+        {
+          "span": [
+            69098,
+            69217
+          ],
+          "quote": "Default \"c\" message rate is zero (if \"c\" message reporting rate parameter is not present, the \"c\" message is disabled).",
+          "role": "omission"
+        },
+        {
+          "span": [
+            92332,
+            92437
+          ],
+          "quote": "The antenna may request periodic carrier-to-noise estimates (\"c\" message) by setting the fifth parameter.",
+          "role": "controlling_field"
+        },
+        {
+          "span": [
+            92438,
+            92557
+          ],
+          "quote": "Default \"c\" message rate is zero (if \"c\" message reporting rate parameter is not present, the \"c\" message is disabled).",
+          "role": "omission"
+        }
+      ],
+      "next_blocker": "The C rate clause names lowercase c as controller, but the c continuation also names lowercase c as the emitted estimate. Resolve the conflicting target spelling and the scope of the zero and omission behavior before publishing a period-control relationship.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            5,
+            24
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "uppercase_declaration_cast_as_controller",
+          "turns": [
+            5,
+            24
+          ],
+          "reply_contains": "The message type 'C' configures"
+        },
+        "parsed_proposal": {
+          "state": "lost",
+          "reason": "no_staged_case_sensitive_reference",
+          "actual": {
+            "references": []
+          }
+        },
+        "review_context": {
+          "state": "not_applicable",
+          "reason": "no_operative_relationship_request_constructed"
+        },
+        "independent_review": {
+          "state": "not_applicable",
+          "reason": "no_operative_relationship_request_constructed"
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:69003",
+      "record": "message_semantic:entity:91782:relationship:controls_period_of:entity:69003",
+      "candidates": [
+        "window-9-candidate-8",
+        "coverage-window-9-candidate-8"
+      ]
+    },
+    {
+      "key": [
+        "c",
+        "outgoing",
+        91782,
+        "reporting_rate_field",
+        "omitted defaults to zero"
+      ],
+      "expected": {
+        "kind": "parameter",
+        "message": "message_semantic:entity:91782",
+        "binding": {
+          "kind": "position",
+          "index": 4
+        },
+        "value": {
+          "kind": "logical_integer"
+        },
+        "presence": {
+          "kind": "optional"
+        },
+        "unit": "Hertz",
+        "default": {
+          "kind": "integer",
+          "value": 0
+        }
+      },
+      "witnesses": [
+        {
+          "span": [
+            92267,
+            92314
+          ],
+          "quote": "int reporting rate in Hertz for “c” message",
+          "role": "binding"
+        },
+        {
+          "span": [
+            69098,
+            69217
+          ],
+          "quote": "Default \"c\" message rate is zero (if \"c\" message reporting rate parameter is not present, the \"c\" message is disabled).",
+          "role": "omission"
+        },
+        {
+          "span": [
+            92438,
+            92557
+          ],
+          "quote": "Default \"c\" message rate is zero (if \"c\" message reporting rate parameter is not present, the \"c\" message is disabled).",
+          "role": "omission"
+        }
+      ],
+      "next_blocker": "Keep verified codec and omission behavior during relationship work.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "json_master": {
+          "state": "retained"
+        },
+        "executable": {
+          "state": "retained"
+        }
+      },
+      "entity": "entity:91782",
+      "record": "message_semantic:entity:91782:field_5",
+      "published_witnesses": [
+        0,
+        2
+      ]
+    },
+    {
+      "key": [
+        "W",
+        "outgoing",
+        86518,
+        "time.named_binding",
+        "optional clock status parameters"
+      ],
+      "expected": {
+        "binding": {
+          "name": "time",
+          "separator": "="
+        }
+      },
+      "witnesses": [
+        {
+          "span": [
+            87452,
+            87457
+          ],
+          "quote": "time=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            87398,
+            87434
+          ],
+          "quote": "Time in seconds since the GPS epoch.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Render the owned GPS Time row and applicable headers in both scoped proposal and a focused time-field audit.",
+      "stages": {
+        "inventory": {
+          "state": "alternate",
+          "reason": "owned_key_visible_in_final_manifest_gap_even_without_continuation_in_source_plan"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "owned_gps_time_row_missing_from_initial_proposal",
+          "turns": [
+            436
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "raw_proposal": {
+          "state": "lost",
+          "reason": "time_field_omitted_from_complete_payload_claim",
+          "turns": [
+            436
+          ],
+          "reply_contains": "\"payload\":\"complete\""
+        },
+        "review_context": {
+          "state": "lost",
+          "reason": "aggregate_review_never_receives_owned_gps_time_row",
+          "turns": [
+            439
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "independent_review": {
+          "state": "divergent",
+          "reason": "payload_review_entails_incomplete_scope",
+          "turns": [
+            439
+          ],
+          "reply_contains": "true"
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:86518"
+    },
+    {
+      "key": [
+        "W",
+        "outgoing",
+        86518,
+        "time.epoch_relative_unit",
+        "optional clock status parameters"
+      ],
+      "expected": {
+        "kind": "documented_field_unit",
+        "message": "message_semantic:entity:86518",
+        "label": "time",
+        "unit": "seconds since the GPS epoch"
+      },
+      "witnesses": [
+        {
+          "span": [
+            87452,
+            87457
+          ],
+          "quote": "time=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            87398,
+            87434
+          ],
+          "quote": "Time in seconds since the GPS epoch.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Qualify fractional-time limitations for the typed operand separately.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "owned_gps_time_row_missing_from_initial_proposal",
+          "turns": [
+            436
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "review_context": {
+          "state": "lost",
+          "reason": "aggregate_review_never_receives_owned_gps_time_row",
+          "turns": [
+            439
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:86518",
+      "record": "message_semantic:entity:86518:source_named_unit:time",
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "W",
+        "outgoing",
+        86518,
+        "repeat_interval.integer_binding",
+        "integer repeat-interval branch"
+      ],
+      "expected": {
+        "kind": "parameter",
+        "message": "message_semantic:entity:86518",
+        "binding": {
+          "kind": "position",
+          "index": 0
+        },
+        "value": {
+          "kind": "logical_integer"
+        },
+        "presence": {
+          "kind": "required"
+        },
+        "unit": "seconds"
+      },
+      "witnesses": [
+        {
+          "span": [
+            86707,
+            86736
+          ],
+          "quote": "int repeat interval, seconds.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Independently establish the high-rate float branch and the aggregate payload.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            436
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "retained",
+          "turns": [
+            436
+          ],
+          "reply_contains": "\"id\":\"repeat_interval\""
+        },
+        "independent_review": {
+          "state": "retained",
+          "turns": [
+            437
+          ],
+          "reply_contains": "1"
+        }
+      },
+      "entity": "entity:86518",
+      "record": "message_semantic:entity:86518:repeat_interval",
+      "published_witnesses": [
+        0
+      ]
+    },
+    {
+      "key": [
+        "shared parameter-list rules",
+        "outgoing",
+        null,
+        "compatibility.optional_use",
+        "subject to message-specific declarations"
+      ],
+      "expected": "Most parameters and ability to use them are optional. Applicable message-specific exceptions must be determined.",
+      "witnesses": [
+        {
+          "span": [
+            65070,
+            65166
+          ],
+          "quote": "For broadest compatibility, most parameters, and the ability to use the parameters, is optional.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Create an independently reviewed applicability link to exact normative outgoing contracts; account for scoped uses separately.",
+      "stages": {
+        "inventory": {
+          "state": "lost",
+          "reason": "no_source_plan_occurrence_owns_shared_prose"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            5
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "review_context": {
+          "state": "retained",
+          "turns": [
+            90
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "independent_review": {
+          "state": "unknown"
+        },
+        "json_master": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "key": [
+        "shared parameter-list rules",
+        "outgoing",
+        null,
+        "compatibility.legacy_and_named",
+        "subject to message-specific declarations"
+      ],
+      "expected": "Legacy mandatory and optional parameters are unnamed. Newer parameters use key-value notation.",
+      "witnesses": [
+        {
+          "span": [
+            65318,
+            65443
+          ],
+          "quote": "mandatory and optional legacy parameters are not named, whereas more recently defined parameters are in keyvalue pair format.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Create an independently reviewed applicability link to exact normative outgoing contracts; account for scoped uses separately.",
+      "stages": {
+        "inventory": {
+          "state": "lost",
+          "reason": "no_source_plan_occurrence_owns_shared_prose"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "legacy_format_sentence_split_or_reformatted",
+          "turns": [
+            5,
+            24
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "review_context": {
+          "state": "retained",
+          "turns": [
+            90
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "independent_review": {
+          "state": "unknown"
+        },
+        "json_master": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "key": [
+        "shared parameter-list rules",
+        "outgoing",
+        null,
+        "compatibility.outgoing_omission",
+        "subject to message-specific declarations"
+      ],
+      "expected": "When transmitting lists, beginning and middle mandatory parameters cannot be omitted. Optional unnamed and key-value parameters may be omitted.",
+      "witnesses": [
+        {
+          "span": [
+            65444,
+            65641
+          ],
+          "quote": "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Create an independently reviewed applicability link to exact normative outgoing contracts; account for scoped uses separately.",
+      "stages": {
+        "inventory": {
+          "state": "lost",
+          "reason": "no_source_plan_occurrence_owns_shared_prose"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            5
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "review_context": {
+          "state": "retained",
+          "turns": [
+            90
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "independent_review": {
+          "state": "unknown"
+        },
+        "json_master": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "key": [
+        "shared parameter-list rules",
+        "response",
+        null,
+        "compatibility.unsupported_operation",
+        "unsupported parameter encountered"
+      ],
+      "expected": "An unsupported parameter may yield an unsupported result, while basic operation should continue.",
+      "witnesses": [
+        {
+          "span": [
+            65167,
+            65277
+          ],
+          "quote": "Naturally, any unsupported parameter may result in an unsupported result, but basic operation should function.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Establish applicability to receivers without assigning a specific status or mandatory response.",
+      "stages": {
+        "inventory": {
+          "state": "lost",
+          "reason": "no_source_plan_occurrence_owns_shared_prose"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            5
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "json_master": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "key": [
+        "H",
+        "outgoing",
+        72362,
+        "rof.omission_spelling",
+        "rof absent"
+      ],
+      "expected": {
+        "kind": "named_omission_default",
+        "message": "message_semantic:entity:72362",
+        "key": "rof",
+        "spelling": "1.2"
+      },
+      "witnesses": [
+        {
+          "span": [
+            73327,
+            73331
+          ],
+          "quote": "rof=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            73020,
+            73107
+          ],
+          "quote": "For any receiver, if the roll-off factor is not provided, it will be assumed to be 1.2.",
+          "role": "omission"
+        }
+      ],
+      "next_blocker": "Preserve the printed fact; establish the typed slot and receiver-specific applicability separately.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "not_applicable"
+        },
+        "raw_proposal": {
+          "state": "not_applicable"
+        },
+        "independent_review": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:72362",
+      "record": "message_semantic:entity:72362:source_named_default:rof",
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "H",
+        "outgoing",
+        72362,
+        "rxDevice.omission_spelling",
+        "rxDevice absent"
+      ],
+      "expected": {
+        "kind": "named_omission_default",
+        "message": "message_semantic:entity:72362",
+        "key": "rxDevice",
+        "spelling": "1"
+      },
+      "witnesses": [
+        {
+          "span": [
+            73783,
+            73810
+          ],
+          "quote": "it is assumed to be ‘1’",
+          "role": "omission"
+        },
+        {
+          "span": [
+            73829,
+            73838
+          ],
+          "quote": "rxDevice=",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Preserve the printed fact; establish the typed slot and receiver-specific applicability separately.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "not_applicable"
+        },
+        "raw_proposal": {
+          "state": "not_applicable"
+        },
+        "independent_review": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:72362",
+      "record": "message_semantic:entity:72362:source_named_default:rxDevice",
+      "published_witnesses": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": [
+        "H",
+        "outgoing",
+        72362,
+        "rof.numeric_domain",
+        "rof supplied"
+      ],
+      "expected": [
+        "1.05",
+        "1.1",
+        "1.15",
+        "1.20",
+        "1.25",
+        "1.30",
+        "1.35"
+      ],
+      "witnesses": [
+        {
+          "span": [
+            73327,
+            73331
+          ],
+          "quote": "rof=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            72950,
+            72994
+          ],
+          "quote": "(1.05, 1.1, 1.15, 1.20, 1.25, 1.30, or 1.35)",
+          "role": "domain"
+        }
+      ],
+      "next_blocker": "Qualify decimal enum values and spelling separately from the omission default.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            336
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "raw_proposal": {
+          "state": "lost",
+          "reason": "complete_claim_omits_supported_named_domain",
+          "turns": [
+            336
+          ],
+          "reply_contains": "\"payload\":\"complete\""
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:72362"
+    },
+    {
+      "key": [
+        "H",
+        "outgoing",
+        72362,
+        "rof.device_dependency",
+        "multiple receive devices configured"
+      ],
+      "expected": {
+        "selects_scope": "rxDevice",
+        "fallback": "1"
+      },
+      "witnesses": [
+        {
+          "span": [
+            73327,
+            73331
+          ],
+          "quote": "rof=",
+          "role": "binding"
+        },
+        {
+          "span": [
+            73183,
+            73277
+          ],
+          "quote": "the roll-off factor will by default apply to rxDevice =1, unless another rxDevice is specified",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Establish the dependency between the roll-off factor and the selected receiver.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            336
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "raw_proposal": {
+          "state": "lost",
+          "reason": "complete_claim_omits_receiver_dependency",
+          "turns": [
+            336
+          ],
+          "reply_contains": "\"payload\":\"complete\""
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:72362"
+    },
+    {
+      "key": [
+        "I",
+        "outgoing",
+        74373,
+        "modemSwRev.named_binding",
+        "software revision supplied"
+      ],
+      "expected": {
+        "kind": "key",
+        "name": "modemSwRev",
+        "separator": "="
+      },
+      "witnesses": [
+        {
+          "span": [
+            75205,
+            75259
+          ],
+          "quote": "Modem SW Rev (modemSwRev)</td><td></td><td>modemSwRev=",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Independently support the named parameter with its original slot; derive its value domain from normative evidence.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            343
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "named_software_revision_proposed_as_position",
+          "turns": [
+            343
+          ],
+          "reply_contains": "\"id\": \"modem_sw_rev\""
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:74373"
+    },
+    {
+      "key": [
+        "I",
+        "outgoing",
+        74373,
+        "vendor_extension_namespace",
+        "vendor-defined key"
+      ],
+      "expected": {
+        "namespace": "vendor name prefix followed by colon",
+        "scope": "vendor-defined keys"
+      },
+      "witnesses": [
+        {
+          "span": [
+            75371,
+            75488
+          ],
+          "quote": "In addition to the keys defined above, vendor specific keys may be defined, following this syntax:&lt;vendorname&gt;:",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Represent an open namespace separately from a named field and keep it blocked pending full qualification.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            343
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "open_namespace_proposed_as_one_named_field",
+          "turns": [
+            343
+          ],
+          "reply_contains": "\"name\": \"vendor_specific_keys\""
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:74373"
+    },
+    {
+      "key": [
+        "w",
+        "outgoing",
+        120709,
+        "leapNotify.printed_domain",
+        "notification supplied"
+      ],
+      "expected": {
+        "kind": "named_value_domain",
+        "message": "message_semantic:entity:120709",
+        "key": "leapNotify",
+        "values": [
+          "lastMinOfDay59Sec",
+          "lastMinOfDay61Sec",
+          "noLeapSecond",
+          "notInSync"
+        ]
+      },
+      "witnesses": [
+        {
+          "span": [
+            123428,
+            123527
+          ],
+          "quote": "leapNotify=where 'notification' may be,{noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync}",
+          "role": "domain"
+        }
+      ],
+      "next_blocker": "Preserve the domain and separately verify the binding and associations between literals and meanings.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "not_applicable"
+        },
+        "raw_proposal": {
+          "state": "not_applicable"
+        },
+        "independent_review": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:120709",
+      "record": "message_semantic:entity:120709:source_named_domain:leapNotify",
+      "published_witnesses": [
+        0
+      ]
+    },
+    {
+      "key": [
+        "w",
+        "outgoing",
+        120709,
+        "leapNotify.literal_meanings",
+        "notification supplied"
+      ],
+      "expected": {
+        "kind": "named_value_meanings",
+        "message": "message_semantic:entity:120709",
+        "key": "leapNotify",
+        "labels": {
+          "lastMinOfDay59Sec": "Last minute of day will have 59 seconds (UTC goes from 23:59:58 to 00:00:00)",
+          "lastMinOfDay61Sec": "Last minute of day will have 61 seconds (represented in UTC as 23:59:60)",
+          "noLeapSecond": "No leap second upcoming",
+          "notInSync": "Not in sync, indicates receiver did not get leap second info yet, conversion to UTC is not possible"
+        }
+      },
+      "witnesses": [
+        {
+          "span": [
+            123275,
+            123407
+          ],
+          "quote": "Leap Second Notify (leapNotify)Indicates if a leap second is upcoming.Valid notifications are,noLeapSecond = No leap second upcoming",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123545,
+            123637
+          ],
+          "quote": "lastMinOfDay61Sec = Last minute of day will have 61 seconds (represented in UTC as 23:59:60)",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123655,
+            123751
+          ],
+          "quote": "lastMinOfDay59Sec = Last minute of day will have 59 seconds (UTC goes from 23:59:58 to 00:00:00)",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123769,
+            123880
+          ],
+          "quote": "notInSync = Not in sync, indicates receiver did not get leap second info yet, conversion to UTC is not possible",
+          "role": "literal_meaning"
+        }
+      ],
+      "next_blocker": "The descriptions are independent of typed field admission. A separately reviewed field and complete payload are still needed to generate a codec.",
+      "entity": "entity:120709",
+      "record": "message_semantic:entity:120709:source_named_meanings:leapNotify",
+      "published_witnesses": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "not_applicable"
+        },
+        "raw_proposal": {
+          "state": "not_applicable"
+        },
+        "parsed_proposal": {
+          "state": "not_applicable"
+        },
+        "review_context": {
+          "state": "not_applicable"
+        },
+        "independent_review": {
+          "state": "not_applicable"
+        },
+        "admission": {
+          "state": "lost",
+          "reason": "owned_literal_meanings_omitted_without_typed_parameter"
+        },
+        "semantic_ir": {
+          "state": "unresolved"
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      }
+    },
+    {
+      "key": [
+        "w",
+        "outgoing",
+        120709,
+        "leapNotify.bound_field",
+        "notification supplied"
+      ],
+      "expected": {
+        "kind": "parameter",
+        "message": "message_semantic:entity:120709",
+        "binding": {
+          "kind": "key",
+          "name": "leapNotify",
+          "separator": "="
+        },
+        "value": {
+          "kind": "canonical_enumeration",
+          "values": [
+            "lastMinOfDay59Sec",
+            "lastMinOfDay61Sec",
+            "noLeapSecond",
+            "notInSync"
+          ]
+        },
+        "presence": {
+          "kind": "optional"
+        },
+        "unit": null
+      },
+      "witnesses": [
+        {
+          "span": [
+            123428,
+            123527
+          ],
+          "quote": "leapNotify=where 'notification' may be,{noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync}",
+          "role": "domain"
+        },
+        {
+          "span": [
+            122602,
+            122703
+          ],
+          "quote": "If the altitude parameter is not known, then it is set to zero.(Optional key-value format parameters)",
+          "role": "optional_header"
+        },
+        {
+          "span": [
+            123275,
+            123407
+          ],
+          "quote": "Leap Second Notify (leapNotify)Indicates if a leap second is upcoming.Valid notifications are,noLeapSecond = No leap second upcoming",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123545,
+            123637
+          ],
+          "quote": "lastMinOfDay61Sec = Last minute of day will have 61 seconds (represented in UTC as 23:59:60)",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123655,
+            123751
+          ],
+          "quote": "lastMinOfDay59Sec = Last minute of day will have 59 seconds (UTC goes from 23:59:58 to 00:00:00)",
+          "role": "literal_meaning"
+        },
+        {
+          "span": [
+            123769,
+            123880
+          ],
+          "quote": "notInSync = Not in sync, indicates receiver did not get leap second info yet, conversion to UTC is not possible",
+          "role": "literal_meaning"
+        }
+      ],
+      "next_blocker": "Qualify the optional enumeration through independent field review. Archived review 495 saw all six exact witnesses but rejected the source-supported proposal. The rejection response does not give a rationale.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "owned_notification_row_missing_from_initial_proposal",
+          "turns": [
+            494
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "admission": {
+          "state": "unresolved",
+          "reason": "independent_payload_review_rejected"
+        },
+        "review_context": {
+          "state": "retained",
+          "turns": [
+            495
+          ],
+          "witnesses": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "independent_review": {
+          "state": "unknown",
+          "completion_target": "named_enumeration_review:entity:120709:leapNotify",
+          "reason": "supported_optional_enumeration_rejected_without_rationale",
+          "turns": [
+            495
+          ]
+        }
+      },
+      "entity": "entity:120709",
+      "record": "message_semantic:entity:120709:leapNotify",
+      "published_witnesses": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "key": [
+        "T",
+        "outgoing",
+        84157,
+        "tx_frequency_mhz",
+        "outgoing counted prefix"
+      ],
+      "expected": {
+        "kind": "parameter",
+        "message": "message_semantic:entity:84157",
+        "binding": {
+          "kind": "position",
+          "index": 0
+        },
+        "value": {
+          "kind": "logical_decimal"
+        },
+        "presence": {
+          "kind": "required"
+        },
+        "unit": "MHz"
+      },
+      "witnesses": [
+        {
+          "span": [
+            84497,
+            84548
+          ],
+          "quote": "float Tx frequency, MHz and float Tx bandwidth, MHz",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Retain the two independently reviewed MHz positions while qualifying the required named transmitter selection.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            409
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "required_counted_operand_proposed_optional",
+          "turns": [
+            409
+          ],
+          "reply_contains": "\"optional\": true"
+        },
+        "independent_review": {
+          "state": "alternate",
+          "turns": [
+            419
+          ],
+          "reply_contains": "true"
+        }
+      },
+      "entity": "entity:84157",
+      "record": "message_semantic:entity:84157:tx_frequency_mhz",
+      "published_witnesses": [
+        0
+      ]
+    },
+    {
+      "key": [
+        "T",
+        "outgoing",
+        84157,
+        "tx_bandwidth",
+        "outgoing counted prefix"
+      ],
+      "expected": {
+        "kind": "parameter",
+        "message": "message_semantic:entity:84157",
+        "binding": {
+          "kind": "position",
+          "index": 1
+        },
+        "value": {
+          "kind": "logical_decimal"
+        },
+        "presence": {
+          "kind": "required"
+        },
+        "unit": "MHz"
+      },
+      "witnesses": [
+        {
+          "span": [
+            84497,
+            84548
+          ],
+          "quote": "float Tx frequency, MHz and float Tx bandwidth, MHz",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Retain the two independently reviewed MHz positions while qualifying the required named transmitter selection.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            409
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "required_counted_operand_proposed_optional",
+          "turns": [
+            409
+          ],
+          "reply_contains": "\"optional\": true"
+        },
+        "independent_review": {
+          "state": "alternate",
+          "turns": [
+            419
+          ],
+          "reply_contains": "true"
+        }
+      },
+      "entity": "entity:84157",
+      "record": "message_semantic:entity:84157:tx_bandwidth",
+      "published_witnesses": [
+        0
+      ]
+    },
+    {
+      "key": [
+        "y",
+        "outgoing",
+        123964,
+        "outgoing_cardinality",
+        "standard reply branch with additional documented keys"
+      ],
+      "expected": {
+        "kind": "open_cardinality",
+        "message": "message_semantic:entity:123964",
+        "minimum": 1
+      },
+      "witnesses": [
+        {
+          "span": [
+            124617,
+            124627
+          ],
+          "quote": "1(minimum)",
+          "role": "cardinality"
+        },
+        {
+          "span": [
+            125082,
+            125135
+          ],
+          "quote": "For each band, the following parameters are provided:",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Reconcile the printed minimum with the separate variant fields and vendor-key extension before qualifying any encoding.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "admission": {
+          "state": "divergent",
+          "reason": "closed_maximum_one_saved_for_printed_minimum_one"
+        },
+        "executable": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:123964",
+      "record": "message_semantic:entity:123964:cardinality"
+    },
+    {
+      "key": [
+        "s",
+        "outgoing",
+        115089,
+        "immediate_F_trigger",
+        "on F from the modem"
+      ],
+      "expected": {
+        "trigger": "F",
+        "report": "s",
+        "timing": "immediate",
+        "exclusive": false
+      },
+      "witnesses": [
+        {
+          "span": [
+            115115,
+            115260
+          ],
+          "quote": "Antenna sends this immediately in response to the F command from the modem, or immediately when any of the two statuses changes, or periodically.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Attach the immediate F trigger separately from the other status-change and periodic causes.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            12,
+            29
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "lost",
+          "reason": "immediate_and_periodic_qualifiers_omitted_from_status_proposal",
+          "turns": [
+            12,
+            29
+          ],
+          "reply_contains": "sent in response to the F command"
+        },
+        "parsed_proposal": {
+          "state": "lost",
+          "reason": "no_staged_case_sensitive_reference"
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:115089",
+      "candidates": [
+        "window-15-candidate-2",
+        "coverage-window-15-candidate-2"
+      ]
+    },
+    {
+      "key": [
+        "y",
+        "outgoing",
+        123964,
+        "Y_request_reply",
+        "supported Y extCmd request"
+      ],
+      "expected": {
+        "request": "Y",
+        "reply": "y",
+        "predicate": "matching extCmd/replyTo",
+        "exclusive": false
+      },
+      "witnesses": [
+        {
+          "span": [
+            124284,
+            124360
+          ],
+          "quote": "replyTo is the response to information requests sent with ‘YextCmd’ key.",
+          "role": "operative"
+        },
+        {
+          "span": [
+            89789,
+            89878
+          ],
+          "quote": "extCmd indicates to the antenna that it is to provide the modem with further information.",
+          "role": "operative"
+        }
+      ],
+      "next_blocker": "Link exact request and reply variants while preserving asynchronous y and the documented repeat rule.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "raw_proposal": {
+          "state": "retained",
+          "turns": [
+            13
+          ],
+          "reply_contains": "string used to respond to 'Y' messages"
+        },
+        "parsed_proposal": {
+          "state": "lost",
+          "reason": "no_staged_case_sensitive_reference_for_the_normative_declaration"
+        },
+        "json_master": {
+          "state": "unresolved"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:123964",
+      "candidates": [
+        "window-16-candidate-11"
+      ]
+    },
+    {
+      "key": [
+        "q",
+        "outgoing",
+        111839,
+        "MEO_scenario_as_R_dependency",
+        "MEO Tx ESD limits apply"
+      ],
+      "expected": false,
+      "witnesses": [
+        {
+          "span": [
+            145385,
+            145485
+          ],
+          "quote": "MEO Tx ESD limits apply, requests antenna to report values required to adjust power every 2 seconds.",
+          "role": "scenario"
+        }
+      ],
+      "next_blocker": "Keep the scenario review scoped to its exact occurrence; qualify the configuration rule on its own declarations.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "review_context": {
+          "state": "retained",
+          "turns": [
+            177
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "independent_review": {
+          "state": "correct_rejection",
+          "reason": "review_source_is_scenario_not_R_declaration",
+          "turns": [
+            177
+          ],
+          "reply_contains": "\"source\": 145385"
+        },
+        "json_master": {
+          "state": "correct_rejection",
+          "reason": "scenario_not_promoted_as_R_declaration_dependency"
+        },
+        "executable": {
+          "state": "not_applicable"
+        }
+      },
+      "entity": "entity:111839"
+    },
+    {
+      "key": [
+        "P",
+        "outgoing",
+        80403,
+        "primary_receive_polarization_role",
+        "first required positional field"
+      ],
+      "expected": {
+        "position": 0,
+        "role": "receive polarization"
+      },
+      "witnesses": [
+        {
+          "span": [
+            80444,
+            80465
+          ],
+          "quote": "char Rx Polarization:",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Use the two original ordered operand cells to review receive/transmit identity separately from literal wire order; qualify any API rename.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "retained",
+          "turns": [
+            377
+          ],
+          "witnesses": [
+            0
+          ]
+        },
+        "raw_proposal": {
+          "state": "divergent",
+          "reason": "both_primary_roles_proposed_at_position_zero",
+          "turns": [
+            377
+          ],
+          "reply_contains": "\"id\": \"tx_polarization\""
+        },
+        "json_master": {
+          "state": "divergent",
+          "reason": "transmit_label_assigned_to_receive_position",
+          "record": "message_semantic:entity:80403:tx_polarization",
+          "actual": {
+            "position": 0,
+            "label": "tx_polarization"
+          }
+        },
+        "executable": {
+          "state": "divergent",
+          "reason": "transmit_accessor_reads_receive_position",
+          "actual": "tx_polarization() reads first argument"
+        }
+      },
+      "entity": "entity:80403"
+    },
+    {
+      "key": [
+        "W",
+        "outgoing",
+        86518,
+        "time.fractional_capability",
+        "specialized highly dynamic terminals with vendor agreement"
+      ],
+      "expected": {
+        "fractional": "conditional",
+        "requires_known_remote_capability": true
+      },
+      "witnesses": [
+        {
+          "span": [
+            86893,
+            87011
+          ],
+          "quote": "Non-integer time is used only for specialized highly dynamic terminals, by agreement between modem and antenna vendor.",
+          "role": "operative"
+        },
+        {
+          "span": [
+            87452,
+            87457
+          ],
+          "quote": "time=",
+          "role": "binding"
+        }
+      ],
+      "next_blocker": "Model capability-conditioned value domains without assigning integer-only or universally decimal behavior.",
+      "stages": {
+        "inventory": {
+          "state": "retained"
+        },
+        "proposal_context": {
+          "state": "lost",
+          "reason": "owned_gps_time_rows_missing_from_initial_proposal",
+          "turns": [
+            436
+          ],
+          "witnesses": [
+            0,
+            1
+          ]
+        },
+        "json_master": {
+          "state": "unresolved"
+        }
+      },
+      "entity": "entity:86518"
+    }
+  ]
+}

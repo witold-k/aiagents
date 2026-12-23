@@ -1,0 +1,608 @@
+{
+  "revision": {
+    "starting_head": "da13a8244fd5284729dbc3b1cad8e95a7fbb031d",
+    "archived_production_source": "bc4d8e2",
+    "candidate": "working tree",
+    "baseline_sha256": "ca8676a1172124e83f4465dfcd647f00daa8d07e7d7e2e7104233e07d60a0173",
+    "structural_only_sha256": "ad7948a7ebf570a2adeaec8a9f4e04f1b7c167778628e590afc07e74bba94ed9",
+    "candidate_sha256": "615c7aa5b16c0c22f246b9a3a583da735021f9b36b6880d06942856730b80dd1",
+    "json_generator_sha256": "27743f2e2af30190e2dbc0e7458db652a39ec999c38786c63df824ebd08f5581"
+  },
+  "input": {
+    "revision": "OpenAMIP Revision F",
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+    "original_bytes": 165101,
+    "input_mode": "source-only individual",
+    "model": [
+      "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+    ],
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "original_gpu_backend": "b11632-62df1815b",
+    "diagnostic_cpu_backend": "b13178-42db93ea2",
+    "replay_cache_profile": "Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14",
+    "baseline_checkpoint_and_sidecars": {
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "ce3e09bcfd508f5fa660e1f7dd2076684c12747de1110f7fa433640118664341",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "60c92e1b039a99105ac4f95682b15f755311d34fe49d26952cfb1316d5b7ae8f",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+    },
+    "candidate_checkpoint_and_sidecars": {
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "ce3e09bcfd508f5fa660e1f7dd2076684c12747de1110f7fa433640118664341",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "0727d13568e979c13445e6e4ae94451b033db01df461d0f0fed393fdd0c3da49",
+      "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+    }
+  },
+  "matched_counts": {
+    "typed_semantic_records": {
+      "baseline": 252,
+      "candidate": 255,
+      "delta": 3
+    },
+    "typed_parameter_records": {
+      "baseline": 44,
+      "candidate": 45,
+      "delta": 1
+    },
+    "indexed_parameter_families": {
+      "baseline": 4,
+      "candidate": 4,
+      "delta": 0
+    },
+    "complete_directional_payload_contracts": {
+      "baseline": 12,
+      "candidate": 12,
+      "delta": 0
+    },
+    "independently_verified_scopes": {
+      "baseline": 13,
+      "candidate": 13,
+      "delta": 0
+    },
+    "independently_verified_message_identities": {
+      "baseline": 12,
+      "candidate": 12,
+      "delta": 0
+    },
+    "failed_verification_scopes": {
+      "baseline": 0,
+      "candidate": 0,
+      "delta": 0
+    },
+    "unresolved_findings": {
+      "baseline": 54,
+      "candidate": 53,
+      "delta": -1
+    },
+    "conflicting_findings": {
+      "baseline": 1,
+      "candidate": 1,
+      "delta": 0
+    },
+    "derived_periodic_report_relationships": {
+      "baseline": 3,
+      "candidate": 4,
+      "delta": 1
+    },
+    "derived_immediate_response_relationships": {
+      "baseline": 1,
+      "candidate": 1,
+      "delta": 0
+    },
+    "derived_configuration_relationships": {
+      "baseline": 1,
+      "candidate": 1,
+      "delta": 0
+    },
+    "generated_artifacts": {
+      "baseline": 13,
+      "candidate": 13,
+      "delta": 0
+    }
+  },
+  "source_reference": {
+    "properties": 29,
+    "inspected_projected_owners": 12,
+    "projected_owners": 34,
+    "operative_owners_by_direction": {
+      "outgoing": 31,
+      "response": 0
+    },
+    "witnesses": 40,
+    "inventory_occurrences": 119,
+    "document_wide_normative_property_denominator": null,
+    "baseline_stages": {
+      "properties": 29,
+      "states_by_stage": {
+        "inventory": {
+          "retained": 24,
+          "alternate": 1,
+          "lost": 4
+        },
+        "proposal_context": {
+          "not_applicable": 5,
+          "lost": 6,
+          "retained": 14,
+          "unknown": 4
+        },
+        "raw_proposal": {
+          "not_applicable": 5,
+          "divergent": 8,
+          "unknown": 10,
+          "lost": 4,
+          "retained": 2
+        },
+        "parsed_proposal": {
+          "not_applicable": 2,
+          "unknown": 24,
+          "lost": 3
+        },
+        "review_context": {
+          "not_applicable": 3,
+          "unknown": 19,
+          "lost": 2,
+          "retained": 5
+        },
+        "independent_review": {
+          "not_applicable": 6,
+          "unknown": 17,
+          "divergent": 1,
+          "retained": 1,
+          "lost": 1,
+          "alternate": 2,
+          "correct_rejection": 1
+        },
+        "admission": {
+          "lost": 2,
+          "unknown": 18,
+          "retained": 4,
+          "alternate": 3,
+          "unresolved": 1,
+          "divergent": 1
+        },
+        "semantic_ir": {
+          "unresolved": 2,
+          "unknown": 19,
+          "retained": 7,
+          "divergent": 1
+        },
+        "json_master": {
+          "unresolved": 15,
+          "retained": 7,
+          "unknown": 4,
+          "divergent": 2,
+          "correct_rejection": 1
+        },
+        "executable": {
+          "not_applicable": 6,
+          "unknown": 20,
+          "retained": 1,
+          "unresolved": 1,
+          "divergent": 1
+        }
+      },
+      "first_losses": {
+        "admission": 3,
+        "proposal_context": 5,
+        "raw_proposal": 10,
+        "inventory": 4,
+        "parsed_proposal": 1
+      },
+      "first_loss_reasons": {
+        "owned_interval_clause_not_tokenized": 1,
+        "owned_interval_row_missing_from_initial_proposal": 1,
+        "omission_proposed_as_equals_one_disabling_periodic_send": 1,
+        "uppercase_declaration_cast_as_controller": 1,
+        "owned_gps_time_row_missing_from_initial_proposal": 2,
+        "no_source_plan_occurrence_owns_shared_prose": 4,
+        "complete_claim_omits_supported_named_domain": 1,
+        "complete_claim_omits_receiver_dependency": 1,
+        "named_software_revision_proposed_as_position": 1,
+        "open_namespace_proposed_as_one_named_field": 1,
+        "owned_literal_meanings_omitted_without_typed_parameter": 1,
+        "owned_notification_row_missing_from_initial_proposal": 1,
+        "required_counted_operand_proposed_optional": 2,
+        "closed_maximum_one_saved_for_printed_minimum_one": 1,
+        "immediate_and_periodic_qualifiers_omitted_from_status_proposal": 1,
+        "no_staged_case_sensitive_reference_for_the_normative_declaration": 1,
+        "both_primary_roles_proposed_at_position_zero": 1,
+        "owned_gps_time_rows_missing_from_initial_proposal": 1
+      },
+      "final": {
+        "unresolved": 15,
+        "retained": 5,
+        "unknown": 4,
+        "recovered": 2,
+        "divergent": 2,
+        "correct_rejection": 1
+      }
+    },
+    "candidate_stages": {
+      "properties": 29,
+      "states_by_stage": {
+        "inventory": {
+          "retained": 24,
+          "alternate": 1,
+          "lost": 4
+        },
+        "proposal_context": {
+          "not_applicable": 5,
+          "lost": 6,
+          "retained": 14,
+          "unknown": 4
+        },
+        "raw_proposal": {
+          "not_applicable": 5,
+          "divergent": 8,
+          "unknown": 10,
+          "lost": 4,
+          "retained": 2
+        },
+        "parsed_proposal": {
+          "not_applicable": 2,
+          "unknown": 24,
+          "lost": 3
+        },
+        "review_context": {
+          "not_applicable": 3,
+          "unknown": 19,
+          "lost": 2,
+          "retained": 5
+        },
+        "independent_review": {
+          "not_applicable": 6,
+          "unknown": 17,
+          "divergent": 1,
+          "retained": 2,
+          "alternate": 2,
+          "correct_rejection": 1
+        },
+        "admission": {
+          "alternate": 6,
+          "unknown": 17,
+          "retained": 5,
+          "divergent": 1
+        },
+        "semantic_ir": {
+          "retained": 11,
+          "unknown": 17,
+          "divergent": 1
+        },
+        "json_master": {
+          "retained": 11,
+          "unresolved": 11,
+          "unknown": 4,
+          "divergent": 2,
+          "correct_rejection": 1
+        },
+        "executable": {
+          "not_applicable": 6,
+          "unknown": 20,
+          "retained": 1,
+          "unresolved": 1,
+          "divergent": 1
+        }
+      },
+      "first_losses": {
+        "proposal_context": 5,
+        "raw_proposal": 10,
+        "inventory": 4,
+        "admission": 1,
+        "parsed_proposal": 1
+      },
+      "first_loss_reasons": {
+        "owned_interval_row_missing_from_initial_proposal": 1,
+        "omission_proposed_as_equals_one_disabling_periodic_send": 1,
+        "uppercase_declaration_cast_as_controller": 1,
+        "owned_gps_time_row_missing_from_initial_proposal": 2,
+        "no_source_plan_occurrence_owns_shared_prose": 4,
+        "complete_claim_omits_supported_named_domain": 1,
+        "complete_claim_omits_receiver_dependency": 1,
+        "named_software_revision_proposed_as_position": 1,
+        "open_namespace_proposed_as_one_named_field": 1,
+        "owned_notification_row_missing_from_initial_proposal": 1,
+        "required_counted_operand_proposed_optional": 2,
+        "closed_maximum_one_saved_for_printed_minimum_one": 1,
+        "immediate_and_periodic_qualifiers_omitted_from_status_proposal": 1,
+        "no_staged_case_sensitive_reference_for_the_normative_declaration": 1,
+        "both_primary_roles_proposed_at_position_zero": 1,
+        "owned_gps_time_rows_missing_from_initial_proposal": 1
+      },
+      "final": {
+        "retained": 7,
+        "unresolved": 11,
+        "recovered": 4,
+        "unknown": 4,
+        "divergent": 2,
+        "correct_rejection": 1
+      }
+    },
+    "new_supported_records": {
+      "newly_supported": {
+        "documented_field_unit": [
+          "message_semantic:entity:86518:source_named_unit:time"
+        ],
+        "named_value_meanings": [
+          "message_semantic:entity:120709:source_named_meanings:leapNotify"
+        ],
+        "parameter": [
+          "message_semantic:entity:120709:leapNotify"
+        ],
+        "relationship": [
+          "message_semantic:entity:81733:relationship:controls_period_of:entity:111839"
+        ]
+      }
+    }
+  },
+  "inference": {
+    "baseline": {
+      "archived_requests": 678,
+      "live_calls": 0,
+      "receipt_pair_fingerprint": "07c9dafac0d47f276e1ca139faba12abc50c33f56a2bc2a716b34c142774607b",
+      "full_tokens": {
+        "requests": 678,
+        "receipts_with_usage": 678,
+        "prompt_tokens": 766634,
+        "completion_tokens": 146517
+      },
+      "prompt_classes": {
+        "focused_recovery_proposal": {
+          "requests": 17,
+          "prompt_tokens": 24015,
+          "completion_tokens": 1891
+        },
+        "independent_field_or_payload_review": {
+          "requests": 113,
+          "prompt_tokens": 76931,
+          "completion_tokens": 475
+        },
+        "individual_payload_proposal": {
+          "requests": 41,
+          "prompt_tokens": 47694,
+          "completion_tokens": 11201
+        },
+        "other": {
+          "requests": 473,
+          "prompt_tokens": 497234,
+          "completion_tokens": 63467
+        },
+        "window_extraction": {
+          "requests": 34,
+          "prompt_tokens": 120760,
+          "completion_tokens": 69483
+        }
+      }
+    },
+    "candidate": {
+      "archived_requests": 677,
+      "live_calls": 2,
+      "live_prompt_tokens": 3921,
+      "live_completion_tokens": 15,
+      "receipt_pair_fingerprint": "7fdfb5abb89a05491296de5c6a024153d82434b1c5cd0e680a34caeee75e56e4",
+      "full_tokens": {
+        "requests": 679,
+        "receipts_with_usage": 679,
+        "prompt_tokens": 768938,
+        "completion_tokens": 146525
+      },
+      "prompt_classes": {
+        "focused_recovery_proposal": {
+          "requests": 17,
+          "prompt_tokens": 24015,
+          "completion_tokens": 1891
+        },
+        "independent_field_or_payload_review": {
+          "requests": 113,
+          "prompt_tokens": 76971,
+          "completion_tokens": 475
+        },
+        "individual_payload_proposal": {
+          "requests": 41,
+          "prompt_tokens": 47694,
+          "completion_tokens": 11201
+        },
+        "other": {
+          "requests": 474,
+          "prompt_tokens": 499498,
+          "completion_tokens": 63475
+        },
+        "window_extraction": {
+          "requests": 34,
+          "prompt_tokens": 120760,
+          "completion_tokens": 69483
+        }
+      },
+      "run_seconds": 37.741
+    },
+    "controlled_exact_candidate_replay": {
+      "matched_requests": 679,
+      "live_calls": 0,
+      "active_publication_files_equal": 89
+    },
+    "interrupted_at_request": 495,
+    "interrupted_resume": {
+      "output": "target/semantic-loss-20261222/resume/resumed-field-audit",
+      "recorded_requests": 200,
+      "live_calls": 24,
+      "run_seconds": 85.197,
+      "full_tokens": {
+        "live": {
+          "prompt_tokens": 26995,
+          "completion_tokens": 8385,
+          "requests": 24
+        },
+        "recorded": {
+          "prompt_tokens": 175345,
+          "completion_tokens": 9578,
+          "requests": 200
+        }
+      },
+      "active_publication_files_equal": 89,
+      "active_publication_file_denominator": 89,
+      "supported_record_changes": {}
+    },
+    "ordinary_completed_repeat": {
+      "output": "target/semantic-loss-20261222/resume/normal-completed-repeat",
+      "recorded_requests": 0,
+      "live_calls": 24,
+      "run_seconds": 59.23,
+      "full_tokens": {
+        "live": {
+          "prompt_tokens": 26995,
+          "completion_tokens": 8367,
+          "requests": 24
+        },
+        "recorded": {}
+      },
+      "active_publication_files_equal": 89,
+      "active_publication_file_denominator": 89,
+      "supported_record_changes": {}
+    },
+    "second_completed_repeat": {
+      "output": "target/semantic-loss-20261222/resume/second-completed-repeat",
+      "recorded_requests": 0,
+      "live_calls": 24,
+      "run_seconds": 57.097,
+      "full_tokens": {
+        "live": {
+          "prompt_tokens": 28861,
+          "completion_tokens": 8004,
+          "requests": 24
+        },
+        "recorded": {}
+      },
+      "active_publication_files_equal": 89,
+      "active_publication_file_denominator": 89,
+      "supported_record_changes": {}
+    },
+    "duplicate_request_bodies_in_each_source_only_history": 17
+  },
+  "qualification": {
+    "debug_rust": {
+      "passed": 975,
+      "failed": 0,
+      "log": "target/semantic-loss-20261222/resume/final-tests-debug.log"
+    },
+    "release_rust": {
+      "passed": 975,
+      "failed": 0,
+      "log": "target/semantic-loss-20261222/resume/final-tests-release.log"
+    },
+    "python": {
+      "passed": 16,
+      "failed": 0
+    },
+    "generated_crate": {
+      "passed": 132,
+      "failed": 0,
+      "log": "target/semantic-loss-20261222/resume/typed-cargo.log"
+    },
+    "historical_external": {
+      "passed": 107,
+      "failed": 0,
+      "log": "target/semantic-loss-20261222/resume/historical.log"
+    },
+    "verified_scope_set_equal": true,
+    "crate_files_total": 52,
+    "crate_files_changed": [
+      "README.md",
+      "generation.json"
+    ],
+    "saved_compatible_checkpoints": {
+      "cases": 19,
+      "provider_requests": 0,
+      "new_meanings_record_cases": 7
+    },
+    "saved_masters": {
+      "admitted": 38,
+      "expected_invalid": 2,
+      "changed_package_files": 0
+    },
+    "ordinary_modes": {
+      "graph": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "no-codegen": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "offline": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "repeat": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "json-only": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-r-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-w-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "select-y-id": {
+        "exit": 0,
+        "provider_requests": 0
+      },
+      "incompatible": {
+        "exit": 1,
+        "provider_requests": 0
+      }
+    },
+    "baseline_scope_statuses": {
+      "applicability_unknown": 293,
+      "blocked": 95,
+      "not_applicable": 92,
+      "ready": 32
+    },
+    "candidate_scope_statuses": {
+      "applicability_unknown": 293,
+      "blocked": 95,
+      "not_applicable": 92,
+      "ready": 32
+    },
+    "historical_bmip_verified_scopes": 40,
+    "historical_bmip_wire_pairs": 3
+  },
+  "p0": {
+    "status": "merge_hold",
+    "recent_manifests_rechecked": 51,
+    "matches": 0
+  },
+  "artifacts": {
+    "root": "target/semantic-loss-20261222/resume",
+    "baseline_ledger": "target/semantic-loss-20261222/resume/original-ledger.json",
+    "candidate_ledger": "target/semantic-loss-20261222/resume/final-ledger.json",
+    "receipt_origins": "target/semantic-loss-20261222/resume/gpu-final/call-origins.jsonl"
+  },
+  "handoff": {
+    "timing_basis": "first persisted resumed qualification artifact through final handoff; initial repository inspection unmeasured",
+    "measured_utc_start": "2026-12-22T09:45:19+00:00",
+    "measured_utc_end": "2026-12-22T10:05:58+00:00",
+    "before_consolidation_seconds": 908,
+    "consolidation_seconds": 331,
+    "total_seconds": 1239,
+    "local_commits": [],
+    "checkpoint_schema": 36,
+    "merge_recommendation": "hold pending original P0 comparison",
+    "clean_required_for": "changed initial extraction or focused request histories",
+    "clean_not_required_for": "compatible continuation, archived replay and saved IR or JSON generation"
+  }
+}

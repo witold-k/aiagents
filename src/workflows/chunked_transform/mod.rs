@@ -25,6 +25,7 @@ mod llm_structure;
 mod logical_rows;
 #[path = "message_discovery.rs"]
 mod message_discovery;
+mod message_fragments;
 #[path = "message_identity.rs"]
 mod message_identity;
 #[path = "protocol_model.rs"]
@@ -2036,6 +2037,10 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         // table rows and their byte spans. Normalized offsets are a separate
         // coordinate space and must not be confused with these source spans.
         let source_analysis = simplelexer::tablelexer::DocumentAnalysis::parse(&source);
+        let logical_tables = logical_rows::reconstruct(&source_analysis);
+        let source_plan = document_messages.as_ref().map(|_| {
+            message_discovery::inventory::Inventory::build(&source_analysis, &logical_tables)
+        });
         let source_table_count = source_analysis
             .blocks
             .iter()
@@ -3139,7 +3144,6 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 Err(error) => eprintln!("## [CHUNKED] HTML GRIDS: {error}"),
             }
         }
-        let logical_tables = logical_rows::reconstruct(&source_analysis);
         let rows = || logical_tables.iter().flat_map(|table| &table.rows);
         println!(
             "## [CHUNKED] LOGICAL ROW RECONSTRUCTION: explicit_span_groups={} unresolved_rows={} (source structure)",
@@ -4331,6 +4335,9 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             && !aifix_identity_replay
             && (checkpoint.catalogue_discovery.stop
                 != Some(message_discovery::DiscoveryStop::Complete)
+                || source_plan
+                    .as_ref()
+                    .is_some_and(|plan| plan.occurrences.iter().any(|o| o.actionable()))
                 || (document_messages.is_some()
                     && message_discovery::has_caption_recovery(
                         &logical_tables,
@@ -4351,13 +4358,13 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     .bounded_text(options.catalogue_calls, options.inference_duration())
             });
             let (admitted, run) = match message_discovery::discover(
+                source_plan.as_ref(),
                 &registry,
                 &logical_tables,
                 &source_analysis,
                 bounded.as_ref().unwrap_or(&self.llm_call),
                 message_discovery_limit,
-                &mut checkpoint,
-                &checkpoint_file,
+                (&mut checkpoint, &checkpoint_file),
             ) {
                 Ok(admitted) => admitted,
                 Err(error) => return error,
@@ -4838,6 +4845,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                     ir.materialize_batch_facts(&source)?;
                 }
                 ir.write(&audit_output, construction_ms)?;
+                if let Some(plan) = &source_plan {
+                    ir.write_source_comparison(
+                        &audit_output,
+                        &source,
+                        plan,
+                        &checkpoint.catalogue_discovery,
+                    )?;
+                }
                 if let Some(options) = &document_messages {
                     publish_document(
                         &ir,
@@ -5985,6 +6000,14 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
+                if let Some(plan) = &source_plan {
+                    ir.write_source_comparison(
+                        &audit_output,
+                        &source,
+                        plan,
+                        &checkpoint.catalogue_discovery,
+                    )?;
+                }
                 if !explicit_analysis_only {
                     publish_document(&ir, options, completion)?;
                 } else {

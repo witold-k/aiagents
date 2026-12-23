@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 
 from replay_semantic_collection import digest, run
+from replay_completion_responses import counted_offline_provider
 from typed_rust_codegen import verified_scopes
 
 
@@ -43,12 +44,17 @@ def compare_records(old, new, batch, source):
     return changes
 
 
-def qualify(original, tools, root, config, model, compare=compare_records):
+def identical_graph(old, new, source):
+    assert old["graph"] == new["graph"]
+
+
+def qualify(original, tools, root, config, model, compare=compare_records, compare_graph=identical_graph):
     doc, checkpoint = original, original.with_name(original.stem + "_messages.v10.checkpoint.json")
     inputs = [doc, *sorted(doc.parent.glob(doc.stem + "_messages.v10.checkpoint*.json"))]
     hashes = {p.name: digest(p) for p in inputs}
     case = root / hashes[checkpoint.name]
     data = {}
+    measured_calls = {}
     for revision, binary in tools.items():
         dest = case / revision
         dest.mkdir(parents=True)
@@ -57,8 +63,18 @@ def qualify(original, tools, root, config, model, compare=compare_records):
         env = dict(os.environ, AIFIX_OFFLINE_REPLAY="1", AIFIX_IDENTITY_REPLAY="1",
                    AIFIX_ANALYSIS_ONLY="0", AIFIX_ASSERTION_CACHE_MODEL=model,
                    AIFIX_COVERAGE_AUDIT_JSON=str(dest / "audit.json"))
-        run([binary, "-c", config, "-f", ".", "-t", "extract_message_tables", "-a", doc.name,
-             "--document-wide", "generated"], dest / "run.log", env)
+        with counted_offline_provider() as (endpoint, requests):
+            cfg = read(config)
+            cfg["providerlist"][0]["endpoint"] = endpoint
+            provider_config = case / f"{revision}-provider.json"
+            provider_config.write_text(json.dumps(cfg))
+            try:
+                run([binary, "-c", provider_config, "-f", ".", "-t", "extract_message_tables", "-a", doc.name,
+                     "--document-wide", "generated"], dest / "run.log", env)
+            finally:
+                (dest / "provider-requests.json").write_text(json.dumps(requests) + "\n")
+            measured_calls[revision] = len(requests)
+            assert not requests, (case.name, revision, requests)
         assert hashes == {p.name: digest(dest / p.name) for p in inputs}
         report = read(dest / "generated/manifest.json")
         assert report["counts"]["failed_verification_scopes"] == report["counts"]["llm_code_generation_calls"] == 0
@@ -70,7 +86,8 @@ def qualify(original, tools, root, config, model, compare=compare_records):
     before, old = data["baseline"]
     after, new = data["candidate"]
     assert verified_scopes(before) == verified_scopes(after), case.name
-    assert old["graph"] == new["graph"] and old["message_index"] == new["message_index"]
+    assert old["message_index"] == new["message_index"]
+    compare_graph(old, new, doc.read_bytes())
     original_facts = old["message_semantics"]
     facts = new["message_semantics"]
     changes = compare(original_facts, facts, after, doc.read_bytes())
@@ -80,10 +97,11 @@ def qualify(original, tools, root, config, model, compare=compare_records):
                                                  for name in row["names"]),
                        "previous_records": len(original_facts), "candidate_records": len(facts),
                        "added_records": sorted(facts.keys() - original_facts.keys()),
-                       "revised_findings": changes, "withdrawn_records": [], "provider_calls": 0}
+                       "revised_findings": changes, "withdrawn_records": [],
+                       "provider_calls": sum(measured_calls.values()), "provider_calls_by_revision": measured_calls}
 
 
-def main(compare=compare_records):
+def main(compare=compare_records, compare_graph=identical_graph):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
@@ -105,7 +123,7 @@ def main(compare=compare_records):
     tools = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     sources = [Path(s).resolve() for s in read(args.sources)]
     with ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        results = dict(executor.map(lambda source: qualify(source, tools, root, config, args.cache_model, compare), sources))
+        results = dict(executor.map(lambda source: qualify(source, tools, root, config, args.cache_model, compare, compare_graph), sources))
     print(json.dumps(results, indent=2, sort_keys=True))
 
 

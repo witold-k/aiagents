@@ -135,12 +135,28 @@ pub(super) enum Fact {
     OperativeDefinition {
         message: String,
     },
+    /// The unit of a named quantity corroborated by the primary definition
+    /// and an attributed explanation. Its wire position is a separate fact.
+    DocumentedFieldUnit {
+        message: String,
+        label: String,
+        unit: String,
+    },
+    AsynchronousSendPermitted {
+        message: String,
+    },
     /// The literal in an owned omission clause, independent of whether the
     /// value domain or a complete field interpretation has been established.
     NamedOmissionDefault {
         message: String,
         key: String,
         spelling: String,
+    },
+    /// One response on omission of a printed key, independent of its value type.
+    SingleResponseOnOmission {
+        request: String,
+        key: String,
+        response: String,
     },
     NamedPresenceGroup {
         message: String,
@@ -153,6 +169,12 @@ pub(super) enum Fact {
         message: String,
         key: String,
         values: BTreeSet<String>,
+    },
+    /// Original descriptions associated with exact literals in a named wire domain.
+    NamedValueMeanings {
+        message: String,
+        key: String,
+        labels: BTreeMap<String, String>,
     },
     EnumerationMeanings {
         parameter: String,
@@ -1067,6 +1089,27 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
                 keys.len() >= 2 && keys.iter().all(|key| !key.is_empty())
             }
+            Self::DocumentedFieldUnit {
+                message,
+                label,
+                unit,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !label.trim().is_empty() && !unit.trim().is_empty()
+            }
+            Self::AsynchronousSendPermitted { message } => {
+                ids.insert((message, ReferenceKind::Message));
+                true
+            }
+            Self::SingleResponseOnOmission {
+                request,
+                key,
+                response,
+            } => {
+                ids.insert((request, ReferenceKind::Message));
+                ids.insert((response, ReferenceKind::Message));
+                request != response && !key.trim().is_empty()
+            }
             Self::NamedValueDomain {
                 message,
                 key,
@@ -1074,6 +1117,18 @@ impl Fact {
             } => {
                 ids.insert((message, ReferenceKind::Message));
                 !key.is_empty() && values.len() >= 2 && values.iter().all(|value| !value.is_empty())
+            }
+            Self::NamedValueMeanings {
+                message,
+                key,
+                labels,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !key.is_empty()
+                    && labels.len() >= 2
+                    && labels
+                        .iter()
+                        .all(|(literal, label)| !literal.is_empty() && !label.trim().is_empty())
             }
             Self::EnumerationMeanings { parameter, labels } => {
                 ids.insert((parameter, ReferenceKind::Parameter));
@@ -1640,8 +1695,12 @@ fn validate_record(
                     | Fact::TextDecimalSyntax { .. }
                     | Fact::NamedOmissionDefault { .. }
                     | Fact::NamedValueDomain { .. }
+                    | Fact::NamedValueMeanings { .. }
+                    | Fact::SingleResponseOnOmission { .. }
                     | Fact::NamedPresenceGroup { .. }
                     | Fact::TimeQuantity { .. }
+                    | Fact::DocumentedFieldUnit { .. }
+                    | Fact::AsynchronousSendPermitted { .. }
                     | Fact::EnumerationMeanings { .. }
                     | Fact::IllustrativeFieldSpellings { .. }
                     | Fact::Relationship { .. }

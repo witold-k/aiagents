@@ -96,7 +96,7 @@ def review_history(document, original, legacy):
             "concrete_indexed_key_needs_reconciliation")
 
 
-def recovered(document):
+def recovery_fields(document, event_ids):
     master, = document.glob("*-json-ir")
     index = read(master / "manifest.json")
     source = read(master / index["source"]).encode()
@@ -155,7 +155,7 @@ def recovered(document):
     assert len(fields) == 5
     times = owned("c", "time_quantity")
     assert len(times) == 4
-    for index, suffix in enumerate(EVENT_IDS):
+    for index, suffix in enumerate(event_ids):
         key = subjects["c"] + ":" + suffix
         field = fields[key]
         assert field["binding"] == {"kind": "position", "index": index}
@@ -183,8 +183,13 @@ def recovered(document):
     id, meaning = meanings
     assert meaning["labels"] == {"0": "unmuted", "1": "muted"}
     assert "unmuted" in witnesses(id).lower() and "muted" in witnesses(id).lower()
-    check_consumer(document / "generated")
     return sorted(verified)
+
+
+def recovered(document):
+    verified = recovery_fields(document, EVENT_IDS)
+    check_consumer(document / "generated")
+    return verified
 
 
 def interrupted_continuation(tool, output, seven):

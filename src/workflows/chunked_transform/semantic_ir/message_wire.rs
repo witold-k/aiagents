@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::{
-    utils::stringutils::strip_code_fences,
+    utils::stringutils::{split_period_clauses, strip_code_fences},
     workflows::message_semantics::{
         CommentBody, Fact, Finding, IntegerSyntax, MessageDirection, PositiveInterval,
         ShortMessage, TextBodyLayout, TextMessageBehavior, TrailingFields,
@@ -16,6 +16,7 @@ pub(super) const SYNTAX_TARGET: &str = "wire:document";
 pub(super) const SYNTAX_RECORD: &str = "message_semantic:document_text_wire";
 pub(super) const CODEC_PREFIX: &str = "wire:codec:";
 pub(super) const PERIODIC_RELATION_SUFFIX: &str = ":relationship:controls_period_of";
+const REPORTING_INTERVAL_CLAUSE: &str = "The reporting interval of this message";
 
 /// Recover bindings that need only the source and facts already admitted to the IR.
 pub(super) fn source_codec_reviews(
@@ -148,17 +149,18 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
     for (entity, (definition, subject, name)) in &eligible {
         let entry = &index[*entity];
         for (span, quote) in catalogue.payload_quotes(entry) {
-            let clauses = quote.split(". ").map(str::trim).take_while(|clause| {
-                let lower = clause.to_ascii_lowercase();
-                ![
-                    "example:",
-                    "for example,",
-                    "worked example:",
-                    "illustration:",
-                ]
-                .iter()
-                .any(|marker| lower.starts_with(marker))
-            });
+            let clauses =
+                split_period_clauses(quote, REPORTING_INTERVAL_CLAUSE).take_while(|clause| {
+                    let lower = clause.to_ascii_lowercase();
+                    ![
+                        "example:",
+                        "for example,",
+                        "worked example:",
+                        "illustration:",
+                    ]
+                    .iter()
+                    .any(|marker| lower.starts_with(marker))
+                });
             let references = clauses.filter_map(|clause| {
                 Some(match immediate_response_clause(clause) {
                     Some((request, response)) if request == *name => {
@@ -221,7 +223,7 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                     .chain(std::iter::once(evidence_id(span)))
                     .chain(field_evidence)
                     .collect::<BTreeSet<_>>();
-                let relation = derived.entry(key).or_insert_with(|| Record {
+                let relation = derived.entry(key.clone()).or_insert_with(|| Record {
                     evidence: BTreeSet::new(),
                     requires: BTreeSet::from([
                         peer_definition.clone(),
@@ -238,6 +240,26 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
                     },
                 });
                 relation.evidence.extend(evidence);
+                if let Some(field) = field
+                    && identities.get(name).is_some_and(|ids| ids.len() == 1)
+                    && let Some(witnesses) =
+                        omission_witnesses(&catalogue, &index[*peer_entity], field, name)
+                {
+                    let mut record = relation.clone();
+                    record.evidence.extend(witnesses);
+                    record.requires.insert(key);
+                    record.finding = Finding::Structural {
+                        fact: Fact::SingleResponseOnOmission {
+                            request: from.clone(),
+                            key: field.into(),
+                            response: to.clone(),
+                        },
+                    };
+                    derived.insert(
+                        format!("{from}:single_response_on_omission:{field}:{target}"),
+                        record,
+                    );
+                }
             }
         }
     }
@@ -261,6 +283,87 @@ pub(super) fn source_relationships(ir: &SemanticIr) -> BTreeMap<String, Record> 
         )
     });
     derived
+}
+
+/// Require the named condition in the controller definition and an independent
+/// description under that very key. A periodic report alone implies no reply count.
+fn omission_witnesses(
+    catalogue: &message_catalogue::Catalogue<'_>,
+    controller: &MessageProjection,
+    field: &str,
+    report: &str,
+) -> Option<[String; 2]> {
+    let named = catalogue.named_witnesses(controller);
+    let context = catalogue.named_contexts(controller, &named).remove(field)?;
+    if context.binding_rows.len() != 1 {
+        return None;
+    }
+    let mut definition = None;
+    let mut continuation = None;
+    for (span, text) in catalogue.payload_quotes(controller) {
+        let local = context.cells.contains(span);
+        let explicit = text.contains(&format!("({field}) is specified,"));
+        let deictic = local && text.contains("If this parameter is omitted,");
+        if !explicit && !deictic {
+            continue;
+        }
+        let mut clauses = text.trim().trim_end_matches('.').rsplit(". ");
+        let (condition, effect) = clauses.next()?.split_once(", ")?;
+        if clauses.clone().any(|clause| {
+            clause.split(|c: char| !c.is_alphabetic()).any(|word| {
+                ["if", "when", "otherwise", "conditional"]
+                    .iter()
+                    .any(|qualifier| word.eq_ignore_ascii_case(qualifier))
+            })
+        }) {
+            return None;
+        }
+        let actor = effect
+            .strip_suffix(" will respond only once")
+            .or_else(|| effect.strip_suffix(" will report back only once"))?;
+        if !actor_label(actor)
+            || text.split(|c: char| !c.is_alphabetic()).any(|w| {
+                ["example", "illustration", "unless", "except", "previously"]
+                    .iter()
+                    .any(|v| w.eq_ignore_ascii_case(v))
+            })
+        {
+            return None;
+        }
+        let previous = clauses.next()?;
+        let (speaker, selector, slot) = if explicit {
+            let label = condition
+                .strip_prefix("If no ")?
+                .strip_suffix(&format!(" ({field}) is specified"))?;
+            if !actor_label(label) {
+                return None;
+            }
+            let (speaker, selector) =
+                previous.split_once(" will report back with information in the ")?;
+            (speaker, selector, &mut definition)
+        } else {
+            if condition != "If this parameter is omitted" {
+                return None;
+            }
+            let (described, rest) = previous.split_once(" are reported by ")?;
+            if !actor_label(described.strip_prefix("These ")?) {
+                return None;
+            }
+            let (speaker, selector) = rest.split_once(" with the ")?;
+            (speaker, selector, &mut continuation)
+        };
+        if !speaker.eq_ignore_ascii_case(actor)
+            || quoted_selector(selector.strip_suffix(" message")?)? != report
+            || slot
+                .replace((actor.to_ascii_lowercase(), evidence_id(span)))
+                .is_some()
+        {
+            return None;
+        }
+    }
+    let (a, first) = definition?;
+    let (b, second) = continuation?;
+    (a == b && first != second).then_some([first, second])
 }
 
 /// Bind "the period" only to an explicit periodic transmission of *this*
@@ -301,7 +404,7 @@ fn local_report_period_controller(quote: &str) -> Option<&str> {
 fn reporting_period_controller(clause: &str) -> Option<(&str, &str)> {
     let rule = clause
         .trim_end_matches('.')
-        .strip_prefix("The reporting interval of this message")?;
+        .strip_prefix(REPORTING_INTERVAL_CLAUSE)?;
     let (sender, binding) = rule.split_once(" is configured with the ")?;
     if !sender.is_empty() && !sender.strip_prefix(" from ").is_some_and(actor_label) {
         return None;
@@ -426,6 +529,53 @@ const ACTION: &str = r#"Read the selected normative message declaration for its 
 const AUDIT_SHARED: &str = r#"Audit every non-null proposed fact using the quoted original passages. Use the detailed grammar for lexical shape, message layout and comment length. Use only explicit recipient prose for unexpected or missing fields. A short-message rule can instruct continued operation even if the exact missing value is unspecified. Return exactly {"entailed":true} or {"entailed":false}."#;
 const RECOVER_SYNTAX_AUDIT: &str = r#"Independently audit the proposed wire syntax using the supplied review criteria and original excerpts. Verify every non-null property. For receive behavior require explicit current recipient rules about ordinary messages with extra or missing fields. Do not infer defaults from the grammar or sender rules. Return exactly {"entailed":true} or {"entailed":false}."#;
 const AUDIT_RECEIVE_PROPERTY: &str = r#"Independently verify the proposed grammar and the single non-null receive rule against the original passages. Use only explicit current recipient requirements for the proposed field-count condition. Sender restrictions and treatment of unknown message types are separate. Return exactly {"entailed":true} or {"entailed":false}."#;
+const PROPOSE_RECEIVE_RULE: &str = r#"Read the original prose for the specified receive condition of an ordinary text message. Return JSON with keys tail, short, evidence, setting only the requested policy and leaving the other null. For trailing fields use ignore or reject. For short messages use continue_without_value when operation must continue and the receiver has no universal replacement for omitted fields, or reject for explicit rejection. Per-field defaults can coexist with continued operation. Cite only numbered passages that explicitly establish the result. Sender obligations, examples and rules for unknown message types do not establish this policy. Return null if absent, conflicting or limited to a condition that the policy cannot express."#;
+const REVIEW_RECEIVE_RULE: &str = r#"Independently verify only the proposed recipient action for the specified field-count condition. Decide whether the cited passages explicitly require this action for ordinary messages and whether the other offered passages limit or contradict it. For continue_without_value verify continued operation without inventing a universal replacement. Preserve any individual field defaults. Sender cardinality and unknown message types are separate. Return exactly {"entailed":true} or {"entailed":false}."#;
+
+#[derive(Clone, Copy)]
+pub(super) enum ReceiveRule {
+    Trailing,
+    Short,
+}
+
+impl ReceiveRule {
+    pub(super) const ALL: [Self; 2] = [Self::Trailing, Self::Short];
+
+    pub(super) fn target(self) -> &'static str {
+        match self {
+            Self::Trailing => "receive_rule:trailing_fields",
+            Self::Short => "receive_rule:short_message",
+        }
+    }
+
+    pub(super) fn rejected_audit(self) -> &'static str {
+        match self {
+            Self::Trailing => "trailing_fields_review/1/semantic_review_rejection",
+            Self::Short => "missing_fields_review/1/semantic_review_rejection",
+        }
+    }
+
+    fn proposal_grammar(self) -> &'static str {
+        match self {
+            Self::Trailing => {
+                r#"
+root ::= "null" | "{" ws "\"tail\"" ws ":" ws ("\"ignore\"" | "\"reject\"") ws "," ws "\"short\"" ws ":" ws "null" ws "," ws citations ws "}"
+citations ::= "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]"
+number ::= [1-9] [0-9]*
+ws ::= [ \t\n\r]*
+"#
+            }
+            Self::Short => {
+                r#"
+root ::= "null" | "{" ws "\"tail\"" ws ":" ws "null" ws "," ws "\"short\"" ws ":" ws ("\"continue_without_value\"" | "\"reject\"") ws "," ws citations ws "}"
+citations ::= "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]"
+number ::= [1-9] [0-9]*
+ws ::= [ \t\n\r]*
+"#
+            }
+        }
+    }
+}
 
 const AUDIT_MESSAGE: &str = r#"Audit the full proposed result against the cited source. The selector must be in the first field for this ordinary message. Verify the direction and the local behavior, including the report selector, maximum or exact positive interval, and zero rule when present. Reject an unmodeled message-specific payload framing rule, condition, or effect if apparent in the quoted source. Return exactly {"entailed":true} or {"entailed":false}."#;
 const CODEC_USE: &str = r#"Resolve only the syntax of encoding and decoding one frame for the selected declaration. Does its field syntax use the shared ordinary text format with its exact declared selector as the first field, followed by its fields? Cite both the shared grammar and the original definition. Ignore sender and receiver identity, reactions to a decoded frame, scheduling and transactions. Return {"selector":"exact source token","evidence":[1,2]} with the actual excerpt numbers, or null if the message uses different or unresolved framing."#;
@@ -478,6 +628,20 @@ enum ActionProposal {
 #[serde(deny_unknown_fields)]
 struct Audit {
     entailed: bool,
+}
+
+/// Older shared attempts did not request a structured verdict after a JSON null.
+/// Other exhausted decisions still describe the same strategy on the same input.
+pub(super) fn missed_shared_audit_retry(reason: &str) -> bool {
+    reason.split(',').any(|issue| {
+        matches!(
+            issue,
+            "semantic_review/1/incomplete_response"
+                | "grammar_only_review/1/incomplete_response"
+                | "trailing_fields_review/1/incomplete_response"
+                | "missing_fields_review/1/incomplete_response"
+        )
+    })
 }
 
 pub(super) fn record_id(target: &str) -> String {
@@ -1364,13 +1528,16 @@ impl<'a> Offer<'a> {
     }
 
     fn numbered(&self, include: impl Fn(&Range<usize>) -> bool) -> String {
+        self.numbered_excerpts(include).to_string()
+    }
+
+    fn numbered_excerpts(&self, include: impl Fn(&Range<usize>) -> bool) -> serde_json::Value {
         serde_json::json!({
             "declared_names": self.names.keys().collect::<Vec<_>>(),
             "excerpts": self.excerpts.iter().enumerate().filter(|(_, span)| include(span)).map(|(index, span)| {
                 serde_json::json!({"n":index + 1, "text": &self.source[span.clone()]})
             }).collect::<Vec<_>>()
         })
-        .to_string()
     }
 
     fn fingerprint(&self) -> String {
@@ -1606,6 +1773,135 @@ impl<'a> Offer<'a> {
 
     pub(super) fn supports_record(&self, record: &Record) -> bool {
         self.supports(record, true)
+    }
+
+    pub(super) fn receive_rule_context(
+        &self,
+        rule: ReceiveRule,
+        current: &Record,
+    ) -> Option<(serde_json::Value, String)> {
+        let Finding::ModelSupported {
+            fact:
+                Fact::TextWireSyntax {
+                    integer: Some(_),
+                    layout: Some(TextBodyLayout::SelectorThenDelimitedFields),
+                    comment: Some(_),
+                    short,
+                    tail,
+                    ..
+                },
+        } = &current.finding
+        else {
+            return None;
+        };
+        let condition = match rule {
+            ReceiveRule::Trailing if tail.is_none() => {
+                "extra fields appended after the message fields"
+            }
+            ReceiveRule::Short if short.is_none() => {
+                "a message ending before all required fields are present"
+            }
+            _ => return None,
+        };
+        let prose = |span: &Range<usize>| !self.framing_excerpts.contains(&key(span));
+        if !self.excerpts.iter().any(prose) {
+            return None;
+        }
+        let context = serde_json::json!({
+            "receive_condition": condition,
+            "original_prose": self.numbered_excerpts(prose),
+        });
+        let fingerprint = extraction_fingerprint(
+            &context.to_string(),
+            &[
+                PROPOSE_RECEIVE_RULE,
+                rule.proposal_grammar(),
+                REVIEW_RECEIVE_RULE,
+                &serde_json::json!(self.excerpts).to_string(),
+                &serde_json::json!(self.prerequisites()).to_string(),
+            ],
+        );
+        Some((context, fingerprint))
+    }
+
+    pub(super) fn review_receive_rule(
+        &self,
+        rule: ReceiveRule,
+        current: &Record,
+        context: &serde_json::Value,
+        llm: &LlmCall<'_>,
+    ) -> Result<Result<FormalizationReview, &'static str>, LlmCallResult> {
+        self.review_receive_rule_with(rule, current, context, |prompt, context| {
+            let tokens = llm.max_tokens().min(512);
+            let answer = if prompt == REVIEW_RECEIVE_RULE {
+                llm.evidence_review(|| {
+                    llm.run_text_grammar_step(prompt, context, tokens, message_framing::REVIEW_JSON)
+                })
+            } else {
+                llm.run_text_grammar_step(prompt, context, tokens, rule.proposal_grammar())
+            };
+            match answer {
+                Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+                result => result,
+            }
+        })
+    }
+
+    fn review_receive_rule_with<E>(
+        &self,
+        rule: ReceiveRule,
+        current: &Record,
+        context: &serde_json::Value,
+        mut ask: impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Result<FormalizationReview, &'static str>, E> {
+        let response = ask(PROPOSE_RECEIVE_RULE, &context.to_string())?;
+        let proposal = match parse_stage_response::<CompatibilityProposal>(&response) {
+            Ok(proposal) => proposal,
+            Err(reason) => return Ok(Err(reason)),
+        };
+        let mut candidate = current.clone();
+        let Finding::ModelSupported {
+            fact: Fact::TextWireSyntax { short, tail, .. },
+        } = &mut candidate.finding
+        else {
+            return Ok(Err("no_refinable_syntax"));
+        };
+        match rule {
+            ReceiveRule::Trailing
+                if tail.is_none() && proposal.tail.is_some() && proposal.short.is_none() =>
+            {
+                *tail = proposal.tail;
+            }
+            ReceiveRule::Short
+                if short.is_none() && proposal.short.is_some() && proposal.tail.is_none() =>
+            {
+                *short = proposal.short;
+            }
+            _ => return Ok(Err("missing_or_out_of_scope_receive_rule")),
+        }
+        let Some(evidence) = self
+            .cited(&proposal.evidence)
+            .filter(|_| self.valid_partition(&proposal.evidence, false))
+        else {
+            return Ok(Err("invalid_evidence_reference"));
+        };
+        let audit = serde_json::json!({
+            "source_context": context,
+            "proposal": {"short": proposal.short, "tail": proposal.tail},
+            "cited_excerpts": proposal.evidence,
+        })
+        .to_string();
+        let response = ask(REVIEW_RECEIVE_RULE, &audit)?;
+        match parse_stage_response::<Audit>(&response) {
+            Ok(Audit { entailed: true }) => {}
+            Ok(Audit { entailed: false }) => return Ok(Err("semantic_review_rejection")),
+            Err(reason) => return Ok(Err(reason)),
+        }
+        candidate.evidence.extend(evidence);
+        Ok(Ok(FormalizationReview {
+            fingerprint: self.fingerprint(),
+            records: BTreeMap::from([(SYNTAX_RECORD.into(), candidate)]),
+        }))
     }
 
     pub(super) fn bind(
@@ -2010,7 +2306,10 @@ impl<'a> Offer<'a> {
         if !matches!(prompt, AUDIT_SHARED | AUDIT_RECEIVE_PROPERTY)
             || !matches!(
                 reason,
-                "invalid_json" | "invalid_response_schema" | "empty_model_response"
+                "invalid_json"
+                    | "invalid_response_schema"
+                    | "empty_model_response"
+                    | "incomplete_response"
             )
         {
             return Ok(false);

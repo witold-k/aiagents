@@ -154,3 +154,23 @@ fn an_interval_is_neither_a_pair_of_wire_literals_nor_a_neighboring_keys_domain(
         None
     );
 }
+
+#[test]
+fn an_inline_epoch_unit_needs_one_matching_label_and_unqualified_definition() {
+    let claim = "float clock (Capture microseconds) clock in microseconds since the Capture epoch.";
+    assert_eq!(
+        column_epoch_units(claim),
+        [("clock", "microseconds since the Capture epoch")]
+    );
+    for unbound in [
+        claim.replace(") clock", ") CLOCK"),
+        claim.replace("Capture microseconds", "Other microseconds"),
+        claim.replace("in microseconds", "in seconds"),
+        format!("Example: {claim}"),
+        format!("{claim} Only for one vendor."),
+        format!("{claim} {claim}"),
+        format!("float optional if enabled; {claim}"),
+    ] {
+        assert!(column_epoch_units(&unbound).is_empty(), "{unbound}");
+    }
+}

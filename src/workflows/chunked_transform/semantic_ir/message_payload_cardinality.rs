@@ -10,8 +10,9 @@ use crate::workflows::message_semantics::{
 
 pub(super) const ISSUE_SUFFIX: &str = ":source_cardinality_issue";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Bound {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(in super::super) enum Bound {
     Minimum(usize),
     Maximum(usize),
 }
@@ -41,7 +42,7 @@ fn count_column(label: &str) -> bool {
     )
 }
 
-pub(super) fn count_cell(header: &str, cell: &str) -> Option<Bound> {
+pub(in super::super) fn count_cell(header: &str, cell: &str) -> Option<Bound> {
     let header = header.trim().to_ascii_lowercase();
     let cell = cell.trim().to_ascii_lowercase();
     for (word, kind) in [

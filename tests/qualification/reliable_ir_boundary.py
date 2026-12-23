@@ -27,7 +27,7 @@ def library(directory, report):
             for p in root.rglob("*") if p.is_file()}
 
 
-def compare(previous, current):
+def compare(previous, current, check_records=compare_records):
     before, after = read(previous / "results.json"), read(current / "results.json")
     assert before.keys() == after.keys()
     results = {}
@@ -48,7 +48,7 @@ def compare(previous, current):
             assert oi[key] == ni[key], (name, key)
         original, revised = oi["message_semantics"], ni["message_semantics"]
         if original != revised:
-            compare_records(original, revised, nb, nsource)
+            check_records(original, revised, nb, nsource)
         if oi["schema_version"] != ni["schema_version"]:
             assert (oi["schema_version"], ni["schema_version"]) == (14, 15)
             assert any(":source_named_domain:" in k for k in revised.keys() - original.keys())

@@ -7,3 +7,5 @@ generated_src/
 .classpath
 .project
 .settings
+Cargo.lock
+/tests/qualification/__pycache__/

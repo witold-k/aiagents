@@ -420,6 +420,141 @@ fn an_explicit_ordinal_default_is_an_obligation_independent_of_the_parameter_lis
 }
 
 #[test]
+fn a_named_time_unit_survives_without_a_typed_field_or_payload() {
+    use crate::workflows::message_semantics::{Fact, Finding};
+    let source = format!(
+        "# Sampling\n<table>\n\
+         <tr><th>Operation</th><th>Meaning</th><th>Count</th><th>Fields</th></tr>\n\
+         <tr><td rowspan=\"4\">SAMPLE</td><td>Report one measurement</td><td rowspan=\"2\">1 (minimum)</td><td rowspan=\"2\">int count</td></tr>\
+         <tr><td>The count is always present.</td></tr>\
+         <tr><td>(Optional key-value format parameters)</td><td></td><td>(optional)</td></tr>\
+         <tr><td>Gate Time (gateTime)Time in milliseconds since the Mission epoch.</td><td></td><td>gateTime=</td></tr>\
+         <tr><td>STAMP</td><td>Report a sample</td><td>2</td><td>int count; decimal tick (Mission milliseconds) tick in milliseconds since the Mission epoch.</td></tr>\
+         <tr><td>CONFLICT</td><td>Report another sample</td><td>2</td><td>decimal tick (Old seconds) tick in seconds since the Old epoch. decimal tick (New seconds) tick in seconds since the New epoch.</td></tr>\
+         <tr><td rowspan=\"2\">PERIOD</td><td>Sampling interval (cadence)</td><td></td><td>cadence=</td></tr>\
+         <tr><td>Interval (in milliseconds) between samples. If this parameter is omitted, the sampler responds once.</td><td></td><td></td></tr>\
+         <tr><td rowspan=\"2\">FOREIGN</td><td>Sampling interval (cadence)</td><td></td><td>cadence=</td></tr>\
+         <tr><td>Duration (in seconds) between samples. If this parameter is omitted, the sampler responds once.</td><td></td><td></td></tr>\
+         <tr><td rowspan=\"2\">ILLUSTRATION</td><td>Example: Sampling interval (cadence)</td><td></td><td>cadence=</td></tr>\
+         <tr><td>Interval (in milliseconds) between samples.</td><td></td><td></td></tr>\
+         <tr><td>OTHER</td><td>Example: Gate Time (gateTime)Time in seconds.</td><td>{}</td><td>gateTime=</td></tr>\
+         <tr><td rowspan=\"2\">MIXED</td><td>Gate Time (gateTime)Time in milliseconds.</td><td></td><td>gateTime=</td></tr>\
+         <tr><td>Gate Time (gateTime)Time in seconds.</td><td></td><td>gateTime=</td></tr>\n</table>",
+        "Unrelated description. ".repeat(155)
+    );
+    let (graph, _) = graph(
+        &source,
+        &[
+            "SAMPLE",
+            "OTHER",
+            "MIXED",
+            "STAMP",
+            "CONFLICT",
+            "PERIOD",
+            "FOREIGN",
+            "ILLUSTRATION",
+        ],
+    );
+    let index = message_projection::project(&graph);
+    let start = source.find("SAMPLE").unwrap();
+    let entity = format!("entity:{start}");
+    let ir = SemanticIr {
+        document: Document {
+            name: "test.md".into(),
+            source_fingerprint: String::new(),
+            source_bytes: source.len(),
+        },
+        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+        graph,
+        message_index: Some(index),
+        message_semantics: BTreeMap::new(),
+    };
+    let catalogue = Catalogue::from_graph(&ir.graph);
+    let records_for = |entity: &str| {
+        let subject = message_formalization::subject(entity);
+        let prior = BTreeMap::from([(
+            format!("{subject}:operative"),
+            Record {
+                evidence: BTreeSet::new(),
+                requires: BTreeSet::new(),
+                finding: Finding::ModelSupported {
+                    fact: Fact::OperativeDefinition {
+                        message: subject.clone(),
+                    },
+                },
+            },
+        )]);
+        catalogue.named_source_records(
+            &ir.message_index.as_ref().unwrap()[entity],
+            &subject,
+            &prior,
+        )
+    };
+    let records = records_for(&entity);
+    let subject = message_formalization::subject(&entity);
+    let record = &records[&format!("{subject}:source_named_unit:gateTime")];
+    assert_eq!(records.len(), 1);
+    assert_eq!(
+        record.finding,
+        Finding::Structural {
+            fact: Fact::DocumentedFieldUnit {
+                message: subject,
+                label: "gateTime".into(),
+                unit: "milliseconds since the Mission epoch".into(),
+            }
+        }
+    );
+    let evidence = |text: &str| {
+        let start = source.find(text).unwrap();
+        format!("evidence:{start}:{}", start + text.len())
+    };
+    assert_eq!(
+        record.evidence,
+        BTreeSet::from([
+            evidence("Gate Time (gateTime)Time in milliseconds since the Mission epoch."),
+            evidence("gateTime="),
+        ])
+    );
+    let stamp = format!("entity:{}", source.find("STAMP").unwrap());
+    let owner = message_formalization::subject(&stamp);
+    let observed = records_for(&stamp);
+    let record = &observed[&format!("{owner}:source_field_unit:tick")];
+    assert!(
+        matches!(&record.finding, Finding::Structural { fact: Fact::DocumentedFieldUnit{message,label,unit} }
+        if message==&owner && label=="tick" && unit=="milliseconds since the Mission epoch")
+    );
+    assert!(record.evidence.contains(&evidence("int count; decimal tick (Mission milliseconds) tick in milliseconds since the Mission epoch.")));
+    assert_eq!(observed.len(), 1);
+    let period = format!("entity:{}", source.find("PERIOD").unwrap());
+    let owner = message_formalization::subject(&period);
+    let measured = records_for(&period);
+    let record = &measured[&format!("{owner}:source_named_unit:cadence")];
+    assert!(
+        matches!(&record.finding, Finding::Structural { fact: Fact::DocumentedFieldUnit{message,label,unit} }
+        if message==&owner && label=="cadence" && unit=="milliseconds")
+    );
+    assert_eq!(record.evidence.len(), 3);
+    assert!(
+        record
+            .evidence
+            .contains(&evidence("Sampling interval (cadence)"))
+    );
+    for modified in [
+        "Interval (in minutes) between samples when the clock is stable.",
+        "Interval (in seconds) between samples. Accelerated mode uses milliseconds.",
+        "Interval (in seconds) between samples. This scale is historical.",
+        "Interval (in seconds) between samples only while enabled.",
+        "Interval (in seconds) between samples or in hours.",
+        "Example: Interval (in seconds) between samples.",
+    ] {
+        assert!(message_payload_quality::continued_time_unit(modified).is_none());
+    }
+    for label in ["OTHER", "MIXED", "CONFLICT", "FOREIGN", "ILLUSTRATION"] {
+        assert!(records_for(&format!("entity:{}", source.find(label).unwrap())).is_empty());
+    }
+}
+
+#[test]
 fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_cell_ids() {
     use crate::workflows::message_semantics::{Fact, Finding};
     let source = "# Operations
@@ -510,60 +645,65 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
 <tr><td>Apply</td><td>These values should match the number of input and output channels configured in ‘Setup’. When the sender issues a ‘Apply’, the receiver immediately responds with a ‘apply’.</td></tr>
 <tr><td>apply</td><td>Apply result.</td></tr>
 <tr><td>Print</td><td>In this example, the values should match the number of channels configured in ‘Setup’.</td></tr>
-<tr><td>Track</td><td>Configure rate.</td><td>reportInterval=&lt;integer&gt;</td></tr>
-<tr><td>track</td><td>The reporting interval of this message from Receiver is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
-<tr><td>Copy</td><td>Example: This is a sample. The reporting interval of this message is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td rowspan=\"3\">Track</td><td>The monitor will report back with information in the ‘track’ message. If no sampling interval (reportInterval) is specified, the monitor will report back only once.</td><td></td></tr>
+<tr><td>Sampling interval (reportInterval)</td><td>reportInterval=&lt;integer&gt;</td></tr>
+<tr><td>Interval (in minutes) between samples. These readings are reported by the monitor with the ‘track’ message. If this parameter is omitted, the monitor will respond only once.</td><td></td></tr>
+<tr><td>track</td><td>Values use precision 0.25.The reporting interval of this message from Receiver is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
+<tr><td>Copy</td><td>Example: This is a sample.The reporting interval of this message is configured with the ‘reportInterval’ parameter of the ‘Track’ command.</td></tr>
 <tr><td>Other</td><td>The reporting interval of this message is configured with the ‘reportinterval’ parameter of the ‘Track’ command.</td></tr>
 </table>
 # Examples
 <table><tr><td>run</td><td>Illustrative duplicate.</td></tr></table>";
-    let (graph, _) = graph(
-        source,
-        &[
-            "Run", "run", "RUN", "Setup", "Apply", "apply", "Print", "Track", "track", "Copy",
-            "Other",
-        ],
-    );
-    let index = message_projection::project(&graph);
-    let mut ir = SemanticIr {
-        document: Document {
-            name: "test.md".into(),
-            source_fingerprint: String::new(),
-            source_bytes: source.len(),
-        },
-        schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
-        graph,
-        message_index: Some(index),
-        message_semantics: BTreeMap::new(),
-    };
-    for (entity, message) in ir.message_index.iter().flatten() {
-        let subject = message_formalization::subject(entity);
-        let evidence = ir
-            .graph
-            .nodes
-            .iter()
-            .find_map(|node| match &node.data {
-                NodeData::Declaration { alternatives, .. }
-                    if message.declarations.contains(&node.id) =>
-                {
-                    Some(alternatives[0].declaration_evidence.clone())
-                }
-                _ => None,
-            })
-            .unwrap();
-        ir.message_semantics.insert(
-            format!("{subject}:operative"),
-            Record {
-                evidence: BTreeSet::from([evidence]),
-                requires: BTreeSet::new(),
-                finding: Finding::ModelSupported {
-                    fact: Fact::OperativeDefinition { message: subject },
-                },
-            },
+    let derive = |source: &str| {
+        let (graph, _) = graph(
+            source,
+            &[
+                "Run", "run", "RUN", "Setup", "Apply", "apply", "Print", "Track", "track", "Copy",
+                "Other",
+            ],
         );
-    }
-    let findings = message_wire::source_relationships(&ir);
-    assert_eq!(findings.len(), 4);
+        let index = message_projection::project(&graph);
+        let mut ir = SemanticIr {
+            document: Document {
+                name: "test.md".into(),
+                source_fingerprint: String::new(),
+                source_bytes: source.len(),
+            },
+            schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
+            graph,
+            message_index: Some(index),
+            message_semantics: BTreeMap::new(),
+        };
+        for (entity, message) in ir.message_index.iter().flatten() {
+            let subject = message_formalization::subject(entity);
+            let evidence = ir
+                .graph
+                .nodes
+                .iter()
+                .find_map(|node| match &node.data {
+                    NodeData::Declaration { alternatives, .. }
+                        if message.declarations.contains(&node.id) =>
+                    {
+                        Some(alternatives[0].declaration_evidence.clone())
+                    }
+                    _ => None,
+                })
+                .unwrap();
+            ir.message_semantics.insert(
+                format!("{subject}:operative"),
+                Record {
+                    evidence: BTreeSet::from([evidence]),
+                    requires: BTreeSet::new(),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::OperativeDefinition { message: subject },
+                    },
+                },
+            );
+        }
+        message_wire::source_relationships(&ir)
+    };
+    let findings = derive(source);
+    assert_eq!(findings.len(), 5);
     let request =
         message_formalization::subject(&format!("entity:{}", source.find("Run</td>").unwrap()));
     let response =
@@ -611,8 +751,70 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
                 }
         })
         .unwrap();
+    let evidence = |text: &str| {
+        let start = source.find(text).unwrap();
+        format!("evidence:{start}:{}", start + text.len())
+    };
     assert_eq!(found.evidence.len(), 4);
+    assert!(
+        found
+            .evidence
+            .contains(&evidence("reportInterval=&lt;integer&gt;"))
+    );
+    assert!(found.evidence.contains(&evidence("Values use precision 0.25.The reporting interval of this message from Receiver is configured with the ‘reportInterval’ parameter of the ‘Track’ command.")));
     assert_eq!(found.requires.len(), 4);
+    let response = &findings[&format!(
+        "{}:single_response_on_omission:reportInterval:{}",
+        subject("Track</td>"),
+        subject("track</td>").trim_start_matches("message_semantic:")
+    )];
+    let fact = serde_json::to_value(&response.finding).unwrap();
+    assert_eq!(
+        fact["fact"],
+        serde_json::json!({"kind":"single_response_on_omission",
+        "request":subject("Track</td>"), "key":"reportInterval", "response":subject("track</td>")})
+    );
+    assert!(response.evidence.contains(&evidence("Interval (in minutes) between samples. These readings are reported by the monitor with the ‘track’ message. If this parameter is omitted, the monitor will respond only once.")));
+    assert!(found.evidence.is_subset(&response.evidence));
+    for changed in [
+        source.replace("with the ‘track’ message.", "with the ‘Track’ message."),
+        source.replace(
+            "The monitor will report back",
+            "When sampling is active, the following rules apply. The monitor will report back",
+        ),
+        source.replace(
+            "the monitor will respond only once.",
+            "the monitor will respond twice.",
+        ),
+        source.replace(
+            "(reportInterval) is specified,",
+            "(reportinterval) is specified,",
+        ),
+        source.replace(
+            "These readings are reported by the monitor",
+            "These readings are reported by the relay",
+        ),
+        source.replace(
+            "Interval (in minutes) between samples.",
+            "Unrelated quantity.",
+        ),
+        source.replace(
+            "The monitor will report back with information",
+            "Example: The monitor will report back with information",
+        ),
+    ] {
+        let rejected = derive(&changed);
+        assert!(
+            rejected
+                .keys()
+                .all(|id| !id.contains(":single_response_on_omission:"))
+        );
+        assert!(
+            rejected
+                .keys()
+                .any(|id| id.contains(":relationship:controls_period_of:"))
+        );
+    }
 }
 
 #[test]
@@ -1262,9 +1464,11 @@ fn printed_meanings_require_the_same_closed_domain_and_matching_owned_cells() {
 
 #[test]
 fn keyed_domain_lists_retain_case_disagreements_and_original_member_cells() {
-    fn check(spelling: &str, member: &str, expected: &[&str]) {
+    fn check(spelling: &str, member: &str, wire_rows: usize, expected: &[&str]) {
+        use crate::workflows::message_semantics::{Fact, Finding};
+
         let source = format!(
-            "# Telemetry\n<table><tr><th>Command</th><th>Description</th><th>Fields</th></tr><tr><td rowspan=\"2\">SYNC</td><td>Mode (mode) choices are,slow = reduced</td><td rowspan=\"2\">mode=where 'speed' may be,{{slow,{spelling}}}</td></tr><tr><td>{member} = accelerated</td></tr></table>"
+            "# Telemetry\n<table><tr><th>Command</th><th>Description</th><th>Fields</th></tr><tr><td rowspan=\"2\">SYNC</td><td>Mode (mode) choices are,slow = reduced</td><td rowspan=\"{wire_rows}\">mode=where 'speed' may be,{{slow,{spelling}}}</td></tr><tr><td>{member} = accelerated</td></tr></table>"
         );
         let (graph, _) = graph(&source, &["SYNC"]);
         let index = message_projection::project(&graph);
@@ -1281,23 +1485,53 @@ fn keyed_domain_lists_retain_case_disagreements_and_original_member_cells() {
         let operative = Record {
             requires: [subject.clone()].into(),
             evidence: BTreeSet::new(),
-            finding: crate::workflows::message_semantics::Finding::ModelSupported {
-                fact: crate::workflows::message_semantics::Fact::OperativeDefinition {
+            finding: Finding::ModelSupported {
+                fact: Fact::OperativeDefinition {
                     message: subject.clone(),
                 },
             },
         };
         let facts = catalogue.named_source_records(projection, &subject, &[(id, operative)].into());
-        let published = facts.get(&format!("{subject}:source_named_domain:mode"));
+        let domain = format!("{subject}:source_named_domain:mode");
+        let published = facts.get(&domain);
+        let meanings = facts.get(&format!("{subject}:source_named_meanings:mode"));
         if spelling == member {
             let record = published.expect("a consistent domain survives an incomplete payload");
-            assert!(
-                matches!(&record.finding, crate::workflows::message_semantics::Finding::Structural {
-                    fact: crate::workflows::message_semantics::Fact::NamedValueDomain { key, values,.. } } if key=="mode" && values.contains(spelling))
-            );
+            assert!(matches!(&record.finding, Finding::Structural {
+                    fact: Fact::NamedValueDomain { key, values,.. } } if key=="mode" && values.contains(spelling)));
             assert!(record.evidence.len() >= 3);
         } else {
             assert!(published.is_none());
+        }
+        if spelling == member && wire_rows == 2 {
+            let record =
+                meanings.expect("owned enumeration descriptions survive without a parameter");
+            let proof = [
+                "Mode (mode) choices are,slow = reduced",
+                "fast = accelerated",
+            ]
+            .map(|quote| {
+                let start = source.find(quote).unwrap();
+                message_formalization::evidence_id(&(start..start + quote.len()))
+            });
+            assert_eq!(record.evidence, proof.into());
+            assert_eq!(record.requires, [subject.clone(), domain].into());
+            assert_eq!(
+                record.finding,
+                Finding::Structural {
+                    fact: Fact::NamedValueMeanings {
+                        message: subject,
+                        key: "mode".into(),
+                        labels: [
+                            ("fast".into(), "accelerated".into()),
+                            ("slow".into(), "reduced".into())
+                        ]
+                        .into(),
+                    }
+                }
+            );
+        } else {
+            assert!(meanings.is_none());
         }
         let witnesses = &domains["mode"];
         assert!(
@@ -1316,9 +1550,10 @@ fn keyed_domain_lists_retain_case_disagreements_and_original_member_cells() {
             expected.iter().copied().collect()
         );
     }
-    check("fast", "fast", &["slow", "fast"]);
-    check("Fast", "fast", &["slow", "fast"]);
-    check("fast", "unrelated", &[]);
+    check("fast", "fast", 2, &["slow", "fast"]);
+    check("Fast", "fast", 2, &["slow", "fast"]);
+    check("fast", "fast", 1, &["slow", "fast"]);
+    check("fast", "unrelated", 2, &[]);
 }
 
 #[test]
@@ -1433,4 +1668,249 @@ fn assigned_optional_group_cannot_satisfy_the_minimum_positional_count() {
         )
         .contains("phase")
     );
+}
+
+#[test]
+fn supplemental_property_ownership_requires_a_unique_reviewed_definition_and_corroborating_facts() {
+    fn check(rows: &str, prose: &str) -> (String, serde_json::Value) {
+        let source = format!(
+            "# Sensor\n\n<table><tr><th>Kind</th><th>Arguments</th></tr>{rows}</table>\n\n# Notes\n\n{prose}\n"
+        );
+        let (mut graph, _) = graph(&source, &["Plot"]);
+        for node in &mut graph.nodes {
+            if let NodeData::Declaration { alternatives, .. } = &mut node.data {
+                alternatives[0].origin = DeclarationOrigin::ReviewedOriginalOperativeRow;
+            }
+        }
+        let index = message_projection::project(&graph);
+        let ir = SemanticIr {
+            schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
+            document: Document {
+                name: "sensor".into(),
+                source_fingerprint: String::new(),
+                source_bytes: source.len(),
+            },
+            message_semantics: BTreeMap::new(),
+            message_index: Some(index),
+            graph,
+        };
+        let catalogue = Catalogue::from_graph(&ir.graph);
+        let result = serde_json::to_value(catalogue.supplemental(&ir, &source)).unwrap();
+        (source, result)
+    }
+    let row = "<tr><td>Plot</td><td>Sensor sends readings to display. int size (cm) and int mass (kg)</td></tr>";
+    let p = "The “Plot” message fields are explained below.\n\nSize in cm\n\nMass in kg";
+    let (source, positive) = check(row, p);
+    let occurrence = &positive[0];
+    assert_eq!(occurrence["status"], "associated");
+    let witnesses = occurrence["witnesses"].as_array().unwrap();
+    assert_eq!(witnesses.len(), 2);
+    for w in witnesses {
+        let original: std::ops::Range<usize> =
+            serde_json::from_value(w["explanation"].clone()).unwrap();
+        assert_eq!(
+            source[original].trim(),
+            format!(
+                "{} in {}",
+                w["label"].as_str().unwrap(),
+                w["unit"].as_str().unwrap()
+            )
+        );
+    }
+    assert_eq!(check(&format!("{row}{row}"), p).1[0]["status"], "ambiguous");
+    let one_field = p.replace("Mass in kg", "SIZE in cm");
+    assert_eq!(check(row, &one_field).1[0]["status"], "uncorroborated");
+    let repeated = format!("{p}\n\nSize in cm");
+    let (source, result) = check(row, &repeated);
+    let size_spans = result[0]["witnesses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["label"] == "Size")
+        .map(|w| {
+            serde_json::from_value::<std::ops::Range<usize>>(w["explanation"].clone()).unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(size_spans.len(), 2);
+    assert_ne!(size_spans[0], size_spans[1]);
+    assert!(
+        size_spans
+            .into_iter()
+            .all(|span| source[span].trim() == "Size in cm")
+    );
+    assert_eq!(
+        check(row, &format!("{p}\n\nSize in mm")).1[0]["status"],
+        "uncorroborated"
+    );
+    assert_eq!(
+        check(row, &p.replace("Plot", "plot")).1[0]["status"],
+        "unassociated"
+    );
+    assert_eq!(
+        check(row, &p.replace("cm", "CM")).1[0]["status"],
+        "uncorroborated"
+    );
+    assert_eq!(
+        check(row, &p.replace("explained below", "sent to printer")).1[0]["status"],
+        "conflicting_direction"
+    );
+    assert_eq!(
+        check(
+            row,
+            &p.replace("fields are explained below", "example follows")
+        )
+        .1[0]["status"],
+        "illustrative"
+    );
+    assert_eq!(
+        check(row, &format!("```\n{p}\n```")).1,
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn an_extracted_prose_reference_is_visible_without_competing_for_declaration_authority() {
+    fn classify(heading: &str, table: &str, note: &str) -> DeclarationRole {
+        let source = format!(
+            "# {heading}\n\n<table><tr><th>Kind</th><th>Purpose</th></tr>{table}</table>\n\n# Notes\n\n{note}\n"
+        );
+        let (mut graph, _) = graph(&source, &["Plot"]);
+        for n in &mut graph.nodes {
+            if let NodeData::Declaration { alternatives, .. } = &mut n.data {
+                alternatives[0].origin = DeclarationOrigin::ReviewedOriginalOperativeRow;
+            }
+        }
+        let span = graph
+            .nodes
+            .iter()
+            .find_map(|n| match &n.data {
+                NodeData::Block {
+                    block_kind: StructuralBlock::Prose,
+                    span,
+                } if source[span.clone()].trim() == note => Some(span.clone()),
+                _ => None,
+            })
+            .unwrap();
+        let loc = source[span.clone()].find("Plot").unwrap() + span.start;
+        let name = loc..loc + 4;
+        for range in [span.clone(), name.clone()] {
+            let id = message_formalization::evidence_id(&range);
+            if !graph.nodes.iter().any(|n| n.id == id) {
+                graph.nodes.push(Node {
+                    id,
+                    data: NodeData::Evidence {
+                        quote: source[range.clone()].to_owned(),
+                        span: range,
+                    },
+                });
+            }
+        }
+        let declaration = declaration_id(DeclarationId(loc));
+        let alternative = DeclarationAlternative {
+            name_evidence: message_formalization::evidence_id(&name),
+            declaration_evidence: message_formalization::evidence_id(&span),
+            name: "Plot".into(),
+            aliases: vec![],
+            category: "message".into(),
+            origin: DeclarationOrigin::ExtractedAssertion,
+        };
+        graph.nodes.push(Node {
+            id: declaration.clone(),
+            data: NodeData::Declaration {
+                alternatives: vec![alternative],
+                identity_conflict: false,
+                category_disagreement: false,
+            },
+        });
+        Catalogue::from_graph(&graph).role(&declaration)
+    }
+    let table = "<tr><td>Plot</td><td>May send asynchronously to the viewer using getArea and getRate.</td></tr>";
+    let quote =
+        "The “Plot” message may send asynchronously to the viewer using getArea and getRate.";
+    assert_eq!(
+        classify("Telemetry", table, quote),
+        DeclarationRole::SupplementalReference
+    );
+    assert_eq!(
+        classify(
+            "Telemetry",
+            table,
+            "The “Plot” message parameters require more explanation."
+        ),
+        DeclarationRole::SupplementalReference
+    );
+    assert_eq!(
+        classify("Telemetry", table, &quote.replace("viewer", "printer")),
+        DeclarationRole::Candidate
+    );
+    assert_eq!(
+        classify("Telemetry", &format!("{table}{table}"), quote),
+        DeclarationRole::Candidate
+    );
+    assert_eq!(
+        classify(
+            "Telemetry",
+            table,
+            "The “Plot” message defines a new sensor request."
+        ),
+        DeclarationRole::Candidate
+    );
+}
+
+#[test]
+fn an_unconditional_decimal_omission_is_published_without_inventing_a_typed_default() {
+    fn check(source: &str) -> (Option<serde_json::Value>, bool) {
+        use crate::workflows::message_semantics::{Fact, Finding};
+        let (graph, _) = graph(source, &["Adjust"]);
+        let index = message_projection::project(&graph);
+        let entity = format!("entity:{}", source.find("Adjust").unwrap());
+        let subject = message_formalization::subject(&entity);
+        let operative = format!("{subject}:operative");
+        let records = [
+            (operative, Record { evidence: BTreeSet::new(), requires: [subject.clone()].into(),
+                finding: Finding::ModelSupported {fact:Fact::OperativeDefinition {message:subject.clone()}} }),
+            (format!("{subject}:gain"), serde_json::from_value(serde_json::json!({
+                "evidence":[],"requires":[subject],"finding":{"status":"model_supported","fact":{
+                    "kind":"parameter","message":subject,"binding":{"kind":"key","name":"gain","separator":"="},
+                    "presence":{"kind":"optional"},"value":{"kind":"logical_decimal"},"unit":null}}
+            })).unwrap()),
+        ].into();
+        let catalogue = Catalogue::from_graph(&graph);
+        let message = &index[&entity];
+        let id = format!("{subject}:source_named_default:gain");
+        let record = catalogue
+            .named_source_records(message, &subject, &records)
+            .get(&id)
+            .map(|r| serde_json::to_value(r).unwrap());
+        let gap = catalogue
+            .contract_gaps(&records, &subject, message)
+            .named_defaults
+            .contains("gain");
+        (record, gap)
+    }
+    let source = "<table><tr><th>Command</th><th>Description</th><th>Fields</th></tr><tr><td>Adjust</td><td>Sensor Gain (gain)A decimal quantity. For any sensor, if the sensor gain is not provided, it will be assumed to be 0.75.</td><td>gain=</td></tr></table>";
+    let (record, gap) = check(source);
+    let r = record.unwrap();
+    assert_eq!(r["finding"]["fact"]["spelling"], "0.75");
+    assert_eq!(r["finding"]["status"], "structural");
+    for snippet in ["Sensor Gain (gain)", "gain="] {
+        assert!(r["evidence"].as_array().unwrap().iter().any(|e| {
+            let at: Vec<_> = e
+                .as_str()
+                .unwrap()
+                .split(':')
+                .skip(1)
+                .map(|s| s.parse::<usize>().unwrap())
+                .collect();
+            source[at[0]..at[1]].contains(snippet)
+        }));
+    }
+    assert!(gap);
+    for other in [source.replace("For any sensor", "In special cases"),
+                  source.replace("if the sensor gain", "if the channel gain"),
+                  source.replace("gain=</td>", "Gain=</td>"),
+                  source.replace("0.75.", "0.75 unless calibrated."),
+                  source.replace("0.75.", "0.75. For any sensor, if the sensor gain is not provided, it will be assumed to be 0.25.") ] {
+        assert!(check(&other).0.is_none(), "{other}");
+    }
 }

@@ -25,11 +25,12 @@ use message_projection::MessageProjection;
 mod message_batch;
 mod message_examples;
 mod message_json;
-mod message_payload_cardinality;
+pub(super) mod message_payload_cardinality;
 mod message_payload_composition;
 mod message_payload_quality;
 mod message_rust_crate;
 mod message_rust_module;
+mod source_plan_comparison;
 pub use message_batch::generate_message_batch;
 pub(super) use message_json::generate_collection;
 pub use message_json::{
@@ -111,6 +112,9 @@ const PACKET_STREAM_CODEC_SCHEMA_VERSION: u32 = 12;
 const TYPED_RELATIONSHIP_SCHEMA_VERSION: u32 = 13;
 const COMPLEX_PAYLOAD_SCHEMA_VERSION: u32 = 14;
 const FIELD_QUALIFICATIONS_SCHEMA_VERSION: u32 = 15;
+const SUPPLEMENTAL_PROPERTY_SCHEMA_VERSION: u32 = 16;
+const NAMED_VALUE_MEANINGS_SCHEMA_VERSION: u32 = 17;
+const CONDITIONAL_RESPONSE_SCHEMA_VERSION: u32 = 18;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2326,6 +2330,9 @@ impl SemanticIr {
             (false, true) => SCHEMA_VERSION,
             (false, false) => MESSAGE_SCHEMA_VERSION,
             (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::SingleResponseOnOmission {..} })) => CONDITIONAL_RESPONSE_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::NamedValueMeanings {..} })) => NAMED_VALUE_MEANINGS_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::DocumentedFieldUnit {..} | Fact::AsynchronousSendPermitted {..} })) => SUPPLEMENTAL_PROPERTY_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|record| matches!(record.finding, Finding::Structural {fact:Fact::EnumerationMeanings {..} | Fact::NamedValueDomain {..}})) => FIELD_QUALIFICATIONS_SCHEMA_VERSION,
             (true, false)
                 if self.message_semantics.values().any(|record| {
@@ -2603,21 +2610,52 @@ impl SemanticIr {
                     || id.ends_with(message_payload_quality::TIME_QUANTITY)
                     || id.ends_with(":source_enumeration_meanings")
                     || id.contains(":source_named_domain:")
+                    || id.contains(":source_named_meanings:")
                     || id.contains(":source_named_default:")
+                    || id.contains(":source_named_unit:")
+                    || id.contains(":source_field_unit:")
                     || id.contains(":source_named_group:")
                     || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
+        let mut supplemental_records = None;
         let mut example_observations = None;
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if id.contains(":supplemental:")
+                || !id.contains(":source_named_unit:")
+                    && !id.contains(":source_field_unit:")
+                    && matches!(
+                        record.finding.supported_fact(),
+                        Some(
+                            Fact::DocumentedFieldUnit { .. }
+                                | Fact::AsynchronousSendPermitted { .. }
+                        )
+                    )
+            {
+                let expected = supplemental_records.get_or_insert_with(|| {
+                    message_catalogue::Catalogue::from_graph(&self.graph)
+                        .supplemental(self, source)
+                        .into_iter()
+                        .flat_map(|association| association.records(self))
+                        .collect::<BTreeMap<_, _>>()
+                });
+                if expected.get(id) != Some(record) {
+                    return Err(format!(
+                        "Invalid supplemental property or corroborating evidence for {id}"
+                    ));
+                }
+                continue;
+            }
             if id.contains(":source_named_domain:")
                 || matches!(
                     record.finding.supported_fact(),
-                    Some(Fact::NamedValueDomain { .. })
+                    Some(Fact::NamedValueDomain { .. } | Fact::NamedValueMeanings { .. })
                 )
                 || id.contains(":source_named_default:")
+                || id.contains(":source_named_unit:")
+                || id.contains(":source_field_unit:")
                 || id.contains(":source_named_group:")
                 || matches!(
                     record.finding,
@@ -2625,12 +2663,16 @@ impl SemanticIr {
                         fact: Fact::NamedOmissionDefault { .. }
                             | Fact::NamedPresenceGroup { .. }
                             | Fact::NamedValueDomain { .. }
+                            | Fact::NamedValueMeanings { .. }
                     }
                 )
             {
                 let expected = id
                     .rsplit_once(":source_named_default:")
+                    .or_else(|| id.rsplit_once(":source_named_unit:"))
+                    .or_else(|| id.rsplit_once(":source_field_unit:"))
                     .or_else(|| id.rsplit_once(":source_named_domain:"))
+                    .or_else(|| id.rsplit_once(":source_named_meanings:"))
                     .or_else(|| id.rsplit_once(":source_named_group:"))
                     .and_then(|(subject, _)| {
                         let entry = index.get(subject.strip_prefix("message_semantic:")?)?;
@@ -2641,7 +2683,7 @@ impl SemanticIr {
                     });
                 if expected.as_ref() != Some(record) {
                     return Err(format!(
-                        "Invalid named field domain, omission or group witness for {id}"
+                        "Invalid named field domain, meaning, omission, unit or group witness for {id}"
                     ));
                 }
                 continue;
@@ -2793,6 +2835,27 @@ impl SemanticIr {
                     return Err(format!(
                         "Invalid original payload obligation witnesses for {id}"
                     ));
+                }
+                continue;
+            }
+            if id.contains(":single_response_on_omission:")
+                || matches!(
+                    &record.finding,
+                    Finding::Reviewed {
+                        fact: Fact::SingleResponseOnOmission { .. }
+                    } | Finding::ModelSupported {
+                        fact: Fact::SingleResponseOnOmission { .. }
+                    } | Finding::Structural {
+                        fact: Fact::SingleResponseOnOmission { .. }
+                    }
+                )
+            {
+                if source_relationships
+                    .get_or_insert_with(|| message_wire::source_relationships(self))
+                    .get(id)
+                    != Some(record)
+                {
+                    return Err(format!("Invalid source-scoped conditional response {id}"));
                 }
                 continue;
             }
@@ -3694,6 +3757,26 @@ impl SemanticIr {
             })
             .collect::<Vec<_>>();
         self.message_semantics.extend(presence_issues);
+        let mut original = BTreeMap::new();
+        let mut supplemental = BTreeMap::new();
+        for association in catalogue.supplemental(self, source) {
+            let records = association.records(self);
+            if !records.is_empty() {
+                for span in association.spans() {
+                    let id = message_formalization::evidence_id(span);
+                    original.entry(id.clone()).or_insert_with(|| Node {
+                        id,
+                        data: NodeData::Evidence {
+                            span: span.clone(),
+                            quote: source[span.clone()].to_owned(),
+                        },
+                    });
+                }
+                supplemental.extend(records);
+            }
+        }
+        self.message_semantics.extend(supplemental);
+        self.add_formalization_evidence(original);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
     }

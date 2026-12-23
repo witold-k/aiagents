@@ -761,6 +761,7 @@ fn rejected_merged_caption_uses_exact_neighboring_header_cells_and_reviews_the_n
         progress.reviews.insert(
             key.into(),
             ReviewReceipt {
+                planned_name: None,
                 table_span: Some(tables[n].source_span.clone()),
                 row_span: None,
                 candidate_row_spans: vec![],
@@ -772,6 +773,7 @@ fn rejected_merged_caption_uses_exact_neighboring_header_cells_and_reviews_the_n
     progress.reviews.insert(
         "allocated_peer_row".into(),
         ReviewReceipt {
+            planned_name: None,
             table_span: Some(tables[0].source_span.clone()),
             row_span: Some(body_rows(&tables[0]).next().unwrap().source.span.clone()),
             candidate_row_spans: vec![],
@@ -1074,4 +1076,431 @@ fn an_allocated_row_title_requires_an_independent_case_sensitive_wire_choice() {
         .unwrap();
         assert_eq!((admitted, wire_reviews), (expected, comparisons));
     }
+}
+
+#[test]
+fn corroborated_fragment_can_reopen_a_negative_broad_row_review() {
+    let source = concat!(
+        "# Operations\n\nTable 4. Events from sensor\n\n",
+        "| Symbol | Purpose | Count | Arguments |\n| --- | --- | --- | --- |\n",
+        "| FIRST | Begin | 1 | int size |\n\n",
+        "Table 4. Events from sensor (continued)\n\n",
+        "| Symbol Purpose | Count Arguments |\n| --- | --- |\n",
+        "| prior detail | tail=4 |\n",
+        "| K9 Report active link | 2 int cycles |\n",
+        "| Target can be one of | string Channel: X, |\n",
+        "| the two paths | or Z (example \"K9 42 Z\") |\n",
+        "| NEXT Stop link | 1 int delay |\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let peer = CaptionPeer {
+        peer: &tables[0],
+        table: &tables[1],
+        column: 0,
+    };
+    let mut admitted = Vec::new();
+    recover_caption_rows(
+        &EntityRegistry::default(),
+        &analysis,
+        &tables,
+        &[peer],
+        &mut admitted,
+        |prompt, context| {
+            let context: serde_json::Value = serde_json::from_str(context).unwrap();
+            Ok::<_, ()>(
+                if prompt == CONFIRM_CAPTION_ROW && context["proposed_name"] == "K9" {
+                    let fragments = context["fragmented_entry"]["cells"].as_array().unwrap();
+                    let quotes: Vec<_> = fragments
+                        .iter()
+                        .map(|cell| {
+                            let span: std::ops::Range<usize> =
+                                serde_json::from_value(cell["span"].clone()).unwrap();
+                            assert_eq!(source.get(span), cell["quote"].as_str());
+                            cell["quote"].as_str().unwrap()
+                        })
+                        .collect();
+                    assert!(quotes.contains(&"string Channel: X,"));
+                    assert!(quotes.contains(&"or Z (example \"K9 42 Z\")"));
+                    assert!(
+                        !quotes
+                            .iter()
+                            .any(|text| text.contains("NEXT") || text.contains("prior"))
+                    );
+                    Authority::OperativeRow { name: "K9".into() }
+                } else {
+                    Authority::Other
+                },
+            )
+        },
+    )
+    .unwrap();
+    assert_eq!(admitted.len(), 1);
+    assert_eq!(admitted[0].name.offset, source.find("K9 Report").unwrap());
+    assert!(admitted[0].operative_row_review);
+}
+
+#[test]
+fn original_inventory_repairs_an_equal_count_substitution_after_adverse_table_discovery() {
+    let source = "# Station allocations from kiln to display\n\n| Purpose | Notice | Arguments |\n| --- | --- | --- |\n| report level | Va:2 | int level |\n| reserved | vA:2 | |\n| Purpose | Notice | Arguments |\n\n## Examples\n\n```text\nVa:2 40\nONLY_EXAMPLE 2\n```\n\n# Opposite direction\n\nThe `Va:2` message fields are explained below.\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let plan = inventory::Inventory::build(&analysis, &tables);
+    for o in &plan.occurrences {
+        assert_eq!(&source[o.span.clone()], o.token);
+    }
+    let candidates: Vec<_> = plan
+        .occurrences
+        .iter()
+        .filter(|o| o.role == inventory::Role::DeclarationCandidate)
+        .collect();
+    assert_eq!(candidates.len(), 1);
+    let expected = candidates[0];
+    assert_eq!(expected.token, "Va:2");
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "vA:2" && o.role == inventory::Role::Reserved)
+    );
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "Va:2" && o.role == inventory::Role::SupplementalReference)
+    );
+    let registry = EntityRegistry::default();
+    let mut admitted = discover_with(&registry, &tables, &analysis, usize::MAX, 6, |_, _| {
+        Ok::<_, ()>(Authority::Other)
+    })
+    .unwrap();
+    assert!(admitted.is_empty());
+    let wrong = BTreeSet::from([(
+        source.find("ONLY_EXAMPLE").unwrap(),
+        "ONLY_EXAMPLE".to_owned(),
+    )]);
+    assert_eq!(wrong.len(), candidates.len());
+    let mut calls = 0;
+    reconcile_inventory(
+        &plan,
+        source,
+        &registry,
+        &wrong,
+        &mut admitted,
+        |prompt, context| {
+            calls += 1;
+            assert_eq!(prompt, REVIEW_MISSING_OCCURRENCE);
+            let request: serde_json::Value = serde_json::from_str(context).unwrap();
+            assert_eq!(request["proposed_name"], "Va:2");
+            assert_eq!(
+                request["original_identifier"]["span"]["start"],
+                expected.span.start
+            );
+            assert!(
+                request["declaration_row"]["quote"]
+                    .as_str()
+                    .unwrap()
+                    .contains("int level")
+            );
+            assert!(!context.contains("ONLY_EXAMPLE"));
+            Ok::<_, ()>(Authority::OperativeRow {
+                name: "Va:2".into(),
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!((calls, admitted.len()), (1, 1));
+    assert_eq!(admitted[0].name.offset, expected.span.start);
+    assert!(admitted[0].operative_row_review);
+    reconcile_inventory(
+        &plan,
+        source,
+        &registry,
+        &wrong,
+        &mut admitted,
+        |_, _| -> Result<Authority, ()> { panic!("repeated established work") },
+    )
+    .unwrap();
+    let mut rejected = Vec::new();
+    reconcile_inventory(&plan, source, &registry, &wrong, &mut rejected, |_, _| {
+        Ok::<_, ()>(Authority::OperativeRow {
+            name: "va:2".into(),
+        })
+    })
+    .unwrap();
+    assert!(rejected.is_empty());
+}
+
+#[test]
+fn source_inventory_preserves_homonyms_and_prose_without_inventing_a_declaration() {
+    let source = "# Input from sensor to desk\n\n| Code | Event |\n| --- | --- |\n| 12 | Pulse.z |\n\n# Output from desk to sensor\n\n| Code | Event |\n| --- | --- |\n| 21 | Pulse.z |\n\n# Transcript examples\n\n```\nPulse.z 3\n```\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let definitions: Vec<_> = plan
+        .occurrences
+        .iter()
+        .filter(|o| o.role == inventory::Role::DeclarationCandidate)
+        .collect();
+    assert_eq!(definitions.len(), 2);
+    assert_eq!(definitions[0].token, definitions[1].token);
+    assert_ne!(definitions[0].span, definitions[1].span);
+    assert_ne!(definitions[0].heading_path, definitions[1].heading_path);
+    assert!(!definitions.iter().any(|d| d.actionable()));
+    let prose = "# Gateway\n\nThe “x.91” request shall carry its sample count.\n\n# Examples\n\n```\nx.92 2\n```\n";
+    let analysis = DocumentAnalysis::parse(prose);
+    let plan = inventory::Inventory::build(&analysis, &[]);
+    let found: Vec<_> = plan
+        .occurrences
+        .iter()
+        .filter(|o| o.role == inventory::Role::DeclarationCandidate)
+        .collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].token, "x.91");
+    assert!(found[0].table.is_none());
+    assert!(!plan.occurrences.iter().any(|o| o.actionable()));
+}
+
+#[test]
+fn a_shared_example_can_only_corroborate_one_scoped_declaration_occurrence() {
+    let source = "# North channel\n\n| Code | Event |\n| --- | --- |\n| 12 | Pulse.z |\n| 14 | Pulse.z |\n\n## Examples\n\n```\nPulse.z 3\n```\n\n# South channel\n\n| Code | Event |\n| --- | --- |\n| 21 | Pulse.z |\n\n## Examples\n\n```\nPulse.z 99\n```\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let candidates: Vec<_> = plan
+        .occurrences
+        .iter()
+        .filter(|o| o.role == inventory::Role::DeclarationCandidate)
+        .collect();
+    assert_eq!(candidates.len(), 3);
+    assert!(!candidates[0].actionable() && !candidates[1].actionable());
+    for candidate in &candidates[..2] {
+        let [ambiguous] = candidate.ambiguously_scoped_examples.as_slice() else {
+            panic!("each candidate should retain the ambiguous example");
+        };
+        assert_eq!(&source[ambiguous.clone()], "Pulse.z 3\n");
+    }
+    assert!(candidates[2].ambiguously_scoped_examples.is_empty());
+    assert!(candidates[2].actionable());
+    let context = candidates[2].context(source).unwrap();
+    let context: serde_json::Value = serde_json::from_str(&context).unwrap();
+    assert_eq!(context["illustrative_use_only"]["quote"], "Pulse.z 99\n");
+    assert_eq!(
+        plan.occurrences
+            .iter()
+            .filter(|o| o.role == inventory::Role::Example)
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn a_history_heading_above_the_current_catalogue_does_not_hide_its_declarations() {
+    let source = "# Change history\n\n## Old revisions\n\n| Command | Update |\n| --- | --- |\n| Past | withdrawn |\n\n## Active requests\n\n| Identifier | Payload |\n| --- | --- |\n| lvl.A | int level |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "lvl.A" && o.role == inventory::Role::DeclarationCandidate)
+    );
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "Past" && o.role == inventory::Role::Historical)
+    );
+}
+
+#[test]
+fn an_example_introduction_cannot_supply_a_selector_for_a_parameter_continuation() {
+    let source = "# Current messages\n\n| Type Description | Fields |\n| --- | --- |\n| The seventh operand identifies the channel | int channel |\n\n## Examples\n\nThe controller shall send its reports.\n\n```text\nThe example uses a sample report\n```\n\n## Semantics\n\nThe “Other” command conveys a reading. The device must be ready.\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    assert!(!plan.occurrences.iter().any(|o| o.actionable()));
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "The" && o.table.is_some() && o.role == inventory::Role::Uncertain)
+    );
+    assert!(
+        plan.occurrences
+            .iter()
+            .any(|o| o.token == "Other" && o.role == inventory::Role::SupplementalReference)
+    );
+}
+
+#[test]
+fn the_pre_extraction_plan_locates_a_printed_minimum_without_assuming_an_upper_bound() {
+    let source = "# Framing rules\n\nFrames end with a newline.\n\n# Commands sent by sensor\n\n| Command | Field count | Meaning |\n| --- | --- | --- |\n| gain.7 | 2(minimum) | Adjust the sensor. |\n| gain.8 | 4 | Four operands are illustrated. |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let framing = plan
+        .sections
+        .iter()
+        .find(|s| s.possible_roles.contains(&"shared_syntax"))
+        .unwrap();
+    assert_eq!(source[framing.heading.clone()].trim(), "# Framing rules");
+    assert!(source[framing.local_content.clone()].contains("Frames end with a newline."));
+    let entry = plan
+        .occurrences
+        .iter()
+        .find(|o| o.token == "gain.7")
+        .unwrap();
+    let json = serde_json::to_value(entry).unwrap();
+    let count = &json["printed_bounds"][0];
+    assert_eq!(count["bound"], serde_json::json!({"minimum":2}));
+    for (field, text) in [("heading", "Field count"), ("cell", "2(minimum)")] {
+        let span: std::ops::Range<usize> = serde_json::from_value(count[field].clone()).unwrap();
+        assert_eq!(&source[span], text);
+    }
+    let plain = plan
+        .occurrences
+        .iter()
+        .find(|o| o.token == "gain.8")
+        .unwrap();
+    assert!(
+        serde_json::to_value(plain)
+            .unwrap()
+            .get("printed_bounds")
+            .is_none()
+    );
+}
+
+#[test]
+fn the_focused_authority_question_follows_a_unique_caption_without_erasing_local_counterevidence() {
+    fn witnesses(source: &str) -> serde_json::Value {
+        let analysis = DocumentAnalysis::parse(source);
+        let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+        let target = plan
+            .occurrences
+            .iter()
+            .find(|r| r.token == "Mx9" && r.table.is_some())
+            .unwrap();
+        serde_json::from_str(&target.context(source).unwrap()).unwrap()
+    }
+    let source = "# Revisions\n\n## 3 Device Notices\n\nTable 4-2. Device Notices\n\n| Command | Contents |\n| --- | --- |\n| Poll | Read a sample |\n\n## aa - zz Reserved\n\nTable 4-2. Device Notices (continued)\n\n| Command | Contents |\n| --- | --- |\n| Mx9 | Read a status word |\n\n## Examples from sensor to desk\n\n```\nMx9 4\n```\n";
+    let context = witnesses(source);
+    let origin = context["unique_original_catalogue_heading_caption_and_header"]
+        .as_array()
+        .unwrap();
+    assert_eq!(origin.len(), 3);
+    assert_eq!(origin[0]["quote"], "## 3 Device Notices");
+    assert_eq!(origin[1]["quote"], "Table 4-2. Device Notices");
+    assert!(
+        origin[2]["quote"]
+            .as_str()
+            .unwrap()
+            .contains("| Command | Contents |")
+    );
+    assert_eq!(
+        context["example_section_for_direction_only"]["quote"],
+        "## Examples from sensor to desk"
+    );
+    assert!(
+        context["local_heading_path"]
+            .to_string()
+            .contains("Reserved")
+    );
+    let ambiguous = witnesses(&source.replace("## aa - zz Reserved", "## Different channel"));
+    assert_eq!(
+        ambiguous["unique_original_catalogue_heading_caption_and_header"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn changing_an_owned_cell_invalidates_only_its_focused_review() {
+    fn keys(source: &str) -> BTreeMap<String, String> {
+        let analysis = DocumentAnalysis::parse(source);
+        let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+        plan.occurrences
+            .iter()
+            .filter(|occurrence| occurrence.actionable())
+            .map(|occurrence| {
+                let context = occurrence.context(source).unwrap();
+                (
+                    occurrence.token.to_owned(),
+                    extraction_fingerprint(&context, &[REVIEW_MISSING_OCCURRENCE, "model", "512"]),
+                )
+            })
+            .collect()
+    }
+    let source = "# Station commands\n\n| Command | Contents |\n| --- | --- |\n| Az.1 | Read a rate |\n\n# Sensor notices\n\n| Notice | Contents |\n| --- | --- |\n| bZ.2 | Read a code |\n\n## Examples\n\n```text\nAz.1 3\nbZ.2 4\n```\n";
+    let before = keys(source);
+    assert_eq!(before.len(), 2);
+    assert_eq!(keys(source), before);
+    let revised = keys(&source.replace("a rate", "a gain"));
+    assert_ne!(before["Az.1"], revised["Az.1"]);
+    assert_eq!(before["bZ.2"], revised["bZ.2"]);
+}
+
+#[test]
+fn the_source_audit_keeps_disputed_self_descriptions_inside_their_own_entry() {
+    let source = "# Station command definitions\n\n<table><tr><th>Command</th><th>Description</th></tr>\n<tr><td rowspan=\"2\">Sta.1</td><td>Report the interval.</td></tr>\n<tr><td>The Sta.l command parameter is a duration.</td></tr>\n<tr><td>Rate</td><td>The “Rate” command parameter is a number.</td></tr>\n<tr><td>Span</td><td>See the Sta.l command parameter for units.</td></tr></table>\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let entries: BTreeMap<_, _> = plan
+        .occurrences
+        .iter()
+        .filter(|o| o.role == inventory::Role::DeclarationCandidate)
+        .map(|o| (o.token, serde_json::to_value(o).unwrap()))
+        .collect();
+    let disputed = &entries["Sta.1"]["other_spelling_in_owned_field_description"];
+    assert_eq!(disputed.as_array().unwrap().len(), 1);
+    let at = source.find("Sta.l command").unwrap();
+    assert_eq!(
+        disputed[0]["name"],
+        serde_json::json!({"start":at, "end":at+5})
+    );
+    let cell: std::ops::Range<usize> =
+        serde_json::from_value(disputed[0]["field_description"].clone()).unwrap();
+    assert_eq!(&source[cell], "The Sta.l command parameter is a duration.");
+    assert!(
+        entries["Rate"]
+            .get("other_spelling_in_owned_field_description")
+            .is_none()
+    );
+    assert!(
+        entries["Span"]
+            .get("other_spelling_in_owned_field_description")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_large_owned_continuation_does_not_hide_an_independently_reviewable_declaration() {
+    let source = format!(
+        "# Command definitions\n\n<table><tr><th>Command</th><th>Description</th></tr>\n<tr><td rowspan=\"3\">Mx.Z</td><td>Report a duration.</td></tr>\n<tr><td>{}</td></tr>\n<tr><td>Final owned note.</td></tr>\n<tr><td>Next.Z</td><td>Neighboring command.</td></tr></table>\n",
+        "explanatory text ".repeat(1_100)
+    );
+    let analysis = DocumentAnalysis::parse(&source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let target = plan.occurrences.iter().find(|o| o.token == "Mx.Z").unwrap();
+    let context = target.context(&source).expect("an identity question fits");
+    assert!(context.len() <= 16_000);
+    let question: serde_json::Value = serde_json::from_str(&context).unwrap();
+    assert_eq!(question["original_identifier"]["quote"], "Mx.Z");
+    assert!(
+        question["declaration_row"]["quote"]
+            .as_str()
+            .unwrap()
+            .contains("Report a duration.")
+    );
+    let omitted: Vec<std::ops::Range<usize>> =
+        serde_json::from_value(question["omitted_owned_continuation_spans"].clone()).unwrap();
+    assert_eq!(omitted.len(), 1);
+    assert!(source[omitted[0].clone()].contains("explanatory text"));
+    assert!(context.contains("Final owned note."));
+    assert!(!context.contains("Neighboring command."));
+    let disputed = source.replacen(
+        "<td>explanatory text",
+        "<td>The Xx command parameter is ambiguous. explanatory text",
+        1,
+    );
+    let analysis = DocumentAnalysis::parse(&disputed);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let target = plan.occurrences.iter().find(|o| o.token == "Mx.Z").unwrap();
+    assert!(target.context(&disputed).is_none());
+    let huge_declaration =
+        source.replace("Report a duration.", &"unbounded primary ".repeat(1_100));
+    let analysis = DocumentAnalysis::parse(&huge_declaration);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let target = plan.occurrences.iter().find(|o| o.token == "Mx.Z").unwrap();
+    assert!(target.context(&huge_declaration).is_none());
 }

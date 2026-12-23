@@ -4,6 +4,19 @@ This is a hobby project — the journey is the goal. This file is not intended a
 a strict roadmap. It is a reminder of interesting or necessary places to resume
 work after a pause.
 
+## Source-driven extraction
+
+- [x] Qualify the matched schema-36 continuation, fresh source-only extraction and offline publication. The [qualification review](docs/reviews/source_driven_semantic_completeness.md) records the source witnesses, 13 verified scopes and preserved outputs.
+- [ ] Qualify bounded section and message-dossier proposals through the ordinary source-grounding and review stages on matched inputs. Use the paired JSON layout, evidence and context measurements in the [initial extraction review](docs/reviews/initial_semantic_extraction_experiments.md).
+- [ ] Resolve the per-owner record differences from selective grouped proposals and measure total inference against the ordinary individual path. The [grouped qualification review](docs/reviews/hybrid_source_context.md) tracks the scope and publication changes.
+- [x] Qualify bounded independent field reviews and original-source unit and omission records on the matched Revision F history. The [field-condition review](docs/reviews/semantic_field_conditions.md) records four additions, 13 verified scopes and the external sender/receiver checks.
+- [ ] Extend the shared sender-omission applicability inventory beyond M, A and F. Preserve the receiver’s short-message tolerance as a separate rule.
+- [ ] Bind the conditional numeric domain to W’s repeat interval and establish w’s timestamp presence separately. Resolve y’s finite maximum and conflicting positional/keyed binding against the getConfigB continuation and the explicit format. An extensible set of key names alone cannot determine a field count.
+
+- [ ] Identify the lost directional contracts and resolved requirements on the original nine-codec continuation. The merge hold and exact input requirements are recorded in the [regression investigation](docs/reviews/source_driven_semantic_completeness.md#current-branch-regression-investigation).
+- [ ] Extend independently grounded mixed-field representations and typed decimal defaults. Retain the source-backed H omission spelling when part of its binding remains unknown.
+- [ ] Reconcile contested selector spellings and prose-only definitions while preserving each original occurrence and direction. See the [per-label dispositions](docs/reviews/source_driven_results.json).
+
 ## Reliable continuation
 
 - [x] Reproduce negative indexed bindings, a historical concrete-member reconciliation rejection and misqualified operands through compatible extractor-produced histories. Preserve the checkpoint, source and response receipts for repeatable qualification.
@@ -19,6 +32,8 @@ Continue OpenAMIP and OpenBMIP until the message model supports independently ve
 - [ ] Qualify the exact reported F/S/c checkpoint and verify the remaining device domain, conditional forms and open vendor-key representations. [Current evidence and local run](docs/reviews/adaptive_semantic_recovery.md)
 - [ ] Deferred: validate generic extraction and IR against an independent ADC datasheet after message-model readiness.
 - [ ] Audit legacy qualification status and asymmetric review retry behavior using recorded cases.
+- [x] Diagnose document-wide withholding for complete outgoing payloads with unresolved text applicability and recover unanswered shared syntax audits on compatible continuation.
+- [x] Archive the reported 44-entry clean run as unreproducible. The user confirmed the empty directory should be treated as lost. The independent 13-to-11 continuation remains open.
 - [ ] Measure framing recovery on fresh model-backed runs across unrelated document formats.
 - [ ] Independently qualify the exact user-reported Devstral F and P artifacts
   when their manifest, executable and original run material are available.
@@ -145,6 +160,7 @@ Baseline (2026-11-28, diagnostic replay): 31 enum members / 0 linked; 201 parame
 - [ ] Complete branch-owned contracts automatically from detailed source, including version and capability applicability and variant-specific replies.
 - [ ] Recover and independently verify fresh-run catalogue recall at matched settings. Classify headerless combined cells and HTML rowspan continuations with their operative source authority.
 - [ ] Extend the reference evaluation across the remaining message families and retain acceptance evidence by source, contract and artifact fingerprint.
+- [ ] Qualify the exact typed domains of row-owned named fields when their source allows values under different capabilities. Keep known units and the remaining conditions visible through publication. See the [Revision F semantic loss qualification](docs/reviews/semantic_information_loss.md).
 - [ ] Obtain authoritative outgoing request status and general incoming version policy. Bind explicit applicability or an evidenced absence of restrictions for additional binary targets.
 - [ ] Resolve the empty-response terminator disagreement for general receive behavior. Establish error reply dispositions and outgoing UDP framing applicability.
 - [ ] Extend automatic coverage to the full OpenAMIP and OpenBMIP pilot, including OpenAMIP status dependencies and OpenBMIP IFL calibration payload conditions.

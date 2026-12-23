@@ -8,13 +8,19 @@ use super::*;
 pub(in super::super) const EXTRACT: &str = r#"Read the marked count and ordered field column with the surrounding original definition. Extract only the indicated zero-based positional operand, if the sender's declaration actually establishes it. A count alone does not distinguish a named key from a position. Return {"id":"source_label","at":0,"type":"integer","values":[],"unit":null,"optional":false,"default":null,"evidence":[1]} using the actual position and original excerpt numbers. Use decimal, integer, text or enumeration, with all exact transmitted literals for a closed enumeration. Check any conditions, bounds, defaults, and the units of the value itself. Return null if absent, ambiguous, conditional, or subject to an unrepresentable restriction."#;
 pub(in super::super) const REVIEW: &str = r#"Independently verify just this outgoing positional field. Read the original field column in wire order and check its actual position, full value domain (including all exact enumeration values or range restrictions), unit, mandatory or optional presence, and effective default on omission. A descriptive label is not a wire value. Reject an ungrounded label, a mistaken index, a missing condition, or an incomplete domain. Other fields and exhaustive coverage are reviewed separately. Reply exactly {"entailed":true} or {"entailed":false}."#;
 
+pub(in super::super) const JOINED_REVIEW: &str = r#"Independently read the original caption, separate column headings and original continued cells. Is the proposed sender operand supported in the indicated place? The first operand has zero-based binding 0. Check the transmitted type, the complete literal set if enumerated, unit, outgoing presence and omission rule. Distinguish the printed count column from a field number. A worked frame corroborates order but cannot establish a domain or a requirement. Reject if a supported meaning, condition or restriction is missing or the merged columns have another plausible interpretation. Return {"entailed":true} or {"entailed":false}."#;
+
 pub(in super::super) struct PositionTask {
     pub(in super::super) index: usize,
     pub(in super::super) context: String,
     scope: BTreeSet<String>,
+    prior_field: Option<String>,
     column: usize,
     pub(in super::super) source_proposal: Option<String>,
+    pub(in super::super) measured_prefix: bool,
 }
+
+pub(super) const WIDE_REVIEW: &str = r#"Independently verify one proposed outgoing positional field. The cited original field column must establish its actual wire position, value domain, unit, presence and effective default on omission. Inspect the selected declaration and continuation cells for capability restrictions, conditions and exceptions. Reject the proposal if any such restriction or default is omitted. Neither a count nor recipient tolerance alone establishes mandatory sending under every condition. Other fields and exhaustive coverage are reviewed separately. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 /// A short list of explicitly typed, labelled operands can be offered for
 /// review without asking the model to transcribe the whole column.
@@ -49,6 +55,74 @@ fn labelled_position(column: &str, count: usize, index: usize) -> Option<(String
         })
         .collect::<Option<Vec<_>>>()?;
     fields.into_iter().nth(index)
+}
+
+/// A counted column may start with several consecutive, explicitly typed
+/// measurements before an untyped operand. Stop at the first unclear boundary.
+/// The selected substring remains part of its original numbered cell.
+fn measurement_prefix(column: &str, count: usize) -> Vec<(&str, &str, FieldValue)> {
+    let mut starts = Vec::new();
+    let mut offset = 0;
+    for token in column.split_inclusive(char::is_whitespace) {
+        let kind = match token.trim() {
+            "float" | "decimal" => Some(FieldValue::Decimal),
+            "int" | "integer" => Some(FieldValue::Integer),
+            _ => None,
+        };
+        if let Some(kind) = kind {
+            starts.push((offset, kind));
+        }
+        offset += token.len();
+    }
+    if starts.len() < 2 || starts.len() > count || starts[0].0 != 0 {
+        return vec![];
+    }
+    starts
+        .windows(2)
+        .map_while(|pair| {
+            let clause = column[pair[0].0..pair[1].0].trim();
+            if clause.contains(['.', ';', '=', ':']) {
+                return None;
+            }
+            let (name, specification) = clause.split_once(" in ")?;
+            if name.split_whitespace().count() < 2 || name.contains(',') {
+                return None;
+            }
+            let (unit, detail) = specification.split_once(',')?;
+            let detail = detail.trim();
+            if !unit.chars().all(char::is_alphabetic)
+                || unit.is_empty()
+                || detail.is_empty()
+                || !detail
+                    .chars()
+                    .all(|c| c.is_alphabetic() || c.is_whitespace())
+                || clause.split(|c: char| !c.is_alphabetic()).any(|word| {
+                    [
+                        "or",
+                        "if",
+                        "when",
+                        "may",
+                        "might",
+                        "optional",
+                        "optionally",
+                        "unless",
+                        "except",
+                        "default",
+                        "omitted",
+                        "absent",
+                        "missing",
+                        "only",
+                        "without",
+                    ]
+                    .iter()
+                    .any(|q| word.eq_ignore_ascii_case(q))
+                })
+            {
+                return None;
+            }
+            Some((clause, unit, pair[0].1))
+        })
+        .collect()
 }
 
 /// Keep the final operand when its ordinal omission clause and ordered
@@ -345,6 +419,18 @@ impl Offer<'_> {
         missing
     }
 
+    pub(in super::super) fn measured_prefix_length(
+        &self,
+        count_span: &Range<usize>,
+        column: &Range<usize>,
+    ) -> usize {
+        self.source
+            .get(count_span.clone())
+            .and_then(|count| count.trim().parse::<usize>().ok())
+            .zip(self.source.get(column.clone()))
+            .map_or(0, |(n, cell)| measurement_prefix(cell, n).len())
+    }
+
     pub(in super::super) fn position_task(
         &self,
         prior: &Review,
@@ -387,18 +473,192 @@ impl Offer<'_> {
                         .map(|(i, (_, span))| (i + 1, &self.source[(*span).clone()])),
                 )
             });
+        let printed = self
+            .source
+            .get(count_span.clone())?
+            .trim()
+            .parse::<usize>()
+            .ok()
+            .filter(|&n| n == count && index < n)
+            .and_then(|_| measurement_prefix(source_column, count).get(index).copied());
+        let measured_prefix = source_proposal.is_none() && printed.is_some();
+        let source_proposal = source_proposal.or_else(|| {
+            let (_,unit,kind)=printed?;
+            Some(serde_json::json!({"id":format!("position_{}",index+1),"at":index,"type":kind,"unit":unit,
+                "optional":false,"default":null,"values":[],"evidence":[count_number,column_number]}).to_string())
+        });
         let context = format!(
             "{}\n{}",
             self.context(Some(&scope)),
             serde_json::json!({"position":index,"count_cell":self.source.get(count_span.clone())?,"field_column":source_column,"original_count_excerpt":count_number,"original_type_excerpt":citation(column)?})
         );
+        let context = if let Some((clause, _, _)) = printed.filter(|_| measured_prefix) {
+            format!(
+                "{context}\n{}",
+                serde_json::json!({"original_measurement_clause":clause,"operand_number_counted_from_one":index+1})
+            )
+        } else {
+            context
+        };
         (context.len() <= 20_000).then_some(PositionTask {
             index,
             context,
             column: column_number,
+            measured_prefix,
+            prior_field: None,
             source_proposal,
             scope,
         })
+    }
+
+    pub(in super::super) fn joined_position_task(
+        &self,
+        prior: &Review,
+        index: usize,
+        entry: &super::super::super::message_fragments::Entry<'_>,
+    ) -> Option<PositionTask> {
+        if entry.qualified_count() {
+            return None;
+        }
+        let field = entry.fields.get(index)?;
+        let mut task = self.position_task(
+            prior,
+            index,
+            entry.count,
+            &entry.cells.get(1)?.span,
+            &field.declaration,
+        )?;
+        let scope = &task.scope;
+        let ordered = self.ordered();
+        let citations: Vec<_> = field
+            .evidence
+            .iter()
+            .chain(std::iter::once(&entry.cells[1].span))
+            .map(|witness| {
+                ordered
+                    .iter()
+                    .position(|(id, span)| scope.contains(*id) && *span == witness)
+                    .map(|i| i + 1)
+            })
+            .collect::<Option<_>>()?;
+        let kind = match field.kind.to_ascii_lowercase().as_str() {
+            "int" | "integer" => Some("integer"),
+            "float" | "decimal" => Some("decimal"),
+            "string" | "text" if !field.alternatives.is_empty() => Some("enumeration"),
+            _ => None,
+        };
+        let hypothesis = kind.map(|kind| {
+            serde_json::json!({"id":field.label.replace(' ',"_"),"at":index,
+            "type":kind,"values":field.alternatives,"unit":field.unit,"optional":false,
+            "default":null,"evidence":citations})
+            .to_string()
+        });
+        let anchor = self.fragment_contexts.iter().find(|(anchor, _)| {
+            prior
+                .records
+                .get(&format!("{}:operative", self.subject()))
+                .is_some_and(|r| r.evidence.contains(*anchor))
+        })?;
+        let mut existing = prior.records.iter().filter(|(_,r)| matches!(r.finding.supported_fact(),
+            Some(Fact::Parameter {message,binding:Binding::Position{index:n},..}) if *n==index && message==&self.subject()));
+        if let Some((id, previous)) = existing.next() {
+            if existing.next().is_some()
+                || !matches!(&previous.finding,Finding::ModelSupported{
+                fact:Fact::Parameter{unit,presence:Presence::Required{}|Presence::Optional{},default:None,..}
+            } if unit.is_none() || field.unit.is_some())
+            {
+                return None;
+            }
+            task.prior_field = Some(id.clone());
+        }
+        task.context = serde_json::json!({
+            "original_definition":anchor.1,
+            "existing_field_to_recheck":task.prior_field.as_ref().and_then(|id| prior.records.get(id)),
+            "operand_number_counted_from_one":index+1,
+            "operand_declaration":self.source.get(field.declaration.clone())?,
+            "printed_count_and_first_operand":self.source.get(entry.cells[1].span.clone())?,
+            "numbered_evidence":ordered.iter().enumerate().filter(|(i,_)|citations.contains(&(i+1)))
+                .map(|(i,(_,span))|serde_json::json!({"n":i+1,"text": self.source.get((*span).clone())})).collect::<Vec<_>>(),
+        }).to_string();
+        task.source_proposal = hypothesis;
+        (task.context.len() <= 20_000).then_some(task)
+    }
+
+    /// Reuse a wide initial draft only as a source of hypotheses for the
+    /// existing counted-position review. An oversized aggregate stays open.
+    pub(super) fn wide_position_drafts(&self, fields: &mut [Field]) -> BTreeMap<usize, String> {
+        let mut drafts = BTreeMap::new();
+        let Some((count, _, _)) = &self.counted_positions else {
+            return drafts;
+        };
+        if fields.len() <= MAX_FIELDS_PER_PAYLOAD_REVIEW {
+            return drafts;
+        }
+        let mut seen_names = BTreeSet::new();
+        let mut repeated_names = BTreeSet::new();
+        for field in fields.iter() {
+            if !seen_names.insert(field.id.clone()) {
+                repeated_names.insert(field.id.clone());
+            }
+        }
+        let mut ambiguous = BTreeSet::new();
+        for field in fields {
+            let FieldBinding::Position(index) = field.at else {
+                continue;
+            };
+            if index >= (*count).min(MAX_FIELDS_PER_PAYLOAD_REVIEW) {
+                continue;
+            }
+            if repeated_names.contains(&field.id) {
+                ambiguous.insert(index);
+                continue;
+            }
+            field.unit = field.unit.take().filter(|unit| !unit.trim().is_empty());
+            if drafts
+                .insert(index, serde_json::json!(field).to_string())
+                .is_some()
+            {
+                ambiguous.insert(index);
+            }
+        }
+        drafts.retain(|index, _| !ambiguous.contains(index));
+        drafts
+    }
+
+    pub(super) fn review_wide_positions<E>(
+        &self,
+        review: &mut Review,
+        drafts: BTreeMap<usize, String>,
+        proposed_count: usize,
+        ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<(), E> {
+        let Some((count, count_span, column)) = &self.counted_positions else {
+            return Ok(());
+        };
+        let mut retained = 0;
+        for (index, draft) in drafts {
+            let Some(task) = self.position_task(review, index, *count, count_span, column) else {
+                continue;
+            };
+            let Ok((candidate, context)) = self.positional_field(&task, review, &draft) else {
+                continue;
+            };
+            if ask(WIDE_REVIEW, &context)?.trim() == "1" {
+                *review = candidate;
+                retained += 1;
+            }
+        }
+        if retained > 0 {
+            record_issue(
+                &mut review.records,
+                &self.subject(),
+                "payload",
+                &format!(
+                    "The proposed {proposed_count} fields exceed the per-review limit of {MAX_FIELDS_PER_PAYLOAD_REVIEW}. Independently verified {retained} positional fields without establishing exhaustive outgoing payload semantics"
+                ),
+            );
+        }
+        Ok(())
     }
 
     pub(in super::super) fn positional_field(
@@ -459,7 +719,7 @@ impl Offer<'_> {
             field.id = format!("position_{}", task.index + 1);
         }
         let id = local_id(&subject, &field.id).ok_or("invalid_positional_identity")?;
-        if prior.records.contains_key(&id) {
+        if prior.records.contains_key(&id) && task.prior_field.as_ref() != Some(&id) {
             return Err("ambiguous_positional_identity");
         }
         field.normalize_closed_domain();
@@ -503,7 +763,17 @@ impl Offer<'_> {
             })
             .ok_or("positional_field_not_supported")?;
         let mut candidate = prior.clone();
-        candidate.records.insert(id, record.clone());
+        let mut revised = record.clone();
+        let id = task.prior_field.as_ref().unwrap_or(&id);
+        if let Some(original) = prior.records.get(id) {
+            // Keep the existing identity for dependencies and retain the original citations.
+            revised.evidence.extend(original.evidence.iter().cloned());
+        }
+        candidate.records.insert(id.clone(), revised);
         Ok((candidate, context))
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/workflows/message_formalization/position_test.rs"]
+mod tests;

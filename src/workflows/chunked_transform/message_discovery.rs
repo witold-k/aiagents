@@ -21,6 +21,11 @@ use simplelexer::tablelexer::DocumentAnalysis;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
+#[path = "message_discovery/inventory.rs"]
+pub(super) mod inventory;
+
+const REVIEW_MISSING_OCCURRENCE: &str = r#"Independently review this original occurrence. Does its declaration row in its actual section, caption and headers explicitly define the proposed case-sensitive identifier as a current, independently sent or received message? For a continued table, distinguish its printed catalogue caption and original column headings from intervening document headings. Read the selected row together with its own continuation cells. A combined first column may print both the identifier and its description. An example can corroborate an identifier but cannot authorize a declaration. Reject a parameter of another message, reserved value, header, example, historical entry, unresolved direction, ambiguous name boundary or conflict. Return {"role":"operative_row","name":"exact identifier"} only when the declaration itself establishes that role, otherwise {"role":"other"}."#;
+
 pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
 const ROW_AUTHORITY: &str = r#"Classify the candidate cell of this admitted catalogue using its actual row and the leading rows for comparison. A current row that defines an identifier or lists its command name is a declaration. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
 pub(super) const ROW_GROUP_AUTHORITY: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
@@ -98,7 +103,15 @@ fn review_authority(
             Err(error) => Err(error),
         };
     }
-    let response = if matches!(prompt, ROW_NAME_RECOVERY | ALLOCATED_IDENTIFIER) {
+    let response = if prompt == FRAGMENT_OWNERSHIP {
+        let value: serde_json::Value =
+            serde_json::from_str(context).expect("internal review request");
+        let Some(token) = value["candidate"]["selector"].as_str() else {
+            return Ok(Authority::InvalidReply);
+        };
+        let grammar = ownership_grammar(token);
+        llm.evidence_review(|| llm.run_text_grammar_step(&request, context, tokens, &grammar))
+    } else if matches!(prompt, ROW_NAME_RECOVERY | ALLOCATED_IDENTIFIER) {
         llm.evidence_review(|| llm.run_text_grammar_step(&request, context, tokens, ROW_NAME_JSON))
     } else {
         llm.run_semantic_text_step(
@@ -598,6 +611,8 @@ struct PendingCatalogueReview {
 
 #[derive(Debug, Deserialize, Serialize)]
 struct ReviewReceipt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    planned_name: Option<String>,
     table_span: Option<std::ops::Range<usize>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     row_span: Option<std::ops::Range<usize>>,
@@ -609,6 +624,29 @@ struct ReviewReceipt {
 }
 
 impl DiscoveryProgress {
+    pub(super) fn pending_row_review(
+        &self,
+        table: Option<&std::ops::Range<usize>>,
+        row: &std::ops::Range<usize>,
+    ) -> Option<&str> {
+        let pending = self.pending_review.as_ref()?;
+        (pending.table_span.as_ref() == Some(table?) && pending.row_span.as_ref() == Some(row))
+            .then_some(pending.fingerprint.as_str())
+    }
+
+    pub(super) fn planned_reviews(
+        &self,
+        row: &std::ops::Range<usize>,
+        token: &str,
+    ) -> Vec<serde_json::Value> {
+        self.reviews
+            .iter()
+            .filter(|(_, r)| {
+                r.row_span.as_ref() == Some(row) && r.planned_name.as_deref() == Some(token)
+            })
+            .map(|(key, r)| serde_json::json!({"fingerprint":key,"decision":r.decision}))
+            .collect()
+    }
     pub(super) fn is_empty(&self) -> bool {
         self.table_window == 0
             && self.stop.is_none()
@@ -715,6 +753,9 @@ fn cached_authority(
 ) -> Result<Authority, WorkflowResult> {
     let token_limit = llm.max_tokens().to_string();
     let mut profile = vec![prompt, llm.text_model(), &token_limit];
+    if prompt == FRAGMENT_OWNERSHIP {
+        profile.push("role_first_fragment_selector_or_other_v2");
+    }
     if prompt == ALLOCATION_ROLES {
         profile.push(ALLOCATION_ROLES_GRAMMAR);
     }
@@ -748,6 +789,9 @@ fn cached_authority(
             row_span,
             candidate_row_spans,
             repair,
+            planned_name: (prompt == REVIEW_MISSING_OCCURRENCE)
+                .then(|| document["proposed_name"].as_str().map(str::to_owned))
+                .flatten(),
             decision: decision.clone(),
         },
     );
@@ -770,16 +814,59 @@ fn ask_catalogue(
     }
 }
 
+/// Compare by original location and case-sensitive spelling. The source
+/// inventory already exists when the broad scan returns no declarations.
+/// Reuse the discovery call budget and persisted review receipts.
+fn reconcile_inventory<E>(
+    plan: &inventory::Inventory<'_>,
+    source: &str,
+    registry: &EntityRegistry,
+    established: &BTreeSet<(usize, String)>,
+    admitted: &mut Vec<TableDeclaration>,
+    mut review: impl FnMut(&str, &str) -> Result<Authority, E>,
+) -> Result<(), E> {
+    for occurrence in plan.occurrences.iter().filter(|o| o.actionable()) {
+        let id = DeclarationId(occurrence.span.start);
+        if registry.conflicting_declarations.contains(&id)
+            || registry.declarations.get(&id).is_some_and(|prior| {
+                prior
+                    .iter()
+                    .any(|d| d.name != occurrence.token || message_category(&d.category))
+            })
+            || established.contains(&(id.0, occurrence.token.to_owned()))
+            || admitted
+                .iter()
+                .any(|d| d.name.offset == id.0 && d.name.name == occurrence.token)
+        {
+            continue;
+        }
+        let Some(context) = occurrence.context(source) else {
+            continue;
+        };
+        if let Authority::OperativeRow { name } = review(REVIEW_MISSING_OCCURRENCE, &context)?
+            && name == occurrence.token
+        {
+            admitted.push(TableDeclaration {
+                row: occurrence.region.clone(),
+                name: EntityLocator { offset: id.0, name },
+                category: "message".into(),
+                operative_row_review: true,
+            });
+        }
+    }
+    Ok(())
+}
+
 /// Reconstruct the bounded discovery walk using exact reviewed requests.
 /// Save each response before advancing so a timeout never records a rejection.
 pub(super) fn discover(
+    inventory: Option<&inventory::Inventory<'_>>,
     registry: &EntityRegistry,
     tables: &[LogicalTable<'_>],
     analysis: &DocumentAnalysis<'_>,
     llm: &LlmCall<'_>,
     limit: usize,
-    checkpoint: &mut ExtractionCheckpoint,
-    checkpoint_file: &Path,
+    (checkpoint, checkpoint_file): (&mut ExtractionCheckpoint, &Path),
 ) -> Result<(Vec<TableDeclaration>, CatalogueRun), WorkflowResult> {
     let progress = &mut checkpoint.catalogue_discovery;
     let completed = progress.stop == Some(DiscoveryStop::Complete);
@@ -814,6 +901,25 @@ pub(super) fn discover(
                 &mut admitted,
                 |prompt, context| ask_catalogue(llm, checkpoint, checkpoint_file, prompt, context),
             )?;
+            if let Some(plan) = inventory {
+                let established = checkpoint
+                    .original_message_declarations
+                    .iter()
+                    .flatten()
+                    .chain(&checkpoint.supplemental_message_declarations)
+                    .map(|d| (d.name.offset, d.name.name.clone()))
+                    .collect();
+                reconcile_inventory(
+                    plan,
+                    analysis.source,
+                    registry,
+                    &established,
+                    &mut admitted,
+                    |prompt, context| {
+                        ask_catalogue(llm, checkpoint, checkpoint_file, prompt, context)
+                    },
+                )?;
+            }
         }
         Ok(limited)
     });
@@ -990,11 +1096,14 @@ fn caption_recovery_tables<'a, 'doc>(
             {
                 return None;
             }
-            let ((_, _, title), continued) = caption_key(analysis, table)?;
+            let ((section, _, title), continued) = caption_key(analysis, table)?;
             let layout = retrieval_layout(table, &header_rows(table))?;
             let mut matches = peers.iter().filter_map(
-                |(peer, column, ((_, _, prior), peer_continued), signature)| {
-                    if title != *prior || !(continued || *peer_continued) {
+                |(peer, column, ((peer_section, _, prior), peer_continued), signature)| {
+                    if section != *peer_section
+                        || title != *prior
+                        || !(continued || *peer_continued)
+                    {
                         return None;
                     }
                     Some((
@@ -1014,6 +1123,64 @@ fn caption_recovery_tables<'a, 'doc>(
             })
         })
         .collect()
+}
+
+/// Both sides of the ownership decision remain expressible. Copying an
+/// entire merged cell is deliberately not a valid answer to this exact-token question.
+fn ownership_grammar(token: &str) -> String {
+    let literal = serde_json::json!(serde_json::json!(token).to_string());
+    format!(
+        r#"root ::= ws "{{" ws "\"role\"" ws ":" ws ( "\"operative_row\"" ws "," ws "\"name\"" ws ":" ws {literal} | "\"other\"" ) ws "}}" ws
+ws ::= [ \t\n\r]*
+"#
+    )
+}
+
+const FRAGMENT_OWNERSHIP: &str = r#"Compare a candidate catalogue entry with a separately printed wire example. The claim concerns exactly the case-sensitive candidate.selector, excluding its following description. Determine which role that token has in the original table: does it introduce a whole current message with its own operands, or describe one parameter of the preceding message? Inspect the inherited column meanings, operand count and type declarations on the continuation rows. The separate frame is corroboration of use, not authority to define a message. If the definition itself allocates the selector, reply {"role":"operative_row","name":"exact token"}. If the material is only a continuation, illustration, conflict or unclear, reply {"role":"other"}."#;
+
+/// Retrieve a separate complete line inside a fenced example. The example
+/// corroborates usage; it cannot change the role of a source table.
+fn independent_frame_line<'a>(
+    source: &'a str,
+    frame: &str,
+    table: &std::ops::Range<usize>,
+) -> Option<super::message_fragments::Cell<'a>> {
+    let mut at = 0;
+    let mut fence: Option<(char, usize)> = None;
+    for line in source.split_inclusive('\n') {
+        let start = at;
+        at += line.len();
+        let text = line.trim();
+        if let Some(ch @ ('`' | '~')) = text.chars().next() {
+            let width = text.chars().take_while(|c| *c == ch).count();
+            if width >= 3 {
+                match fence {
+                    Some((marker, open))
+                        if ch == marker && width >= open && text.len() == width =>
+                    {
+                        fence = None
+                    }
+                    None => fence = Some((ch, width)),
+                    _ => {}
+                }
+                continue;
+            }
+        }
+        if fence.is_some()
+            && (at <= table.start || start >= table.end)
+            && text.len() <= 400
+            && text
+                .strip_prefix(frame)
+                .is_some_and(|tail| tail.is_empty() || tail.starts_with(char::is_whitespace))
+        {
+            let start = start + line.len() - line.trim_start().len();
+            return Some(super::message_fragments::Cell {
+                span: start..start + text.len(),
+                quote: text,
+            });
+        }
+    }
+    None
 }
 
 const CONFIRM_CAPTION_ROW: &str = r#"Independently verify the proposed case-sensitive message name against the original selected row and its neighboring rows. The earlier whole-table assessment did not establish catalogue authority. The matching caption and peer header alone do not prove this row is operative. Does this precise cell declare the proposed entire message? Exclude reserved identities, examples, field names, parameter continuations, references and descriptions. Return {"role":"operative_row","name":"exact name"} only for a current definition, otherwise {"role":"other"}."#;
@@ -1298,24 +1465,45 @@ fn recover_caption_rows<E>(
             if let Some(occurrences) = repeated.get(&row.source.span.start) {
                 context["repeated_occurrences"] = serde_json::json!(occurrences);
             }
+            let joined = headers != peer_headers;
+            let fragment = (joined && offer.column == 0)
+                .then(|| {
+                    let pairs = table
+                        .rows
+                        .iter()
+                        .flat_map(|group| &group.source_rows)
+                        .skip_while(|r| r.grid_row < row.grid_row)
+                        .map_while(|r| {
+                            let [left, right] = r.cells.as_slice() else {
+                                return None;
+                            };
+                            [left, right]
+                                .iter()
+                                .all(|c| !c.header && c.colspan == 1 && c.rowspan == 1)
+                                .then(|| {
+                                    [left, right].map(|c| super::message_fragments::Cell {
+                                        span: c.source.span.clone(),
+                                        quote: c.source.quote,
+                                    })
+                                })
+                        });
+                    super::message_fragments::joined_entry(pairs)
+                })
+                .flatten();
             let decision = ask(CONTINUATION_ROW_AUTHORITY, &context.to_string())?;
             let locator = match decision {
                 Authority::Declaration => name(cell),
                 Authority::NamedDeclaration { name } => reviewed_name(cell, name),
+                Authority::Other if fragment.is_some() => None,
                 _ => continue,
             };
-            let joined = headers != peer_headers;
             let whole_description = |loc: &EntityLocator| {
                 joined
                     && loc.name.split_whitespace().count() > 1
                     && loc.name == cell.source.quote.trim()
             };
-            let locator = match locator.filter(|loc| !whole_description(loc)) {
-                Some(loc) => Some(loc),
-                None => recover_row_name(cell, &mut context, &mut ask)?
-                    .filter(|loc| !whole_description(loc)),
-            };
-            let locator = locator.or_else(|| {
+            let locator = locator.filter(|loc| !whole_description(loc));
+            let binding_rule = |context: &mut serde_json::Value| {
                 if !joined {
                     return None;
                 }
@@ -1328,11 +1516,44 @@ fn recover_caption_rows<E>(
                 if rules.next().is_some() {
                     return None;
                 }
-                corroborated_selector_prefix(cell, row, &rows, rule, &mut context)
-            });
+                corroborated_selector_prefix(cell, row, &rows, rule, context)
+            };
+            let locator = if let Some(entry) = &fragment {
+                if locator
+                    .as_ref()
+                    .is_some_and(|prior| prior.name != entry.selector)
+                {
+                    // Distinct admissible names require separate adjudication.
+                    continue;
+                }
+                context["fragmented_entry"] = serde_json::json!(entry);
+                binding_rule(&mut context)
+                    .or_else(|| reviewed_name(cell, entry.selector.to_owned()))
+            } else {
+                match locator {
+                    Some(loc) => Some(loc),
+                    None => recover_row_name(cell, &mut context, &mut ask)?
+                        .filter(|loc| !whole_description(loc))
+                        .or_else(|| binding_rule(&mut context)),
+                }
+            };
             let Some(locator) = locator else { continue };
             context["proposed_name"] = serde_json::json!(locator.name);
-            let confirmation = ask(CONFIRM_CAPTION_ROW, &context.to_string())?;
+            let mut confirmation = ask(CONFIRM_CAPTION_ROW, &context.to_string())?;
+            if matches!(confirmation, Authority::Other)
+                && let Some(entry) = &fragment
+                && let Some(witness) =
+                    independent_frame_line(analysis.source, entry.frame, &table.source_span)
+            {
+                let question = serde_json::json!({
+                    "table_span":table.source_span, "selected_row_span":row.source.span,
+                    "printed_caption":caption, "original_peer_headings":peer_headers,
+                    "original_merged_headings":headers, "candidate":entry,
+                    "separate_example_line":witness, "grammar":context.get("proposed_binding_evidence")
+                        .and_then(|binding| binding.get("candidate_shared_rule")),
+                });
+                confirmation = ask(FRAGMENT_OWNERSHIP, &question.to_string())?;
+            }
             let exact = cell.source.quote.trim() == locator.name
                 && matches!(locator.name.as_bytes(), [letter] if letter.is_ascii_alphabetic());
             if matches!(&confirmation, Authority::OperativeRow {name} if name == &locator.name) {
