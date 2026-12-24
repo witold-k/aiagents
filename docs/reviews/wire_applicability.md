@@ -24,8 +24,8 @@ out=target/wire-applicability-p0
 pos=target/semantic-loss-20261222/resume/gpu-final
 adv=../reliable-qualification/adverse-baseline
 model=Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
-python3 -B tests/qualification/wire_applicability_boundaries.py "$out/baseline/bin" "$pos" "$pos/config/config.json" "$out/positive-repeat" --cache-model "$model"
-python3 -B tests/qualification/wire_applicability_boundaries.py "$out/baseline/bin" "$adv" "$adv/config.json" "$out/adverse-repeat" --cache-model "$model"
+cargo run --locked --bin aifix_qualify -- boundaries "$out/baseline/bin" "$pos" "$pos/config/config.json" "$out/positive-repeat" --cache-model "$model"
+cargo run --locked --bin aifix_qualify -- boundaries "$out/baseline/bin" "$adv" "$adv/config.json" "$out/adverse-repeat" --cache-model "$model"
 ```
 
 ## Controlled shared-review loss
@@ -61,8 +61,8 @@ The [portable fixture](../../tests/qualification/fixtures/wire-applicability-con
 out=$(mktemp -d "$PWD/target/wire-review-XXXXXXXX")
 tar -xJf tests/qualification/fixtures/wire-applicability-continuation.tar.xz -C "$out"
 model=Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
-python3 -B tests/qualification/replay_completion_responses.py target/release/aifix "$out"/document/*.md "$out/continuation/receipts" "$out/recovered" 1 49 --cache-model "$model" --audit-cache-from "$out"
-python3 -B tests/qualification/wire_applicability_trace.py "$out/recovered" "$out/owners.json"
+cargo run --locked --bin aifix_qualify -- replay target/release/aifix "$out"/document/*.md "$out/continuation/receipts" "$out/recovered" 1 49 --cache-model "$model" --audit-cache-from "$out"
+cargo run --locked --bin aifix_qualify -- wire-trace "$out/recovered" "$out/owners.json"
 ```
 
 Interrupting before request 29 persisted a provider interruption. Resuming the isolated copy recovered 13 scopes. A declined verdict and its unchanged repeat stayed at zero. The declined and successful repeats both retained their respective shared decision and performed 24 unrelated diagnostic requests. The positive ordinary invocation matched all 679 original requests without a changed request.
@@ -74,7 +74,7 @@ The three accessible older raw IR inputs retained exactly the same published mas
 Two operative empty requests use the same grammar and distinct selectors, `ReadV2` and `readV2`. Both have complete outgoing contracts before review. Source-only replay on the rebuilt baseline consumed 24 fixture responses and produced zero modules. On the candidate both outcomes consumed 28 responses. A supported shared audit yielded two verified codecs. An explicit negative yielded zero. An external Cargo consumer checks canonical LF bytes for each selector, successful decoding, rejection of the other selector, unexpected fields and missing termination.
 
 ```sh
-python3 -B tests/qualification/wire_applicability_gauge.py target/release/aifix target/gauge-comparison --baseline target/wire-applicability-p0/baseline/source-bin/aifix
+cargo run --locked --bin aifix_qualify -- gauge target/release/aifix target/gauge-comparison --baseline target/wire-applicability-p0/baseline/source-bin/aifix
 ```
 
 The owner ledger also joins exact extraction source rows to their original catalogue entries, scoped assertions, staging and review dispositions, and source-plan table/header/role witnesses. For F the complete 560-byte declaration occurs in the controlled extraction at turns 161, 184 and 322–330. Both original shared framing excerpts occur in turn 301, SHA-256 `432c74ceb36e267606067931521e775069e763fa3d4c18e38723530a5f1d351d`. The substituted null reply has SHA-256 `52f0f269442c3c50f74c2c4fd5acc897ccdc7bead0755aafc16d9cb8a14ba45b`. Receipt links count full literal passages inside the decoded request. Partial excerpts and semantic paraphrases fall outside that count. Their presence and the subsequent review verdict are recorded independently.

@@ -61,6 +61,11 @@ These instructions apply throughout the repository. AIAGENTS is a general-purpos
 - Keep Simplelexer independent of application semantics. Lexical and structural observations are not semantic classifications.
 - Use synthetic fixtures and multiple unrelated document formats and protocols to validate generality. Do not tune exclusively against OpenAMIP.
 
+## Rust-only implementation and qualification
+
+- All repository-owned executable implementation, tests, regression harnesses, evaluation tools, replay servers, analysis utilities and experimental tooling must be written in Rust. Do not introduce Python scripts, Python test suites, interpreter dependencies or subprocess calls to Python. Use Cargo tests and reusable Rust libraries or Cargo binaries for qualification. Existing shell build wrappers, CI configuration, documentation and non-executable data fixtures are not alternative implementation languages.
+- Preserve independent verification and test coverage when replacing existing tools. Never remove a test merely to eliminate a language dependency. Report before/after test coverage and measured results in every engineering handoff, including matched semantic counts, verification outcomes, provider calls/tokens and elapsed time where measured.
+
 ## Architecture and evidence
 
 - Separate source structure, semantic hypotheses, entity/reference resolution, and verification.

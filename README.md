@@ -328,10 +328,14 @@ with hashes, PDF page and extracted line, and original and recovered
 Markdown byte offsets. The extractor takes that Markdown as its source.
 
 ```sh
-python3 -m pip install pypdf==6.5.0
-python3 scripts/recover_bnf_conversion.py document.md publisher.pdf recovered
+cargo run --locked --bin aifix_qualify -- recover-bnf document.md publisher.pdf recovered
 aifix -t extract_message_tables -a recovered/document.md
 ```
+
+The preflight uses Poppler's `pdftotext` executable. If the publisher pages
+were already extracted, supply UTF-8 text with form-feed page boundaries
+through `--publisher-text`. The conversion provenance identifies which
+extractor supplied the text.
 
 Authority review uses enclosing headings and unambiguous numbered parent
 chains as source context. A rejected selector occurrence is bound to its
@@ -395,6 +399,21 @@ and [implementation readiness](docs/reviews/implementation_ready_message_model.m
 The [historical README snapshot](docs/readme_history_2026-12-05.md)
 preserves earlier detailed architecture notes and diagnostic contracts;
 use the current technical guides for operational details.
+
+## Rust qualification
+
+The qualification runner uses the repository's Rust toolchain. Build and run it
+from the repository root.
+
+```sh
+cargo build --locked --bin aifix_qualify
+cargo run --locked --bin aifix_qualify -- guard .
+```
+
+Use `aifix_qualify replay` for archived model replies, `checkpoint` for offline
+round-trips, `matrix` for matched comparisons, and `historical-consumer` for the
+independent Cargo oracles. The [qualification review](docs/reviews/rust_qualification.md)
+maps the retired commands to their replacements and records the verified inputs.
 
 ## Design and safety
 

@@ -225,20 +225,20 @@ plan="$run/history/continuation/audit.json.source-plan.json"
 weights=$(cat "$run/matrix-weights.sha256")
 backend=llama.cpp-b11632-62df1815b-RTX5080
 out=$(mktemp -d ../source-driven-qualification/extraction-replay-XXXXXXXX)
-python3 -B tests/qualification/extraction_matrix_test.py
-python3 -B tests/qualification/extraction_matrix.py "$source" \
+cargo test --locked --bin aifix_qualify extraction::tests
+cargo run --locked --bin aifix_qualify -- extraction-matrix "$source" \
   "$fixtures/extraction-matrix-revision-f.json" "$out/array" \
   --source-plan "$plan" --replay "$run/pilot-array" \
   --backend "$backend" --weights-sha256 "$weights" --layout array \
   --modes message-dossier message-quote section-common message-two-stage
-python3 -B tests/qualification/extraction_matrix_trace.py \
+cargo run --locked --bin aifix_qualify -- extraction-trace \
   "$fixtures/extraction-matrix-revision-f.json" "$out/array" "$out/stages.json" \
   --source-plan "$plan" \
   --publication pre-framing "$run/production-turn-291/document" \
   --publication before-first-payload "$run/production-turn-304/document" \
   --publication before-last-recovery "$run/production-turn-625/document" \
   --publication completed ../source-driven-qualification/post-crash-cX8szBu4/head-source-ordered/document
-python3 -B tests/qualification/source_driven_call_cost.py \
+cargo run --locked --bin aifix_qualify -- call-cost \
   ../source-driven-qualification/post-crash-cX8szBu4/source-only-matched/receipts --turns 626 678
 ```
 
@@ -252,15 +252,15 @@ uses the original and candidate validators on copies of the historical master.
 archive=../source-driven-qualification/resume-weaGa3iZ
 receipts=../source-driven-qualification/post-crash-cX8szBu4/source-only-matched/receipts
 for turn in 291 304 625; do
-  python3 -B tests/qualification/replay_completion_responses.py \
+  cargo run --locked --bin aifix_qualify -- replay \
     "$run/bin/aifix" "$source" "$receipts" "$out/turn-$turn" 1 "$turn" \
     --fresh --interrupt-at-end --provider-name qwen3-4b-cide \
     --cache-model Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
 done
-python3 -B tests/qualification/extraction_pilot_validation.py \
+cargo run --locked --bin aifix_qualify -- extraction-admission \
   "$out/array" "$archive/frozen-matched/document" "$archive/context-control" \
   "$run/bin/aifix_message_context" "$out/admission" --matrix
-python3 -B tests/qualification/extraction_dossier_ablation.py \
+cargo run --locked --bin aifix_qualify -- dossier-ablation \
   "$fixtures/extraction-matrix-synthetic.md" "$run/synthetic-production/receipts" \
   "$out/synthetic-dossiers" --replay "$run/synthetic-dossiers" \
   --case 16 Sample.X 128 203 --case 23 sample.X 299 377

@@ -246,9 +246,9 @@ the repository with the local qualification artifacts.
 ```bash
 run=../source-driven-qualification/hybrid-jNmWUyu
 archive=../source-driven-qualification/grouped-context-LyfA81DE
-python3 -B tests/qualification/source_driven_prose.py "$run/final-authority-bin/aifix" "$run/new-prose-proof"
-python3 -B tests/qualification/source_driven_nested_offsets.py "$archive/candidate-revision-f-context-matched/document"/*_messages-json-ir --expected-legacy-failure
-python3 -B tests/qualification/source_driven_contracts.py "$run/final-authority-triple/document" "$run/new-continued-unit-consumer" --reference-only --receipts "$run/triple-heading-live/receipts"
+cargo run --locked --bin aifix_qualify -- source-prose "$run/final-authority-bin/aifix" "$run/new-prose-proof"
+cargo run --locked --bin aifix_qualify -- nested-offsets "$archive/candidate-revision-f-context-matched/document"/*_messages-json-ir --expected-legacy-failure
+cargo run --locked --bin aifix_qualify -- source-contracts "$run/final-authority-triple/document" "$run/new-continued-unit-consumer" --reference-only --receipts "$run/triple-heading-live/receipts"
 ```
 
 The unavailable original 13-to-11 contract and 101-to-98 requirement

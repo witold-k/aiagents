@@ -200,7 +200,7 @@ conflicting path. Filesystem publication errors currently use the
 `execution_unavailable` outcome with a detailed cause. A foreign batch
 manifest was rejected before publication. The same ownership regression ran
 for a single text scope, a two-scope text/behavior collection and a six-scope
-packet/transport collection. [Publication reuse regression](../../tests/qualification/rust_publication_reuse.py)
+packet/transport collection. [Publication reuse regression](rust_qualification.md#tool-and-test-inventory)
 
 ### Limits and subsequent qualification
 
@@ -339,7 +339,7 @@ configuration, runtime, integration suites and source evidence manifest.
   The final harness runs the 19 suites as a separate Cargo consumer with the
   archived wire literals and negative expectations. The original, unchanged
   verifier also passed all 107 against its pinned older artifact files.
-  [Historical Cargo oracle](../../tests/qualification/historical_cargo_oracles.py)
+  [Historical Cargo oracle](rust_qualification.md#tool-and-test-inventory)
 - Source-table checks exercised 29 wire assertions on historical OpenAMIP, 40
   on the matched master, 37 on the fresh master and 30 on the intermediate
   master. These externally transcribed cases check the underlying declaration
@@ -348,7 +348,7 @@ configuration, runtime, integration suites and source evidence manifest.
   both transport scopes exercised the two original worked byte vectors.
   The other 38 scopes have contract-derived cases. The worked command does
   not admit an application codec in this master.
-  [Revision F external checks](../../tests/qualification/openamip_revision_f.py)
+  [Revision F external checks](rust_qualification.md#tool-and-test-inventory)
 - Ten relocated representative libraries passed the five requested Cargo gates
   and rustdoc. Repeated generation produced identical complete output
   inventories. Historical OpenBMIP ran 74 persistent tests per profile,
@@ -416,7 +416,7 @@ qualify its intermediate saved master.
 ```sh
 mkdir "$CORPUS"
 tar -xJf tests/qualification/fixtures/openamip-revision-f.tar.xz -C "$CORPUS"
-python3 tests/qualification/typed_rust_codegen.py target/release/aifix_message_context \
+cargo run --locked --bin aifix_qualify -- typed-codegen target/release/aifix_message_context \
   "$CORPUS/intermediate-y/master/manifest.json" "$RESULTS"
 ```
 
@@ -427,8 +427,8 @@ SHA-256 inventories, runs both generators and compares admissions, evidence,
 scope outcomes and executable source vectors.
 
 ```sh
-python3 tests/qualification/matched_rust_corpus.py "$BASE_BIN" "$FEATURE_BIN" \
-  "$SAVED_MASTERS_JSON" "$NEW_RESULTS" --jobs 2
+cargo run --locked --bin aifix_qualify -- matrix master "$BASE_BIN" "$FEATURE_BIN" \
+  "$SAVED_MASTERS_JSON" "$NEW_RESULTS" --typed-corpus --jobs 2
 ```
 
 #### Inputs and implementation revisions
@@ -684,10 +684,10 @@ version check. Qualification replayed accepted evidence with zero inference
 calls. Fresh extraction was outside this verification run.
 
 Qualification checks are reproducible with
-[typed_rust_codegen.py](../../tests/qualification/typed_rust_codegen.py).
+[typed-codegen](rust_qualification.md#tool-and-test-inventory).
 
 ```sh
-python3 tests/qualification/typed_rust_codegen.py \
+cargo run --locked --bin aifix_qualify -- typed-codegen \
   target/release/aifix_message_context "$MASTER/manifest.json" "$RESULTS" \
   --baseline "$BASELINE"
 ```
@@ -696,7 +696,7 @@ Use a new results directory. The script runs both JSON-only generations,
 compares their bytes, and runs formatting, all-targets checking, Clippy with
 warnings denied, and debug and release integration tests for each published
 Cargo package. To run the source-based OpenAMIP oracle with those same outputs,
-use `python3 tests/qualification/openamip_revision_f.py "$MASTER" "$RESULTS/first"`.
+use `cargo run --locked --bin aifix_qualify -- revf-oracle "$MASTER" "$RESULTS/first" "$RESULTS/source-oracle"`.
 
 The workflow's synthetic provider and direct generator fixtures cover
 encoder-only publication, case-sensitive text selectors, mixed positional and

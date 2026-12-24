@@ -19,7 +19,7 @@ The partial-contract failure localizes to source validation. The complete-envelo
 Use the source next to the original portable base checkpoint. The tool copies the source, checkpoint and sidecars into a fresh output directory. It compares each full HTTP request with its recorded request before serving the recorded response. An unexpected, skipped or unused request fails qualification. The original files stay untouched.
 
 ```sh
-python3 tests/qualification/replay_completion_responses.py \
+cargo run --locked --bin aifix_qualify -- replay \
   /path/to/qualified/aifix /path/to/base/OpenAMIP-Standard-Version-1-17-Revision-F.md \
   /path/to/archived/responses /new/output/directory 3974 4155 \
   --cache-model Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
@@ -156,7 +156,7 @@ fi
     "$repo/target/release/aifix" -r default -t extract_message_tables \
         -a "$doc" --document-wide generated
 )
-python3 "$repo/tests/qualification/semantic_recovery_metrics.py" \
+cargo run --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify -- metrics \
     "$run/generated/manifest.json" --checkpoint "$run/$prefix.json" \
     --against-checkpoint "$parent/$prefix.json"
 ```
@@ -178,16 +178,17 @@ tar xf "$fixture/obligation-additional-responses.tar.xz" -C "$qa/additional"
 (cd "$qa/pair" && sha256sum --quiet -c SHA256SUMS)
 (cd "$qa/additional" && sha256sum --quiet -c SHA256SUMS)
 model=Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
-replay="$repo/tests/qualification/replay_completion_responses.py"
-python3 "$replay" "$repo/target/release/aifix" "$qa/pair/input/"*.md \
+qualify="$repo/target/debug/aifix_qualify"
+cargo build --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify
+"$qualify" replay "$repo/target/release/aifix" "$qa/pair/input/"*.md \
     "$qa/pair/candidate" "$qa/continued" 1670 1791 --cache-model "$model"
-python3 "$replay" "$repo/target/release/aifix" "$qa/pair/input/"*.md \
+"$qualify" replay "$repo/target/release/aifix" "$qa/pair/input/"*.md \
     "$qa/additional/clean" "$qa/fresh" 1 677 --fresh --cache-model "$model"
 batch="$qa/continued/document/generated"
-python3 "$repo/tests/qualification/obligation_source_records.py" \
+cargo run --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify -- obligation-records \
     "$qa/continued/document/"*messages-json-ir "$batch" \
-    "$repo/target/release/aifix_message_context"
-python3 "$repo/tests/qualification/obligation_typed_api.py" "$batch"
+    "$repo/target/release/aifix_message_context" "$qa/obligation-records"
+cargo run --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify -- obligation-api "$batch" "$qa/obligation-api"
 ```
 
 Use the release executable from `3fd740fa` with `pair/input`, `pair/control` and range 631–699 to reproduce the matched control. For the P0 adaptive boundary, use the historical portable archive's `base/` source and checkpoint, the second archive's `adaptive-replay/` folder and range 3974–4155. The full request comparison includes the model, system and user content, context and sampling parameters. It fails on unmatched requests or unused replies.
@@ -208,18 +209,18 @@ For the historical OpenBMIP IR use its original policy and rationale with the fi
 The archived qualification workspace contains `masters.json`, mapping snapshot IDs to immutable manifests, and `all-checkpoint-sources.json`, listing original files beside compatible checkpoints. With `baseline` and `candidate` set to the respective release binary directories and `inputs` to that qualification workspace, run the following against new output paths.
 
 ```bash
-python3 tests/qualification/obligation_snapshot_matrix.py "$out/master-matrix" "$inputs/masters.json" \
-    --baseline "$baseline/aifix_message_context" --candidate "$candidate/aifix_message_context" --jobs 3
-python3 tests/qualification/obligation_checkpoint_matrix.py "$baseline/aifix" "$candidate/aifix" \
-    "$inputs/all-checkpoint-sources.json" "$out/checkpoint-matrix" --cache-model "$model" --jobs 3
+cargo run --locked --bin aifix_qualify -- matrix master "$baseline/aifix_message_context" "$candidate/aifix_message_context" \
+    "$inputs/masters.json" "$out/master-matrix" --historical-policy obligation --jobs 3
+cargo run --locked --bin aifix_qualify -- matrix checkpoint "$baseline/aifix" "$candidate/aifix" \
+    "$inputs/all-checkpoint-sources.json" "$out/checkpoint-matrix" --cache-model "$model" --historical-policy obligation --jobs 3
 ```
 
 The unchanged historical consumer runs all 107 cases against the two generated path dependencies. Its original independent oracle and pinned BMIP artifacts are required.
 
 ```bash
-python3 tests/qualification/historical_cargo_oracles.py \
+cargo run --locked --bin aifix_qualify -- historical-consumer \
     ../aiagents12-evaluation/continuation-saved-qualification \
-    target/typed-codegen-qualification/baseline-bmip-matched \
+    ../aiagents12-evaluation/continuation-saved-qualification/bmip \
     "$inputs/publish-ir/amip/generated" "$inputs/publish-ir/bmip/generated" "$out/historical-consumer"
 ```
 

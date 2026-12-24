@@ -4,6 +4,12 @@ This is a hobby project — the journey is the goal. This file is not intended a
 a strict roadmap. It is a reminder of interesting or necessary places to resume
 work after a pause.
 
+## Qualification tooling
+
+- [x] Run build and qualification through Rust, preserve the original regression
+  oracles, and enforce the interpreter dependency guard in CI. See the
+  [qualification review](docs/reviews/rust_qualification.md).
+
 ## Source-driven extraction
 
 - [x] Qualify the matched schema-36 continuation, fresh source-only extraction and offline publication. The [qualification review](docs/reviews/source_driven_semantic_completeness.md) records the source witnesses, 13 verified scopes and preserved outputs.

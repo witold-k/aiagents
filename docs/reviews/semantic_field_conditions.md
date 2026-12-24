@@ -59,7 +59,7 @@ python3 -B tests/qualification/semantic_field_history.py "$out/fresh" "$out/cand
 
 Run the block from this repository with the pinned Rust dependencies available in the local Cargo cache. Revision `9bdbdd8` contains the final qualification tools, the portable fixture and the same production sources as `c3625ea`. The archive excludes the repository's untracked Cargo lock. The recipe restores the packaged lock inside its own checkout and leaves the results under `target/field-reproduction-*/replay`. The fixture's `build/profile.json` identifies the compiler and dependencies.
 
-To reconstruct the control independently, use the pre-field release from commit `5e53724` with the same fresh command and `"$out/control"`, ending at 679. Pass both run directories to the [per-property and Cargo comparator](../../tests/qualification/semantic_field_conditions.py). Earlier master collections keep their historical publication. Rebuilding an older raw IR can add facts derived from its original evidence.
+To reconstruct the control independently, use the pre-field release from commit `5e53724` with the same fresh command and `"$out/control"`, ending at 679. Pass both run directories to the \`field-conditions\` command in \`aifix_qualify\`. Earlier master collections keep their historical publication. Rebuilding an older raw IR can add facts derived from its original evidence.
 
 ## Independent reproduction
 

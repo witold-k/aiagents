@@ -28,6 +28,9 @@ jobs:
       - name: Compile project
         run: cargo build --verbose
 
+      - name: Check repository interpreter dependencies
+        run: cargo run --bin aifix_qualify -- guard .
+
       - name: Run test suite
         run: cargo test --verbose
 

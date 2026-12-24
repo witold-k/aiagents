@@ -82,20 +82,25 @@ out=$(mktemp -d "$q/check-XXXXXXXX")
 tool="$PWD/target/release/aifix"
 context="$PWD/target/release/aifix_message_context"
 model=Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
-python3 -B tests/qualification/source_driven_history.py "$tool" "$out/history"
-python3 -B tests/qualification/source_driven_adverse.py "$archive/aifix-control" "$out/control" --stage control
-python3 -B tests/qualification/source_driven_adverse.py "$archive/aifix-ordered" "$out/local" --stage local-headings
-python3 -B tests/qualification/source_driven_adverse.py "$tool" "$out/origin"
-python3 -B tests/qualification/extraction_losses.py "$archive/pilot" "$out/history/continuation/document" "$context" "$out/losses"
-python3 -B tests/qualification/extraction_pilot_validation.py "$archive/pilot" "$archive/frozen-matched/document" "$archive/context-control" "$context" "$out/proposals"
-python3 -B tests/qualification/source_driven_matrix.py "$out/masters" ../obligation-qualification/masters.json --baseline "$q/baseline/bin/aifix_message_context" --candidate "$context" --jobs 2
-python3 -B tests/qualification/source_driven_checkpoints.py "$q/baseline/bin/aifix" "$tool" ../reliable-qualification/19-sources.json "$out/checkpoints" --cache-model "$model" --jobs 2
-python3 -B ../reliable-qualification/ir_boundary.py "$context" "$out/saved-ir"
-python3 -B tests/qualification/source_driven_ir.py "$q/saved-ir" "$out/saved-ir"
-python3 -B tests/qualification/historical_cargo_oracles.py ../aiagents12-evaluation/continuation-saved-qualification target/typed-codegen-qualification/baseline-bmip-matched "$out/saved-ir/amip/generated" "$out/saved-ir/bmip/generated" "$out/107"
+cargo run --locked --bin aifix_qualify -- source-history "$tool" "$out/history"
+cargo run --locked --bin aifix_qualify -- source-adverse "$archive/aifix-control" "$out/control" --stage control
+cargo run --locked --bin aifix_qualify -- source-adverse "$archive/aifix-ordered" "$out/local" --stage local-headings
+cargo run --locked --bin aifix_qualify -- source-adverse "$tool" "$out/origin"
+cargo run --locked --bin aifix_qualify -- extraction-losses "$archive/pilot" "$out/history/continuation/document" "$context" "$out/losses"
+cargo run --locked --bin aifix_qualify -- extraction-admission "$archive/pilot" "$archive/frozen-matched/document" "$archive/context-control" "$context" "$out/proposals"
+cargo run --locked --bin aifix_qualify -- matrix master "$q/baseline/bin/aifix_message_context" "$context" ../obligation-qualification/masters.json "$out/masters" --historical-policy source --jobs 2
+cargo run --locked --bin aifix_qualify -- matrix checkpoint "$q/baseline/bin/aifix" "$tool" ../reliable-qualification/19-sources.json "$out/checkpoints" --cache-model "$model" --historical-policy source --jobs 2
+cargo run --locked --bin aifix_qualify -- saved-ir "$context" "$SAVED_IR_INPUTS" "$out/saved-ir"
+cargo run --locked --bin aifix_qualify -- historical-ir source "$q/saved-ir" "$out/saved-ir"
+cargo run --locked --bin aifix_qualify -- historical-consumer ../aiagents12-evaluation/continuation-saved-qualification ../aiagents12-evaluation/continuation-saved-qualification/bmip "$out/saved-ir/amip/generated" "$out/saved-ir/bmip/generated" "$out/107"
 ```
 
-To collect another pilot with an available local endpoint, run `python3 -B tests/qualification/extraction_pilot.py "$source" "$out/pilot" --port "$port"` and repeat in a separate directory with `--bounded-r`. The gold fixture includes the supplied source byte ranges and the questions. Raw responses remain in the local qualification directory.
+`SAVED_IR_INPUTS` maps case names to objects with `source` and `ir` paths.
+For OpenBMIP, also include `request_status_policy` with integer `value` 0 and
+the original `rationale`. Use the same available case names and input bytes
+for both publications.
+
+To collect another pilot with an available local endpoint, run `cargo run --locked --bin aifix_qualify -- extraction-pilot "$source" "$out/pilot" --port "$port"` and repeat in a separate directory with `--bounded-r`. The gold fixture includes the supplied source byte ranges and the questions. Raw responses remain in the local qualification directory.
 
 ## Recovery after the host crash
 
@@ -360,9 +365,9 @@ archive="$q/resume-weaGa3iZ"
 out=$(mktemp -d "$q/check-XXXXXXXX")
 just build-release
 tool="$PWD/target/release/aifix"
-python3 -B tests/qualification/source_driven_history.py "$tool" "$out/history"
-python3 -B tests/qualification/source_driven_interruption.py "$tool" "$archive/resume-authority/receipts" "$out/interruption"
-python3 -B tests/qualification/semantic_recovery_metrics.py "$out/history/continuation/document/generated/manifest.json" --source-plan "$out/history/continuation/audit.json.source-plan.json"
+cargo run --locked --bin aifix_qualify -- source-history "$tool" "$out/history"
+cargo run --locked --bin aifix_qualify -- source-interruption "$tool" "$archive/resume-authority/receipts" "$out/interruption"
+cargo run --locked --bin aifix_qualify -- metrics "$out/history/continuation/document/generated/manifest.json" --source-plan "$out/history/continuation/audit.json.source-plan.json"
 ```
 
 For an independent source-only GPU extraction on this host, use the same
@@ -379,7 +384,7 @@ cp "$archive/fresh-production/$name" "$archive/fresh-production/replayenv.json" 
 command -v llama-server
 just rcleantest "$out/live" "$name"
 doc="$out/live/${name%.md}.aifix-test"
-python3 -B tests/qualification/source_driven_contracts.py "$doc" "$out/live-consumer" --source-plan "$doc"/clean-log.*/coverage-audit.json.source-plan.json
+cargo run --locked --bin aifix_qualify -- source-contracts "$doc" "$out/live-consumer" --source-plan "$doc"/clean-log.*/coverage-audit.json.source-plan.json
 ```
 
 When the original reported publications are available, compare their original
@@ -387,7 +392,7 @@ bytes, exact records and scope state before starting another run. Supply the
 actual generated manifests and master directories from the before and after runs.
 
 ```bash
-python3 -B tests/qualification/semantic_recovery_metrics.py "$after_generation_manifest" \
+cargo run --locked --bin aifix_qualify -- metrics "$after_generation_manifest" \
   --against "$before_generation_manifest" \
   --masters "$after_master_directory" "$before_master_directory" \
   --continuation-delta > "$out/original-user-continuation-delta.json"
@@ -397,6 +402,10 @@ To repeat the measured native CPU continuation and its unchanged repeat, use
 the retained recording driver and CPU build in this workspace. The driver
 copies each input, records requests and replies under the new directory, and
 writes the measured process exit and checkpoint digests to `run.json`.
+
+The following block records the original CPU experiment and its external
+trial driver. For current offline reproduction, use the archived replies with
+`aifix_qualify replay`. See the [Rust qualification review](rust_qualification.md).
 
 ```bash
 (
@@ -414,7 +423,7 @@ writes the measured process exit and checkpoint digests to `run.json`.
   curl -fsS "http://127.0.0.1:$QUALIFICATION_BACKEND_PORT/health" >/dev/null
   python3 -B "$q/trial.py" "$out/cpu" "$tool" continue "$out/history/inputs/document" live
   python3 -B "$q/trial.py" "$out/cpu-repeat" "$tool" continue "$out/cpu/document" live
-  python3 -B tests/qualification/source_driven_call_cost.py "$out/cpu-repeat/receipts"
+  cargo run --locked --bin aifix_qualify -- call-cost "$out/cpu-repeat/receipts"
 )
 ```
 

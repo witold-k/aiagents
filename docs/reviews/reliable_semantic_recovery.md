@@ -87,7 +87,7 @@ If the available input is the section-delimited export, recover it first. The to
 ```bash
 repo=$(git rev-parse --show-toplevel)
 qa=$(mktemp -d "$repo/target/reliable-recovery.XXXXXX")
-python3 "$repo/tests/qualification/unpack_recovery_checkpoint.py" \
+cargo run --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify -- unpack-checkpoint \
     "/path/to/Pasted text (2).txt" "$qa/original"
 src="$qa/original/input/OpenAMIP-Standard-Version-1-17-Revision-F.md"
 ```
@@ -119,7 +119,7 @@ fi
     "$repo/target/release/aifix" -r default -t extract_message_tables \
         -a "$doc" --document-wide generated --message-calls 1024 --message-seconds 900
 )
-python3 "$repo/tests/qualification/semantic_recovery_metrics.py" \
+cargo run --manifest-path "$repo/Cargo.toml" --locked --bin aifix_qualify -- metrics \
     "$run/generated/manifest.json" --checkpoint "$run/$prefix.json" \
     --against-checkpoint "$parent/$prefix.json"
 ```
@@ -132,19 +132,19 @@ The document workflow defaults to three initial passes followed by adaptive cont
 set -eu
 repo=$(git rev-parse --show-toplevel)
 out=$(mktemp -d "$repo/target/reliable-qualified.XXXXXX")
-python3 tests/qualification/reliable_semantic_histories.py \
-    "$repo/target/release/aifix" "$out/histories"
-python3 tests/qualification/reliable_mixed_presence.py \
+cargo run --locked --bin aifix_qualify -- reliable-histories \
+    ../reliable-qualification/reviewed-bin/aifix "$out/histories"
+cargo run --locked --bin aifix_qualify -- mixed-presence \
     "$repo/target/release/aifix_message_context" "$out/mixed"
 doc=OpenAMIP-Standard-Version-1-17-Revision-F.md
-python3 tests/qualification/replay_semantic_collection.py \
+cargo run --locked --bin aifix_qualify -- checkpoint \
     "$out/histories/seven/document/$doc" "$out/offline" \
     --bin-dir "$repo/target/release" --cache-model Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
 "$repo/target/release/aifix_message_context" --generate-from-json \
-    "$out/offline/${doc%.md}_messages-json-ir/manifest.json" --message B --output "$out/selected"
+    "$out/offline/document/${doc%.md}_messages-json-ir/manifest.json" --message B --output "$out/selected"
 ```
 
-For the historical matrix, retain the input selectors and archive paths from the [prior qualification](obligation_driven_semantic_completeness.md). Run `reliable_snapshot_matrix.py` and `reliable_checkpoint_matrix.py` with that document's arguments. Run the independent `historical_cargo_oracles.py` against the generated historical OpenAMIP and OpenBMIP batches. The additional saved-IR comparator accepts the two publication directories produced with the same source and IR. The source-only false-positive regression includes its own complete original IR and source archive.
+For the historical matrix, retain the input selectors and archive paths from the [prior qualification](obligation_driven_semantic_completeness.md). Use `aifix_qualify matrix master` and `matrix checkpoint` with `--historical-policy reliable`. Use `historical-consumer` against the generated historical OpenAMIP and OpenBMIP batches. The `historical-ir reliable` comparator accepts the two publication directories produced with the same source and IR. The source-only false-positive regression includes its own complete original IR and source archive.
 
 ### Remaining properties in the controlled continuation
 

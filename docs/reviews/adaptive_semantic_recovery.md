@@ -119,14 +119,14 @@ The full local experiment is under `target/adaptive-qualification/`. The `live` 
 Run the portable report on a generation manifest. Include the recording range from the run metadata to measure the whole workflow, including diagnostics. Add `--previous-request-range FIRST LAST` with an earlier range in the same recording to count identical complete HTTP request bodies. The full report groups receipt outcomes by strategy and compares open properties for identities present in both runs. A withdrawn or newly discovered identity is listed separately.
 
 ```sh
-python3 tests/qualification/semantic_recovery_metrics.py "$RUN/document/generated/manifest.json" \
+cargo run --locked --bin aifix_qualify -- metrics "$RUN/document/generated/manifest.json" \
   --checkpoint "$RUN/document/"*.v10.checkpoint.json \
   --against "$CONTROL/document/generated/manifest.json" \
   --against-checkpoint "$CONTROL/document/"*.v10.checkpoint.json \
   --masters "$RUN/document/"*messages-json-ir "$CONTROL/document/"*messages-json-ir \
   --recording "$QA/live/responses" --request-range "$FIRST" "$LAST"
-python3 tests/qualification/openamip_revision_f.py "$RUN/document/"*messages-json-ir \
-  "$RUN/document/generated" --require A a B F G K P S c
+cargo run --locked --bin aifix_qualify -- revf-oracle "$RUN/document/"*messages-json-ir \
+  "$RUN/document/generated" "$QA/revf-oracle" --require A a B F G K P S c
 ```
 
 ## Replay and executable qualification
@@ -134,7 +134,7 @@ python3 tests/qualification/openamip_revision_f.py "$RUN/document/"*messages-jso
 This command exercises three paths on the supplied compatible checkpoint with a local, unreachable inference endpoint. It checks every nested master file after publication from saved Semantic IR, compares generated Rust with generation directly from the saved master, repeats the checkpoint run into the existing directories, and hashes input and output collections. The output directory must be new.
 
 ```sh
-python3 tests/qualification/replay_semantic_collection.py "$DOC_WORK/OpenAMIP-Standard-Version-1-17-Revision-F.md" \
+cargo run --locked --bin aifix_qualify -- checkpoint "$DOC_WORK/OpenAMIP-Standard-Version-1-17-Revision-F.md" \
   "$RESULTS/replay" --bin-dir "$REPO/target/release" \
   --cache-model Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14
 ```

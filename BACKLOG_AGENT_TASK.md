@@ -4,6 +4,10 @@ Follow the handoff rules in AGENTS.md. Priority runs from top to bottom. When th
 
 For each package, preserve the default production workflow and evidence requirements in AGENTS.md. Add positive, negative and ambiguous regression cases, compare matched inputs, document remaining limitations and provide reproducible validation steps. Keep the production code protocol-independent.
 
+## Cleanup prerequisite and receive-policy handoff
+
+The user merged the source-driven branch at e73138a after reporting native continuation with seven verified full codecs (A, E, F, K, M, a, c), eight complete directional contracts, 57 typed parameters and 251 semantic records. The prior receive-policy assignment is preserved at `git show e73138a:NEXT_AGENT_TASK.md`. Its native result is user-reported, not independently rerun here. Preserve all fixtures and qualification evidence during Rust-only cleanup. The older 13→11 / 101→98 incident remains unresolved, but the user has authorized the merge; retain it as a blocked investigation, not a veto on the already completed merge. Resume the semantic information-loss and field-condition assignment after cleanup; update obsolete Python reproduction commands to their Rust equivalents.
+
 ## Archived incident — 44 projected entries and zero artifacts
 
 The specified run directory was empty. The user directed the agent to assume its contents are gone and ignore it. The original clean-run investigation is closed as unreproducible. Its reported ten complete contracts, 32 unknown scopes and 12 excluded entries remain historical observations. There is no outstanding location request or task to search the directory.
@@ -14,7 +18,7 @@ The [wire applicability investigation](docs/reviews/wire_applicability.md) docum
 
 **P0 merge hold.** The reported continuation retained A, E, F, G, K, M, S, a and c while complete directional contracts fell from 13 to 11 and resolved operative requirements from 101 to 98. A search of 3,281 retained generation manifests found neither publication. The archived continuation, interruption/resume and offline checks use independent inputs and cannot identify the reported losses. Full investigation instructions remain at `git show 135b640:NEXT_AGENT_TASK.md`. See the [qualification review](docs/reviews/source_driven_semantic_completeness.md).
 
-Resume when the original Markdown bytes, compatible pre-run checkpoint, adjacent sidecars, before and after generation manifests and JSON masters or IR, binary revisions and provider/cache settings are available. Record their hashes and preserve the originals. Trace the lost owners, directions and requirements using `semantic_recovery_metrics.py --continuation-delta` and verify their original witnesses. Run normal matched continuation on isolated copies, then repeat from the completed checkpoint to test the reported fixed point. Preserve incompatible inputs without migration.
+Resume when the original Markdown bytes, compatible pre-run checkpoint, adjacent sidecars, before and after generation manifests and JSON masters or IR, binary revisions and provider/cache settings are available. Record their hashes and preserve the originals. Trace the lost owners, directions and requirements using `aifix_qualify metrics --continuation-delta` and verify their original witnesses. Run normal matched continuation on isolated copies, then repeat from the completed checkpoint to test the reported fixed point. Preserve incompatible inputs without migration.
 
 ## P1 — Resume semantic information loss and field-condition investigation (preempted by receive-framing P0)
 
@@ -45,7 +49,7 @@ Reproduce the observed coverage on the matched Revision F input from the reposit
 
 ```bash
 run=../source-driven-qualification/post-crash-cX8szBu4/head-history/continuation
-python3 -B tests/qualification/semantic_recovery_metrics.py "$run/document/generated/manifest.json" --source-plan "$run/audit.json.source-plan.json"
+cargo run --locked --offline --bin aifix_qualify -- metrics "$run/document/generated/manifest.json" --source-plan "$run/audit.json.source-plan.json"
 ```
 
 The current plan lists 119 occurrences. Their combined direct spans cover 27,137 of 165,101 source bytes, rising to 55,426 bytes with their continuations. Begin with the compatibility and outgoing-omission paragraph at [65070,65641). No inventory span covers it, two graph evidence nodes enclose it, and 34 semantic records cite one or both nodes. Check the original paragraph and its subjects. Use a short protocol-independent fixture with an applicable clause, an unrelated nearby declaration and an ambiguous reference to qualify independent clause discovery and ownership.
