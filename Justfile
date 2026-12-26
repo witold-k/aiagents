@@ -6,29 +6,14 @@ target_dir       := `cargo metadata --no-deps --format-version=1 | jq -r '.targe
 
 default: build
 
+build:
+    cargo build
+    cargo clippy
+    cargo test
+
 clear:
     tmux clear-history || true
     clear
-
-build-driver:
-    mkdir -p {{quote(target_dir)}}
-    rustc --edition 2024 scripts/build_tasks.rs -o {{quote(target_dir)}}/build-tasks
-
-pull: build-driver
-    # {{quote(target_dir)}}/build-tasks github_pull
-    python3 build.py github_pull
-
-build: build-driver
-    # {{quote(target_dir)}}/build-tasks build-debug
-    python3 build.py build-debug
-
-build-release: build-driver
-    # {{quote(target_dir)}}/build-tasks build-release
-    python3 build.py build-release
-
-gbuild: pull build
-
-rbuild: pull build-release install
 
 build-jvm:
     RUSTFLAGS="-C panic=unwind" cargo jvm build --bin aifix --no-default-features
