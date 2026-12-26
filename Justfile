@@ -34,9 +34,7 @@ cover-text:
 install:
 	cargo build --release
 	cargo clippy --release
-	cp {{target_dir}}/release/aifix ~/bin
-	cp {{target_dir}}/release/aifix_message_* ~/bin
-
+	cargo install .
 
 runtest *args:
     cargo build --bin aifix --bin aifix_runtest
@@ -75,8 +73,6 @@ targetlist:
 
 rpi:
     cargo build --target aarch64-unknown-linux-gnu
-
-
 
 # Model-backed regression tests; BUILD_DIR is the document workspace.
 rreplay build_dir document:
