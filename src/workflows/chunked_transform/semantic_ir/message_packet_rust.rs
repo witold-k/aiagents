@@ -1200,11 +1200,12 @@ fn write_payload_enum(output: &mut String, values: &BTreeSet<String>) {
     for (variant, literal) in payload_members(values) {
         writeln!(output, "        Self::{variant} => {literal:?},").unwrap();
     }
-    output.push_str("    }}\n}\nimpl TryFrom<&str> for Payload {\n    type Error = EncodeError;\n    fn try_from(value: &str) -> Result<Self, Self::Error> { match value {\n");
+    output.push_str("    }}\n}\nimpl core::str::FromStr for Payload {\n    type Err = EncodeError;\n    fn from_str(value: &str) -> Result<Self, Self::Err> { match value {\n");
     for (variant, literal) in payload_members(values) {
         writeln!(output, "        {literal:?} => Ok(Self::{variant}),").unwrap();
     }
     output.push_str("        _ => Err(EncodeError::InvalidPayload),\n    }}\n}\n");
+    output.push_str("impl TryFrom<&str> for Payload {\n    type Error = EncodeError;\n    fn try_from(value: &str) -> Result<Self, Self::Error> { value.parse() }\n}\n");
 }
 
 pub(super) const ENCODE_ERROR: &str = r#"

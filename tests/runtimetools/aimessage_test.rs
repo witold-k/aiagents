@@ -20,10 +20,8 @@ mod tests {
             task_id: Tasks::FixCode,
             task_description: String::new(),
             subtask: Vec::new(),
-            structureinfo: String::new(),
             context: String::new(),
 
-            filelist: Vec::new(),
             files: Vec::new(),
             focus: String::new(),
             faults: None,
@@ -204,10 +202,8 @@ mod tests {
             task_id: Tasks::FixCode,
             task_description: "task description".to_string(),
             subtask: vec!["subtask 1".to_string()],
-            structureinfo: "AST".to_string(),
             context: String::new(),
 
-            filelist: Vec::new(),
             files: Vec::new(),
             focus: "focus".to_string(),
             faults: Some("fault".to_string()),
@@ -220,7 +216,6 @@ mod tests {
         assert_eq!(list.depth, 5);
         assert_eq!(list.task_description, "task description");
         assert_eq!(list.subtask, vec!["subtask 1"]);
-        assert_eq!(list.structureinfo, "AST");
         assert!(list.files.is_empty());
         assert_eq!(list.note, "");
         assert_eq!(list.focus, "focus");
@@ -611,26 +606,6 @@ mod tests {
                 {
                     "role": "user",
                     "content": "Main task\nSubtask A\nSubtask B\n"
-                }
-            ])
-        );
-    }
-
-    #[test]
-    fn list_to_json_includes_structure_info() {
-        let mut list = empty_list();
-        list.task_description = "Task".to_string();
-        list.structureinfo = "fn main() {}".to_string();
-
-        let result = list.to_json();
-
-        assert_eq!(
-            result,
-            json!([
-                {
-                    "role": "user",
-                    "content":
-                        "Task\n=== INFO/AST ===\nfn main() {}\n"
                 }
             ])
         );

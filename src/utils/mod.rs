@@ -3,5 +3,5 @@
 
 pub mod ast;
 pub mod jsonutils;
-pub mod scan_dir;
+pub(crate) mod source_excerpt;
 pub mod stringutils;

@@ -3,8 +3,9 @@
 ## Purpose
 
 The Build/Lint/Test (BLT) workflow separates LLM-driven repair decisions from
-deterministic validation. The LLM selects source context, diagnoses a failure,
-designs and critiques repair plans, selects one plan, and applies it. Build,
+deterministic validation. The runtime reads the exact source locations named in
+the diagnostic. The LLM diagnoses the failure, designs and critiques repair
+plans, selects one plan, and applies it. Build,
 lint, and test commands remain ordinary non-LLM processes and decide whether
 the resulting project state is valid.
 
@@ -21,7 +22,7 @@ only an additional visual cue.
 ```mermaid
 flowchart TD
     B["NON-LLM: BUILD"] -->|success| L["NON-LLM: LINT"]
-    B -->|failure| S["LLM: Select source context"]
+    B -->|failure| S["NON-LLM: Read bounded diagnostic excerpts"]
     L -->|success| T["NON-LLM: TEST"]
     L -->|failure| S
     T -->|success| OK["NON-LLM: BLT success"]
@@ -37,8 +38,8 @@ flowchart TD
 
     classDef llm fill:#D97706,stroke:#713F12,color:#111827,stroke-width:3px;
     classDef nonllm fill:#1756A9,stroke:#0B2545,color:#FFFFFF;
-    class S,D,P,C,Y,A llm;
-    class B,L,T,OK nonllm;
+    class D,P,C,Y,A llm;
+    class B,L,T,S,OK nonllm;
 ```
 
 ## External deterministic engine
@@ -84,9 +85,11 @@ results are the external validation of an applied repair.
 When BLT reports an error, `BLTWorkflow::execute()` performs a constrained
 repair cycle:
 
-1. **Select source context** from the current build diagnostic.
-2. **Diagnose** the failure, including factual context from the immediately
-   preceding repair round when available.
+1. **Read source excerpts** for up to two exact file locations from the current
+   build diagnostic.
+2. **Diagnose** the failure, including factual context from the preceding
+   repair round when available. When a declaration is needed and its path is
+   unknown, the model can request one symbol lookup before diagnosis resumes.
 3. **Design and critique** up to three candidate repair mechanisms. An accepted
    design stops the design loop early.
 4. **Synthesize** by selecting one of the existing designs rather than creating
@@ -94,10 +97,10 @@ repair cycle:
 5. **Apply** only the selected plan.
 6. Return control to BLT so BUILD/LINT/TEST can validate the modified project.
 
-The APPLY phase is plan-focused. It does not use the old build diagnostic as a
-new repair request after a plan has already been selected. A successful edit
-therefore does not authorize APPLY to start repairing unrelated diagnostics;
-the next BLT execution supplies fresh validation instead.
+APPLY receives the selected plan and current diagnostic until the first
+successful edit. It can read a known path or line range, resolve a named
+declaration, or list a specific directory when looking for non-symbol inputs.
+The next BLT execution supplies fresh validation.
 
 ## Iteration and previous repair facts
 
@@ -118,9 +121,10 @@ or preserve the previous repair.
 ## APPLY save recovery
 
 A `save_file_part` can fail when its `original` block no longer matches the
-current file. On an original-mismatch error, APPLY reloads the current file,
-drops the stale failed tool dialogue, and continues with a compact recovery
-note. Relative paths are resolved against the project directory.
+current file. On an original mismatch, APPLY clears the failed tool dialogue.
+It refreshes an explicitly attached file and otherwise asks the model to
+reload the target with a file tool. Relative paths resolve against the project
+directory.
 
 This avoids repeatedly feeding an obsolete save action back to the LLM while
 preserving the selected plan and other persistent APPLY context.
@@ -136,7 +140,7 @@ The short deterministic progress markers remain visible:
 ```
 
 Detailed BLT/LLM execution output is controlled by the existing
-`--debug` command-line switch. With `--debug`, source-selection counts,
-diagnoses, candidate designs, critiques, synthesis selection, final plans, and
+`--debug` command-line switch. With `--debug`, diagnoses, candidate designs,
+critiques, synthesis selection, final plans, and
 APPLY results are printed. Without `--debug`, these verbose intermediate
 results stay quiet while BUILD/LINT/TEST progress and errors remain visible.

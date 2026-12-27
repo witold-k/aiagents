@@ -947,6 +947,12 @@ fn packet_contracts_compose_segment_order_counted_payload_and_integrity_order() 
         for (variant, vector) in [("On", on.as_slice()), ("Off", off.as_slice())] {
             writeln!(cases.assertions, "{{ let expected = {vector:?}; let sent = Request::new(0xabcu16, Payload::{variant}).unwrap(); assert_eq!(sent.encode().unwrap(), expected); assert_eq!(decode(&expected).unwrap(), sent); }}").unwrap();
         }
+        cases.assertions.push_str(
+            r#"assert_eq!("ON".parse::<Payload>(), Ok(Payload::On));
+assert_eq!(Payload::try_from("OFF"), Ok(Payload::Off));
+assert_eq!("unknown".parse::<Payload>(), Payload::try_from("unknown"));
+assert!("unknown".parse::<Payload>().is_err());"#,
+        );
         let module = if reverse {
             "packed_reversed"
         } else {

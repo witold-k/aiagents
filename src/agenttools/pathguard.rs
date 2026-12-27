@@ -1,8 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use fsscanner::pathfilter::Pathfilter;
-use std::path::Path;
+use fsscanner::{pathfilter::Pathfilter, pathutils::resolve_relaxed_path};
+use std::path::{Path, PathBuf};
+
+/// Keep an exact path intact. Retain relaxed lookup for legacy relative tool inputs.
+pub(crate) fn resolve_file_path(project: &Path, file: &Path) -> Option<PathBuf> {
+    let path = project.join(file);
+    if path.is_file() || path.is_symlink() {
+        return Some(path);
+    }
+    if file.is_absolute() {
+        return None;
+    }
+    resolve_relaxed_path(project, file)
+}
 
 /// Validates an existing path after resolving all symbolic links.
 #[inline]

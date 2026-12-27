@@ -7,12 +7,10 @@
 //!
 
 use crate::agenttools::aitooltype::{ResultToJson, ResultToString, Validatable};
+use crate::agenttools::list_dir::scoped_listing;
 use crate::agenttools::pathguard::can_read_resolved;
 use crate::aimessageid::AIMessageId;
-use fsscanner::{
-    pathfilter::Pathfilter,
-    pathutils::{normalize_path, resolve_relaxed_path},
-};
+use fsscanner::{pathfilter::Pathfilter, pathutils::normalize_path};
 use serde_json::{Value, json};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -21,6 +19,7 @@ use std::path::{Path, PathBuf};
 pub struct ScanDir<'a> {
     filter: &'a Pathfilter,
     path: PathBuf,
+    prefix: String,
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -59,18 +58,14 @@ impl<'a> ScanDir<'a> {
         {
             Some(path) => {
                 let direct_path = normalize_path(&projroot.join(&path));
-                let resolved = if direct_path.is_dir() {
-                    Some(direct_path)
-                } else {
-                    resolve_relaxed_path(projroot, &path)
-                };
-
-                match resolved {
-                    Some(rpath) => Ok(ScanDir {
+                if direct_path.exists() {
+                    Ok(ScanDir {
                         filter,
-                        path: normalize_path(&rpath),
-                    }),
-                    None => Err(ScanDirError::new(ScanDirErrorType::NotFound, &path)),
+                        path: direct_path,
+                        prefix: payload["prefix"].as_str().unwrap_or("").into(),
+                    })
+                } else {
+                    Err(ScanDirError::new(ScanDirErrorType::NotFound, &path))
                 }
             }
             None => Err(ScanDirError {
@@ -91,28 +86,9 @@ impl<'a> ScanDir<'a> {
             return Err(ScanDirError::new(ScanDirErrorType::NotFound, path));
         }
 
-        // Read directory entries
-        let entries = match std::fs::read_dir(path) {
-            Ok(read_dir) => {
-                let mut list = Vec::new();
-                for entry in read_dir {
-                    match entry {
-                        Ok(e) => list.push(e.path().display().to_string()),
-                        Err(_) => {
-                            return Err(ScanDirError::new(ScanDirErrorType::ReadFailed, path));
-                        }
-                    }
-                }
-                list
-            }
-            Err(_) => {
-                return Err(ScanDirError::new(ScanDirErrorType::ReadFailed, path));
-            }
-        };
-
-        Ok(ScanDirResult {
-            data: entries.join("\n"),
-        })
+        let data = scoped_listing(path, self.filter, &self.prefix)
+            .map_err(|_| ScanDirError::new(ScanDirErrorType::ReadFailed, path))?;
+        Ok(ScanDirResult { data })
     }
 }
 

@@ -10,6 +10,13 @@ work after a pause.
   oracles, and enforce the interpreter dependency guard in CI. See the
   [qualification review](docs/reviews/rust_qualification.md).
 
+## Agent source context
+
+- [x] Remove automatic repository inventories and dependency maps from prompts.
+  Qualify exact diagnostic paths and on-demand lookup through the repair,
+  review, documentation and extraction entry points.
+  [Qualification review](docs/reviews/on_demand_source_context.md)
+
 ## Source-driven extraction
 
 - [x] Qualify the matched schema-36 continuation, fresh source-only extraction and offline publication. The [qualification review](docs/reviews/source_driven_semantic_completeness.md) records the source witnesses, 13 verified scopes and preserved outputs.

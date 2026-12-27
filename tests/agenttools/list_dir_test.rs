@@ -22,6 +22,32 @@ mod tests {
     }
 
     #[test]
+    fn large_directories_are_bounded_and_can_be_refined_by_prefix() {
+        let tree = TempTree::new("list-dir-bounded");
+        for index in 0..150 {
+            tree.write(&format!("config-{index:03}.txt"), "data");
+        }
+        tree.write("nested/child.txt", "data");
+        let filter = Pathfilter::new(vec![tree.root().to_path_buf()]);
+        let listing = |payload| {
+            ListDir::from_json(tree.root(), &filter, &payload)
+                .unwrap()
+                .execute()
+                .unwrap()
+                .data
+        };
+        let all = listing(json!({"path":"."}));
+        assert!(all.lines().count() <= 101);
+        assert!(all.len() < 12_100);
+        assert!(all.contains("listing truncated"));
+        assert!(!all.contains("child.txt"));
+
+        let subset = listing(json!({"path":".","prefix":"config-149"}));
+        assert_eq!(subset.lines().count(), 1);
+        assert!(subset.ends_with("config-149.txt"));
+    }
+
+    #[test]
     fn file_path_reports_read_failed() {
         let tree = TempTree::new("list-file");
         tree.write("plain.txt", "data");

@@ -6,6 +6,7 @@ use crate::agenttools::{
     all_tools::{ToolOutput, execute_tool},
     failed::*,
     load_file_by_symbol::LoadFileBySymbol,
+    pathguard::can_read_resolved,
     save_file_replace_part::{SaveFilePartError, SaveFilePartErrorType},
 };
 use crate::aimessageid::AIMessageId;
@@ -14,11 +15,11 @@ use crate::config::Config;
 use crate::generated_tasks::Tasks;
 use crate::runtimetools::aimessage::{AIMessageList, AIMessageListData, AIMessageType};
 use crate::utils::{
-    scan_dir::scan_with_suffix_and_filter,
-    stringutils::{extract_known_paths, raw_fence_to_string, strip_code_fences},
+    source_excerpt::source_excerpt,
+    stringutils::{raw_fence_to_string, strip_code_fences},
 };
 use fsscanner::{
-    fileentry::FileEntry, fsscanner_base::collect_files_all, pathfilter::Pathfilter,
+    fileentry::FileEntry, fsscanner_base::collect_files_all_filtered, pathfilter::Pathfilter,
     pathutils::normalize_path,
 };
 use llmhttpclient::{AIRequest, AIRequestResult};
@@ -37,16 +38,17 @@ use std::time::{Duration, Instant};
 #[path = "../../tests/runtimetools/llmcall_cache_test.rs"]
 mod cache_tests;
 
-#[expect(dead_code)]
+#[cfg(all(test, unix))]
+#[path = "../../tests/runtimetools/llmcall_source_context_test.rs"]
+mod source_context_tests;
+
 #[derive(Clone)]
 pub struct LlmCall<'a> {
     config: &'a Config,
     provider: &'a AIProvider,
     projdir: PathBuf,
-    workspacedir: Option<PathBuf>,
     filter: &'a Pathfilter,
     messages: RefCell<AIMessageList>,
-    transient_source_files: RefCell<Vec<PathBuf>>,
     completed_edits: RefCell<Vec<String>>,
     dump: bool,
     max_tokens: u32,
@@ -221,21 +223,14 @@ impl<'a> LlmCall<'a> {
             task_id,
             task_description,
             subtask,
-            structureinfo: String::new(),
             context: String::new(),
-            filelist: Self::create_file_list(config, &projdir, filter),
             files: Self::create_files_info(
                 config,
                 &projdir,
                 workspacedir.as_deref(),
-                task_id,
                 filter,
                 selected,
-            )
-            .unwrap_or_else(|err| {
-                eprintln!("Failed to load initial file context: {err}");
-                Vec::new()
-            }),
+            ),
             focus: "".into(),
             faults: None,
         };
@@ -244,17 +239,14 @@ impl<'a> LlmCall<'a> {
                 "## [LLM] PROJECT DIR: {}",
                 normalize_path(&projdir).display()
             );
-            println!("## [LLM] FILE LIST COUNT: {}", data.filelist.len());
         }
 
         Self {
             config,
             provider,
             projdir: normalize_path(&projdir),
-            workspacedir,
             filter,
             messages: RefCell::new(AIMessageList::new(data)),
-            transient_source_files: RefCell::new(Vec::new()),
             completed_edits: RefCell::new(Vec::new()),
             dump,
             max_tokens,
@@ -408,172 +400,73 @@ impl<'a> LlmCall<'a> {
             })
     }
 
-    /// Build a small navigation map. Detailed AST and source remain available via tools.
-    fn source_navigation(filelist: &[PathBuf], diagnostic: &str, projdir: &Path) -> String {
-        use std::collections::{BTreeMap, BTreeSet};
-
-        let mut files = filelist.to_vec();
-        files.sort();
-        files.dedup();
-
-        // Match Rust module names against known files, never guess dependencies.
-        let mut modules: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for file in &files {
-            let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            if !name.is_empty() && name != "mod" && name != "lib" && name != "main" {
-                modules
-                    .entry(name.to_string())
-                    .or_default()
-                    .push(file.to_string_lossy().replace('\\', "/"));
-            }
-        }
-
-        let mut result = String::from(
-            "SOURCE NAVIGATION (file -> local dependencies; request detailed AST/source as needed):\n",
-        );
-        for file in &files {
-            let relative = file.to_string_lossy().replace('\\', "/");
-            let path = projdir.join(file);
-            let mut dependencies = BTreeSet::new();
-            if file.extension().is_some_and(|ext| ext == "rs")
-                && let Ok(source) = fs::read_to_string(&path)
-            {
-                // Inspect only Rust import paths; avoid transmitting signatures or bodies.
-                // Handles nested use trees because every crate module path starts at
-                // `crate::`, `super::` or `self::`.
-                for statement in source.split(';') {
-                    let trimmed = statement.trim_start();
-                    if !trimmed.starts_with("use ")
-                        && !trimmed.contains("\nuse ")
-                        && !trimmed.contains("\npub use ")
-                        && !trimmed.starts_with("pub use ")
-                    {
-                        continue;
-                    }
-                    for prefix in ["crate::", "super::", "self::"] {
-                        for fragment in statement.split(prefix).skip(1) {
-                            let module = fragment
-                                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                                .next()
-                                .unwrap_or("");
-                            if let Some(targets) = modules.get(module) {
-                                for target in targets {
-                                    if target != &relative {
-                                        dependencies.insert(target.clone());
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            let priority = if diagnostic.contains(&relative) {
-                "* "
-            } else {
-                "  "
-            };
-            result.push_str(priority);
-            result.push_str(&relative);
-            if !dependencies.is_empty() {
-                result.push_str(" -> ");
-                result.push_str(&dependencies.into_iter().collect::<Vec<_>>().join(", "));
-            }
-            result.push('\n');
-        }
-        result
-    }
-
-    pub fn update_structure_info(&self, diagnostic: &str) {
-        let filelist = self.messages.borrow().filelist.clone();
-        let structureinfo = Self::source_navigation(&filelist, diagnostic, &self.projdir);
-        if self.dump {
-            println!(
-                "## [LLM] SOURCE NAVIGATION: {} files, {} bytes",
-                filelist.len(),
-                structureinfo.len()
-            );
-        }
-        self.messages.borrow_mut().structureinfo = structureinfo;
-    }
-
-    pub fn create_file_list(config: &Config, projdir: &Path, filter: &Pathfilter) -> Vec<PathBuf> {
-        let projdir = normalize_path(projdir);
-        let build_path = projdir.join("build");
-        let target_path = projdir.join("target");
-
-        let suffixes = config
-            .scanendfilter
-            .iter()
-            .filter_map(|suffix| suffix.strip_prefix('.'))
-            .collect::<Vec<_>>();
-
-        let scanned = scan_with_suffix_and_filter(&projdir, &suffixes, filter);
-        scanned
-            .into_iter()
-            .filter(|path| !path.starts_with(&build_path) && !path.starts_with(&target_path))
-            .map(|path| path.strip_prefix(&projdir).unwrap_or(&path).to_path_buf())
-            .collect::<Vec<_>>()
-    }
-
-    // FIXME should be moved to utils and used in workflow (eg. BLT)
-    pub fn create_files_info(
+    fn create_files_info(
         config: &Config,
         projdir: &Path,
         workspacedir: Option<&Path>,
-        _task_id: Tasks,
-        filter: &'a Pathfilter,
-        selected: &'a [PathBuf],
-    ) -> fsscanner::Result<Vec<FileEntry>> {
-        let proj_str = normalize_path(projdir).display().to_string();
-        let build_path = format!("{}/build/", proj_str);
-        let target_path = format!("{}/target/", proj_str);
-        let mut selected_paths = Vec::<PathBuf>::with_capacity(256);
-        for sel in selected {
-            collect_files_all(sel, &mut selected_paths);
+        filter: &Pathfilter,
+        selected: &[PathBuf],
+    ) -> Vec<FileEntry> {
+        let mut paths = vec![projdir.join("AGENTS.md")];
+        if let Some(workspace) = workspacedir {
+            paths.push(workspace.join("AGENTS.md"));
         }
-        let mut selected_entries =
-            FileEntry::vec_from_filtered_pathbufvec(None, selected_paths.to_vec())?;
-        selected_entries.retain(|entry| {
-            let path = entry.to_string();
-            let Some(filename) = entry
-                .path
-                .file_name()
-                .and_then(|f| f.to_str())
-                .map(String::from)
-            else {
-                return false;
-            };
-            let Some(suffix) = entry
-                .path
-                .extension()
-                .and_then(|s| s.to_str())
-                .map(String::from)
-            else {
-                return false;
-            };
-
-            !path.contains(&build_path)
-                && !path.contains(&target_path)
-                && config.scanfullfilter.contains(&filename)
-                && config.scanendfilter.contains(&suffix)
-        });
-
-        match workspacedir {
-            Some(ws) => {
-                let mut all_entries = Vec::<FileEntry>::with_capacity(128);
-
-                for path in scan_with_suffix_and_filter(ws, &[".md", ".txt"], filter) {
-                    all_entries.push(FileEntry::from_path(&path)?);
-                }
-
-                for path in scan_with_suffix_and_filter(ws, &[], filter) {
-                    all_entries.push(FileEntry::from_path(&path)?);
-                }
-                all_entries.append(&mut selected_entries);
-                Ok(all_entries)
+        for path in selected {
+            if !can_read_resolved(filter, path) {
+                eprintln!(
+                    "Selected input is unavailable or denied: {}",
+                    path.display()
+                );
+                continue;
             }
-            None => Ok(selected_entries),
+            if path.is_file() {
+                paths.push(path.clone());
+                continue;
+            }
+
+            // Directory selection is explicit. Keep its discovery scoped to configured
+            // project files and check access before loading any contents.
+            let mut discovered = Vec::new();
+            collect_files_all_filtered(path, filter, &mut discovered);
+            discovered.retain(|file| {
+                !file.starts_with(projdir.join("build"))
+                    && !file.starts_with(projdir.join("target"))
+                    && config
+                        .scanfullfilter
+                        .iter()
+                        .any(|name| file.file_name().is_some_and(|part| part == name.as_str()))
+                    && config
+                        .scanendfilter
+                        .iter()
+                        .any(|suffix| file.to_string_lossy().ends_with(suffix))
+            });
+            discovered.sort();
+            paths.extend(discovered);
         }
+
+        let mut seen = std::collections::BTreeSet::new();
+        paths
+            .into_iter()
+            .filter_map(|path| {
+                if !can_read_resolved(filter, &path) {
+                    return None;
+                }
+                let path = path.canonicalize().ok()?;
+                if !path.is_file() || !seen.insert(path.clone()) {
+                    return None;
+                }
+                match FileEntry::from_path(&path) {
+                    Ok(entry) => Some(entry),
+                    Err(error) => {
+                        eprintln!(
+                            "Failed to load initial file context {}: {error}",
+                            path.display()
+                        );
+                        None
+                    }
+                }
+            })
+            .collect()
     }
 
     pub fn max_workflow_attempts(&self) -> usize {
@@ -640,9 +533,9 @@ impl<'a> LlmCall<'a> {
         ));
     }
 
-    fn reload_mismatched_save_file(&self, messages: &mut AIMessageList, json: &Value) {
+    fn reload_mismatched_save_file(&self, messages: &mut AIMessageList, json: &Value) -> bool {
         let Some(file) = json.get("file").and_then(Value::as_str) else {
-            return;
+            return false;
         };
 
         let file = Path::new(file);
@@ -652,96 +545,23 @@ impl<'a> LlmCall<'a> {
             self.projdir.join(file)
         };
         let path = normalize_path(&resolved);
+        if !can_read_resolved(self.filter, &path) {
+            messages.files.retain(|entry| entry.path != path);
+            return false;
+        }
+        let Ok(path) = path.canonicalize() else {
+            return false;
+        };
         let Some(entry) = messages.files.iter_mut().find(|entry| entry.path == path) else {
-            return;
+            return false;
         };
 
         if let Err(err) = entry.load() {
             eprintln!("Failed to reload file after original mismatch: {err}");
+            messages.files.retain(|entry| entry.path != path);
+            return false;
         }
-    }
-
-    pub fn load_selected_source_files(
-        &self,
-        selection: &str,
-        max_files: usize,
-    ) -> fsscanner::Result<usize> {
-        if self.dump {
-            println!("## [LLM] SOURCE SELECT RAW:");
-            println!("{selection}");
-            println!("## [LLM] SOURCE SELECT FILE LIST:");
-            for path in &self.messages.borrow().filelist {
-                println!("{}", path.display());
-            }
-        }
-
-        let mut messages = self.messages.borrow_mut();
-        let selected_paths = extract_known_paths(selection, &messages.filelist, max_files);
-        let mut paths: Vec<PathBuf> = selected_paths
-            .into_iter()
-            .map(|relative| normalize_path(&self.projdir.join(relative)))
-            .collect();
-
-        // A source-selection step may return SYMBOL: <name> when the diagnostic
-        // names a declaration but does not identify its source file.
-        // Explicit paths take priority; symbol lookup fills only remaining slots.
-        for line in selection.lines() {
-            if paths.len() >= max_files {
-                break;
-            }
-            let Some(symbol) = line.trim().strip_prefix("SYMBOL:") else {
-                continue;
-            };
-            let symbol = symbol.trim();
-            if symbol.is_empty() {
-                continue;
-            }
-            let payload = serde_json::json!({"symbol": symbol});
-            let resolver = match LoadFileBySymbol::from_json(&self.projdir, self.filter, &payload) {
-                Ok(resolver) => resolver,
-                Err(err) => {
-                    if self.dump {
-                        eprintln!("## [LLM] SYMBOL SELECT: {err}");
-                    }
-                    continue;
-                }
-            };
-            match resolver.resolve_paths() {
-                Ok(candidates) => {
-                    for path in candidates {
-                        if paths.len() >= max_files {
-                            break;
-                        }
-                        if !paths.contains(&path) {
-                            paths.push(path);
-                        }
-                    }
-                }
-                Err(err) => {
-                    if self.dump {
-                        eprintln!("## [LLM] SYMBOL SELECT: {err}");
-                    }
-                }
-            }
-        }
-        let mut loaded = 0;
-
-        for path in paths {
-            if messages.files.iter().any(|file| file.path == path) {
-                continue;
-            }
-
-            let mut entry = FileEntry::from_path(&path)?;
-            entry.load()?;
-            if self.dump {
-                println!("## [LLM] SOURCE SELECT loaded: {}", path.display());
-            }
-            messages.files.push(entry);
-            self.transient_source_files.borrow_mut().push(path);
-            loaded += 1;
-        }
-
-        Ok(loaded)
+        true
     }
 
     /// Maximum output tokens configured by -k/--tokens.
@@ -792,59 +612,67 @@ impl<'a> LlmCall<'a> {
         self.run_context_step_limited_with_temperature(prompt, context, max_tokens, 0.6)
     }
 
-    /// Build a bounded, diagnostic-centered source excerpt for code-fix analysis.
-    /// Unlike a full FileEntry, this never serializes an entire large source file.
-    pub fn diagnostic_source_excerpts(&self, diagnostic: &str) -> String {
-        const MAX_FILES: usize = 2;
-        const MAX_LINES_PER_FILE: usize = 100;
-        const MAX_CHARS: usize = 16_000;
-        let paths = self.transient_source_files.borrow();
+    /// Use exact locations from compiler output without walking the repository.
+    pub(crate) fn diagnostic_source_excerpts(
+        &self,
+        diagnostic: &str,
+        max_files: usize,
+    ) -> (String, usize) {
+        let mut paths = Vec::new();
         let mut output = String::new();
-        for path in paths.iter().take(MAX_FILES) {
-            let Ok(source) = fs::read_to_string(path) else {
+        for line in diagnostic.lines() {
+            let line = line.trim();
+            let line = ["--> ", "::: ", "[ERROR] ", "[WARNING] "]
+                .iter()
+                .find_map(|prefix| line.strip_prefix(prefix))
+                .unwrap_or(line);
+            // Accept path:line:column and Maven's path:[line,column] formats.
+            let Some((file, row)) = line.match_indices(':').find_map(|(offset, _)| {
+                let row = line[offset + 1..]
+                    .trim_start_matches('[')
+                    .split([':', ',', ']'])
+                    .next()?
+                    .parse::<usize>()
+                    .ok()?;
+                Some((&line[..offset], row.checked_sub(1)?))
+            }) else {
                 continue;
             };
-            let lines: Vec<&str> = source.lines().collect();
-            let relative = path.strip_prefix(&self.projdir).unwrap_or(path);
-            let path_text = relative.to_string_lossy().replace('\\', "/");
-            let mut target = None;
-            for line in diagnostic.lines() {
-                if !line.contains(&path_text)
-                    && !line.contains(path.file_name().and_then(|n| n.to_str()).unwrap_or(""))
-                {
-                    continue;
-                }
-                if let Some((_, tail)) = line.rsplit_once(".rs:") {
-                    target = tail.split(':').next().and_then(|n| n.parse::<usize>().ok());
-                    if target.is_some() {
-                        break;
-                    }
-                }
+            let path = self.projdir.join(file);
+            if !can_read_resolved(self.filter, &path) {
+                continue;
             }
-            let center = target.unwrap_or(1).saturating_sub(1);
-            let start = center.saturating_sub(MAX_LINES_PER_FILE / 2);
-            let end = (start + MAX_LINES_PER_FILE).min(lines.len());
-            let header = format!(
-                "\n=== SOURCE EXCERPT: {} (lines {}..{}, total {}) ===\n",
-                path_text,
-                start + 1,
-                end,
-                lines.len()
-            );
-            if output.len() + header.len() > MAX_CHARS {
+            let Ok(path) = path.canonicalize() else {
+                continue;
+            };
+            if !path.is_file() || paths.contains(&path) {
+                continue;
+            }
+            if paths.len() == max_files {
+                output.push_str("Additional diagnostic source locations omitted. Use a file tool to inspect them.\n");
                 break;
             }
-            output.push_str(&header);
-            for (index, line) in lines.iter().enumerate().take(end).skip(start) {
-                let numbered = format!("{:>6}: {}\n", index + 1, line);
-                if output.len() + numbered.len() > MAX_CHARS {
-                    break;
-                }
-                output.push_str(&numbered);
+            let display = path.strip_prefix(&self.projdir).unwrap_or(&path);
+            match fs::read_to_string(&path) {
+                Ok(source) => output.push_str(&source_excerpt(display, &source, row)),
+                Err(error) => output.push_str(&format!(
+                    "Cannot read diagnostic source {}: {error}\n",
+                    display.display()
+                )),
             }
-            output.push_str("Further source context can be loaded with load_file/load_file_part during the apply phase.\n");
+            paths.push(path);
         }
-        output
+        (output, paths.len())
+    }
+
+    pub(crate) fn symbol_source_context(&self, symbol: &str, max_excerpts: usize) -> String {
+        let query = serde_json::json!({"symbol": symbol});
+        match LoadFileBySymbol::from_json(&self.projdir, self.filter, &query)
+            .and_then(|lookup| lookup.execute_with_excerpt_limit(max_excerpts))
+        {
+            Ok(result) => result.data,
+            Err(error) => error.to_string(),
+        }
     }
 
     pub fn run_context_step_limited_with_temperature(
@@ -953,8 +781,6 @@ impl<'a> LlmCall<'a> {
             messages.task_description = prompt.to_string();
             messages.subtask.clear();
             if !keep_source_context {
-                messages.structureinfo.clear();
-                messages.filelist.clear();
                 messages.files.clear();
             }
             messages.context = context.to_string();
@@ -963,9 +789,8 @@ impl<'a> LlmCall<'a> {
 
             if self.dump && keep_source_context {
                 println!(
-                    "## [LLM] ANALYZE SOURCE CONTEXT: {} files, AST {} bytes",
-                    messages.files.len(),
-                    messages.structureinfo.len()
+                    "## [LLM] ANALYZE SOURCE CONTEXT: {} files",
+                    messages.files.len()
                 );
                 for file in &messages.files {
                     println!("## [LLM] ANALYZE FILE: {}", file.path.display());
@@ -1080,7 +905,7 @@ impl<'a> LlmCall<'a> {
         LlmCallResult::RetryFailed
     }
 
-    pub fn run_fix_step(&self, _request: &str) -> LlmCallResult {
+    pub fn run_fix_step(&self, request: &str) -> LlmCallResult {
         const MAX_TOOL_ACTIONS_AFTER_EDIT: usize = 4;
 
         self.completed_edits.borrow_mut().clear();
@@ -1113,11 +938,13 @@ impl<'a> LlmCall<'a> {
         let mut applied_edit = false;
         let mut tool_actions_after_edit = 0;
         for _ in 0..self.config.max_try_count.max_workflow_fail {
-            let result = self.analyze(&mut air, "");
+            let result = self.analyze(&mut air, if applied_edit { "" } else { request });
 
             match &result {
                 LlmCallResult::ToolResult(tool_result)
-                    if tool_result.to_base().is_load() || tool_result.to_base().is_save() =>
+                    if tool_result.to_base().is_load()
+                        || tool_result.to_base().is_save()
+                        || tool_result.to_base() == AIToolType::ListDir =>
                 {
                     if tool_result.to_base().is_save() && tool_result.is_valid() {
                         applied_edit = true;
@@ -1274,40 +1101,6 @@ impl<'a> LlmCall<'a> {
         }
         LlmCallResult::RetryFailed
     }
-    /*
-        pub fn handle_native_tool_calls(&self, tool_calls: &Value) -> ToolBridgeResult {
-            let mut rng = self.rng.borrow_mut();
-            for call in tool_calls.as_array().unwrap_or(&vec![]) {
-                let args = &call["function"]["arguments"];
-                let real_id = call["id"].to_string();
-                let result = execute_toolbridge_payload(&real_id, args.clone(), self.filter);
-                let mut messages = self.messages.borrow_mut();
-
-                if result.is_valid() {
-                    if result.tooltype.is_save() {
-                        messages.clear();
-                        messages.files = Self::create_files_info(
-                            &self.config, self.projdir, self.workspacedir,
-                            messages.task_id, self.filter, &mut rng
-                        );
-                        return result;
-                    }
-                    if result.tooltype.is_note() {
-                        messages.note = result.toolresult["content"].to_string();
-                    }
-                    messages.append(&real_id, AIMessageType::Tool, result.tooltype, result.toolresult);
-                } else {
-                    messages.append(&real_id, AIMessageType::Tool, result.tooltype, json!({
-                        "role": "tool",
-                        "tool_call_id": call["id"],
-                        "content": format!("Error occurred: {}", result.valueerror.clone().expect("REASON"))
-                    }));
-                    return result;
-                }
-            }
-            ToolBridgeResult::new_valid()
-        }
-    */
     pub fn handle_text_action(&self, content: &str) -> ToolOutput {
         let mut messages = self.messages.borrow_mut();
         let fake_id = messages.inc_messageid();
@@ -1377,15 +1170,8 @@ impl<'a> LlmCall<'a> {
                 //println!("TOOL: {}", result.to_msg_string(fake_id));
                 messages.clear();
 
-                let transient_source_files = self.transient_source_files.borrow();
-                messages
-                    .files
-                    .retain(|file| !transient_source_files.contains(&file.path));
-                drop(transient_source_files);
-                self.transient_source_files.borrow_mut().clear();
-
                 // TODO FIXME update only saved file
-                if let Err(err) = messages.update() {
+                if let Err(err) = messages.update(self.filter) {
                     eprintln!("Failed to refresh file context: {err}");
                 }
             } else {
@@ -1408,13 +1194,17 @@ impl<'a> LlmCall<'a> {
             messages.append(fake_id, AIMessageType::Tool, result.to_base(), &error);
 
             if original_mismatch {
-                self.reload_mismatched_save_file(&mut messages, &json);
+                let refreshed = self.reload_mismatched_save_file(&mut messages, &json);
                 messages.clear_history();
                 messages.context.push_str(
                     "\n\n=== APPLY RECOVERY ===\n\
-                     The previous save_file_part was not applied because its original block no longer matches the file.\n\
-                     The file has been reloaded with its current contents. Use that current source for the next edit."
+                     The previous save_file_part failed because its original block no longer matches the file.\n",
                 );
+                messages.context.push_str(if refreshed {
+                    "The attached file was refreshed. Use its current source for the next edit."
+                } else {
+                    "Reload the target with load_file_part or load_file before retrying the edit."
+                });
             }
         }
 

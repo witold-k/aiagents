@@ -2,12 +2,9 @@
 // Copyright (c) 2026 Witold Kaminski
 
 use crate::agenttools::aitooltype::{ResultToJson, ResultToString, Validatable};
-use crate::agenttools::pathguard::can_read_resolved;
+use crate::agenttools::pathguard::{can_read_resolved, resolve_file_path};
 use crate::aimessageid::AIMessageId;
-use fsscanner::{
-    pathfilter::Pathfilter,
-    pathutils::{normalize_path, resolve_relaxed_path},
-};
+use fsscanner::{pathfilter::Pathfilter, pathutils::normalize_path};
 use serde_json::{Value, json};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -52,7 +49,7 @@ impl<'a> LoadFile<'a> {
             .and_then(|v| v.as_str())
             .map(PathBuf::from)
         {
-            Some(file) => match resolve_relaxed_path(projroot, &file) {
+            Some(file) => match resolve_file_path(projroot, &file) {
                 Some(rpath) => Ok(LoadFile {
                     filter,
                     path: normalize_path(&rpath),

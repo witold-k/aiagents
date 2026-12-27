@@ -10,7 +10,7 @@
 - Do NOT apply the raw-text syntax to normal fields such as `action`, `file`, `index`, or `note`.
 
 ## 1.2. Allowed Tools
-The ONLY allowed tools are: `load_file`, `load_file_by_symbol`, `save_file`, `save_file_part`, `done`, `failed`.
+The ONLY allowed tools are: `load_file`, `load_file_part`, `load_file_by_symbol`, `list_dir`, `save_file`, `save_file_part`, `done`, `failed`.
 
 ## 1.3. Tool Signatures
 
@@ -22,6 +22,18 @@ The ONLY allowed tools are: `load_file`, `load_file_by_symbol`, `save_file`, `sa
 }
 ```
 
+### load_file_part
+```json
+{"action":"load_file_part","file":"ACTUAL_PATH_TO_FILE","start":1,"count":60}
+```
+* Read a range from a known file. Line numbering starts at 1.
+
+### list_dir
+```json
+{"action":"list_dir","path":"ACTUAL_DIRECTORY","prefix":"OPTIONAL_FILENAME_PREFIX"}
+```
+* List one directory. Omit the prefix to match any filename. Narrow the prefix or directory when the result is truncated.
+
 ### load_file_by_symbol
 
 ```json
@@ -30,7 +42,7 @@ The ONLY allowed tools are: `load_file`, `load_file_by_symbol`, `save_file`, `sa
   "symbol": "SYMBOL_NAME"
 }
 ```
-* Look up and load source files associated with a named symbol, such as a function, class, struct, enum, trait, or interface (subject to backend support).
+* Look up candidate source paths and bounded excerpts associated with a named symbol, such as a function, class, struct, enum, trait, or interface (subject to backend support).
 * Qualified names are supported where the resolver understands them, for example `module::Symbol` in Rust/C++ or `org.example.Symbol` in Java.
 * The result may contain several candidate source files; inspect their file paths before editing.
 * Lookup is read-only and respects the configured file-access filter. A symbol that is not found is not proof that it does not exist.

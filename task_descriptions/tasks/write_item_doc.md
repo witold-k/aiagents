@@ -18,7 +18,7 @@ Scan the file from top to bottom and target exactly one item based on this stric
 * **The Context Dilemma:** If the target function manipulates fields of a `struct`, `class`, or `enum` whose core layout is defined in an external file (e.g., a Rust module file or a C++ header `.h`), the agent is STRICTLY FORBIDDEN from guessing or writing generic documentation.
 * **Mandatory Action Sequence:**
   1. Identify the parent type or struct from the function signature or implementation block header.
-  2. Locate the file containing the definition of this type (using the provided file list or include/import paths).
+  2. Use an exact include or import path when it identifies the file. Otherwise, request the type by its qualified name.
   3. Execute a `load_file` call for that definition file, or `load_file_by_symbol` when only the symbol name is known to read the fields, constraints, and structural invariants.
   4. *Rule:* Only after the framework returns the type definition context, proceed to synthesize the architectural documentation.
 

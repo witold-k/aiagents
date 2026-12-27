@@ -4,9 +4,9 @@ Follow the handoff rules in AGENTS.md. Priority runs from top to bottom. When th
 
 For each package, preserve the default production workflow and evidence requirements in AGENTS.md. Add positive, negative and ambiguous regression cases, compare matched inputs, document remaining limitations and provide reproducible validation steps. Keep the production code protocol-independent.
 
-## Cleanup prerequisite and receive-policy handoff
+## Completed cleanup and receive-policy handoff
 
-The user merged the source-driven branch at e73138a after reporting native continuation with seven verified full codecs (A, E, F, K, M, a, c), eight complete directional contracts, 57 typed parameters and 251 semantic records. The prior receive-policy assignment is preserved at `git show e73138a:NEXT_AGENT_TASK.md`. Its native result is user-reported, not independently rerun here. Preserve all fixtures and qualification evidence during Rust-only cleanup. The older 13→11 / 101→98 incident remains unresolved, but the user has authorized the merge; retain it as a blocked investigation, not a veto on the already completed merge. Resume the semantic information-loss and field-condition assignment after cleanup; update obsolete Python reproduction commands to their Rust equivalents.
+The user merged the source-driven branch at e73138a after reporting native continuation with seven verified full codecs (A, E, F, K, M, a, c), eight complete directional contracts, 57 typed parameters and 251 semantic records. The prior receive-policy assignment is preserved at `git show e73138a:NEXT_AGENT_TASK.md`. Its native result is user-reported, not independently rerun here. The Rust-only cleanup is merged; its completed assignment and qualification report are preserved at the base of this branch (e44af86:NEXT_AGENT_TASK.md and docs/reviews/rust_qualification.md). Preserve all fixtures and qualification evidence. The older 13→11 / 101→98 incident remains unresolved, but the user has authorized the merge; retain it as a blocked investigation, not a veto on the already completed merge. The on-demand source-context assignment is qualified. Preserve the existing field-condition assignment and prioritize the independent source-first extraction experiment when semantic work resumes.
 
 ## Archived incident — 44 projected entries and zero artifacts
 
@@ -30,6 +30,10 @@ Resume after the encoder-only incident is corrected or concretely blocked with i
 
 - The grouped hybrids reproduce the 13 verified Revision F scopes but change the published Rust accessors for B, P and r. Both spend more total prompt and completion tokens. Keep individual proposals as the default. Resume grouped production qualification when an experimental policy can preserve binding identity and the generated API for unaffected owners, and show a matched total inference benefit without losing a supported property or scope. The completed traced experiments and controlled selective retries are in the [qualification review](docs/reviews/hybrid_source_context.md).
 - The exact `matched-archived` saved IR could not be located after the local target directory disappeared. Its raw SHA-256 is `7b92fb04ac59898abe94b08105d8b6b0d5883938026d4e2521b33e7c2230bce0`. The other three saved inputs, the 19 checkpoint inputs and the 40-master matrix were measured. Resume this specific comparison if the original raw IR and Markdown reappear, then publish the same bytes through the current batch path and compare per-message JSON, verification scopes and generated Rust.
+
+## P1 — Source-first semantic extraction experiment (after context simplification)
+
+Before further production recovery work, measure an independent source-first extraction against the existing approach: inventory normative table cells and prose clauses with original spans; build an independently reviewed reference of operative identities and atomic properties; associate assertions with owners, directions, fields and shared definitions; compare per-property recall, precision, conflicts and lost evidence, as well as total provider calls/tokens and verified scopes. Use matched inputs and keep the existing production path until a candidate proves a semantic benefit without regression. This is a future task, not part of the current context cleanup. Use Rust tooling and retain the prior experiment results and individual default.
 
 ## A. Full source and parameter coverage (after extraction experiments)
 

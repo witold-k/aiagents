@@ -86,7 +86,6 @@ impl<'a> Workflow for BLTWorkflow<'a> {
         }
 
         let diagnostic = buildresult.limit_lines(100).to_string();
-        self.llm_call.update_structure_info(&diagnostic);
 
         let previous_repair = self.previous_repair.borrow().clone();
         let diagnostic_context = match &previous_repair {
@@ -96,35 +95,16 @@ impl<'a> Workflow for BLTWorkflow<'a> {
             None => diagnostic.clone(),
         };
 
-        self.debug("## [BLT] SELECT SOURCE CONTEXT");
-        let selection = match self.llm_call.run_context_step_limited_with_temperature(
-            &format!(
-                "{}\n\nIf the diagnostic identifies a symbol but its source path is unknown, output a line exactly 'SYMBOL: qualified_symbol_name' instead of guessing a path. Known source paths may be returned as usual, one per line. Use symbol lookup only for declarations relevant to the failure.",
-                WorkflowSteps::CodeFixSelectFiles.get_prompt()
-            ),
-            &diagnostic,
-            512,
-            0.1,
-        ) {
-            Ok(selection) => selection,
-            Err(result) => return WorkflowResult::LlmCallResult(result),
-        };
-
-        match self.llm_call.load_selected_source_files(&selection, 2) {
-            Ok(count) => self.debug(format!("## [BLT] SOURCE CONTEXT: {count} files loaded")),
-            Err(err) => {
-                eprintln!("## [BLT] SOURCE CONTEXT ERROR: {err}");
-            }
-        }
-
-        // Keep analysis prompts bounded even when the selected Rust module is huge.
-        // Full source remains available to the tool-driven apply phase.
-        let source_excerpts = self.llm_call.diagnostic_source_excerpts(&diagnostic);
-        let diagnostic_context = format!("{diagnostic_context}\n\n{source_excerpts}");
+        const MAX_SOURCE_FILES: usize = 2;
+        let (source_excerpts, excerpt_count) = self
+            .llm_call
+            .diagnostic_source_excerpts(&diagnostic, MAX_SOURCE_FILES);
+        let mut diagnostic_context = format!("{diagnostic_context}\n\n{source_excerpts}");
 
         self.debug("## [BLT] DIAGNOSE FIX");
-        let diagnosis = match self.llm_call.run_text_step_limited_with_temperature(
-            WorkflowSteps::FixCodeDiagnose.get_prompt(),
+        let prompt = WorkflowSteps::FixCodeDiagnose.get_prompt();
+        let mut diagnosis = match self.llm_call.run_context_step_limited_with_temperature(
+            &format!("{prompt}\nIf diagnosing the error requires a declaration whose path is unknown, return one line in the form SYMBOL: qualified_name. Use a symbol named in the supplied evidence."),
             &diagnostic_context,
             1024,
             0.1,
@@ -132,6 +112,25 @@ impl<'a> Workflow for BLTWorkflow<'a> {
             Ok(diagnosis) => diagnosis,
             Err(result) => return WorkflowResult::LlmCallResult(result),
         };
+        if let Some(symbol) = diagnosis.trim().strip_prefix("SYMBOL:") {
+            let symbol = symbol.trim();
+            if !symbol.is_empty() && symbol.len() <= 256 && !symbol.contains(char::is_whitespace) {
+                let context = self
+                    .llm_call
+                    .symbol_source_context(symbol, MAX_SOURCE_FILES - excerpt_count);
+                diagnostic_context
+                    .push_str(&format!("\n=== SYMBOL LOOKUP: {symbol} ===\n{context}"));
+                diagnosis = match self.llm_call.run_context_step_limited_with_temperature(
+                    prompt,
+                    &diagnostic_context,
+                    1024,
+                    0.1,
+                ) {
+                    Ok(diagnosis) => diagnosis,
+                    Err(result) => return WorkflowResult::LlmCallResult(result),
+                };
+            }
+        }
 
         self.debug("## [BLT] DIAGNOSIS");
         self.debug(&diagnosis);
@@ -227,12 +226,11 @@ impl<'a> Workflow for BLTWorkflow<'a> {
             "=== FINAL FIX PLAN ===\n{final_plan}\n\n\
              === APPLY INSTRUCTIONS ===\n\
              Apply this fix plan completely before returning done.\n\
-             A successful save clears previously loaded transient source files to keep context bounded.\n\
+             A successful save clears tool history.\n\
              If another edit requires source that is no longer loaded, use load_file to reload only the file needed for that edit.\n\
              Do not start unrelated repairs or reconsider rejected alternatives."
         ));
 
-        let diagnostic = buildresult.limit_lines(100).to_string();
         let result = self.llm_call.run_fix_step(&diagnostic);
         self.debug(format!("## [BLT] APPLY RESULT: {result}"));
 

@@ -5,10 +5,7 @@ use crate::agenttools::aitooltype::{AIToolType, ResultToJson, ResultToString, Va
 use crate::agenttools::pathguard::can_write_resolved;
 use crate::aimessageid::AIMessageId;
 use crate::utils::jsonutils::get_json_field;
-use fsscanner::{
-    pathfilter::Pathfilter,
-    pathutils::{normalize_path, resolve_relaxed_path},
-};
+use fsscanner::{pathfilter::Pathfilter, pathutils::normalize_path};
 use serde_json::{Value, json};
 use std::fmt;
 use std::fs::OpenOptions;
@@ -77,13 +74,6 @@ impl<'a> SaveFile<'a> {
                 });
             }
         };
-        let direct_path = normalize_path(&projroot.join(&file));
-        let file = if direct_path.exists() {
-            resolve_relaxed_path(projroot, &file).unwrap_or(direct_path)
-        } else {
-            direct_path
-        };
-
         let content = match get_json_field(payload, "content") {
             Ok(content) => content,
             Err(err) => {
@@ -109,7 +99,7 @@ impl<'a> SaveFile<'a> {
 
         Ok(SaveFile {
             filter,
-            path: normalize_path(&file),
+            path: normalize_path(&projroot.join(file)),
             content,
             note,
         })

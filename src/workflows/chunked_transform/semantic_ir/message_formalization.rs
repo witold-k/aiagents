@@ -5225,7 +5225,7 @@ impl<'a> Offer<'a> {
                         .filter(|field| decision.accepted.contains(&field.id))
                         .collect::<Vec<_>>()
                 );
-                let mut candidate = proposal.rule.take().and_then(&bind_rule);
+                let mut candidate = proposal.rule.take().and_then(bind_rule);
                 let mut rejected = None;
                 let has_numeric = proposal.fields.iter().any(|field| {
                     matches!(field.value, FieldValue::Integer | FieldValue::Decimal)
@@ -5259,7 +5259,7 @@ impl<'a> Offer<'a> {
                         let answer = ask(prompt, &request)?;
                         candidate = serde_json::from_str::<Rule>(&strip_code_fences(&answer))
                             .ok()
-                            .and_then(&bind_rule);
+                            .and_then(bind_rule);
                     }
                     let Some(rule) = candidate.take() else {
                         if attempt == 0 && specialization.is_some() {

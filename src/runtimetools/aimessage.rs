@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use fsscanner::fileentry::FileEntry;
+use fsscanner::{fileentry::FileEntry, pathfilter::Pathfilter};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::path::PathBuf;
 //use std::fmt::{Display, Formatter};
 use crate::agenttools::aitooltype::AIToolType;
+use crate::agenttools::pathguard::can_read_resolved;
 use crate::aimessageid::AIMessageId;
 use crate::generated_tasks::Tasks;
 
@@ -40,10 +40,8 @@ pub struct AIMessageList {
     pub task_id: Tasks,
     pub task_description: String,
     pub subtask: Vec<String>,
-    pub structureinfo: String,
     pub context: String,
     pub files: Vec<FileEntry>,
-    pub filelist: Vec<PathBuf>,
     pub note: String,
     pub focus: String,
     pub faults: Option<String>,
@@ -57,10 +55,8 @@ pub struct AIMessageListData {
     pub task_id: Tasks,
     pub task_description: String,
     pub subtask: Vec<String>,
-    pub structureinfo: String,
     pub context: String,
     pub files: Vec<FileEntry>,
-    pub filelist: Vec<PathBuf>,
     pub focus: String,
     pub faults: Option<String>,
 }
@@ -162,10 +158,8 @@ impl AIMessageList {
             task_id: data.task_id,
             task_description: data.task_description,
             subtask: data.subtask,
-            structureinfo: data.structureinfo,
             context: data.context,
             files: data.files,
-            filelist: data.filelist,
             note: "".into(),
             focus: data.focus,
             faults: data.faults,
@@ -184,6 +178,26 @@ impl AIMessageList {
         tooltype: AIToolType,
         data: &str,
     ) {
+        if msgtype == AIMessageType::Tool
+            && tooltype == AIToolType::LoadFileBySymbol
+            && let Some((_, result)) = data.split_once(": ")
+        {
+            for previous in &mut self.messages {
+                if previous.msgtype == AIMessageType::Tool
+                    && previous.tooltype == tooltype
+                    && previous
+                        .data
+                        .split_once(": ")
+                        .is_some_and(|(_, earlier)| earlier == result)
+                {
+                    // Keep the latest copy live as older turns leave the queue.
+                    previous.data = format!(
+                        "{}: Repeated result. See tool response {message_id}.",
+                        previous.message_id
+                    );
+                }
+            }
+        }
         self.messages.push(AIMessage::new(
             message_id,
             msgtype,
@@ -218,7 +232,9 @@ impl AIMessageList {
         self.clear_history();
     }
 
-    pub fn update(&mut self) -> fsscanner::Result<()> {
+    pub fn update(&mut self, filter: &Pathfilter) -> fsscanner::Result<()> {
+        self.files
+            .retain(|file| can_read_resolved(filter, &file.path));
         for file in &mut self.files {
             file.load()?;
         }
@@ -236,25 +252,6 @@ impl AIMessageList {
 
         for entry in &self.subtask {
             content.push_str(entry);
-            content.push('\n');
-        }
-
-        if !self.structureinfo.is_empty() {
-            let fdata = format!("=== INFO/AST ===\n{}", self.structureinfo);
-            content.push_str(&fdata);
-            content.push('\n');
-        }
-
-        if !self.filelist.is_empty() {
-            let fdata = format!(
-                "=== FILE LIST ===\n{}",
-                self.filelist
-                    .iter()
-                    .map(|path| path.to_string_lossy())
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            );
-            content.push_str(&fdata);
             content.push('\n');
         }
 

@@ -4,10 +4,7 @@
 use crate::agenttools::aitooltype::{ResultToJson, ResultToString, Validatable};
 use crate::agenttools::pathguard::can_read_resolved;
 use crate::aimessageid::AIMessageId;
-use fsscanner::{
-    pathfilter::Pathfilter,
-    pathutils::{normalize_path, resolve_relaxed_path},
-};
+use fsscanner::{pathfilter::Pathfilter, pathutils::normalize_path};
 use serde_json::{Value, json};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -16,6 +13,41 @@ use std::path::{Path, PathBuf};
 pub struct ListDir<'a> {
     filter: &'a Pathfilter,
     path: PathBuf,
+    prefix: String,
+}
+
+pub(crate) fn scoped_listing(
+    path: &Path,
+    filter: &Pathfilter,
+    prefix: &str,
+) -> std::io::Result<String> {
+    const MAX_ENTRIES: usize = 100;
+    const MAX_BYTES: usize = 12_000;
+    let mut list = Vec::new();
+    let mut bytes = 0;
+    let mut truncated = false;
+    for entry in std::fs::read_dir(path)? {
+        let entry = entry?;
+        if !entry.file_name().to_string_lossy().starts_with(prefix)
+            || !can_read_resolved(filter, &entry.path())
+        {
+            continue;
+        }
+        let name = entry.path().display().to_string();
+        if list.len() == MAX_ENTRIES || bytes + name.len() + 1 > MAX_BYTES {
+            truncated = true;
+            break;
+        }
+        bytes += name.len() + 1;
+        list.push(name);
+    }
+    list.sort();
+    if truncated {
+        list.push(
+            "Directory listing truncated. Use a narrower directory or filename prefix.".into(),
+        );
+    }
+    Ok(list.join("\n"))
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -54,18 +86,14 @@ impl<'a> ListDir<'a> {
         {
             Some(path) => {
                 let direct_path = normalize_path(&projroot.join(&path));
-                let resolved = if direct_path.is_dir() {
-                    Some(direct_path)
-                } else {
-                    resolve_relaxed_path(projroot, &path)
-                };
-
-                match resolved {
-                    Some(rpath) => Ok(ListDir {
+                if direct_path.exists() {
+                    Ok(ListDir {
                         filter,
-                        path: normalize_path(&rpath),
-                    }),
-                    None => Err(ListDirError::new(ListDirErrorType::NotFound, &path)),
+                        path: direct_path,
+                        prefix: payload["prefix"].as_str().unwrap_or("").into(),
+                    })
+                } else {
+                    Err(ListDirError::new(ListDirErrorType::NotFound, &path))
                 }
             }
             None => Err(ListDirError {
@@ -86,28 +114,9 @@ impl<'a> ListDir<'a> {
             return Err(ListDirError::new(ListDirErrorType::NotFound, path));
         }
 
-        // Read directory entries
-        let entries = match std::fs::read_dir(path) {
-            Ok(read_dir) => {
-                let mut list = Vec::new();
-                for entry in read_dir {
-                    match entry {
-                        Ok(e) => list.push(e.path().display().to_string()),
-                        Err(_) => {
-                            return Err(ListDirError::new(ListDirErrorType::ReadFailed, path));
-                        }
-                    }
-                }
-                list
-            }
-            Err(_) => {
-                return Err(ListDirError::new(ListDirErrorType::ReadFailed, path));
-            }
-        };
-
-        Ok(ListDirResult {
-            data: entries.join("\n"),
-        })
+        let data = scoped_listing(path, self.filter, &self.prefix)
+            .map_err(|_| ListDirError::new(ListDirErrorType::ReadFailed, path))?;
+        Ok(ListDirResult { data })
     }
 }
 

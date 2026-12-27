@@ -88,6 +88,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Tasks](docs/tasks/README.md) — one README per task, including maturity and scope
 - [Architecture diagrams](docs/architecture_diagrams.md) — workflow diagrams separated by topic
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
+- [On-demand source context](docs/reviews/on_demand_source_context.md) — request captures and compatibility checks
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
 - [Autonomous semantic recovery and qualification](docs/reviews/autonomous_semantic_recovery.md)
@@ -105,6 +106,12 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Detailed status and historical results](docs/project_status_history.md) — experimental metrics and design history
 
 ## Example
+
+Source workflows include explicitly selected files and available project or
+workspace `AGENTS.md` instructions. Repair uses bounded excerpts from exact
+compiler diagnostic locations. Use `load_file_part` for a known path,
+`load_file_by_symbol` for a declaration whose path is unknown, or `list_dir`
+with a specific directory and an optional filename prefix.
 
 ```sh
 aifix -l rust -t fix_code -m "Keep the constructor private and update the tests." -f "$(pwd)"
