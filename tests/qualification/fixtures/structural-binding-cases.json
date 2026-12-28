@@ -1,0 +1,31 @@
+{
+  "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": [
+    {"id":"y-declaration","region":[123944,126650],"question":"For lowercase y, identify the selector spelling in the physical declaration row itself. Is the selector bound by key or position? Cite the actual declaration owner, the type cell from that row and any independent corroborating use."},
+    {"id":"y-minimum","region":[123944,126650],"question":"Does the standard getConfigB reply of y permit at most one argument? Cite the actual owner and the printed format with operative authority, identify its role and report the count of assignments in that format."},
+    {"id":"y-maximum","region":[123944,126650],"question":"Is a finite upper bound established for all y replies? Give the disposition and applicable evidence."},
+    {"id":"y-domain","region":[123944,126650],"question":"Do all of the printed selector definitions under y give the same exhaustive list? Cite the declaration definition and the competing definition if they disagree."},
+    {"id":"y-short","region":[123944,124748],"question":"Locate the printed standard minimum getConfigB frame for y and determine its number of assignments. Report missing if the frame is outside this excerpt."},
+    {"id":"w-doppler","region":[120689,122594],"question":"When is the outgoing time operand of w required, and what happens if it is omitted? Distinguish an unknown time from an omitted operand. Supply the operative condition and corroborating clause."},
+    {"id":"shared-transmit","region":[65070,65641],"question":"Within the shared prose, which parameters can a sender omit from a parameter list, and where does the prohibition on omission apply? Is this also a rule about receiver tolerance?"},
+    {"id":"blind-interval","region":[86497,87467]},
+    {"id":"blind-indexed","region":[80383,81042]},
+    {"id":"blind-default","region":[72341,73341]}
+  ],
+  "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8": [
+    {"id":"power-code","region":[739635,740409],"question":"What is the command code of GPAPOWER? Cite its exact owner and code value."},
+    {"id":"heartbeat-request","region":[739635,740409],"question":"What does the request DATA for GHEARTBEAT contain? Cite its exact owner, request value and request label."},
+    {"id":"polarization-return","region":[846514,846722],"question":"Does SPOLARIZATION allow an empty response? Identify the owner and the response definition."},
+    {"id":"polarization-repeat","region":[846514,846722],"question":"Does SPOLARIZATION allow an empty response? Identify the owner and the response definition."},
+    {"id":"blind-binary","region":[739635,740409]}
+  ],
+  "34904312da5841e6fd483505f3e9216a793dd0a4f49ff382cedb2062b59b9b5e": [
+    {"id":"export-mode","region":[0,819],"question":"In the declaration row for Écho.2, how is its calibration selector written? Give the declared owner, selector cell and corroborating format."},
+    {"id":"export-positional","region":[0,819],"question":"In the manual reply of écho.2, how is the calibration token written? Cite the owner, token and rule."},
+    {"id":"export-single","region":[0,819],"question":"What is the permitted count of outgoing Ledger/7 arguments when vendor extensions define the name? Cite its owner and count rule."},
+    {"id":"export-example","region":[0,819],"question":"Is Orphan required to send three assignments? Check authority and identify an operative declaration if available."},
+    {"id":"export-ambiguous","region":[0,819],"question":"Which exact recorder owns the label primary in the historical note? Give ambiguous when the source leaves several possible owners."}
+  ],
+  "84d86ec51493af15f698a4e3efd2508aac4a61b69f9e08cdde4a9c4f7cd33e03": [
+    {"id":"blind-telemetry","region":[0,1041]}
+  ]
+}

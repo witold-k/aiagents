@@ -1,0 +1,31 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "basis": "Separate review of original declaration rows, sender captions and continuation headings. The earlier 31 labels reconcile to 30 unambiguous declarations and one source-conflicting selector. This is the catalogue denominator, separate from the sampled property denominator.",
+  "directions": [
+    {
+      "from": "Modem",
+      "to": "Antenna",
+      "caption": {"start": 67352, "quote": "Table 2-1. Message Types, Sender (M)"},
+      "operative": ["A", "B", "C", "E", "F", "G", "H", "I", "K", "L", "M", "N", "P", "R", "S", "T", "V", "W", "X", "Y"],
+      "reserved": [["D", 69855], ["J", 75783], ["Q", 81662], ["U", 84834], ["Z", 91267]]
+    },
+    {
+      "from": "Antenna",
+      "to": "Modem",
+      "caption": {"start": 91377, "quote": "Table 2-2. Message Types, Sender (A)"},
+      "operative": ["a", "c", "g", "i", "q", "r", "s", "v", "w", "y"],
+      "reserved": [["b", 91712], ["h", 110052], ["x", 123894], ["z", 129480]]
+    }
+  ],
+  "disputed": {
+    "printed": {"start": 79407, "quote": "<td rowspan=\"5\">0</td>"},
+    "description": {"start": 79558, "quote": "The O command parameter"},
+    "status": "Canonical identity unresolved. Keep the 0 and O evidence separate."
+  },
+  "non_declaration_probes": [
+    {"start": 68919, "quote": "Y extCmd=getConfigB", "role": "reference", "note": "The B continuation refers to Y. This occurrence does not declare Y."},
+    {"start": 114913, "quote": "r 10 B", "role": "example", "note": "The continued row contains an example distinct from the r declaration."},
+    {"start": 147894, "quote": "r 10 B", "role": "example", "note": "The repeated spelling here is a distinct source occurrence."}
+  ],
+  "alias_status": "No alias promoted by these probes. A disputed spelling is not an alias."
+}

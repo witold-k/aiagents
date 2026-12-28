@@ -54,6 +54,7 @@ pub(super) fn write_message_completion(
 #[path = "message_identifier.rs"]
 pub(super) mod message_identifier;
 use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
+pub(super) mod atomic_omission;
 #[path = "message_formalization.rs"]
 pub(super) mod message_formalization;
 #[path = "message_framing.rs"]
@@ -115,6 +116,7 @@ const FIELD_QUALIFICATIONS_SCHEMA_VERSION: u32 = 15;
 const SUPPLEMENTAL_PROPERTY_SCHEMA_VERSION: u32 = 16;
 const NAMED_VALUE_MEANINGS_SCHEMA_VERSION: u32 = 17;
 const CONDITIONAL_RESPONSE_SCHEMA_VERSION: u32 = 18;
+const DOCUMENTED_FRAME_SELECTOR_SCHEMA_VERSION: u32 = 19;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2330,6 +2332,7 @@ impl SemanticIr {
             (false, true) => SCHEMA_VERSION,
             (false, false) => MESSAGE_SCHEMA_VERSION,
             (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::DocumentedFrameSelector {..} })) => DOCUMENTED_FRAME_SELECTOR_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::SingleResponseOnOmission {..} })) => CONDITIONAL_RESPONSE_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::NamedValueMeanings {..} })) => NAMED_VALUE_MEANINGS_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::DocumentedFieldUnit {..} | Fact::AsynchronousSendPermitted {..} })) => SUPPLEMENTAL_PROPERTY_SCHEMA_VERSION,
@@ -2617,6 +2620,9 @@ impl SemanticIr {
                     || id.contains(":source_named_group:")
                     || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
+                    || id.ends_with(message_catalogue::selector_lists::ISSUE)
+                    || id.ends_with(message_catalogue::minimum_frames::ISSUE)
+                    || id.contains(message_catalogue::minimum_frames::SELECTOR)
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut supplemental_records = None;
@@ -2790,6 +2796,55 @@ impl SemanticIr {
                 })();
                 if expected.as_ref() != Some(record) {
                     return Err(format!("Invalid source time quantity witnesses for {id}"));
+                }
+                continue;
+            }
+            if let Some(subject) = id.strip_suffix(message_catalogue::selector_lists::ISSUE) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations.as_ref()?.selector_list_issue(
+                            index.get(entity)?,
+                            subject,
+                            &self.message_semantics,
+                        )
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid competing selector list evidence for {id}"));
+                }
+                continue;
+            }
+            let frame_subject = id
+                .strip_suffix(message_catalogue::minimum_frames::ISSUE)
+                .or_else(|| {
+                    id.rsplit_once(message_catalogue::minimum_frames::SELECTOR)
+                        .map(|(subject, _)| subject)
+                });
+            if frame_subject.is_some()
+                || matches!(
+                    &record.finding,
+                    Finding::Structural {
+                        fact: Fact::DocumentedFrameSelector { .. }
+                    } | Finding::ModelSupported {
+                        fact: Fact::DocumentedFrameSelector { .. }
+                    } | Finding::Reviewed {
+                        fact: Fact::DocumentedFrameSelector { .. }
+                    }
+                )
+            {
+                let expected = frame_subject.and_then(|subject| {
+                    let entity = subject.strip_prefix("message_semantic:")?;
+                    source_obligations
+                        .as_ref()?
+                        .minimum_frame_records(
+                            index.get(entity)?,
+                            subject,
+                            &self.message_semantics,
+                        )?
+                        .remove(id)
+                });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid original minimum frame evidence for {id}"));
                 }
                 continue;
             }
@@ -3745,6 +3800,32 @@ impl SemanticIr {
             })
             .collect::<Vec<_>>();
         self.message_semantics.extend(cardinality_issues);
+        let selector_issues: Vec<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let issue =
+                    catalogue.selector_list_issue(entry, &subject, &self.message_semantics)?;
+                Some((
+                    format!("{subject}{}", message_catalogue::selector_lists::ISSUE),
+                    issue,
+                ))
+            })
+            .collect();
+        self.message_semantics.extend(selector_issues);
+        let frame_records: BTreeMap<_, _> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                catalogue.minimum_frame_records(entry, &subject, &self.message_semantics)
+            })
+            .flatten()
+            .collect();
+        self.message_semantics.extend(frame_records);
         let presence_issues = self
             .message_index
             .iter()

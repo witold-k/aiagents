@@ -14,7 +14,7 @@ use std::{
     process::Command,
 };
 
-const SOURCE: &str = "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81";
+pub(super) const SOURCE: &str = "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81";
 const FRAMES: &[(&str, &[&str], &[&str])] = &[
     ("A", &["A 0", "A 17"], &[]),
     ("a", &["a 0", "a 13"], &[]),
@@ -26,13 +26,14 @@ const FRAMES: &[(&str, &[&str], &[&str])] = &[
         &[
             "B 18000.5 28000.5",
             "B 18000.5 28000.5 rx2=18200 tx307=28000.625",
+            "B 18000.5 28000.5 tx9=28000.625",
         ],
-        &["1", "1 2 rx1=3", "1 2 tx2=H"],
+        &["1", "1 2 rx1=3", "1 2 tx2=H", "18000.5 tx9=28000.625"],
     ),
     (
         "P",
-        &["P L R", "P V H rx2=R tx307=L"],
-        &["L", "L Z", "L R rx1=H", "L R tx2=Z"],
+        &["P L R", "P V H rx2=R tx307=L", "P L R tx9=V"],
+        &["L", "L Z", "L R rx1=H", "L R tx2=Z", "L tx9=V"],
     ),
     (
         "G",
@@ -272,6 +273,15 @@ fn wire_checks(name: &str, frames: &[&str], invalid: &[&str]) -> Vec<String> {
             "assert!(Message::parse(b\"{name}\\n\").unwrap().canonical_wire().is_none());"
         ));
     }
+    if let Some(short) = match name {
+        "B" => Some("B 18000.5\n"),
+        "P" => Some("P L\n"),
+        _ => None,
+    } {
+        let literal = json!(short);
+        checks.push(format!("let partial = Message::parse(b{literal}).unwrap(); assert!(partial.canonical_wire().is_none());"));
+        checks.push("assert!(Message::try_from(partial).is_err());".to_owned());
+    }
     for invalid in invalid {
         let values = invalid
             .split_whitespace()
@@ -449,11 +459,27 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
                 checks.join("\n")
             ));
         }
-        results.insert(
-            name,
-            json!({"wire_assertions":checks.len(),"source_checked_parameter_records":count,
-            "epoch_fields_checked":if name == "c" { 4 } else { 0 }}),
-        );
+        let mut assessment = json!({"wire_assertions":checks.len(),"source_checked_parameter_records":count,
+            "epoch_fields_checked":if name == "c" { 4 } else { 0 }});
+        if matches!(name, "B" | "P") {
+            for (role, clause) in [
+                (
+                    "sender",
+                    "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted.",
+                ),
+                (
+                    "receiver",
+                    "a compliant implementation must operate successfully if it receives a message with too few parameters.",
+                ),
+            ] {
+                let (start, original) = one(
+                    source.match_indices(clause),
+                    "unique original shared omission clause",
+                )?;
+                assessment["shared_source_spans"][role] = json!([start, start + original.len()]);
+            }
+        }
+        results.insert(name, assessment);
     }
     if !cases.is_empty() {
         let oracle_dir = output_directory(&output.join("oracles"))?;

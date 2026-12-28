@@ -1,0 +1,12 @@
+{
+  "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": [
+    {"id":"blind-interval","region":[86497,87467],"reuse":true},
+    {"id":"blind-indexed","region":[80383,81042],"reuse":true},
+    {"id":"blind-default","region":[72341,73341],"reuse":true},
+    {"id":"blind-doppler","region":[120689,122594],"reuse":false}
+  ],
+  "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8": [
+    {"id":"blind-binary","region":[739635,740409],"reuse":true},
+    {"id":"blind-polarization","region":[846514,846722],"reuse":false}
+  ]
+}

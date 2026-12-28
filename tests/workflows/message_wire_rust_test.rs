@@ -1143,16 +1143,17 @@ fn independent_codec_checks_source_wire_in_both_directions() {
     }
 }
 
+fn examples(source: &str) -> Vec<FrameExample<'_>> {
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let tree = SourceTree::from_analysis(&analysis);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    let mut builder = Builder::default();
+    builder.structure(&tree, &layout, source).unwrap();
+    frame_examples(&builder.finish(), source)
+}
+
 #[test]
 fn explicit_wire_examples_check_the_codec_against_an_independent_source_vector() {
-    fn examples(source: &str) -> Vec<FrameExample<'_>> {
-        let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
-        let tree = SourceTree::from_analysis(&analysis);
-        let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
-        let mut builder = Builder::default();
-        builder.structure(&tree, &layout, source).unwrap();
-        frame_examples(&builder.finish(), source)
-    }
     let source = concat!(
         "# Samples\n\n",
         "## Valid wire frame examples\n\n",
@@ -1323,4 +1324,30 @@ fn required_named_enum_and_tolerant_receive_have_distinct_rust_types() {
     qualify_fixture(&ir, &entity, "asymmetric", true);
     let cases = type_rejections(&ir, &entity, "text_frame_codec");
     assert_eq!(cases.len(), 4);
+}
+
+#[test]
+fn a_consistent_one_argument_contract_fails_an_independent_named_minimum() {
+    // Construct the disputed interpretation directly, before source validation.
+    let (ir, entity) = fixture(
+        &[ValueType::CanonicalEnumeration {
+            values: ["cal".into(), "manual".into()].into(),
+        }],
+        1,
+    );
+    let rust = generate_text_frame(&ir, &entity, true).unwrap();
+    assert_eq!(
+        verify_codec(&ir, &entity, "text_frame_codec", &rust),
+        CodecVerification::Verified
+    );
+
+    let source = "# Instrument export\n\n## Valid wire frame examples\n\n\x60\x60\x60text\nMEASURE mode=cal gain=2 trim=0\n\x60\x60\x60\n";
+    let (status, witnesses) =
+        verify_codec_with_examples(&ir, &entity, "text_frame_codec", &rust, &examples(source));
+    assert_eq!(status, CodecVerification::BehaviorFailed);
+    assert_eq!(witnesses.len(), 1);
+    assert_eq!(
+        &source[witnesses[0].clone()],
+        "MEASURE mode=cal gain=2 trim=0"
+    );
 }

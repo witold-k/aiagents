@@ -1,0 +1,20 @@
+{
+  "source_sha256": "84d86ec51493af15f698a4e3efd2508aac4a61b69f9e08cdde4a9c4f7cd33e03",
+  "declaration_offsets": {"Reset.Remote":543, "Sensor.Readout":304},
+  "properties": {
+    "Sensor.Readout/temperature.presence": {"direction":"sensor_to_controller", "modality":"required"},
+    "Sensor.Readout/temperature.unit": {"direction":"sensor_to_controller"},
+    "Sensor.Readout/quality.presence": {"direction":"sensor_to_controller", "modality":"required", "condition":"sensor is uncalibrated"},
+    "Reset.Remote/delay.presence": {"direction":"controller_to_sensor", "modality":"optional"},
+    "Reset.Remote/delay.unit": {"direction":"controller_to_sensor"},
+    "Reset.Remote/delay.sender_default": {"direction":"controller_to_sensor", "condition":"delay is omitted", "modality":"sender_requirement"},
+    "Reset.Remote/delay.receiver_tolerance": {"direction":"controller_to_sensor", "condition":"delay is missing", "modality":"receiver_permission"},
+    "@shared/record.terminator": {"modality":"required"},
+    "@shared/extension.presence": {"modality":"required", "condition":"maintenance mode"}
+  },
+  "excluded_declarations": [
+    {"name":"Reset.Local", "span":[21,107], "role":"historical"},
+    {"name":"Unused.12", "span":[449,507], "role":"reserved"},
+    {"name":"reset.remote", "span":[761,848], "role":"example"}
+  ]
+}

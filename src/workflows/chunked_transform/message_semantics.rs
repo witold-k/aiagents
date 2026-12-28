@@ -152,6 +152,13 @@ pub(super) enum Fact {
         key: String,
         spelling: String,
     },
+    /// Literal keyed selector in a documented minimum-format occurrence.
+    /// This does not assign a presence rule or a complete field domain.
+    DocumentedFrameSelector {
+        message: String,
+        key: String,
+        value: String,
+    },
     /// One response on omission of a printed key, independent of its value type.
     SingleResponseOnOmission {
         request: String,
@@ -1101,6 +1108,14 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
                 true
             }
+            Self::DocumentedFrameSelector {
+                message,
+                key,
+                value,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                !key.is_empty() && !value.is_empty()
+            }
             Self::SingleResponseOnOmission {
                 request,
                 key,
@@ -1694,6 +1709,7 @@ fn validate_record(
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
                     | Fact::NamedOmissionDefault { .. }
+                    | Fact::DocumentedFrameSelector { .. }
                     | Fact::NamedValueDomain { .. }
                     | Fact::NamedValueMeanings { .. }
                     | Fact::SingleResponseOnOmission { .. }

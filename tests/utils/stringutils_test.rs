@@ -8,6 +8,22 @@ mod tests {
     use aiagents::utils::stringutils::strip_outer_markdown_fence;
 
     #[test]
+    fn ansi_sgr_removes_style_without_rewriting_diagnostic_text() {
+        use aiagents::utils::stringutils::strip_ansi_sgr;
+
+        let plain = "  --> nested dir/résumé.rs:12:8\nerror[E0308]: mismatched types";
+        assert_eq!(strip_ansi_sgr(plain), plain);
+        assert_eq!(
+            strip_ansi_sgr(
+                "  \x1b[1m\x1b[94m--> \x1b[0mnested dir/résumé.rs:12:8\n\x1b[38:2::255:0:0merror[E0308]\x1b[0;1m: mismatched types\x1b[m"
+            ),
+            plain
+        );
+        let other = "keep \x1b[2K \x1b[12; \x1b[0é \x1bplain\x1b";
+        assert_eq!(strip_ansi_sgr(other), other);
+    }
+
+    #[test]
     fn quoted_literal_matching_preserves_case_and_delimiter_pairs() {
         use aiagents::utils::stringutils::contains_quoted_literal;
 
@@ -453,4 +469,36 @@ fn split_period_clauses_keeps_decimal_points_and_short_abbreviations() {
             "For example, e.g.The interval is 1.5.",
         ]
     );
+}
+
+#[test]
+fn keyed_frame_preserves_printed_boundaries_and_disallows_extra_syntax() {
+    use aiagents::utils::stringutils::printed_keyed_frame;
+    let frame =
+        printed_keyed_frame("Minimum template: Écho.2 mode=cal gain=trim= offset=").unwrap();
+    assert_eq!(
+        (frame.selector, frame.first_key, frame.first_value),
+        ("Écho.2", "mode", "cal")
+    );
+    assert_eq!(frame.printed_keys, ["mode", "gain", "trim", "offset"]);
+    assert_eq!(frame.whitespace_arguments, 3);
+    for text in [
+        "X: R mode==cal gain=",
+        "X: R cal gain=",
+        "X: R mode=cal mode=",
+        "X: R mode=cal gain=>",
+        "X: R mode=cal gain==",
+    ] {
+        assert!(printed_keyed_frame(text).is_none(), "{text}");
+    }
+}
+
+#[test]
+fn quoted_tokens_preserve_exact_case_and_require_one_matched_pair() {
+    use aiagents::utils::stringutils::quoted_token;
+    assert_eq!(quoted_token("‘Écho.2’"), Some("Écho.2"));
+    assert_eq!(quoted_token("`ab/CD`"), Some("ab/CD"));
+    for token in ["bare", "‘x'", "‘x’‘y’", "\"\"", "'"] {
+        assert_eq!(quoted_token(token), None, "{token}");
+    }
 }

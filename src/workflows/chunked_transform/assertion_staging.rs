@@ -113,7 +113,7 @@ struct WindowAssertion<'a> {
     references: Option<&'a serde_json::value::RawValue>,
 }
 
-fn present_raw<'de, D>(
+pub(super) fn present_raw<'de, D>(
     deserializer: D,
 ) -> Result<Option<&'de serde_json::value::RawValue>, D::Error>
 where

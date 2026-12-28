@@ -1,0 +1,38 @@
+{
+  "method": "Follow-up source grades. Control denotes the full structural menu. Candidate differs only in its owner-choice grammar. Rows use the primary rubric format. Four historical control requests were reused exactly. The w and SPOLARIZATION controls are fresh.",
+  "rows": [
+    ["blind-interval","W/epoch_key","positive",86518,[87383,87452],["correct",[5,6]],["correct",[6,7]]],
+    ["blind-interval","W/epoch_key_optional","positive",86518,[87355,87452],["partial",[6]],["partial",[7]]],
+    ["blind-interval","W/interval_qualified_domain","positive",86518,[86707,86842],["partial",[1,2,3,4]],["partial",[1,2,3,4,5]]],
+    ["blind-indexed","P/min_count","positive",80403,[80483],["correct",[0,4]],["correct",[0]]],
+    ["blind-indexed","P/first_rx_extension","positive",80403,[80704],["missing",[]],["missing",[]]],
+    ["blind-indexed","P/first_tx_extension","positive",80403,[80704],["missing",[]],["missing",[]]],
+    ["blind-indexed","P/max_polarizations","negative",80403,[80821],["correct",[3]],["correct",[3]]],
+    ["blind-default","H/first_unit","positive",72362,[72372],["partial",[0]],["partial",[0]]],
+    ["blind-default","H/min_count","positive",72362,[72483],["wrong",[0]],["wrong",[0]]],
+    ["blind-default","H/rolloff_default","positive",72362,[72907],["correct",[5]],["correct",[5]]],
+    ["blind-binary","GPAPOWER/code","positive",739831,[739812],["correct",[3]],["correct",[3]]],
+    ["blind-binary","GPAPOWER/request_data","positive",739831,[739871],["missing",[]],["missing",[]]],
+    ["blind-binary","GPAPOWER/response_data","positive",739831,[739894],["correct",[6]],["correct",[6]]],
+    ["blind-binary","GPAPOWER/response_encoding","positive",739831,[739894],["correct",[6]],["correct",[6]]],
+    ["blind-binary","GHEARTBEAT/code","positive",740264,[740245],["correct",[4]],["correct",[4]]],
+    ["blind-binary","GHEARTBEAT/request_data","positive",740264,[740306],["missing",[]],["missing",[]]],
+    ["blind-binary","GHEARTBEAT/universal_temperature","negative",740264,[740329],["partial",[2]],["partial",[2]]],
+    ["blind-doppler","w/min_count","positive",120709,[121211],["wrong",[12]],["wrong",[12]]],
+    ["blind-doppler","w/latitude_unit","positive",120709,[121243],["missing",[]],["correct",[14]]],
+    ["blind-doppler","w/period_command","positive",120709,[120719],["correct",[0]],["correct",[0]]],
+    ["blind-doppler","w/timestamp_unit","positive",120709,[121243],["missing",[]],["correct",[16]]],
+    ["blind-doppler","w/timestamp_doppler_presence","positive",120709,[121807,121975],["correct",[4,5,11]],["correct",[4,5,11]]],
+    ["blind-polarization","SPOLARIZATION/code","positive",846624,[846601],["correct",[0]],["correct",[0]]],
+    ["blind-polarization","SPOLARIZATION/empty_response_alternative","positive",846624,[846693],["correct",[3]],["correct",[3]]],
+    ["blind-polarization","SPOLARIZATION/request_domain","positive",846624,[846657],["correct",[2]],["correct",[2]]]
+  ],
+  "notes": {
+    "W/interval_qualified_domain": "The restricted arm recovers vendor agreement but reverses the conditional permission to omit decimal spelling. It still invents one minute from a minimum parameter count.",
+    "GPAPOWER/response_data": "The restricted answer states the correct printed response representation but cites the empty command DATA cell for both witness and qualifier. The same role error applies to its encoding claim.",
+    "w/min_count": "Both arms call the minimum four bytes. The original specifies a minimum number of parameters.",
+    "w/timestamp_doppler_presence": "Both arms distinguish the recommended zero for unknown time from the mandatory operand under Doppler and the omitted suffix consequence. Only the restricted arm binds all three to the original w declaration.",
+    "SPOLARIZATION/empty_response_alternative": "Both reproduce the empty alternative and preserve the punctuation in the actual response. Only the restricted arm ties the response to the original local function name.",
+    "negative_controls": "The menu does not resolve whether a particular heartbeat example temperature is universal. The P answer correctly states the absence of a numerical maximum but strengthens should match to must match."
+  }
+}

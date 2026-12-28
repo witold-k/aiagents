@@ -1,0 +1,37 @@
+{
+  "facts": [
+    {
+      "owner": null,
+      "property": "field.modality",
+      "quote": "If operating in maintenance mode, omit the extension.",
+      "scope": "document",
+      "segment_id": "S1",
+      "statement": "When operating in maintenance mode, the extension is omitted.",
+      "value": "omit",
+      "condition": "maintenance mode",
+      "direction": "omit"
+    },
+    {
+      "owner": null,
+      "property": "field.unit",
+      "quote": "The term sample could refer to a stored sample or a reading. Its maximum size is unspecified.",
+      "scope": "document",
+      "segment_id": "S2",
+      "statement": "The term 'sample' may refer to a stored sample or a reading.",
+      "value": "stored sample or reading",
+      "condition": null,
+      "direction": null
+    },
+    {
+      "owner": null,
+      "property": "field.presence",
+      "quote": "The term sample could refer to a stored sample or a reading. Its maximum size is unspecified.",
+      "scope": "document",
+      "segment_id": "S2",
+      "statement": "The maximum size of a sample is unspecified.",
+      "value": null,
+      "condition": null,
+      "direction": null
+    }
+  ]
+}

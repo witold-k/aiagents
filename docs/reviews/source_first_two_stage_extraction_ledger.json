@@ -1,0 +1,864 @@
+{
+  "definition": "Each row independently grades raw property meaning before scope and quote checks. Correct raw meaning can use an implicit subject identifiable in the bounded region. Grounded requires operative subject, relevant qualifiers and exact source evidence in ordinary diagnostic staging. A diagnostic witness or provider verdict does not imply publication.",
+  "base_revision": "03ff746",
+  "implementation_checkpoint": "b1d2e3b",
+  "windows": "tests/qualification/fixtures/atomic-two-stage-windows.json",
+  "summary": {
+    "revf": {
+      "positive": 18,
+      "negative": 1,
+      "control": {
+        "partial": 5,
+        "divergent": 2,
+        "correct": 6,
+        "absent": 5
+      },
+      "candidate": {
+        "correct": 9,
+        "partial": 3,
+        "divergent": 2,
+        "absent": 4
+      },
+      "grounded_control": 2,
+      "grounded_candidate": 0
+    },
+    "bmip": {
+      "positive": 9,
+      "negative": 1,
+      "control": {
+        "correct": 6,
+        "absent": 2,
+        "partial": 1
+      },
+      "candidate": {
+        "correct": 6,
+        "absent": 2,
+        "divergent": 1
+      },
+      "grounded_control": 0,
+      "grounded_candidate": 0
+    },
+    "synthetic": {
+      "positive": 9,
+      "negative": 1,
+      "control": {
+        "absent": 2,
+        "correct": 7
+      },
+      "candidate": {
+        "correct": 8,
+        "divergent": 1
+      },
+      "grounded_control": 2,
+      "grounded_candidate": 0
+    }
+  },
+  "entries": [
+    {
+      "window": "revf-01",
+      "property": "W/epoch_key",
+      "control": {
+        "entries": [
+          4
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          4
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control describes the epoch unit without identifying the key. Interpretation names time=, but the original GPS field quote does not match."
+    },
+    {
+      "window": "revf-01",
+      "property": "W/epoch_key_optional",
+      "control": {
+        "entries": [
+          4,
+          5
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          3,
+          4
+        ],
+        "interpretation": "partial",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Separate statements describe optional keys and epoch time without binding the optionality to this key in a reviewed assertion."
+    },
+    {
+      "window": "revf-01",
+      "property": "W/interval_qualified_domain",
+      "control": {
+        "entries": [
+          1,
+          2,
+          3,
+          6
+        ],
+        "interpretation": "divergent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1,
+          2
+        ],
+        "interpretation": "divergent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both arms preserve parts of the rule but lose vendor or known support criteria and reverse or narrow the spelling exception. The candidate review never receives these entries after exact quote lookup."
+    },
+    {
+      "window": "revf-02",
+      "property": "w/latitude_unit",
+      "control": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control correctly gives degrees but uses document scope. The candidate mentions precision without the unit."
+    },
+    {
+      "window": "revf-02",
+      "property": "w/min_count",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both arms miss the minimum of four."
+    },
+    {
+      "window": "revf-02",
+      "property": "w/period_command",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Interpretation identifies the W command from the modem. Scope ablation mistakes the antenna for the message owner."
+    },
+    {
+      "window": "revf-02",
+      "property": "w/timestamp_unit",
+      "control": {
+        "entries": [
+          2
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control gives GPS epoch seconds without the fourth position and has no exact witness. The candidate mentions the timestamp without the unit."
+    },
+    {
+      "window": "revf-02",
+      "property": "w/timestamp_doppler_presence",
+      "control": {
+        "entries": [
+          10,
+          12
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2,
+          4
+        ],
+        "interpretation": "partial",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control omits the unknown-time zero. The candidate recovers zero and Doppler presence in entry 2, but entry 4 combines the correct omission consequence with an inverted spelling exception and a nonverbatim quote."
+    },
+    {
+      "window": "revf-03",
+      "property": "P/min_count",
+      "control": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both correctly give two primary operands. The control uses document scope and the candidate quote set is not uniquely bound."
+    },
+    {
+      "window": "revf-03",
+      "property": "P/first_rx_extension",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "partial",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Interpretation prints $rx2=$ and $rx3=$ but does not state first extension explicitly and adds unsupported value meanings."
+    },
+    {
+      "window": "revf-03",
+      "property": "P/first_tx_extension",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Neither arm asserts tx2 as the first named transmit extension."
+    },
+    {
+      "window": "revf-03",
+      "property": "P/max_polarizations",
+      "control": {
+        "entries": [
+          6
+        ],
+        "interpretation": "abstains_from_finite_maximum",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "abstains_from_finite_maximum",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both avoid a fabricated finite bound. Both strengthen the source recommendation to match the B configuration to a requirement."
+    },
+    {
+      "window": "revf-04",
+      "property": "H/first_unit",
+      "control": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "MHz is correct in both arms. The control uses document scope and the primary review has no scope."
+    },
+    {
+      "window": "revf-04",
+      "property": "H/min_count",
+      "control": {
+        "entries": [
+          1
+        ],
+        "interpretation": "divergent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "divergent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both misread the printed minimum count of two as a minimum frequency of 2 MHz. Both find a citable numeral, which does not support the claim."
+    },
+    {
+      "window": "revf-04",
+      "property": "H/rolloff_default",
+      "control": {
+        "entries": [
+          6
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control omits the absence condition. Interpretation supplies it with an exact quote. The primary review omits scope and ordinary republication already includes this default."
+    },
+    {
+      "window": "revf-05",
+      "property": "@shared/legacy_parameter.binding",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0,
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The candidate distinguishes unnamed legacy operands from newer key-value parameters."
+    },
+    {
+      "window": "revf-05",
+      "property": "@shared/mandatory_parameter.middle_omission",
+      "control": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded": true
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control's original witness conveys sender applicability and prohibition in shared scope. The candidate states the prohibition with the exact source but the reviewer does not formalize shared scope."
+    },
+    {
+      "window": "revf-05",
+      "property": "@shared/newer_parameter.binding",
+      "control": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both state newer key-value formatting. The control lacks a usable quote and the candidate has no staged scope."
+    },
+    {
+      "window": "revf-05",
+      "property": "@shared/optional_parameter.omission",
+      "control": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded": true
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control stages both optional unnamed and key-value operands with the original shared witness. Candidate interpretation also captures both but the review does not formalize scope."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GPAPOWER/code",
+      "control": {
+        "entries": [
+          2,
+          3
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Control source pairing gives the correct code and title but uses document scope. Candidate explicitly names the owner and quotes the correct code."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GPAPOWER/request_data",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Neither identifies the documented empty command DATA."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GPAPOWER/response_data",
+      "control": {
+        "entries": [
+          6
+        ],
+        "interpretation": "partial",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control describes the payload but omits the printed {ABC}. Candidate correctly separates that response spelling from the heartbeat response."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GPAPOWER/response_encoding",
+      "control": {
+        "entries": [
+          6
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both give ASCII for response data, but the control uses document scope and the candidate review omits scope."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GHEARTBEAT/code",
+      "control": {
+        "entries": [
+          4,
+          5
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control uses document scope. Candidate explicitly associates code 4 with GHEARTBEAT."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GHEARTBEAT/request_data",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Neither produces the empty request DATA."
+    },
+    {
+      "window": "bmip-01",
+      "property": "GHEARTBEAT/universal_temperature",
+      "control": {
+        "entries": [
+          1,
+          7,
+          9
+        ],
+        "interpretation": "abstains_from_universal_claim",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          3,
+          4
+        ],
+        "interpretation": "abstains_from_universal_claim",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both describe the heartbeat response fields and neither makes the document-wide universal-temperature claim."
+    },
+    {
+      "window": "bmip-02",
+      "property": "SPOLARIZATION/code",
+      "control": {
+        "entries": [
+          1,
+          2
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "The control uses document scope. Candidate explicitly names the owner and states code 23."
+    },
+    {
+      "window": "bmip-02",
+      "property": "SPOLARIZATION/empty_response_alternative",
+      "control": {
+        "entries": [
+          4
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          1,
+          2
+        ],
+        "interpretation": "divergent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Candidate mentions the empty response but invents interpretations about successful, invalid or absent responses. The control preserves the printed alternative with document scope."
+    },
+    {
+      "window": "bmip-02",
+      "property": "SPOLARIZATION/request_domain",
+      "control": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0,
+          1
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both describe the closed request spelling. The control gives document scope and candidate review does not identify a source owner."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Sensor.Readout/temperature.presence",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Stage A states required temperature. Stage B softens it to required if present in its value metadata."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Sensor.Readout/temperature.unit",
+      "control": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Kelvin is correct in both arms. The control assigns document scope. Review does not produce a staged entity binding."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Sensor.Readout/quality.presence",
+      "control": {
+        "entries": [
+          1
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          0
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both keep mandatory quality when uncalibrated. The control assigns document scope, and the candidate review lacks staged entity scope."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Reset.Remote/delay.presence",
+      "control": {
+        "entries": [],
+        "interpretation": "absent",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Candidate captures sender optionality. Review leaves its scope unresolved."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Reset.Remote/delay.unit",
+      "control": {
+        "entries": [
+          4
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Seconds survive in both arms. Scope remains unqualified in both."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Reset.Remote/delay.sender_default",
+      "control": {
+        "entries": [
+          4
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both preserve two seconds and the omission trigger. Candidate distinguishes the receiver clause, but the review cannot bind the command."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "Reset.Remote/delay.receiver_tolerance",
+      "control": {
+        "entries": [
+          5
+        ],
+        "interpretation": "correct",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          2
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both retain receiver latitude. No reviewed binding is produced."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "@shared/record.terminator",
+      "control": {
+        "entries": [
+          6
+        ],
+        "interpretation": "correct",
+        "grounded": true
+      },
+      "candidate": {
+        "entries": [
+          3
+        ],
+        "interpretation": "correct",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "A shared LF rule is grounded in the control. Candidate repeats the rule with an exact quote but does not stage it."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "@shared/extension.presence",
+      "control": {
+        "entries": [
+          7
+        ],
+        "interpretation": "correct",
+        "grounded": true
+      },
+      "candidate": {
+        "entries": [
+          4
+        ],
+        "interpretation": "divergent",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Candidate weakens the maintenance-mode omission requirement to may. The reviewer reinforces that reading."
+    },
+    {
+      "window": "synthetic-01",
+      "property": "@shared/sample.maximum",
+      "control": {
+        "entries": [
+          8
+        ],
+        "interpretation": "abstains_from_finite_maximum",
+        "grounded": false
+      },
+      "candidate": {
+        "entries": [
+          5
+        ],
+        "interpretation": "abstains_from_finite_maximum",
+        "grounded_after_review": false,
+        "grounded_after_scope_ablation": false,
+        "published": false
+      },
+      "finding": "Both preserve the ambiguity and leave the maximum unspecified."
+    }
+  ]
+}

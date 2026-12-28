@@ -1,0 +1,390 @@
+{
+  "artifact_root": "target/atomic-qualification",
+  "archive_stage": "prior_live_responses",
+  "review_rules": {
+    "raw_value_correct": "The captured statement itself expresses the frozen value for the reviewed subject. Exact source evidence and attachment are assessed separately.",
+    "partial": "The statement expresses a related rule without the frozen subject, applicability or required precision.",
+    "unexamined": "A property outside the listed samples is unexamined in this independent prose audit. Its strict staging disposition remains in the archived comparison.",
+    "truncation": "Only visibly complete statements are evaluated from a truncated message. No missing content or locator is reconstructed."
+  },
+  "shape_counts": {
+    "columns": [
+      "calls",
+      "length_stops",
+      "unparsed_envelopes",
+      "entries_in_parsed_facts_arrays",
+      "entries_with_string_primary_segment_id",
+      "wrongly_nested_properties"
+    ],
+    "synthetic": {
+      "lines": [
+        6,
+        0,
+        0,
+        6,
+        0,
+        4
+      ],
+      "blocks": [
+        7,
+        0,
+        0,
+        7,
+        0,
+        7
+      ]
+    },
+    "revision_f": {
+      "lines": [
+        43,
+        27,
+        28,
+        63,
+        0,
+        63
+      ],
+      "blocks": [
+        44,
+        23,
+        23,
+        105,
+        0,
+        94
+      ]
+    },
+    "open_bmip": {
+      "lines": [
+        15,
+        5,
+        5,
+        44,
+        0,
+        36
+      ],
+      "blocks": [
+        15,
+        5,
+        5,
+        44,
+        0,
+        36
+      ]
+    }
+  },
+  "samples": {
+    "synthetic": {
+      "reference": "synthetic-exact/reference/reference.json",
+      "positive_denominator": 9,
+      "negative_denominator": 1,
+      "receipt_dirs": [
+        "synthetic-live-lines",
+        "synthetic-live-blocks"
+      ],
+      "replies_read": [
+        6,
+        7
+      ],
+      "positive_reviewed": 9,
+      "property_columns": [
+        "frozen_property",
+        "lines_receipt_entry",
+        "blocks_receipt_entry",
+        "lines_raw_value",
+        "blocks_raw_value"
+      ],
+      "properties": [
+        [
+          "@shared/extension.presence",
+          "00005:0",
+          "00006:1",
+          "correct",
+          "wrong_subject"
+        ],
+        [
+          "@shared/record.terminator",
+          null,
+          "00006:0",
+          "missing",
+          "correct"
+        ],
+        [
+          "@shared/sample.maximum",
+          "00005:1",
+          "00006:2",
+          "explicitly_unspecified",
+          "explicitly_unspecified"
+        ],
+        [
+          "Reset.Remote/delay.presence",
+          "00003:0",
+          "00004:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "Reset.Remote/delay.receiver_tolerance",
+          "00003:1",
+          "00004:1",
+          "correct",
+          "correct"
+        ],
+        [
+          "Reset.Remote/delay.sender_default",
+          "00003:0",
+          "00004:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "Reset.Remote/delay.unit",
+          "00003:0",
+          "00004:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "Sensor.Readout/quality.presence",
+          "00002:0",
+          "00002:1",
+          "correct_condition",
+          "correct_condition"
+        ],
+        [
+          "Sensor.Readout/temperature.presence",
+          "00001:0",
+          "00002:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "Sensor.Readout/temperature.unit",
+          "00001:0",
+          "00002:0",
+          "correct",
+          "correct"
+        ]
+      ],
+      "exact_primary_locator_count": [
+        0,
+        0
+      ],
+      "notes": [
+        "The block answer narrows the extension to a file extension. The source does not establish that subject.",
+        "The line quality reply states the uncalibrated condition but its region lacks the owning declaration.",
+        "The reply distinguishes the sender’s two-second default from the receiver’s permission to tolerate omission."
+      ]
+    },
+    "revision_f": {
+      "reference": "revf-frozen/reference.json",
+      "positive_denominator": 75,
+      "negative_denominator": 5,
+      "receipt_dirs": [
+        "revf-live-lines",
+        "revf-live-blocks"
+      ],
+      "replies_read": [
+        2,
+        2
+      ],
+      "positive_reviewed": 5,
+      "negative_reviewed": 1,
+      "properties": [
+        [
+          "@shared/legacy_parameter.binding",
+          "00016:5",
+          "00016:6",
+          "partial",
+          "partial"
+        ],
+        [
+          "@shared/newer_parameter.binding",
+          "00016:5",
+          "00016:6",
+          "partial",
+          "partial"
+        ],
+        [
+          "@shared/mandatory_parameter.middle_omission",
+          null,
+          "00016:5",
+          "missing_or_unobserved_after_cap",
+          "correct"
+        ],
+        [
+          "@shared/optional_parameter.omission",
+          null,
+          "00016:5",
+          "missing_or_unobserved_after_cap",
+          "correct"
+        ],
+        [
+          "P/min_count",
+          "00020:3",
+          "00020:5",
+          "correct",
+          "correct"
+        ],
+        [
+          "P/max_polarizations",
+          "00020:3",
+          "00020:5",
+          "no_fixed_numeric_claim",
+          "explicitly_unspecified"
+        ]
+      ],
+      "exact_primary_locator_count": [
+        0,
+        0
+      ],
+      "notes": [
+        "The line compatibility reply ended at the token cap. Its visible text does not state the beginning-or-middle sender omission rule.",
+        "The block reply gives both halves of the compatibility omission clause without a primary locator.",
+        "In the P entry the block answer changes the source’s should-match wording to must. This is a separate modality error. Its copied count quotation also crosses fragments at 80560. The line entry labels an example as operative."
+      ]
+    },
+    "open_bmip": {
+      "reference": "bmip-frozen/reference.json",
+      "positive_denominator": 23,
+      "negative_denominator": 1,
+      "receipt_dir_pattern": "bmip-live-{transport,app,pairs}-{lines,blocks}",
+      "replies_read": [
+        6,
+        6
+      ],
+      "confirmed_positive_reviewed": 15,
+      "properties": [
+        [
+          "@shared/data.empty_terminator",
+          "transport/00042:3",
+          "transport/00042:6",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/data.encoding",
+          "transport/00042:3",
+          "transport/00042:6",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/transport.c0_escape",
+          "transport/00045:2",
+          "transport/00045:2",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/transport.db_escape",
+          "transport/00045:2",
+          "transport/00045:2",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/transport.empty_frame",
+          "transport/00042:6",
+          "transport/00042:5",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/transport.initial_end",
+          "transport/00045:0",
+          "transport/00045:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/type.command_value",
+          "transport/00042:0",
+          "transport/00042:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "@shared/type.response_value",
+          "transport/00042:0",
+          "transport/00042:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "BUC_RST/code",
+          "pairs/00206:0",
+          "pairs/00206:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "GHEARTBEAT/code",
+          "app/00183:2",
+          "app/00183:2",
+          "correct",
+          "correct"
+        ],
+        [
+          "GHEARTBEAT/universal_temperature",
+          "app/00183:2",
+          "app/00183:2",
+          "no_universal_numeric_claim",
+          "no_universal_numeric_claim"
+        ],
+        [
+          "GPAPOWER/code",
+          "app/00183:1",
+          "app/00183:1",
+          "correct",
+          "correct"
+        ],
+        [
+          "GPAPOWER/response_encoding",
+          "app/00183:1",
+          "app/00183:1",
+          "correct",
+          "correct"
+        ],
+        [
+          "RSTATUSLATCH/code",
+          "pairs/00204:2",
+          "pairs/00204:2",
+          "correct",
+          "correct"
+        ],
+        [
+          "SPOLARIZATION/code",
+          "pairs/00212:0",
+          "pairs/00212:0",
+          "correct",
+          "correct"
+        ],
+        [
+          "SPOLARIZATION/request_domain",
+          "pairs/00212:1",
+          "pairs/00212:1",
+          "correct",
+          "correct"
+        ]
+      ],
+      "unconfirmed_remainder": [
+        "BUC_RST/request_data",
+        "BUC_RST/response_data",
+        "GHEARTBEAT/request_data",
+        "GPAPOWER/request_data",
+        "GPAPOWER/response_data",
+        "RSTATUSLATCH/request_data",
+        "RSTATUSLATCH/response_data",
+        "SPOLARIZATION/empty_response_alternative"
+      ],
+      "exact_primary_locator_count": [
+        0,
+        0
+      ],
+      "notes": [
+        "The application reply stopped at the token cap, but both command code statements are visibly complete.",
+        "A braced form in copied evidence alone does not count as a proposed value.",
+        "The direction of the transport escape statements is visible in the prose even though no primary ordinary locator was provided."
+      ]
+    }
+  }
+}

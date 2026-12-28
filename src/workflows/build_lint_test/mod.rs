@@ -11,7 +11,9 @@ use crate::runtimetools::{
     generic_work_step::from_stage_result,
     llmcall::{LlmCall, LlmCallResult},
 };
-use crate::utils::stringutils::{extract_standalone_choice, extract_standalone_keyword};
+use crate::utils::stringutils::{
+    extract_standalone_choice, extract_standalone_keyword, strip_ansi_sgr,
+};
 use crate::workflows::{workflow::Workflow, workflow::WorkflowResult};
 use build_wrapper::{BltRunner, BuildCommands};
 use std::cell::RefCell;
@@ -85,14 +87,16 @@ impl<'a> Workflow for BLTWorkflow<'a> {
             return WorkflowResult::Ok;
         }
 
-        let diagnostic = buildresult.limit_lines(100).to_string();
+        let report = buildresult.limit_lines(100).to_string();
+        // Cargo can style diagnostics even when its output is captured.
+        let diagnostic = strip_ansi_sgr(&report);
 
         let previous_repair = self.previous_repair.borrow().clone();
         let diagnostic_context = match &previous_repair {
             Some(previous) => format!(
                 "=== PREVIOUS REPAIR ===\n{previous}\n\n=== CURRENT BUILD RESULT ===\n{diagnostic}"
             ),
-            None => diagnostic.clone(),
+            None => diagnostic.to_string(),
         };
 
         const MAX_SOURCE_FILES: usize = 2;

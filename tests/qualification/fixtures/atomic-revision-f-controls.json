@@ -1,0 +1,26 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "declaration_offsets": {
+    "0":79423, "A":67506, "B":67679, "C":69003, "E":69913, "F":70212, "G":70784,
+    "H":72362, "I":74373, "K":75841, "L":76106, "M":77189, "N":77881, "P":80403,
+    "R":81733, "S":83564, "T":84157, "V":84904, "W":86518, "X":88658, "Y":89212,
+    "a":91531, "c":91782, "g":106731, "i":110123, "q":111839, "r":114705, "s":115089,
+    "v":119221, "w":120709, "y":123964
+  },
+  "excluded_declarations": [
+    {"name":"D", "span":[69855,69879], "role":"reserved"},
+    {"name":"J", "span":[75783,75807], "role":"reserved"},
+    {"name":"Q", "span":[81662,81686], "role":"reserved"},
+    {"name":"U", "span":[84834,84858], "role":"reserved"},
+    {"name":"Z", "span":[91267,91291], "role":"reserved"},
+    {"name":"b", "span":[91712,91736], "role":"reserved"},
+    {"name":"h", "span":[110052,110076], "role":"reserved"},
+    {"name":"x", "span":[123894,123918], "role":"reserved"},
+    {"name":"z", "span":[129480,129504], "role":"reserved"},
+    {"name":"Y", "span":[68919,68936], "role":"reference"},
+    {"name":"r", "span":[114913,114919], "role":"example"},
+    {"name":"r", "span":[147894,147900], "role":"example"},
+    {"name":"0", "span":[79407,79429], "role":"unresolved_spelling"},
+    {"name":"O", "span":[79558,79581], "role":"unresolved_spelling"}
+  ]
+}

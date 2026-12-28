@@ -16,15 +16,27 @@ work after a pause.
   Qualify exact diagnostic paths and on-demand lookup through the repair,
   review, documentation and extraction entry points.
   [Qualification review](docs/reviews/on_demand_source_context.md)
+- [x] Preserve diagnostic-owned excerpts when Cargo forces color. Verify
+  byte-identical repair requests with and without styling.
+  [CI repair review](docs/reviews/source_context_ci_repair.md)
 
 ## Source-driven extraction
+
+- [x] Qualify the source-first diagnostic against frozen Revision F, OpenBMIP and synthetic references. The live layout comparison staged zero exact reference properties on both original documents. The [qualification review](docs/reviews/source_first_atomic_extraction.md) records the controlled gain and the citation and response-shape losses.
+- [x] Recover exact live diagnostic witnesses and qualify one independently reviewed named default through typed IR and JSON publication. The [response recovery review](docs/reviews/source_first_response_recovery.md) records the source anchors, scoped proposal counts and unchanged publication for the live default.
+- [x] Measure a matched two-stage interpretation and binding experiment. Raw correctness improved by four properties, with zero grounded properties after review and zero master additions. [Two-stage qualification](docs/reviews/source_first_two_stage_extraction.md)
+- [x] Measure owner-restricted decoding on the frozen follow-up. It gained twelve grounded properties across seven owners. The captured proposals added zero records to ordinary publication. [Structural binding qualification](docs/reviews/research_guided_structural_binding.md)
+- [ ] Qualify a source-first proposal that contributes an independently checked new ordinary record. Broader promotion also requires matched gains across owners and preservation of unaffected APIs and scopes.
+- [x] Preserve the evidenced named selector in the archived minimum reply and publish the conflicting maximum and selector lists. The untouched field master gained three records and retained 13 verified scopes. [Structural binding qualification](docs/reviews/research_guided_structural_binding.md)
+- [ ] Qualify the remaining reply branches, timestamp presence for w, and shared sender and receiver applicability. W's interval needs its conditional domain and spelling. [Active assignment](NEXT_AGENT_TASK.md)
 
 - [x] Qualify the matched schema-36 continuation, fresh source-only extraction and offline publication. The [qualification review](docs/reviews/source_driven_semantic_completeness.md) records the source witnesses, 13 verified scopes and preserved outputs.
 - [ ] Qualify bounded section and message-dossier proposals through the ordinary source-grounding and review stages on matched inputs. Use the paired JSON layout, evidence and context measurements in the [initial extraction review](docs/reviews/initial_semantic_extraction_experiments.md).
 - [ ] Resolve the per-owner record differences from selective grouped proposals and measure total inference against the ordinary individual path. The [grouped qualification review](docs/reviews/hybrid_source_context.md) tracks the scope and publication changes.
 - [x] Qualify bounded independent field reviews and original-source unit and omission records on the matched Revision F history. The [field-condition review](docs/reviews/semantic_field_conditions.md) records four additions, 13 verified scopes and the external sender/receiver checks.
-- [ ] Extend the shared sender-omission applicability inventory beyond M, A and F. Preserve the receiver’s short-message tolerance as a separate rule.
-- [ ] Bind the conditional numeric domain to W’s repeat interval and establish w’s timestamp presence separately. Resolve y’s finite maximum and conflicting positional/keyed binding against the getConfigB continuation and the explicit format. An extensible set of key names alone cannot determine a field count.
+- [x] Check B and P with short receive frames, required sender positions and later optional keys against the separately cited sender and receiver clauses.
+- [ ] Extend the shared sender-omission applicability inventory to the remaining evidenced subjects. Preserve the receiver’s short-message tolerance separately.
+- [ ] Bind the conditional numeric domain to W’s repeat interval and establish w’s timestamp presence separately. For y, qualify the remaining reply branches and complete parameter binding while preserving the documented getConfigB selector and two published conflicts.
 
 - [ ] Identify the lost directional contracts and resolved requirements on the original nine-codec continuation. The merge hold and exact input requirements are recorded in the [regression investigation](docs/reviews/source_driven_semantic_completeness.md#current-branch-regression-investigation).
 - [ ] Extend independently grounded mixed-field representations and typed decimal defaults. Retain the source-backed H omission spelling when part of its binding remains unknown.

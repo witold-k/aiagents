@@ -1,0 +1,17 @@
+{
+  "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": [
+    {"id":"actual-type","region":[123944,126650],"entity":"entity:123964","decision":"declaration"},
+    {"id":"actual-branch","region":[123944,126650],"entity":"entity:123964","decision":"branch"},
+    {"id":"actual-limit","region":[123944,126650],"entity":"entity:123964","decision":"counterexample"},
+    {"id":"actual-disagreement","region":[123944,126650],"entity":"entity:123964","decision":"disagreement"},
+    {"id":"actual-short","region":[123944,124748],"entity":"entity:123964","decision":"counterexample"}
+  ],
+  "34904312da5841e6fd483505f3e9216a793dd0a4f49ff382cedb2062b59b9b5e": [
+    {"id":"other-type","region":[0,819],"subject":"Écho.2","key":"mode","maximum":1,"decision":"declaration"},
+    {"id":"other-limit","region":[0,819],"subject":"Écho.2","key":"mode","maximum":1,"decision":"counterexample"},
+    {"id":"case-sensitive","region":[0,819],"subject":"écho.2","key":"mode","maximum":1,"decision":"counterexample"},
+    {"id":"open-namespace","region":[0,819],"subject":"Ledger/7","key":"mode","maximum":1,"decision":"counterexample"},
+    {"id":"illustrative-only","region":[0,819],"subject":"Orphan","key":"mode","maximum":1,"decision":"counterexample"},
+    {"id":"equal-envelope","region":[0,819],"subject":"Écho.2","key":"mode","maximum":3,"decision":"counterexample"}
+  ]
+}

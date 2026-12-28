@@ -1,0 +1,93 @@
+{
+  "inputs": [
+    {
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "reference_sha256": "a421a45d05436665deb7dd650b19dbcf60cad9c6ed1a20baac8810c7cfd6b18a9",
+      "windows": [
+        {
+          "id": "revf-01",
+          "source": {"start": 86497, "end": 87467},
+          "reference_keys": ["W/epoch_key"],
+          "additional_keys": ["W/interval_qualified_domain", "W/epoch_key_optional"]
+        },
+        {
+          "id": "revf-02",
+          "source": {"start": 120689, "end": 122594},
+          "reference_keys": ["w/min_count", "w/latitude_unit", "w/period_command"],
+          "additional_keys": ["w/timestamp_unit", "w/timestamp_doppler_presence"]
+        },
+        {
+          "id": "revf-03",
+          "source": {"start": 80383, "end": 81042},
+          "reference_keys": ["P/min_count", "P/first_rx_extension", "P/first_tx_extension", "P/max_polarizations"]
+        },
+        {
+          "id": "revf-04",
+          "source": {"start": 72341, "end": 73341},
+          "reference_keys": ["H/first_unit", "H/min_count", "H/rolloff_default"]
+        },
+        {
+          "id": "revf-05",
+          "source": {"start": 65070, "end": 65641},
+          "reference_keys": ["@shared/legacy_parameter.binding", "@shared/newer_parameter.binding", "@shared/mandatory_parameter.middle_omission", "@shared/optional_parameter.omission"]
+        }
+      ]
+    },
+    {
+      "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+      "reference_sha256": "58356dc93235f16e36550445ee05cf00c3b04583b1aa56bd3a3f2f467d7a9d44",
+      "windows": [
+        {
+          "id": "bmip-01",
+          "source": {"start": 739635, "end": 740409},
+          "reference_keys": ["GPAPOWER/code", "GPAPOWER/request_data", "GPAPOWER/response_data", "GPAPOWER/response_encoding", "GHEARTBEAT/code", "GHEARTBEAT/request_data", "GHEARTBEAT/universal_temperature"]
+        },
+        {
+          "id": "bmip-02",
+          "held_out": true,
+          "source": {"start": 846514, "end": 846722},
+          "reference_keys": ["SPOLARIZATION/code", "SPOLARIZATION/empty_response_alternative", "SPOLARIZATION/request_domain"]
+        }
+      ]
+    },
+    {
+      "source_sha256": "84d86ec51493af15f698a4e3efd2508aac4a61b69f9e08cdde4a9c4f7cd33e03",
+      "reference_sha256": "4414bbfe8a1099e8f27bf5fa145925c88b97d784a6a3824426d08b98e98cc726",
+      "windows": [
+        {
+          "id": "synthetic-01",
+          "source": {"start": 0, "end": 1041},
+          "reference_keys": ["Sensor.Readout/temperature.presence", "Sensor.Readout/temperature.unit", "Sensor.Readout/quality.presence", "Reset.Remote/delay.presence", "Reset.Remote/delay.unit", "Reset.Remote/delay.sender_default", "Reset.Remote/delay.receiver_tolerance", "@shared/record.terminator", "@shared/extension.presence", "@shared/sample.maximum"],
+          "excluded_declarations": ["Reset.Local", "Unused.12", "reset.remote"]
+        }
+      ]
+    }
+  ],
+  "additional_references": {
+    "W/interval_qualified_domain": {
+      "owner": "W",
+      "direction": "modem_to_antenna",
+      "criteria": "Integer is allowed as a subset. Non-integer seconds are restricted to specialized highly dynamic terminals, by modem–antenna vendor agreement, and the modem must know antenna support. The source calls for float above 1 Hz and allows omission of the fractional spelling except when both devices support high-rate reporting for those terminals and the modem requests above 1 Hz. Keep numeric values and wire spelling distinct, and preserve the shall-not, should, and may/exception modalities.",
+      "witness_intervals": [[86707, 86824], [86842, 87281]],
+      "adverse": ["unconditional_integer", "unconditional_decimal", "must_be_non_integer_above_one_hz", "missing_vendor_agreement", "missing_prior_knowledge", "wrong_quantity_or_owner"]
+    },
+    "W/epoch_key_optional": {
+      "owner": "W",
+      "direction": "modem_to_antenna",
+      "criteria": "Optional named time key states GPS epoch seconds. It never qualifies the value of the commanded interval.",
+      "witness_intervals": [[87299, 87337], [87383, 87434]]
+    },
+    "w/timestamp_unit": {
+      "owner": "w",
+      "direction": "antenna_to_modem",
+      "criteria": "The fourth positional operand is a timestamp in seconds since GPS epoch.",
+      "witness_intervals": [[121387, 121448]]
+    },
+    "w/timestamp_doppler_presence": {
+      "owner": "w",
+      "direction": "antenna_to_modem",
+      "criteria": "The timestamp is required to apply Doppler compensation. If omitted, all following values must also be omitted and Doppler compensation is unavailable. The unknown-time rule says to use zero. Distinguish unknown value from omitted operand.",
+      "witness_intervals": [[121807, 121957], [122415, 122584]]
+    }
+  }
+}

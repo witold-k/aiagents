@@ -389,3 +389,91 @@ pub fn execute(args: &[String]) -> Result<()> {
         Err("Replay failed or diverged. Inspect result.json and run.log.".into())
     }
 }
+
+/// Capture ordinary fresh extraction through the same provider used for
+/// receipt comparisons. An empty lookup means every answer is native.
+pub(super) fn record_extraction(args: &[String]) -> Result<()> {
+    let [tool, source, output, port, model, cache_model] = args else {
+        return Err("Usage: record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL".into());
+    };
+    let tool = Path::new(tool).canonicalize()?;
+    let source = Path::new(source).canonicalize()?;
+    let port: u16 = port.parse()?;
+    if port == 0 {
+        return Err("Expected a nonzero model server port".into());
+    }
+    let output = output_directory(Path::new(output))?;
+    fs::create_dir(output.join("receipts"))?;
+    let state = Arc::new(Mutex::new(Comparison {
+        port,
+        directory: output.clone(),
+        matches: BTreeMap::new(),
+        origins: Vec::new(),
+    }));
+    let provider = {
+        let state = state.clone();
+        Provider::start(move |request| {
+            if request.method != "POST" || request.path != "/v1/chat/completions" {
+                return Response::error(405, "Expected POST to the recording endpoint");
+            }
+            let decoded = match serde_json::from_slice(&request.body) {
+                Ok(decoded) => decoded,
+                Err(error) => return Response::error(400, error.to_string()),
+            };
+            state
+                .lock()
+                .unwrap()
+                .respond(&request, &decoded)
+                .unwrap_or_else(|error| Response::error(500, error.to_string()))
+        })?
+    };
+    let document_dir = output.join("document");
+    copy_input(&source, &document_dir, false, false)?;
+    let document = document_dir.join(source.file_name().ok_or("Missing source name")?);
+    let config_dir = output.join("config");
+    fs::create_dir(&config_dir)?;
+    let config_path = config_dir.join("config.json");
+    let config = aiagents::config::Config {
+        provider: "atomic-native".into(),
+        providerlist: vec![aiagents::config::AIProvider {
+            name: "atomic-native".into(),
+            model: model.clone(),
+            endpoint: provider.endpoint(),
+            active: true,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    write(&config_path, &serde_json::to_value(config)?)?;
+    let start = Instant::now();
+    let exit = run(
+        &mut extraction(
+            &tool,
+            &document,
+            &config_path,
+            &output.join("audit.json"),
+            cache_model,
+            false,
+        ),
+        &output.join("run.log"),
+    )?;
+    let calls = provider.requests();
+    let state = state.lock().unwrap();
+    let failed = state
+        .origins
+        .iter()
+        .filter(|origin| origin.status != 200)
+        .count();
+    write(
+        &output.join("results.json"),
+        &json!({
+            "binary_sha256":sha(&tool)?, "source_sha256":sha(&source)?, "source_copy_equal":sha(&source)? == sha(&document)?,
+            "mode":"fresh_native", "model":model, "cache_identity":cache_model, "requests":calls,
+            "http_failures":failed, "child_exit":exit, "elapsed_seconds":start.elapsed().as_secs_f64(),
+        }),
+    )?;
+    if exit != 0 || failed > 0 || state.origins.len() != calls {
+        return Err("Fresh extraction reported a workflow or provider failure. See the saved receipts and run log.".into());
+    }
+    Ok(())
+}

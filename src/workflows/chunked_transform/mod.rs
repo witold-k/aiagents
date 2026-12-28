@@ -5,6 +5,7 @@
 
 #[path = "assertion_staging.rs"]
 mod assertion_staging;
+pub mod atomic_diagnostic;
 #[path = "codegen_readiness.rs"]
 mod codegen_readiness;
 #[path = "coverage_audit.rs"]

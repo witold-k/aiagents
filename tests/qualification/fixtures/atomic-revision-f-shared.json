@@ -1,0 +1,16 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "sections": {"compatibility": [[65070, 65641]]},
+  "cases": {
+    "@shared": {
+      "section":"compatibility",
+      "regions":[[65070,65641]],
+      "targets":{
+        "legacy_parameter.binding":["How are mandatory and optional legacy parameters bound?", "unnamed", "mandatory and optional legacy parameters are not named"],
+        "newer_parameter.binding":["How are more recently defined parameters formatted?", "keyvalue pair", "more recently defined parameters are in keyvalue pair format"],
+        "mandatory_parameter.middle_omission":["When transmitting a parameter list, is omission of mandatory parameters at its beginning or middle permitted?", "forbidden", "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list"],
+        "optional_parameter.omission":["What does the paragraph permit for optional unnamed or key-value parameters?", "permitted", "optional unnamed parameters or key-value parameters may be omitted"]
+      }
+    }
+  }
+}

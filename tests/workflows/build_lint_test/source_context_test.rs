@@ -21,7 +21,10 @@ const DOCUMENT: &str = "# Color
 The indicator label is blue.
 ";
 
-struct Project(PathBuf);
+struct Project {
+    root: PathBuf,
+    cargo_color: Option<&'static str>,
+}
 
 impl Project {
     fn new(name: &str) -> Self {
@@ -29,11 +32,14 @@ impl Project {
             .join("target/source-context-fixtures")
             .join(format!("{}-{name}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
-        Self(root)
+        Self {
+            root,
+            cargo_color: None,
+        }
     }
 
     fn put(&self, name: &str, data: impl AsRef<[u8]>) {
-        let path = self.0.join(name);
+        let path = self.root.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, data).unwrap();
     }
@@ -86,8 +92,12 @@ impl Project {
         self.put("aifix-fixture.json", serde_json::to_vec(&config).unwrap());
         let started = Instant::now();
         let output = Command::new(bin)
-            .current_dir(&self.0)
-            .env("GIT_CEILING_DIRECTORIES", self.0.parent().unwrap())
+            .current_dir(&self.root)
+            .env("GIT_CEILING_DIRECTORIES", self.root.parent().unwrap())
+            // These projects have no dependencies. A separate Cargo home keeps
+            // concurrent test runs from adding shared-cache lock output.
+            .env("CARGO_HOME", self.root.join("cargo-home"))
+            .envs(self.cargo_color.map(|color| ("CARGO_TERM_COLOR", color)))
             .args(["-c", "aifix-fixture.json", "-f", "."])
             .args(args)
             .output()
@@ -112,7 +122,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
+        fs::remove_dir_all(&self.root).unwrap();
     }
 }
 
@@ -243,7 +253,7 @@ fn repair(project: &Project, bin: &Path, lookup_before_design: bool) -> Capture 
         Some(response.into())
     });
     assert_eq!(
-        fs::read_to_string(project.0.join("src/settings.rs")).unwrap(),
+        fs::read_to_string(project.root.join("src/settings.rs")).unwrap(),
         format!("{FIXED}\n")
     );
     assert!(capture.log.contains("## [BLT] LINT"), "{}", capture.log);
@@ -263,6 +273,9 @@ fn repair_requests_use_actual_diagnostics_and_bounded_symbol_results() {
     let baseline_large = baseline.as_ref().map(|bin| repair(&project, bin, false));
     let large = repair(&project, bin, false);
 
+    small.report("repair-candidate-small");
+    large.report("repair-candidate-large");
+    dependent.report("repair-candidate-dependency-diagnosis");
     for candidate in [&small, &dependent, &large] {
         candidate.assert_no_inventory();
         assert!(candidate.contents(0).contains("SOURCE EXCERPT: src/lib.rs"));
@@ -287,9 +300,6 @@ fn repair_requests_use_actual_diagnostics_and_bounded_symbol_results() {
     assert_eq!(small.requests.len(), large.requests.len());
     assert_eq!(small.requests, large.requests);
 
-    small.report("repair-candidate-small");
-    large.report("repair-candidate-large");
-    dependent.report("repair-candidate-dependency-diagnosis");
     if let (Some(small), Some(large)) = (baseline_small, baseline_large) {
         assert!(small.contents(0).contains("=== FILE LIST ==="));
         assert!(large.contents(0).contains("never_requested_0999.rs"));
@@ -299,6 +309,41 @@ fn repair_requests_use_actual_diagnostics_and_bounded_symbol_results() {
         repair(&project, baseline.as_ref().unwrap(), true)
             .report("repair-baseline-dependency-diagnosis");
     }
+}
+
+#[test]
+fn repair_context_is_identical_with_and_without_cargo_color() {
+    let mut project = Project::new("repair-color");
+    let bin = Path::new(AIFIX);
+    project.cargo_color = Some("never");
+    let plain = repair(&project, bin, true);
+    project.cargo_color = Some("always");
+    let colored = repair(&project, bin, true);
+    plain.report("repair-plain");
+    colored.report("repair-colored");
+
+    for candidate in [&plain, &colored] {
+        candidate.assert_no_inventory();
+        let first = candidate.contents(0);
+        assert!(first.contains("error[E0308]: mismatched types"));
+        assert!(first.contains("--> src/lib.rs:2:"));
+        assert!(first.contains("SOURCE EXCERPT: src/lib.rs"));
+        assert!(
+            candidate
+                .contents(1)
+                .contains("SOURCE EXCERPT: src/settings.rs")
+        );
+    }
+    assert_eq!(plain.requests.len(), 9);
+    for index in 0..plain.requests.len() {
+        assert_eq!(
+            plain.requests[index],
+            colored.requests[index],
+            "turn {}",
+            index + 1
+        );
+    }
+    assert_eq!(plain.requests.len(), colored.requests.len());
 }
 
 #[test]
@@ -328,7 +373,7 @@ fn document_review_keeps_explicit_input_and_scoped_tool_history() {
     if let Some(bin) = baseline_binary() {
         let baseline = run(&bin);
         baseline.report("review-baseline-large");
-        fs::remove_file(project.0.join("notes/selected.md.review.md")).unwrap();
+        fs::remove_file(project.root.join("notes/selected.md.review.md")).unwrap();
     }
     let candidate = run(Path::new(AIFIX));
     candidate.assert_no_inventory();
@@ -340,9 +385,9 @@ fn document_review_keeps_explicit_input_and_scoped_tool_history() {
     );
     assert_eq!(candidate.contents(1).matches(DOCUMENT).count(), 1);
     assert!(candidate.contents(1).contains("selected.md"));
-    assert!(project.0.join("notes/selected.md.review.md").is_file());
+    assert!(project.root.join("notes/selected.md.review.md").is_file());
     assert_eq!(
-        fs::read_to_string(project.0.join("notes/selected.md")).unwrap(),
+        fs::read_to_string(project.root.join("notes/selected.md")).unwrap(),
         DOCUMENT
     );
     candidate.report("review-candidate-large");
@@ -375,7 +420,7 @@ fn document_extraction_preserves_original_input_without_an_inventory() {
             },
         );
         assert_eq!(
-            fs::read_to_string(project.0.join("source.md")).unwrap(),
+            fs::read_to_string(project.root.join("source.md")).unwrap(),
             DOCUMENT
         );
         capture
@@ -433,7 +478,7 @@ fn module_documentation_preserves_the_explicit_source() {
             },
         );
         assert_eq!(
-            fs::read_to_string(project.0.join("src/lib.rs")).unwrap(),
+            fs::read_to_string(project.root.join("src/lib.rs")).unwrap(),
             format!("{OVERVIEW}{SOURCE}")
         );
         capture

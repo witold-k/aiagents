@@ -770,7 +770,15 @@ impl Batch<'_> {
             let unit_conflict = catalogue.unit_conflict(entry, &ir.message_semantics, &subject);
             let cardinality_conflict = catalogue
                 .cardinality_issue(entry, &ir.message_semantics, &subject)
-                .map(|issue| issue.record(&subject));
+                .map(|issue| issue.record(&subject))
+                .or_else(|| {
+                    ir.message_semantics
+                        .get(&format!(
+                            "{subject}{}",
+                            message_catalogue::minimum_frames::ISSUE
+                        ))
+                        .cloned()
+                });
             source_cardinality_conflicts += usize::from(cardinality_conflict.is_some());
             unresolved_source_units += unit_conflict
                 .as_ref()

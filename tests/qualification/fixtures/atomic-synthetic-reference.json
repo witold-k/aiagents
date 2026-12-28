@@ -1,0 +1,40 @@
+{
+  "source_sha256": "84d86ec51493af15f698a4e3efd2508aac4a61b69f9e08cdde4a9c4f7cd33e03",
+  "sections": {
+    "sensor to controller": [[201, 517]],
+    "controller to sensor": [[518, 740]],
+    "shared rules": [[850, 1040]]
+  },
+  "cases": {
+    "Sensor.Readout": {
+      "section": "sensor to controller",
+      "row": [284, 378],
+      "regions": [[201, 225], [284, 449]],
+      "targets": {
+        "temperature.presence": ["Is temperature required in Sensor.Readout?", "required", "temperature is required"],
+        "temperature.unit": ["What unit does temperature use?", "kelvin", "uses kelvin"],
+        "quality.presence": ["Is quality mandatory if the sensor is uncalibrated?", "required", ["Sensor.Readout", "If the sensor is uncalibrated, quality is mandatory."]]
+      }
+    },
+    "Reset.Remote": {
+      "section": "controller to sensor",
+      "row": [543, 601],
+      "regions": [[518, 542], [543, 740]],
+      "targets": {
+        "delay.presence": ["Is delay required or optional?", "optional", "an optional delay"],
+        "delay.unit": ["What unit does delay use?", "seconds", "delay in seconds"],
+        "delay.sender_default": ["Which number does the sender use when delay is omitted?", "2", "When delay is omitted, the sender uses 2 seconds."],
+        "delay.receiver_tolerance": ["May the receiver tolerate an omitted delay?", "permitted", "The receiver may also tolerate a missing delay."]
+      }
+    },
+    "@shared": {
+      "section": "shared rules",
+      "regions": [[867, 1040]],
+      "targets": {
+        "record.terminator": ["Which terminator does each record use?", "LF", "Each record ends with LF."],
+        "extension.presence": ["What happens to extension in maintenance mode?", "omit", "If operating in maintenance mode, omit the extension."],
+        "sample.maximum": ["What maximum is set for sample size?", null, null]
+      }
+    }
+  }
+}

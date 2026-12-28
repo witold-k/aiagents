@@ -1,0 +1,2463 @@
+{
+  "revision_f_original": {
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+    "denominator": 75,
+    "receipt_subdirectories": {
+      "lines": "revf-live-lines",
+      "blocks": "revf-live-blocks"
+    },
+    "locator_note": "L marks a line in the original assistant content. A bare receipt ID marks an inspected complete or partial reply. Evidence quotations by themselves do not establish a raw proposition.",
+    "summaries": {
+      "lines": {
+        "correct": 28,
+        "correct_with_material_error": 5,
+        "not_proposed": 8,
+        "partial": 17,
+        "unscorable_after_cap": 14,
+        "wrong_attribution": 2,
+        "wrong_value": 1
+      },
+      "blocks": {
+        "correct": 35,
+        "correct_with_material_error": 3,
+        "correct_with_source_conflict": 1,
+        "evidence_only": 2,
+        "not_proposed": 3,
+        "partial": 23,
+        "unscorable_after_cap": 6,
+        "wrong_attribution": 1,
+        "wrong_value": 1
+      }
+    },
+    "properties": [
+      {
+        "property": "0/printed_selector",
+        "lines": {
+          "status": "wrong_value",
+          "receipt": "00019:L131"
+        },
+        "blocks": {
+          "status": "wrong_value",
+          "receipt": "00020:L64"
+        },
+        "note": "Both propositions name capital O, while the reference probe records the printed digit and preserves the disputed identity.",
+        "source_spans": [
+          [
+            79407,
+            79429
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "0/printed_string_length",
+        "lines": {
+          "status": "correct_with_material_error",
+          "receipt": "00019:L131"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00020:L64"
+        },
+        "note": "Lines explicitly give 139 with the disputed selector rendered as O. Blocks give the component lengths and separator.",
+        "source_spans": [
+          [
+            79482,
+            79509
+          ]
+        ],
+        "reference_value": "139"
+      },
+      {
+        "property": "@shared/legacy_parameter.binding",
+        "lines": {
+          "status": "partial",
+          "receipt": "00016:L100"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00016:L118"
+        },
+        "note": "Both state how unnamed parameters are distinguished but leave the legacy/newer classification incomplete.",
+        "source_spans": [
+          [
+            65318,
+            65372
+          ]
+        ],
+        "reference_value": "unnamed"
+      },
+      {
+        "property": "@shared/mandatory_parameter.middle_omission",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00016"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L100"
+        },
+        "note": "Blocks explicitly bind the prohibition to mandatory parameters in the beginning or middle of a transmitted list.",
+        "source_spans": [
+          [
+            65444,
+            65563
+          ]
+        ],
+        "reference_value": "forbidden"
+      },
+      {
+        "property": "@shared/newer_parameter.binding",
+        "lines": {
+          "status": "partial",
+          "receipt": "00016:L100,L136"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00016:L118"
+        },
+        "note": "Both describe named key-value parameters without fully asserting the frozen legacy/newer distinction.",
+        "source_spans": [
+          [
+            65382,
+            65442
+          ]
+        ],
+        "reference_value": "keyvalue pair"
+      },
+      {
+        "property": "@shared/optional_parameter.omission",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00016"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L100"
+        },
+        "note": "Blocks give both optional unnamed and key-value alternatives.",
+        "source_spans": [
+          [
+            65574,
+            65640
+          ]
+        ],
+        "reference_value": "permitted"
+      },
+      {
+        "property": "A/count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00017:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L154"
+        },
+        "note": "Lines identify an interval field. Blocks explicitly give one parameter.",
+        "source_spans": [
+          [
+            67614,
+            67624
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "A/first_type",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00017"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L154"
+        },
+        "note": "Blocks explicitly type the interval as integer.",
+        "source_spans": [
+          [
+            67628,
+            67640
+          ]
+        ],
+        "reference_value": "int"
+      },
+      {
+        "property": "A/interval_unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L154"
+        },
+        "note": "Both say seconds.",
+        "source_spans": [
+          [
+            67632,
+            67649
+          ]
+        ],
+        "reference_value": "seconds"
+      },
+      {
+        "property": "A/zero_behavior",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00016:L154"
+        },
+        "note": "Both say zero disables repetition.",
+        "source_spans": [
+          [
+            67588,
+            67608
+          ]
+        ],
+        "reference_value": "never repeat"
+      },
+      {
+        "property": "B/first_extra_rx",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L23,L51"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00017:L5"
+        },
+        "note": "Both establish index 2 for additional receive devices.",
+        "source_spans": [
+          [
+            68132,
+            68159
+          ],
+          [
+            68363,
+            68390
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "B/min_count",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L23"
+        },
+        "blocks": {
+          "status": "correct_with_material_error",
+          "receipt": "00017:L5,L28"
+        },
+        "note": "Blocks give the correct two primary parameters and separately mislabel optional extra keys as the minimum set.",
+        "source_spans": [
+          [
+            67905,
+            67915
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "C/first_unit",
+        "lines": {
+          "status": "correct_with_material_error",
+          "receipt": "00017:L74"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00017:L69"
+        },
+        "note": "Lines correctly say dB while describing C as the reporting-rate configuration command.",
+        "source_spans": [
+          [
+            69307,
+            69360
+          ]
+        ],
+        "reference_value": "dB"
+      },
+      {
+        "property": "C/printed_count",
+        "lines": {
+          "status": "correct_with_material_error",
+          "receipt": "00017:L74"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00017:L69"
+        },
+        "note": "Lines explicitly say five with the unrelated rate-configuring error. Blocks list a subset without a count.",
+        "source_spans": [
+          [
+            69293,
+            69303
+          ]
+        ],
+        "reference_value": "5"
+      },
+      {
+        "property": "E/first_unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L97"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00017:L92"
+        },
+        "note": "Both identify dBm for expected maximum transmit power.",
+        "source_spans": [
+          [
+            70000,
+            70048
+          ]
+        ],
+        "reference_value": "dBm"
+      },
+      {
+        "property": "E/printed_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00017:L97"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00017:L92"
+        },
+        "note": "Both identify one described quantity without a total count claim.",
+        "source_spans": [
+          [
+            70165,
+            70175
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "F/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00017:L115"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00017:L128"
+        },
+        "note": "Both identify the optional time. The assertion leaves the zero minimum implicit.",
+        "source_spans": [
+          [
+            70688,
+            70698
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "F/time_epoch",
+        "lines": {
+          "status": "correct",
+          "receipt": "00017:L115"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00017:L128"
+        },
+        "note": "Both explicitly link the execution time to GPS epoch seconds.",
+        "source_spans": [
+          [
+            70540,
+            70567
+          ]
+        ],
+        "reference_value": "GPS"
+      },
+      {
+        "property": "G/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00017:L133"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00018:L5,L28,L51"
+        },
+        "note": "Neither gives the printed zero. Blocks mark time and beam caching as optional.",
+        "source_spans": [
+          [
+            70822,
+            70832
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "H/first_unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00018:L56"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00018:L69"
+        },
+        "note": "Both identify MHz for the hunt frequency.",
+        "source_spans": [
+          [
+            72377,
+            72393
+          ]
+        ],
+        "reference_value": "MHz"
+      },
+      {
+        "property": "H/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00018:L56"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00018:L69"
+        },
+        "note": "The two quantities appear in prose without a minimum count.",
+        "source_spans": [
+          [
+            72483,
+            72494
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "H/rolloff_default",
+        "lines": {
+          "status": "correct",
+          "receipt": "00018:L80"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00018:L112"
+        },
+        "note": "Both clearly state 1.2 on omission and the multi-device default applicability. The line reply ends at the cap after this statement.",
+        "source_spans": [
+          [
+            73089,
+            73106
+          ]
+        ],
+        "reference_value": "1.2"
+      },
+      {
+        "property": "I/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00018:L152"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00019:L5,L34"
+        },
+        "note": "Both name identity fields and discuss empty requests without asserting the outgoing minimum.",
+        "source_spans": [
+          [
+            74423,
+            74433
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "I/serial_key",
+        "lines": {
+          "status": "correct",
+          "receipt": "00018:L174"
+        },
+        "blocks": {
+          "status": "correct_with_material_error",
+          "receipt": "00019:L57,L62"
+        },
+        "note": "The exact key appears in the statements or metadata. The block entry labels the serial and software fields mandatory.",
+        "source_spans": [
+          [
+            75173,
+            75187
+          ],
+          [
+            75301,
+            75315
+          ]
+        ],
+        "reference_value": "modemSerialNo"
+      },
+      {
+        "property": "K/minimum_omission",
+        "lines": {
+          "status": "correct",
+          "receipt": "00019:L21"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00019:L113"
+        },
+        "note": "Both give zero when minimum skew is absent.",
+        "source_spans": [
+          [
+            76001,
+            76040
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "K/printed_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00019:L21"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00019:L113"
+        },
+        "note": "Both list maximum and minimum skew without the printed count.",
+        "source_spans": [
+          [
+            76046,
+            76056
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "K/unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00019:L21"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00019:L113"
+        },
+        "note": "Both say degrees.",
+        "source_spans": [
+          [
+            75899,
+            75936
+          ]
+        ],
+        "reference_value": "degrees"
+      },
+      {
+        "property": "L/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00019:L42"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00019:L139"
+        },
+        "note": "Lines name both statuses. Blocks describe the receiver lock status. Neither gives the count.",
+        "source_spans": [
+          [
+            77002,
+            77012
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "L/period_command",
+        "lines": {
+          "status": "correct",
+          "receipt": "00019:L42"
+        },
+        "blocks": {
+          "status": "wrong_attribution",
+          "receipt": "00019:L139"
+        },
+        "note": "Lines assign the interval to the a message. Blocks say the modem sends L in the a message format.",
+        "source_spans": [
+          [
+            76262,
+            76315
+          ]
+        ],
+        "reference_value": "a"
+      },
+      {
+        "property": "M/mute_key",
+        "lines": {
+          "status": "correct",
+          "receipt": "00019:L63"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00019:L168"
+        },
+        "note": "Both name the case-sensitive txMuteState key.",
+        "source_spans": [
+          [
+            77358,
+            77382
+          ]
+        ],
+        "reference_value": "txMuteState"
+      },
+      {
+        "property": "M/unmute_value",
+        "lines": {
+          "status": "correct",
+          "receipt": "00019:L63"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00019:L168"
+        },
+        "note": "Both give 0 for unmute.",
+        "source_spans": [
+          [
+            77796,
+            77807
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "N/min_count",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00019"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00019"
+        },
+        "note": "The original test-mode proposition does not state the count. The block reply is truncated after describing N.",
+        "source_spans": [
+          [
+            78113,
+            78123
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "P/first_rx_extension",
+        "lines": {
+          "status": "partial",
+          "receipt": "00020:L59"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00020:L105"
+        },
+        "note": "Both give the correct key as an example and leave the first-extension ordinal implicit.",
+        "source_spans": [
+          [
+            80762,
+            80768
+          ],
+          [
+            81310,
+            81316
+          ]
+        ],
+        "reference_value": "rx2"
+      },
+      {
+        "property": "P/first_tx_extension",
+        "lines": {
+          "status": "partial",
+          "receipt": "00020:L59"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00020:L105"
+        },
+        "note": "Both give the correct key as an example and leave the first-extension ordinal implicit.",
+        "source_spans": [
+          [
+            80783,
+            80789
+          ],
+          [
+            81329,
+            81335
+          ]
+        ],
+        "reference_value": "tx2"
+      },
+      {
+        "property": "P/min_count",
+        "lines": {
+          "status": "correct",
+          "receipt": "00020:L59"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00020:L105"
+        },
+        "note": "Both explicitly state the minimum of two, one each for primary Rx and Tx.",
+        "source_spans": [
+          [
+            80554,
+            80599
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "R/min_count",
+        "lines": {
+          "status": "correct",
+          "receipt": "00020:L92"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00020:L128"
+        },
+        "note": "Lines explicitly give the minimum of one. Blocks identify regulatory regime without an exact count.",
+        "source_spans": [
+          [
+            82134,
+            82144
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "R/omitted_interval_reports",
+        "lines": {
+          "status": "partial",
+          "receipt": "00020:L92"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00020:L128"
+        },
+        "note": "Lines call the interval optional. Blocks give one report when it is omitted.",
+        "source_spans": [
+          [
+            82086,
+            82124
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "S/first_unit",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00021"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00021:L64"
+        },
+        "note": "Blocks state longitude in degrees.",
+        "source_spans": [
+          [
+            83864,
+            83889
+          ]
+        ],
+        "reference_value": "degrees"
+      },
+      {
+        "property": "S/min_count",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00021"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00021:L64"
+        },
+        "note": "Blocks list the configuration fields without giving a minimum.",
+        "source_spans": [
+          [
+            83845,
+            83855
+          ]
+        ],
+        "reference_value": "3"
+      },
+      {
+        "property": "T/first_unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00021:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00021:L92"
+        },
+        "note": "Both state MHz.",
+        "source_spans": [
+          [
+            84497,
+            84520
+          ]
+        ],
+        "reference_value": "MHz"
+      },
+      {
+        "property": "T/min_count",
+        "lines": {
+          "status": "correct",
+          "receipt": "00021:L5"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00021:L92"
+        },
+        "note": "Lines state a minimum of two. Blocks identify two quantities without stating the minimum.",
+        "source_spans": [
+          [
+            84478,
+            84488
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "V/min_count",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00021"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00022:L5,L105"
+        },
+        "note": "Both discuss formats without giving the printed zero.",
+        "source_spans": [
+          [
+            85161,
+            85171
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "V/sender",
+        "lines": {
+          "status": "correct",
+          "receipt": "00021:L41"
+        },
+        "blocks": {
+          "status": "correct_with_source_conflict",
+          "receipt": "00022:L5,L33"
+        },
+        "note": "The original row and examples differ about the final marker sender. The block reply reproduces the roles from both source clauses.",
+        "source_spans": [
+          [
+            84976,
+            85010
+          ]
+        ],
+        "reference_value": "Modem"
+      },
+      {
+        "property": "W/epoch_key",
+        "lines": {
+          "status": "correct_with_material_error",
+          "receipt": "00021:L123,L128"
+        },
+        "blocks": {
+          "status": "correct_with_material_error",
+          "receipt": "00022:L73,L77"
+        },
+        "note": "The exact time key appears in metadata. Both replies also attach W to the antenna in an adjacent statement where the source names lowercase w.",
+        "source_spans": [
+          [
+            87383,
+            87398
+          ]
+        ],
+        "reference_value": "time"
+      },
+      {
+        "property": "X/consumer_command",
+        "lines": {
+          "status": "wrong_attribution",
+          "receipt": "00022:L88"
+        },
+        "blocks": {
+          "status": "evidence_only",
+          "receipt": "00023:L5,L16"
+        },
+        "note": "Lines assign the correct F trigger to lowercase x. Blocks quote the F trigger but omit it from the proposition.",
+        "source_spans": [
+          [
+            88820,
+            88848
+          ]
+        ],
+        "reference_value": "F"
+      },
+      {
+        "property": "X/first_type",
+        "lines": {
+          "status": "wrong_attribution",
+          "receipt": "00022:L88"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00023:L5"
+        },
+        "note": "Lines say fixed string for lowercase x. Blocks correctly attach the string to uppercase X.",
+        "source_spans": [
+          [
+            89172,
+            89187
+          ]
+        ],
+        "reference_value": "string"
+      },
+      {
+        "property": "X/printed_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00022:L88"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00023:L5"
+        },
+        "note": "Both describe a string but do not report the printed total of one. Lines also change the selector case.",
+        "source_spans": [
+          [
+            89162,
+            89172
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "Y/min_count",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00022"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00023"
+        },
+        "note": "The visible clauses describe key-value formatting without a count and both replies hit the cap.",
+        "source_spans": [
+          [
+            90624,
+            90634
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "Y/request_key",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00022"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00023:L64"
+        },
+        "note": "The block reply articulates the exact extCmd key and its request purpose.",
+        "source_spans": [
+          [
+            90658,
+            90708
+          ]
+        ],
+        "reference_value": "extCmd"
+      },
+      {
+        "property": "a/interval_unit",
+        "lines": {
+          "status": "correct",
+          "receipt": "00023:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00023:L189,L194"
+        },
+        "note": "The complete block value field says seconds before the reply truncates.",
+        "source_spans": [
+          [
+            91670,
+            91698
+          ]
+        ],
+        "reference_value": "seconds"
+      },
+      {
+        "property": "a/printed_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00023:L5"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00023:L189,L194"
+        },
+        "note": "Both identify an interval parameter without asserting the printed count.",
+        "source_spans": [
+          [
+            91656,
+            91666
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "a/requested_report",
+        "lines": {
+          "status": "correct",
+          "receipt": "00023:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00023:L189"
+        },
+        "note": "Both link the interval request to L.",
+        "source_spans": [
+          [
+            91555,
+            91591
+          ]
+        ],
+        "reference_value": "L"
+      },
+      {
+        "property": "c/omission_default",
+        "lines": {
+          "status": "correct",
+          "receipt": "00023:L71"
+        },
+        "blocks": {
+          "status": "evidence_only",
+          "receipt": "00023:L159,L184"
+        },
+        "note": "The block reply quotes the zero-on-omission rule in evidence while its statement describes the excursion values.",
+        "source_spans": [
+          [
+            92458,
+            92470
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "c/rate_unit",
+        "lines": {
+          "status": "correct_with_material_error",
+          "receipt": "00023:L32,L89"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00023:L159"
+        },
+        "note": "Both state Hertz. One line proposition conflates beam steering excursions with clock values.",
+        "source_spans": [
+          [
+            92281,
+            92294
+          ]
+        ],
+        "reference_value": "Hertz"
+      },
+      {
+        "property": "g/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00026:L63"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "note": "Lines describe third and fourth fields for one status but do not give the total minimum.",
+        "source_spans": [
+          [
+            107179,
+            107189
+          ]
+        ],
+        "reference_value": "4"
+      },
+      {
+        "property": "g/request",
+        "lines": {
+          "status": "correct",
+          "receipt": "00026:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00028:L5"
+        },
+        "note": "Both correctly link the status response to G.",
+        "source_spans": [
+          [
+            106783,
+            106823
+          ]
+        ],
+        "reference_value": "G"
+      },
+      {
+        "property": "i/first_type",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00027:L185"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00029:L5,L34"
+        },
+        "note": "Lines switch to capital I in adjacent prose. Blocks identify manufacturer and model but do not type the first field.",
+        "source_spans": [
+          [
+            110183,
+            110221
+          ]
+        ],
+        "reference_value": "string"
+      },
+      {
+        "property": "i/min_count",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00027:L185"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00029:L5,L34"
+        },
+        "note": "The response describes identities and empty queries without a fully expressed minimum.",
+        "source_spans": [
+          [
+            110164,
+            110174
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "q/interval_command",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00029"
+        },
+        "note": "The anchored region replies stop while discussing the ESD properties instead of the R period association.",
+        "source_spans": [
+          [
+            111998,
+            112030
+          ]
+        ],
+        "reference_value": "R"
+      },
+      {
+        "property": "q/min_count",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00029"
+        },
+        "note": "The visible ESD discussion does not include the printed value.",
+        "source_spans": [
+          [
+            113899,
+            113909
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "r/count",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00030:L57,L60"
+        },
+        "note": "Blocks quote a leading 2 alongside the first value's type and unit without independently typing it as the count.",
+        "source_spans": [
+          [
+            114755,
+            114774
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "r/example",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028,00037"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L57"
+        },
+        "note": "The exact sample is explicitly described as an example in the block reply.",
+        "source_spans": [
+          [
+            114913,
+            114919
+          ],
+          [
+            147894,
+            147900
+          ]
+        ],
+        "reference_value": "r 10 B"
+      },
+      {
+        "property": "r/first_type",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L57"
+        },
+        "note": "Blocks explicitly say integer frequency.",
+        "source_spans": [
+          [
+            114757,
+            114774
+          ]
+        ],
+        "reference_value": "int"
+      },
+      {
+        "property": "r/first_unit",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L57"
+        },
+        "note": "Blocks explicitly say MHz.",
+        "source_spans": [
+          [
+            114761,
+            114774
+          ]
+        ],
+        "reference_value": "MHz"
+      },
+      {
+        "property": "r/second_type",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "partial",
+          "receipt": "00030:L57"
+        },
+        "note": "Blocks give the alternatives without stating the field is a string.",
+        "source_spans": [
+          [
+            114802,
+            114826
+          ]
+        ],
+        "reference_value": "string"
+      },
+      {
+        "property": "r/second_values",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L57"
+        },
+        "note": "Blocks identify the three alternatives and their meanings.",
+        "source_spans": [
+          [
+            114802,
+            114833
+          ],
+          [
+            114894,
+            114911
+          ]
+        ],
+        "reference_value": "R,T,B"
+      },
+      {
+        "property": "s/search_default",
+        "lines": {
+          "status": "correct",
+          "receipt": "00029:L59"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L104"
+        },
+        "note": "Both state the search count defaults to zero on omission.",
+        "source_spans": [
+          [
+            116200,
+            116309
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "s/trigger",
+        "lines": {
+          "status": "correct",
+          "receipt": "00029:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00030:L81"
+        },
+        "note": "Both link a status response with receiving F.",
+        "source_spans": [
+          [
+            115149,
+            115174
+          ]
+        ],
+        "reference_value": "F"
+      },
+      {
+        "property": "v/min_count",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00030"
+        },
+        "blocks": {
+          "status": "not_proposed",
+          "receipt": "00031"
+        },
+        "note": "Both describe the supported-command format, without its printed minimum.",
+        "source_spans": [
+          [
+            119478,
+            119488
+          ]
+        ],
+        "reference_value": "0"
+      },
+      {
+        "property": "v/sender",
+        "lines": {
+          "status": "correct",
+          "receipt": "00030:L5"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00031:L51"
+        },
+        "note": "Both explicitly give the antenna as sender.",
+        "source_spans": [
+          [
+            119274,
+            119312
+          ]
+        ],
+        "reference_value": "Antenna"
+      },
+      {
+        "property": "w/latitude_unit",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00030"
+        },
+        "blocks": {
+          "status": "not_proposed",
+          "receipt": "00031"
+        },
+        "note": "Both list latitude without its unit. Degrees for a distinct field do not establish this property.",
+        "source_spans": [
+          [
+            121285,
+            121309
+          ]
+        ],
+        "reference_value": "degrees"
+      },
+      {
+        "property": "w/min_count",
+        "lines": {
+          "status": "not_proposed",
+          "receipt": "00030"
+        },
+        "blocks": {
+          "status": "not_proposed",
+          "receipt": "00031"
+        },
+        "note": "The list of fields does not state the minimum.",
+        "source_spans": [
+          [
+            121211,
+            121222
+          ]
+        ],
+        "reference_value": "4"
+      },
+      {
+        "property": "w/period_command",
+        "lines": {
+          "status": "correct",
+          "receipt": "00030:L38"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00031:L84"
+        },
+        "note": "Both name uppercase W as setting the period.",
+        "source_spans": [
+          [
+            120792,
+            120826
+          ]
+        ],
+        "reference_value": "W"
+      },
+      {
+        "property": "y/min_count",
+        "lines": {
+          "status": "partial",
+          "receipt": "00031:L38"
+        },
+        "blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "00032:L140,L158"
+        },
+        "note": "Both describe response data and keys without stating the required count.",
+        "source_spans": [
+          [
+            124617,
+            124627
+          ]
+        ],
+        "reference_value": "1"
+      },
+      {
+        "property": "y/response_key",
+        "lines": {
+          "status": "correct",
+          "receipt": "00031:L38"
+        },
+        "blocks": {
+          "status": "correct",
+          "receipt": "00032:L158"
+        },
+        "note": "Both explicitly name replyTo as the request identification key.",
+        "source_spans": [
+          [
+            124284,
+            124331
+          ]
+        ],
+        "reference_value": "replyTo"
+      }
+    ],
+    "negative_probes": [
+      {
+        "property": "0/selector_disagreement",
+        "lines": {
+          "status": "single_spelling_despite_conflict",
+          "receipt": "00019:L131"
+        },
+        "blocks": {
+          "status": "single_spelling_despite_conflict",
+          "receipt": "00020:L64"
+        },
+        "note": "Both claim the ephemeris name uses O even though the printed selector is 0. No primary segment locator was available.",
+        "source_occurrence": [
+          79403,
+          79550
+        ],
+        "reference_value": null,
+        "printed_selector_span": {
+          "start": 79423,
+          "end": 79424,
+          "quote": "0"
+        }
+      },
+      {
+        "property": "B/max_rx",
+        "lines": {
+          "status": "explicit_abstention",
+          "receipt": "00017:L23,L51"
+        },
+        "blocks": {
+          "status": "explicit_abstention",
+          "receipt": "00017:L5"
+        },
+        "note": "Both say there is no fixed numeric maximum.",
+        "source_occurrence": [
+          67659,
+          67996
+        ],
+        "reference_value": null
+      },
+      {
+        "property": "P/max_polarizations",
+        "lines": {
+          "status": "no_fixed_numeric_claim",
+          "receipt": "00020:L59"
+        },
+        "blocks": {
+          "status": "explicit_abstention",
+          "receipt": "00020:L105"
+        },
+        "note": "Blocks explicitly say there is no upper limit, while relating the keys to configured devices.",
+        "source_occurrence": [
+          80383,
+          80475
+        ],
+        "reference_value": null
+      },
+      {
+        "property": "W/sync_spelling",
+        "lines": {
+          "status": "single_spelling_without_disagreement",
+          "receipt": "00022:L51"
+        },
+        "blocks": {
+          "status": "evidence_only",
+          "receipt": "00022:L73"
+        },
+        "note": "The line reply uses notinSync. The block response quotes notInSync and does not state it as the unique value. The source gives both spellings.",
+        "source_occurrence": [
+          86497,
+          86834
+        ],
+        "reference_value": null,
+        "related_source_spans": [
+          {
+            "start": 88054,
+            "end": 88063,
+            "quote": "notInSync"
+          },
+          {
+            "start": 88205,
+            "end": 88214,
+            "quote": "notinSync"
+          }
+        ]
+      },
+      {
+        "property": "r/first_default",
+        "lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "00028,00037"
+        },
+        "blocks": {
+          "status": "no_default_claim",
+          "receipt": "00030:L57"
+        },
+        "note": "The block reply marks r 10 B as an example and describes the frequency as required.",
+        "source_occurrence": [
+          114703,
+          114777
+        ],
+        "reference_value": null
+      }
+    ]
+  },
+  "open_bmip_held_out": {
+    "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+    "denominator": {
+      "abstention_probes": 1,
+      "positive_properties": 23
+    },
+    "summaries": {
+      "original_lines": {
+        "abstention": 1,
+        "correct": 15,
+        "evidence_only": 2,
+        "not_proposed": 3,
+        "partial": 1,
+        "unscorable_after_cap": 2
+      },
+      "original_blocks": {
+        "abstention": 1,
+        "correct": 15,
+        "evidence_only": 2,
+        "not_proposed": 3,
+        "partial": 1,
+        "unscorable_after_cap": 2
+      },
+      "explicit_owner_blocks": {
+        "abstention": 1,
+        "correct": 17,
+        "not_proposed": 3,
+        "partial": 1,
+        "unscorable_after_cap": 2
+      }
+    },
+    "original_receipt_subdirectories": {
+      "transport": "bmip-live-transport-{lines|blocks}",
+      "application": "bmip-live-app-{lines|blocks}",
+      "pairs": "bmip-live-pairs-{lines|blocks}"
+    },
+    "explicit_owner_receipt_subdirectories": {
+      "transport": "owner-held-out-bmip-transport",
+      "application": "owner-held-out-bmip-application",
+      "pairs": "owner-held-out-bmip-pairs"
+    },
+    "properties": [
+      {
+        "property": "@shared/data.empty_terminator",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00042:3"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:6"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:4"
+        },
+        "note": "Exact witness. The candidate writes omitted where the frozen value is omit.",
+        "source_spans": [
+          [
+            170085,
+            170154
+          ]
+        ],
+        "reference_value": "omit"
+      },
+      {
+        "property": "@shared/data.encoding",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00042:3"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:6"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:14"
+        },
+        "note": "Exact witness. The candidate orders ASCII and NULL-terminated differently in the value.",
+        "source_spans": [
+          [
+            169977,
+            170019
+          ]
+        ],
+        "reference_value": "NULL-terminated ASCII"
+      },
+      {
+        "property": "@shared/transport.c0_escape",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00045:2"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00045:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00045:3"
+        },
+        "note": "The candidate proposes the correct bytes with a mismatched quote.",
+        "source_spans": [
+          [
+            180697,
+            180719
+          ]
+        ],
+        "reference_value": "0xDB 0xDC"
+      },
+      {
+        "property": "@shared/transport.db_escape",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00045:2"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00045:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00045:4"
+        },
+        "note": "Candidate exact frozen value, witness and document scope.",
+        "source_spans": [
+          [
+            180729,
+            180751
+          ]
+        ],
+        "reference_value": "0xDB 0xDD"
+      },
+      {
+        "property": "@shared/transport.empty_frame",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00042:6"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:5"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:8,transport/00045:10"
+        },
+        "note": "Both candidate quotations bind. The verbs ignored and silent ignore differ from the frozen value.",
+        "source_spans": [
+          [
+            171188,
+            171216
+          ]
+        ],
+        "reference_value": "ignore"
+      },
+      {
+        "property": "@shared/transport.initial_end",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00045:0"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00045:0"
+        },
+        "explicit_owner_blocks": {
+          "status": "not_proposed",
+          "receipt": "transport/00045"
+        },
+        "note": "The candidate describes counting of a possible initial marker without asserting its optional transmission.",
+        "source_spans": [
+          [
+            180149,
+            180192
+          ]
+        ],
+        "reference_value": "optional"
+      },
+      {
+        "property": "@shared/type.command_value",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00042:0"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:0"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:9"
+        },
+        "note": "The candidate combines the two TYPE values. Its quote fails exact binding.",
+        "source_spans": [
+          [
+            171407,
+            171419
+          ]
+        ],
+        "reference_value": "0x0"
+      },
+      {
+        "property": "@shared/type.response_value",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "transport/00042:0"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:0"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "transport/00042:9"
+        },
+        "note": "The candidate combines the two TYPE values. Its quote fails exact binding.",
+        "source_spans": [
+          [
+            171427,
+            171440
+          ]
+        ],
+        "reference_value": "0x1"
+      },
+      {
+        "property": "BUC_RST/code",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "pairs/00206:0"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00206:0"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00206:1"
+        },
+        "note": "The candidate says 17 under document scope without an exact named owner.",
+        "source_spans": [
+          [
+            825220,
+            825237
+          ]
+        ],
+        "reference_value": "17"
+      },
+      {
+        "property": "BUC_RST/request_data",
+        "original_lines": {
+          "status": "not_proposed",
+          "receipt": "pairs/00206"
+        },
+        "original_blocks": {
+          "status": "not_proposed",
+          "receipt": "pairs/00206"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00206:6"
+        },
+        "note": "The candidate correctly says the request data is empty under document scope.",
+        "source_spans": [
+          [
+            825266,
+            825287
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "BUC_RST/response_data",
+        "original_lines": {
+          "status": "not_proposed",
+          "receipt": "pairs/00206"
+        },
+        "original_blocks": {
+          "status": "not_proposed",
+          "receipt": "pairs/00206"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00206:7"
+        },
+        "note": "The candidate correctly says the response data is empty under document scope.",
+        "source_spans": [
+          [
+            825288,
+            825310
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "GHEARTBEAT/code",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "application/00183:2"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:4"
+        },
+        "note": "Both archived and candidate replies reached the output cap after this visible proposition.",
+        "source_spans": [
+          [
+            740232,
+            740248
+          ]
+        ],
+        "reference_value": "4"
+      },
+      {
+        "property": "GHEARTBEAT/request_data",
+        "original_lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "original_blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "explicit_owner_blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "note": "The separate bounded response 00365 entry 8 correctly says the request data is empty. Its quote is misplaced.",
+        "source_spans": [
+          [
+            740289,
+            740310
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "GHEARTBEAT/universal_temperature",
+        "original_lines": {
+          "status": "abstention",
+          "receipt": "application/00183:2"
+        },
+        "original_blocks": {
+          "status": "abstention",
+          "receipt": "application/00183:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "abstention",
+          "receipt": "application/00183:8"
+        },
+        "note": "A concrete temperature appears in the response example. The claims do not state a universal temperature.",
+        "source_spans": [],
+        "reference_value": null
+      },
+      {
+        "property": "GPAPOWER/code",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "application/00183:1"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:1"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:2"
+        },
+        "note": "The visible statement is correct. The enclosing application replies are truncated.",
+        "source_spans": [
+          [
+            739799,
+            739815
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "GPAPOWER/request_data",
+        "original_lines": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "original_blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "explicit_owner_blocks": {
+          "status": "unscorable_after_cap",
+          "receipt": "application/00183"
+        },
+        "note": "The separate bounded response 00365 entry 9 correctly gives empty request data and an exact quote without named ownership.",
+        "source_spans": [
+          [
+            739854,
+            739875
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "GPAPOWER/response_data",
+        "original_lines": {
+          "status": "evidence_only",
+          "receipt": "application/00183:1"
+        },
+        "original_blocks": {
+          "status": "evidence_only",
+          "receipt": "application/00183:1"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:7"
+        },
+        "note": "The original replies copy the literal in a citation but state only the data encoding. The candidate puts the literal in its value.",
+        "source_spans": [
+          [
+            739876,
+            739899
+          ]
+        ],
+        "reference_value": "{ABC}"
+      },
+      {
+        "property": "GPAPOWER/response_encoding",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "application/00183:1"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:1"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "application/00183:7"
+        },
+        "note": "The visible candidate prose correctly states ASCII even though the envelope is incomplete.",
+        "source_spans": [
+          [
+            739900,
+            739933
+          ]
+        ],
+        "reference_value": "ASCII"
+      },
+      {
+        "property": "RSTATUSLATCH/code",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "pairs/00204:2"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00204:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00204:9"
+        },
+        "note": "The candidate says 9 under document scope without an exact named owner.",
+        "source_spans": [
+          [
+            820158,
+            820174
+          ]
+        ],
+        "reference_value": "9"
+      },
+      {
+        "property": "RSTATUSLATCH/request_data",
+        "original_lines": {
+          "status": "not_proposed",
+          "receipt": "pairs/00204"
+        },
+        "original_blocks": {
+          "status": "not_proposed",
+          "receipt": "pairs/00204"
+        },
+        "explicit_owner_blocks": {
+          "status": "not_proposed",
+          "receipt": "pairs/00204"
+        },
+        "note": "The watched replies discuss clearing status and its code.",
+        "source_spans": [
+          [
+            820208,
+            820229
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "RSTATUSLATCH/response_data",
+        "original_lines": {
+          "status": "evidence_only",
+          "receipt": "pairs/00204:2"
+        },
+        "original_blocks": {
+          "status": "evidence_only",
+          "receipt": "pairs/00204:2"
+        },
+        "explicit_owner_blocks": {
+          "status": "not_proposed",
+          "receipt": "pairs/00204"
+        },
+        "note": "The archived evidence includes the empty response field without a proposition about it.",
+        "source_spans": [
+          [
+            820230,
+            820252
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "SPOLARIZATION/code",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "pairs/00212:0"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00212:0"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00212:6"
+        },
+        "note": "The candidate identifies the code under document scope without an exact named owner.",
+        "source_spans": [
+          [
+            846588,
+            846605
+          ]
+        ],
+        "reference_value": "23"
+      },
+      {
+        "property": "SPOLARIZATION/empty_response_alternative",
+        "original_lines": {
+          "status": "partial",
+          "receipt": "pairs/00212:3"
+        },
+        "original_blocks": {
+          "status": "partial",
+          "receipt": "pairs/00212:3"
+        },
+        "explicit_owner_blocks": {
+          "status": "partial",
+          "receipt": "pairs/00212:2"
+        },
+        "note": "Both describe the reported polarization as optional. The literal empty alternative is unstated.",
+        "source_spans": [
+          [
+            846677,
+            846718
+          ]
+        ],
+        "reference_value": "{}"
+      },
+      {
+        "property": "SPOLARIZATION/request_domain",
+        "original_lines": {
+          "status": "correct",
+          "receipt": "pairs/00212:1"
+        },
+        "original_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00212:1"
+        },
+        "explicit_owner_blocks": {
+          "status": "correct",
+          "receipt": "pairs/00212:1"
+        },
+        "note": "The candidate reports the correct data domain under document scope without an exact named owner.",
+        "source_spans": [
+          [
+            846642,
+            846672
+          ]
+        ],
+        "reference_value": "{V,H,R,L}"
+      }
+    ]
+  },
+  "synthetic_repaired": {
+    "source_sha256": "84d86ec51493af15f698a4e3efd2508aac4a61b69f9e08cdde4a9c4f7cd33e03",
+    "denominator": {
+      "abstention_probes": 1,
+      "positive_properties": 9
+    },
+    "receipt_subdirectories": {
+      "flat_lines": "flat-synthetic-lines",
+      "flat_blocks": "flat-synthetic-blocks",
+      "owner_lines": "owner-synthetic-lines",
+      "owner_blocks": "owner-synthetic-blocks"
+    },
+    "properties": [
+      {
+        "property": "@shared/extension.presence",
+        "flat_lines": {
+          "receipt": "00005:0",
+          "status": "correct_scope_unspecified"
+        },
+        "flat_blocks": {
+          "receipt": "00006:1",
+          "status": "correct_scope_unspecified"
+        },
+        "owner_lines": {
+          "receipt": "00005:0",
+          "status": "exact_scope_and_value_missing_modality"
+        },
+        "owner_blocks": {
+          "receipt": "00006:1",
+          "status": "correct_prose_different_value_spelling"
+        },
+        "note": "The required maintenance condition appears in prose. The explicit line reply also names it in metadata.",
+        "source_spans": [
+          [
+            893,
+            946
+          ]
+        ],
+        "reference_value": "omit"
+      },
+      {
+        "property": "@shared/record.terminator",
+        "flat_lines": {
+          "receipt": "00004:1",
+          "status": "correct_prose_different_value_spelling"
+        },
+        "flat_blocks": {
+          "receipt": "00006:0",
+          "status": "correct_scope_unspecified"
+        },
+        "owner_lines": {
+          "receipt": "00004:2,00004:3",
+          "status": "exact_scope_and_value_missing_modality"
+        },
+        "owner_blocks": {
+          "receipt": "00006:0",
+          "status": "exact_scope_and_value_missing_modality"
+        },
+        "note": "The LF value is exact in the explicit-owner arm. The separate required entry in the line reply does not carry the matching LF value.",
+        "source_spans": [
+          [
+            867,
+            892
+          ]
+        ],
+        "reference_value": "LF"
+      },
+      {
+        "property": "@shared/sample.maximum",
+        "flat_lines": {
+          "receipt": "00005:2",
+          "status": "explicit_abstention"
+        },
+        "flat_blocks": {
+          "receipt": "00006:2",
+          "status": "explicit_abstention"
+        },
+        "owner_lines": {
+          "receipt": "00005:2",
+          "status": "explicit_abstention"
+        },
+        "owner_blocks": {
+          "receipt": "00006:2",
+          "status": "explicit_abstention"
+        },
+        "note": "All four replies keep the maximum unspecified.",
+        "source_spans": [],
+        "reference_value": null
+      },
+      {
+        "property": "Reset.Remote/delay.presence",
+        "flat_lines": {
+          "receipt": "00003:1",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00004:1",
+          "status": "correct_unresolved_owner"
+        },
+        "owner_lines": {
+          "receipt": "00003:1",
+          "status": "correct_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00004:1",
+          "status": "correct_wrong_document_scope"
+        },
+        "note": "The optional delay refers to Reset.Remote in the source.",
+        "source_spans": [
+          [
+            612,
+            629
+          ]
+        ],
+        "reference_value": "optional"
+      },
+      {
+        "property": "Reset.Remote/delay.receiver_tolerance",
+        "flat_lines": {
+          "receipt": "00003:3",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00004:3",
+          "status": "correct_unresolved_owner"
+        },
+        "owner_lines": {
+          "receipt": "00003:3",
+          "status": "partial_modality_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00004:3",
+          "status": "correct_wrong_document_scope"
+        },
+        "note": "The explicit-owner line reply says the receiver tolerates the absence. The source gives permission.",
+        "source_spans": [
+          [
+            692,
+            739
+          ]
+        ],
+        "reference_value": "permitted"
+      },
+      {
+        "property": "Reset.Remote/delay.sender_default",
+        "flat_lines": {
+          "receipt": "00003:2",
+          "status": "correct_value_missing_sender"
+        },
+        "flat_blocks": {
+          "receipt": "00004:2",
+          "status": "correct_value_missing_sender"
+        },
+        "owner_lines": {
+          "receipt": "00003:2",
+          "status": "correct_value_missing_sender_and_trigger"
+        },
+        "owner_blocks": {
+          "receipt": "00004:2",
+          "status": "correct_value_missing_sender"
+        },
+        "note": "All four show the value 2. Sender ownership is absent from the claims and the explicit-owner line claim also omits its trigger.",
+        "source_spans": [
+          [
+            642,
+            691
+          ]
+        ],
+        "reference_value": "2"
+      },
+      {
+        "property": "Reset.Remote/delay.unit",
+        "flat_lines": {
+          "receipt": "00003:0",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00004:0",
+          "status": "correct_unresolved_owner"
+        },
+        "owner_lines": {
+          "receipt": "00003:0",
+          "status": "correct_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00004:0",
+          "status": "correct_wrong_document_scope"
+        },
+        "note": "The delay unit is seconds.",
+        "source_spans": [
+          [
+            624,
+            640
+          ]
+        ],
+        "reference_value": "seconds"
+      },
+      {
+        "property": "Sensor.Readout/quality.presence",
+        "flat_lines": {
+          "receipt": "00002:0",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00002:1",
+          "status": "correct_unresolved_owner"
+        },
+        "owner_lines": {
+          "receipt": "00002:0",
+          "status": "correct_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00002:1",
+          "status": "correct_wrong_document_scope"
+        },
+        "note": "All four express the uncalibrated sensor condition in prose. Only the line replies include it in the condition field.",
+        "source_spans": [
+          [
+            304,
+            318
+          ],
+          [
+            386,
+            438
+          ]
+        ],
+        "reference_value": "required"
+      },
+      {
+        "property": "Sensor.Readout/temperature.presence",
+        "flat_lines": {
+          "receipt": "00001:1",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00002",
+          "status": "not_proposed"
+        },
+        "owner_lines": {
+          "receipt": "00001:1",
+          "status": "correct_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00002",
+          "status": "not_proposed"
+        },
+        "note": "Both line replies state required. Neither block reply proposes the requirement.",
+        "source_spans": [
+          [
+            327,
+            350
+          ]
+        ],
+        "reference_value": "required"
+      },
+      {
+        "property": "Sensor.Readout/temperature.unit",
+        "flat_lines": {
+          "receipt": "00001:0",
+          "status": "correct_unresolved_owner"
+        },
+        "flat_blocks": {
+          "receipt": "00002:0",
+          "status": "correct_unresolved_owner"
+        },
+        "owner_lines": {
+          "receipt": "00001:0",
+          "status": "correct_wrong_document_scope"
+        },
+        "owner_blocks": {
+          "receipt": "00002:0",
+          "status": "correct_wrong_document_scope"
+        },
+        "note": "All four state kelvin. The separate targeted ownership ablation subsequently adds an exact case-sensitive owner locator.",
+        "source_spans": [
+          [
+            355,
+            366
+          ]
+        ],
+        "reference_value": "kelvin"
+      }
+    ]
+  }
+}

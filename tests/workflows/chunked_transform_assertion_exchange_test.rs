@@ -14,6 +14,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "../../src/bin/aifix_qualify/provider.rs"]
+mod qualification_provider;
+
 const SOURCE: &str = concat!(
     "# Mixer link\n",
     "ReadV2 is the studio's request form.\n",
@@ -6619,6 +6622,10 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
             assert_eq!(m["counts"]["complete_directional_payload_contracts"], 1);
         } else {
             assert!(field.is_null());
+            assert_eq!(
+                m["messages"][&entity]["scopes"]["payload"]["status"],
+                "blocked"
+            );
             let record = &ir["message_semantics"]
                 [format!("message_semantic:{entity}:source_named_default:{key}")];
             assert_eq!(record["finding"]["status"], "structural");
@@ -6631,6 +6638,7 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
                 read_json(&master.join(manifest["messages"][&entity].as_str().unwrap()));
             let id = format!("message_semantic:{entity}:source_named_default:{key}");
             assert_eq!(published["message_semantics"][&id], *record);
+            review_partial_omission(&dir, &source, &ir, &id, record);
             let mut changed = ir.clone();
             changed["message_semantics"][&id]["finding"]["fact"]["spelling"] = json!("2");
             fs::write(
@@ -6648,4 +6656,276 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
         }
         fs::remove_dir_all(dir).unwrap();
     }
+}
+
+fn review_partial_omission(dir: &Path, source: &str, ir: &Value, id: &str, record: &Value) {
+    use aiagents::workflows::chunked_transform::atomic_diagnostic::{
+        Layout, OmissionReview, explicit_owner_request, plan, stage_explicit_owner,
+    };
+
+    let quote = "If the device is not specified, it is assumed to be ‘1’.";
+    let region = &plan(source, 4096, Layout::Blocks).unwrap().regions[0];
+    let request = explicit_owner_request(source, region, "fixture", 1, 2048);
+    let response: Value =
+        serde_json::from_str(request["messages"][1]["content"].as_str().unwrap()).unwrap();
+    let segment = response["SOURCE"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|part| part["text"].as_str().unwrap().contains(quote))
+        .unwrap();
+    let reply = json!({"facts":[{
+        "segment_id":segment["segment_id"], "owner":null, "scope":"document",
+        "statement":"The transmit device defaults to 1 if omitted.",
+        "quote":quote, "property":"field.default", "value":"1"
+    }]});
+    let attempts = stage_explicit_owner(source, region, &reply.to_string()).unwrap();
+    let attempt = &attempts[0];
+    assert_eq!(attempt["status"], "witnessed_without_entity_locator");
+    let mut before = ir.clone();
+    before["message_semantics"]
+        .as_object_mut()
+        .unwrap()
+        .remove(id);
+    let prepare = |attempt: &Value| OmissionReview::from_staged(source, before.clone(), attempt);
+    let review = prepare(attempt).unwrap();
+    assert!(
+        review.request("fixture", 1).unwrap()["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains(quote)
+    );
+    let accepted = json!({
+        "role":"current_rule", "supports_all_entities":true,
+        "semantics":{"verdict":"fully_supported","qualifications":[{
+            "kind":"condition","fragment":0,"quote":"If the device is not specified",
+            "interpretation":"only if the outgoing transmit device was omitted"
+        }]}
+    });
+    for (field, replacement) in [
+        ("role", json!("illustrative")),
+        ("supports_all_entities", json!(false)),
+        (
+            "semantics",
+            json!({"verdict":"contradicted","qualifications":"none"}),
+        ),
+        (
+            "semantics",
+            json!({"verdict":"fully_supported","qualifications":"none"}),
+        ),
+    ] {
+        let mut adverse = accepted.clone();
+        adverse[field] = replacement;
+        assert!(
+            prepare(attempt)
+                .unwrap()
+                .admit(&adverse.to_string())
+                .is_err()
+        );
+    }
+    let mut wrong_condition = attempt.clone();
+    wrong_condition["condition"] = json!("If the device is not calibrated");
+    assert!(prepare(&wrong_condition).is_err());
+    let mut explicit = attempt.clone();
+    explicit["condition"] = json!("If the device is not specified");
+    explicit["direction"] = json!("outgoing");
+    explicit["modality"] = json!("default");
+    let request = prepare(&explicit).unwrap().request("fixture", 1).unwrap();
+    let context = request["messages"][1]["content"].as_str().unwrap();
+    assert!(context.contains(
+        r#"{"condition":"If the device is not specified","direction":"outgoing","modality":"default"}"#
+    ));
+    let mut wrong_segment = attempt.clone();
+    wrong_segment["staged"][0]["facts"][0]["source_byte_offset"] = json!(0);
+    assert!(prepare(&wrong_segment).is_err());
+    let mut unrelated_witness = attempt.clone();
+    let printed_binding = "txDevice=";
+    let binding = source.rfind(printed_binding).unwrap();
+    unrelated_witness["witnesses"][0]["span"] =
+        json!({"start":binding,"end":binding+printed_binding.len()});
+    unrelated_witness["witnesses"][0]["quote"] = json!(printed_binding);
+    assert!(prepare(&unrelated_witness).is_err());
+    let result = review.admit(&accepted.to_string()).unwrap();
+    assert_eq!(result.record_id, id);
+    assert_eq!(result.ir["message_semantics"][id], *record);
+    assert!(
+        matches!(OmissionReview::from_staged(source, result.ir.clone(), attempt),
+        Err(error) if error.contains("already present"))
+    );
+    let offset = source.find(quote).unwrap();
+    assert_eq!(
+        result.report["live_witness"],
+        json!({"start":offset,"end":offset+quote.len()})
+    );
+    assert_eq!(result.report["extracted_scope"], "document");
+    assert_eq!(result.report["reviewed_scope"]["applicability"], "entity");
+
+    let admitted = dir.join("independently-reviewed-ir.json");
+    fs::write(&admitted, serde_json::to_vec(&result.ir).unwrap()).unwrap();
+    let out = dir.join("independently-reviewed-master");
+    let published = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"))
+        .current_dir(dir)
+        .arg("--batch-json")
+        .arg("source.md")
+        .arg(admitted)
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(published.status.success(), "{published:?}");
+    let manifest = read_json(&out.join("manifest.json"));
+    let owner = format!("entity:{}", source.find(">T</td>").unwrap() + 1);
+    let message = read_json(&out.join(manifest["messages"][owner].as_str().unwrap()));
+    assert_eq!(message["message_semantics"][id], *record);
+
+    record_and_replay_omission(dir, source, &before, reply, accepted, id, record);
+}
+
+fn record_and_replay_omission(
+    dir: &Path,
+    source: &str,
+    ir: &Value,
+    extraction: Value,
+    review: Value,
+    id: &str,
+    record: &Value,
+) {
+    use qualification_provider::{Provider, Response};
+
+    let write = |path: &Path, value: &Value| {
+        fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
+    };
+    let input = dir.join("pre-review-master");
+    fs::create_dir(&input).unwrap();
+    write(
+        &input.join("manifest.json"),
+        &json!({"source":"source.json","semantic_ir":"ir.json"}),
+    );
+    write(&input.join("source.json"), &json!(source));
+    write(&input.join("ir.json"), ir);
+
+    let provider = Provider::start(move |request| {
+        assert_eq!(request.method, "POST");
+        assert_eq!(request.path, "/v1/chat/completions");
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let content = if body["response_format"]["type"] == "json_schema" {
+            &extraction
+        } else {
+            assert!(
+                body["messages"][1]["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Proposed typed outgoing omission")
+            );
+            &review
+        };
+        Response {
+            status: 200,
+            body: json!({"choices":[{"finish_reason":"stop",
+                "message":{"content":content.to_string()}}]})
+            .to_string()
+            .into_bytes(),
+        }
+    })
+    .unwrap();
+    let address = provider.endpoint();
+    let port = address
+        .strip_prefix("http://127.0.0.1:")
+        .unwrap()
+        .split('/')
+        .next()
+        .unwrap();
+    let diagnostic = dir.join("atomic-extraction");
+    let recorded = dir.join("atomic-reviewed");
+    let replayed = dir.join("atomic-review-replay");
+    let qualify = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_aifix_qualify"))
+            .current_dir(dir)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    qualify(&[
+        "atomic-extract",
+        "source.md",
+        diagnostic.to_str().unwrap(),
+        "blocks",
+        "4096",
+        "--port",
+        port,
+        "fixture",
+        "1",
+        "2048",
+        "--explicit-owner",
+    ]);
+    for (out, mode, location) in [
+        (&recorded, "--port", port),
+        (&replayed, "--replay", recorded.to_str().unwrap()),
+    ] {
+        qualify(&[
+            "atomic-review-omission",
+            input.to_str().unwrap(),
+            diagnostic.to_str().unwrap(),
+            "0",
+            "0",
+            env!("CARGO_BIN_EXE_aifix_message_context"),
+            out.to_str().unwrap(),
+            mode,
+            location,
+        ]);
+    }
+    assert_eq!(provider.requests(), 2);
+    let live_results = read_json(&recorded.join("results.json"));
+    let replay_results = read_json(&replayed.join("results.json"));
+    assert_eq!(live_results["incremental_provider_calls"], 1);
+    assert_eq!(replay_results["incremental_provider_calls"], 0);
+    assert_eq!(replay_results["review"], live_results["review"]);
+    assert_eq!(
+        replay_results["negative_controls"]
+            .as_object()
+            .unwrap()
+            .len(),
+        8
+    );
+    assert_eq!(replay_results["publication"], live_results["publication"]);
+    assert_eq!(
+        replay_results["publication"]["candidate"]["retained_record"],
+        *record
+    );
+    assert_eq!(replay_results["record_id"], id);
+    assert_eq!(
+        fs::read(recorded.join("admitted-ir.json")).unwrap(),
+        fs::read(replayed.join("admitted-ir.json")).unwrap()
+    );
+
+    let altered = dir.join("altered-review-receipt");
+    let rejected = dir.join("rejected-review");
+    fs::create_dir(&altered).unwrap();
+    for name in ["review.request.json", "review.receipt.json"] {
+        fs::copy(recorded.join(name), altered.join(name)).unwrap();
+    }
+    fs::write(altered.join("review.response.json"), "{}").unwrap();
+    let invalid = Command::new(env!("CARGO_BIN_EXE_aifix_qualify"))
+        .current_dir(dir)
+        .args([
+            "atomic-review-omission",
+            input.to_str().unwrap(),
+            diagnostic.to_str().unwrap(),
+            "0",
+            "0",
+            env!("CARGO_BIN_EXE_aifix_message_context"),
+            rejected.to_str().unwrap(),
+            "--replay",
+            altered.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!invalid.status.success());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("archived response digest differs"));
+    assert!(!rejected.join("published-candidate").exists());
+    assert_eq!(provider.requests(), 2);
 }

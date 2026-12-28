@@ -89,6 +89,7 @@ and interfaces will be determined from actual dependencies during the redesign.
 - [Architecture diagrams](docs/architecture_diagrams.md) — workflow diagrams separated by topic
 - [Runtime repair / BLT](docs/blt_execute.md) — build, lint, test and repair
 - [On-demand source context](docs/reviews/on_demand_source_context.md) — request captures and compatibility checks
+- [Source-context CI repair](docs/reviews/source_context_ci_repair.md) — diagnostic source lookup with colored Cargo output
 - [Chunked extraction](docs/chunked_transform.md) — protocol facts, provenance and limitations
 - [Semantic IR](docs/semantic_ir.md) — versioned graph, source evidence and verification status
 - [Autonomous semantic recovery and qualification](docs/reviews/autonomous_semantic_recovery.md)
@@ -225,6 +226,15 @@ Admission of a new typed enumeration still requires independent review of its
 binding, presence and domain. Reporting-interval relationships use the exact
 operative declarations and the controlling field’s source witnesses.
 [Revision F semantic loss qualification](docs/reviews/semantic_information_loss.md)
+
+The ordinary JSON publisher can retain the first named assignment in an
+explicitly attributed minimum format. The `documented_frame_selector` record
+identifies that occurrence by its original evidence. Its value has no implied
+presence, exhaustive domain or global count. Competing selector lists and a
+finite payload bound contradicted by a documented minimum are published as
+conflicts. The source validator reconstructs the witnesses on read. A projected
+Semantic IR containing this new fact uses schema 19. Existing compatible
+checkpoints can be resumed directly.
 
 When an aggregate field proposal exceeds its review limit, the individual
 workflow can still review distinct positions in the original counted operand
@@ -421,6 +431,30 @@ Use `aifix_qualify replay` for archived model replies, `checkpoint` for offline
 round-trips, `matrix` for matched comparisons, and `historical-consumer` for the
 independent Cargo oracles. The [qualification review](docs/reviews/rust_qualification.md)
 maps the retired commands to their replacements and records the verified inputs.
+
+Use `aifix_qualify atomic-reference`, `atomic-extract` and `atomic-compare` to
+audit source-region coverage and compare proposed values, evidence and ownership
+against a frozen reference. The commands write diagnostic reports. See the
+[source-first extraction review](docs/reviews/source_first_atomic_extraction.md).
+The diagnostic contracts can record pending source intervals and replay exact
+receipts. Use `atomic-review-omission` to qualify one staged named default
+against the ordinary typed validator and per-message JSON publisher.
+The [response recovery review](docs/reviews/source_first_response_recovery.md)
+records the live results and includes an offline replay.
+
+Use `atomic-two-stage` to capture a matched interpretation and binding
+experiment and `atomic-review-conditions` to review known condition
+propositions against original clauses. The replay fixtures and measured
+limits are in the [two-stage qualification](docs/reviews/source_first_two_stage_extraction.md).
+
+The `structural-binding` and `structural-contrast` qualification commands
+replay occurrence choices from captured requests. `structural-owners` limits
+owner choices to local occurrences of names from the original catalogue.
+`structural-score` checks returned roles against the graded blind properties.
+Its optional `--sole-owner-control` measures what changing the owner alone
+would do to the original answers. `structural-publication`
+checks original source, per-message JSON, verified scopes and generated
+packages against an untouched publication. [Experiment and reproduction](docs/reviews/research_guided_structural_binding.md)
 
 ## Design and safety
 

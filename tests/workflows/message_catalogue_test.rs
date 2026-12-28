@@ -4,7 +4,7 @@
 use super::*;
 use simplelexer::tablelexer::DocumentAnalysis;
 
-fn graph(source: &str, labels: &[&str]) -> (SemanticGraph, Vec<String>) {
+pub(super) fn graph(source: &str, labels: &[&str]) -> (SemanticGraph, Vec<String>) {
     let analysis = DocumentAnalysis::parse(source);
     let tree = SourceTree::from_analysis(&analysis);
     let tables = super::super::super::logical_rows::reconstruct(&analysis);

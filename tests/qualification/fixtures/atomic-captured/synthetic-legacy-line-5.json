@@ -1,0 +1,34 @@
+{
+  "facts": [
+    {
+      "assertion": "If operating in maintenance mode, the extension is omitted.",
+      "evidence": [
+        {
+          "fragment": 0,
+          "quote": "If operating in maintenance mode, omit the extension.",
+          "role": "operative"
+        }
+      ],
+      "scope": "document",
+      "property": "extension",
+      "value": "omitted",
+      "condition": "operating in maintenance mode",
+      "direction": "omit"
+    },
+    {
+      "assertion": "The term 'sample' may refer to either a stored sample or a reading, and its maximum size is unspecified.",
+      "evidence": [
+        {
+          "fragment": 1,
+          "quote": "The term sample could refer to a stored sample or a reading. Its maximum size is unspecified.",
+          "role": "operative"
+        }
+      ],
+      "scope": "document",
+      "property": "sample",
+      "value": "stored sample or reading",
+      "condition": "undefined",
+      "direction": "unspecified maximum size"
+    }
+  ]
+}

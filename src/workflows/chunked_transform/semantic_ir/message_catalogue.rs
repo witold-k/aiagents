@@ -11,6 +11,10 @@ mod defaults;
 pub(super) mod fragmented;
 #[path = "message_catalogue/keyed_domains.rs"]
 mod keyed_domains;
+#[path = "message_catalogue/minimum_frames.rs"]
+pub(super) mod minimum_frames;
+#[path = "message_catalogue/selector_lists.rs"]
+pub(super) mod selector_lists;
 #[path = "message_catalogue/supplemental.rs"]
 mod supplemental;
 
@@ -346,6 +350,42 @@ impl<'a> Catalogue<'a> {
             .flatten()
             .map(|&(row, cell)| (row, &self.rows[row].cells[cell]))
             .collect()
+    }
+
+    fn reviewed_owner(
+        &self,
+        message: &MessageProjection,
+    ) -> Option<(usize, &Cell<'a>, &DeclarationAlternative)> {
+        let declarations = message.resolved_declarations()?;
+        if declarations.len() != 1 {
+            return None;
+        }
+        let id = declarations.first()?;
+        let NodeData::Declaration {
+            alternatives,
+            identity_conflict: false,
+            category_disagreement: false,
+        } = self.nodes.get(id.as_str())?
+        else {
+            return None;
+        };
+        let [alternative] = alternatives.as_slice() else {
+            return None;
+        };
+        if !alternative.origin.is_reviewed_catalogue()
+            || self.role(id) != DeclarationRole::Candidate
+        {
+            return None;
+        }
+        let locations = self.locations(id);
+        let [(row, owner)] = locations.as_slice() else {
+            return None;
+        };
+        (owner.colspan == 1 && owner.quote == alternative.name).then_some((
+            *row,
+            *owner,
+            alternative,
+        ))
     }
 
     /// An extracted declaration may already occupy the identifier column of a

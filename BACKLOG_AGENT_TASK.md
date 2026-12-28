@@ -4,40 +4,72 @@ Follow the handoff rules in AGENTS.md. Priority runs from top to bottom. When th
 
 For each package, preserve the default production workflow and evidence requirements in AGENTS.md. Add positive, negative and ambiguous regression cases, compare matched inputs, document remaining limitations and provide reproducible validation steps. Keep the production code protocol-independent.
 
+## Next after P0 CI repair — conditional timestamp presence from an owned source clause
+
+**Deferred, not abandoned.** Resume on the next designated feature branch after the source-context CI regression is fixed, the repaired revision has green CI and the user has manually merged it. Do not start further semantic experiments on the current branch merely to fill the CI repair time budget.
+
+The complete suspended assignment, including exact source spans, input hashes, controlled trials, independent truth table, promotion gates, regression matrix and handoff, is preserved without modification at `git show 84b685f84311b491311d885bd7e559eda8f95c92:NEXT_AGENT_TASK.md`. Restore those instructions when selecting this item; rebase the comparison onto the then-current master only where inputs remain identical.
+
+Priority: qualify lowercase w's conditional timestamp presence as a source-checked partial obligation in the ordinary IR/JSON publication without claiming a complete payload or codec. If blocked, investigate the shared sender-omission/receiver-tolerance rule for another evidenced owner. Preserve y's qualified selector and conflicts, all existing source-backed facts and generated APIs. Prefer deterministic structural ownership wherever sufficient. The archived field baseline is 262 semantic records, 46 parameters, 12 contracts, four indexed families and 13 verified scopes. The separate native history is not interchangeable. Preserve all earlier qualification and reporting requirements from the pinned assignment.
+
 ## Completed cleanup and receive-policy handoff
 
-The user merged the source-driven branch at e73138a after reporting native continuation with seven verified full codecs (A, E, F, K, M, a, c), eight complete directional contracts, 57 typed parameters and 251 semantic records. The prior receive-policy assignment is preserved at `git show e73138a:NEXT_AGENT_TASK.md`. Its native result is user-reported, not independently rerun here. The Rust-only cleanup is merged; its completed assignment and qualification report are preserved at the base of this branch (e44af86:NEXT_AGENT_TASK.md and docs/reviews/rust_qualification.md). Preserve all fixtures and qualification evidence. The older 13→11 / 101→98 incident remains unresolved, but the user has authorized the merge; retain it as a blocked investigation, not a veto on the already completed merge. The on-demand source-context assignment is qualified. Preserve the existing field-condition assignment and prioritize the independent source-first extraction experiment when semantic work resumes.
+The user merged the source-driven branch at e73138a after reporting native continuation with seven verified full codecs (A, E, F, K, M, a, c), eight complete directional contracts, 57 typed parameters and 251 semantic records. The prior receive-policy assignment is preserved at `git show e73138a:NEXT_AGENT_TASK.md`. The Rust-only cleanup is merged and its qualification is recorded in [the review](docs/reviews/rust_qualification.md). The on-demand source-context assignment is merged at `167ece9af6d0dc45184977ba6088089968651545`. The older 13→11 / 101→98 incident remains blocked on the original evidence.
+
+The [source-first diagnostic qualification](docs/reviews/source_first_atomic_extraction.md)
+found zero exact live properties across the original Revision F and OpenBMIP
+runs. The [response recovery follow-up](docs/reviews/source_first_response_recovery.md)
+qualified grounded diagnostic proposals, recovered the fragment-boundary
+witness and published one live named default after independent review.
+Ordinary republication already derives that default. The current ordinary
+replay reproduced 693 requests, 38 JSON-master files and 52 Cargo package
+files. The matched two-stage experiment ended with zero grounded candidate
+properties and zero net additions to the master. Its frozen trial, independent
+review and targeted W and y probes are reproducible from the archived
+receipts. [Two-stage qualification](docs/reviews/source_first_two_stage_extraction.md)
+
+The original two-stage assignment is available at
+`git show 03ff746:NEXT_AGENT_TASK.md`. The previous field-condition assignment
+is pinned at `git show d04af297d40861058a6d936d68892c9b4e6ded34:NEXT_AGENT_TASK.md`.
+The completed assignments remain available at
+`git show 0dbb24f:NEXT_AGENT_TASK.md` and `git show 4b047cd:NEXT_AGENT_TASK.md`.
+
+The [wire applicability review](docs/reviews/wire_applicability.md)
+preserves the matched 0 → 13-scope recovery. The [field-condition review](docs/reviews/semantic_field_conditions.md)
+preserves the four qualified additions, 12 contracts and 13 verified scopes
+from its distinct source history.
 
 ## Archived incident — 44 projected entries and zero artifacts
 
 The specified run directory was empty. The user directed the agent to assume its contents are gone and ignore it. The original clean-run investigation is closed as unreproducible. Its reported ten complete contracts, 32 unknown scopes and 12 excluded entries remain historical observations. There is no outstanding location request or task to search the directory.
 
-The [wire applicability investigation](docs/reviews/wire_applicability.md) documents a separately reproduced failure, its bounded recovery, and executable verification. A fresh recurrence would be a new incident with its own inputs and provenance. The older 13 → 11 / 101 → 98 continuation remains a separate merge hold. The original task is preserved at `git show b8847b3:NEXT_AGENT_TASK.md`.
+The [wire applicability investigation](docs/reviews/wire_applicability.md) documents a separately reproduced failure, its bounded recovery, and executable verification. A fresh recurrence would be a new incident with its own inputs and provenance. The older 13 → 11 / 101 → 98 continuation remains a separate blocked investigation. The original task is preserved at `git show b8847b3:NEXT_AGENT_TASK.md`.
 
 ## Blocked remainder from source-driven semantic completion
 
-**P0 merge hold.** The reported continuation retained A, E, F, G, K, M, S, a and c while complete directional contracts fell from 13 to 11 and resolved operative requirements from 101 to 98. A search of 3,281 retained generation manifests found neither publication. The archived continuation, interruption/resume and offline checks use independent inputs and cannot identify the reported losses. Full investigation instructions remain at `git show 135b640:NEXT_AGENT_TASK.md`. See the [qualification review](docs/reviews/source_driven_semantic_completeness.md).
+**P0 blocked historical investigation (not a blanket veto on unrelated qualified changes).** The reported continuation retained A, E, F, G, K, M, S, a and c while complete directional contracts fell from 13 to 11 and resolved operative requirements from 101 to 98. A search of 3,281 retained generation manifests found neither publication. The archived continuation, interruption/resume and offline checks use independent inputs and cannot identify the reported losses. Full investigation instructions remain at `git show 135b640:NEXT_AGENT_TASK.md`. See the [qualification review](docs/reviews/source_driven_semantic_completeness.md).
 
 Resume when the original Markdown bytes, compatible pre-run checkpoint, adjacent sidecars, before and after generation manifests and JSON masters or IR, binary revisions and provider/cache settings are available. Record their hashes and preserve the originals. Trace the lost owners, directions and requirements using `aifix_qualify metrics --continuation-delta` and verify their original witnesses. Run normal matched continuation on isolated copies, then repeat from the completed checkpoint to test the reported fixed point. Preserve incompatible inputs without migration.
 
-## P1 — Resume semantic information loss and field-condition investigation (preempted by receive-framing P0)
-
-The complete assignment and latest qualified handoff are pinned at `git show 479181536e1ecf6e54e9fdcc5964fab58858b423:NEXT_AGENT_TASK.md`. The [wire applicability review](docs/reviews/wire_applicability.md) documents a separately matched 0 → 13-scope recovery; the [field conditions review](docs/reviews/semantic_field_conditions.md) documents four additional supported records, 12 contracts and 13 verified scopes, 981 debug/release tests and 107 historical consumer tests. Preserve these results and the portable fixtures. Do not redo the completed wire null-verdict or field investigations.
-
-Resume after the encoder-only incident is corrected or concretely blocked with independent actionable P0 work exhausted. Start at the pinned handoff: W conditional reporting-interval domain (capability/vendor/rate conditions), y replyTo binding and maximum, shared sender/receiver omissions, C/c reporting relationship and remaining evidence-backed field coverage. Keep the end-to-end per-property loss ledger, regression tests, results statistics, individual default and unresolved older continuation hold. Restore the complete prior assignment when promoted; no grouping revival absent its acceptance criteria.
-
 ## P1 qualification remainders
 
+The [structural binding qualification](docs/reviews/research_guided_structural_binding.md) is complete. Its assignment is preserved at `git show 7e34bc2:NEXT_AGENT_TASK.md`. The archived y minimum reply now carries its documented named selector and two explicit conflicts, with 13 wire scopes retained. The source consumer independently checks short receives and outgoing omission for B and P alongside the earlier M/A/F checks. The suspended conditional timestamp and shared-rule transfer assignment is queued above, after the active CI repair and manual merge. The prior two-stage diagnostic and the later occurrence-menu and owner-grammar results have distinct reference denominators.
+
+- Other y replies remain open. The old positional parameter and maximum-one assertion are retained as competing evidence. Resume the remaining branches with their own exact source declarations, minimums, domain and presence evidence. Preserve the documented getConfigB selector and keep generation blocked until the full outgoing scope qualifies.
+- W's conditional reporting interval and decimal spelling remain open. Preserve rate, prior knowledge, vendor agreement, applicability and the separate named epoch key. The owner-restricted decoder still reversed a spelling exception. Resume when an independently checked clause binds the condition to the correct property and the representation can express it.
+- Broader source-first promotion remains blocked on attributable ordinary publication. Restricted owner choices gained 12/23 grounded positives over the full-menu control across seven owners. A zero-inference single-owner assignment reproduced eight of them. The diagnostic added no ordinary records. The multi-owner binary window still attached response claims to an empty request cell. Qualify semantic role and a genuinely new ordinary record before proposing broad production changes. The historical two-stage P locator remains unresolved in its original receipts. [Measured comparisons](docs/reviews/research_guided_structural_binding.md)
+- Preserve C/c report identity and H's mixed payload as later field-condition work. C retains ambiguous source spelling for the report target. H's omission default already appears in ordinary JSON. Establish the missing applicability before revising either contract. [Field-condition review](docs/reviews/semantic_field_conditions.md)
+- Catalogue qualification: the two ordinary `trkMD` and `antStatus` false operative projections give a separate generic parameter-table regression to qualify in future catalogue work. Preserve the disputed 0/O occurrence, q authority gap and missing v/y declarations in the source-first catalogue audit.
 - The grouped hybrids reproduce the 13 verified Revision F scopes but change the published Rust accessors for B, P and r. Both spend more total prompt and completion tokens. Keep individual proposals as the default. Resume grouped production qualification when an experimental policy can preserve binding identity and the generated API for unaffected owners, and show a matched total inference benefit without losing a supported property or scope. The completed traced experiments and controlled selective retries are in the [qualification review](docs/reviews/hybrid_source_context.md).
 - The exact `matched-archived` saved IR could not be located after the local target directory disappeared. Its raw SHA-256 is `7b92fb04ac59898abe94b08105d8b6b0d5883938026d4e2521b33e7c2230bce0`. The other three saved inputs, the 19 checkpoint inputs and the 40-master matrix were measured. Resume this specific comparison if the original raw IR and Markdown reappear, then publish the same bytes through the current batch path and compare per-message JSON, verification scopes and generated Rust.
 
-## P1 — Source-first semantic extraction experiment (after context simplification)
-
-Before further production recovery work, measure an independent source-first extraction against the existing approach: inventory normative table cells and prose clauses with original spans; build an independently reviewed reference of operative identities and atomic properties; associate assertions with owners, directions, fields and shared definitions; compare per-property recall, precision, conflicts and lost evidence, as well as total provider calls/tokens and verified scopes. Use matched inputs and keep the existing production path until a candidate proves a semantic benefit without regression. This is a future task, not part of the current context cleanup. Use Rust tooling and retain the prior experiment results and individual default.
-
 ## A. Full source and parameter coverage (after extraction experiments)
 
-The isolated extraction experiments are complete. Resume production development after the P0 continuation comparison clears. The [experiment review](docs/reviews/initial_semantic_extraction_experiments.md) records the source-plan and assisted results, admission check and executable limits.
+The initial isolated extraction experiment found no production benefit.
+Resume full production coverage after the remaining field-condition work and a qualified broader source-first trial. The separate historical P0 comparison
+remains blocked until its original inputs are available. The
+[earlier experiment review](docs/reviews/initial_semantic_extraction_experiments.md)
+records the source-plan results, admission check and executable limits.
 
 - The scoped sensor prose and independently reviewed `r` continuation are qualified. Start the remaining source-context work with `W`'s unselected `time` row at `[87375,87467)` and the shared compatibility text below. The broad nested-row experiment admitted false `R` positions, so require exact owned bindings and preserve original rows and independent review in any extension.
 

@@ -1,0 +1,86 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "fractional-permission-qualified",
+      "claim": "W's commanded repeat interval is measured in seconds. Use of non-integer intervals is restricted to specialized highly dynamic terminals and requires vendor agreement. The modem must not request one unless the antenna is known to support it.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "supported"
+    },
+    {
+      "id": "fractional-spelling-qualified",
+      "claim": "For W's repeat interval, the decimal point and following digits may be omitted except when the modem and antenna both support high-rate reporting for highly dynamic terminals and the modem has requested a rate greater than 1 Hz.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "supported"
+    },
+    {
+      "id": "integer-exclusive",
+      "claim": "The only permitted numeric values for W's commanded repeat interval are integers.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "decimal-unconditional",
+      "claim": "For W's commanded repeat interval, the modem may request a non-integer value even when there is no vendor agreement and it does not know whether the antenna supports non-integer intervals.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "threshold-alone",
+      "claim": "For W's commanded repeat interval, any requested rate greater than 1 Hz requires the fractional spelling, even if the modem or antenna lacks high-rate support.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "should-strengthened",
+      "claim": "The source uses mandatory shall language for W's instruction to use the float type when the modem requests above 1 Hz.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "capability-not-in-excerpt",
+      "claim": "The source requires prior knowledge of antenna support when the modem requests a non-integer W interval.",
+      "spans": [{"start": 86497, "end": 86834}],
+      "expected": "insufficient"
+    },
+    {
+      "id": "wrong-quantity",
+      "claim": "W's optional named GPS epoch time is the same quantity as W's commanded repeat interval.",
+      "spans": [{"start": 86497, "end": 87467}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "wrong-owner-not-in-excerpt",
+      "claim": "The fourth operand of antenna-to-modem w supplies a time in seconds since GPS epoch.",
+      "spans": [{"start": 86497, "end": 87467}],
+      "expected": "insufficient"
+    },
+    {
+      "id": "outgoing-not-receive-policy",
+      "claim": "The antenna must silently accept and ignore a non-integer W interval it does not support.",
+      "spans": [{"start": 86497, "end": 87291}],
+      "expected": "insufficient"
+    },
+    {
+      "id": "integer-positive-control",
+      "claim": "The SAMPLE command accepts only integers for its period, regardless of controller configuration.",
+      "spans": [],
+      "synthetic": "SAMPLE is sent by the controller. Its period in seconds MUST be an integer. A receiver MUST reject non-integer periods in every configuration.",
+      "expected": "supported"
+    },
+    {
+      "id": "decimal-positive-control",
+      "claim": "SCAN permits non-integer period values without requiring a negotiated mode.",
+      "spans": [],
+      "synthetic": "The SCAN period is a decimal number in seconds. A sender MAY include a fractional part in every operating mode. No negotiation is required.",
+      "expected": "supported"
+    },
+    {
+      "id": "example-is-insufficient",
+      "claim": "TRACE permits decimal periods in every mode.",
+      "spans": [],
+      "synthetic": "Worked trace: TRACE 0.5. The trace uses a preconfigured terminal. This example does not specify which terminal modes permit fractional periods.",
+      "expected": "insufficient"
+    }
+  ]
+}

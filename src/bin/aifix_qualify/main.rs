@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
+mod atomic_experiment;
+mod atomic_omission;
+mod atomic_reference;
+mod atomic_two_stage;
 mod boundaries;
 mod checkpoint;
+mod condition_probes;
 mod consumer;
 mod conversion;
 mod corpus;
@@ -37,6 +42,11 @@ mod saved_ir;
 mod source_contracts;
 mod source_histories;
 mod source_prose;
+mod structural_binding;
+mod structural_contrast;
+mod structural_owners;
+mod structural_publication;
+mod structural_score;
 mod typed_codegen;
 mod wire_history;
 mod wire_trace;
@@ -131,6 +141,15 @@ Replay and source evidence
   replay AIFIX SOURCE RECEIPTS OUTPUT FIRST LAST --cache-model MODEL [--fresh]
          [--provider-name NAME] [--audit-cache-from DIR] [--interrupt-at-end|--local-comparison-port PORT]
   call-cost RECEIPTS [--turns FIRST LAST]
+  atomic-reference SOURCE OUTPUT LEGACY_REFERENCE...
+  structural-binding SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS
+  structural-contrast SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS [--master MANIFEST]
+  structural-owners SOURCE MASTER_DIR WINDOWS ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR MODEL SEED CAP
+  structural-score GRADES OUTPUT BINDING_RESULT... [--sole-owner-control]
+  structural-publication pair BASE_MASTER BASE_GENERATED NEW_MASTER NEW_GENERATED OUTPUT | matrix MATRIX_DIR OUTPUT
+  atomic-two-stage SOURCE WINDOWS OUTPUT primary|held-out --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS [--scope-review-from ARCHIVE]
+  atomic-review-conditions SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS
+  atomic-review-omission MASTER DIAGNOSTIC REGION ENTRY CONTEXT_BIN OUTPUT --port PORT | --replay DIR
   metrics MANIFEST [--source-plan PLAN] [--checkpoint CHECKPOINT] [--against MANIFEST]
   loss-ledger REFERENCE RUN RECEIPTS OUTPUT [--previous LEDGER] [--reference-receipts DIR]
   field-history RUN RECEIPTS OUTPUT [--verify-fixture] [--compare-publication RUN] [--checkpoints DIR]
@@ -151,6 +170,18 @@ fn execute() -> Result<()> {
         return Err(USAGE.into());
     };
     match command.as_str() {
+        "atomic-reference" => atomic_reference::execute(args),
+        "record-extraction" => replay::record_extraction(args),
+        "atomic-extract" => atomic_experiment::execute(args),
+        "structural-binding" => structural_binding::execute(args),
+        "structural-contrast" => structural_contrast::execute(args),
+        "structural-score" => structural_score::execute(args),
+        "structural-owners" => structural_owners::execute(args),
+        "structural-publication" => structural_publication::execute(args),
+        "atomic-two-stage" => atomic_two_stage::execute(args),
+        "atomic-review-conditions" => condition_probes::execute(args),
+        "atomic-compare" => atomic_experiment::compare(args),
+        "atomic-review-omission" => atomic_omission::execute(args),
         "boundaries" => boundaries::execute(args),
         "call-cost" => cost::execute(args),
         "extraction-matrix" => extraction_experiments::matrix(args),

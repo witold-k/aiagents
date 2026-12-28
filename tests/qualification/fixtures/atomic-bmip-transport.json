@@ -1,0 +1,20 @@
+{
+  "source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+  "sections": {"binary and serial transport": [[169700,171550],[179660,181300]]},
+  "cases": {
+    "@shared": {
+      "section":"binary and serial transport",
+      "regions":[[169700,171550],[179660,181300]],
+      "targets":{
+        "data.encoding":["What encoding is documented for nonempty DATA?", "NULL-terminated ASCII", "DATA field, which is NULL-terminated ASCII"],
+        "data.empty_terminator":["What happens to the terminating NULL when the DATA field length is zero?", "omit", "If DATA field length is 0, the terminating NULL character is omitted."],
+        "type.command_value":["Which type-bit value denotes command?", "0x0", "0x0: command"],
+        "type.response_value":["Which type-bit value denotes response?", "0x1", "0x1: response"],
+        "transport.empty_frame":["What does a recipient do with END when no message characters precede it?", "ignore", "it should silently ignore it"],
+        "transport.initial_end":["Is the initial END sent to flush receiver data mandatory?", "optional", "Optionally, send an initial END (0xC0) byte"],
+        "transport.c0_escape":["Which two-byte escape is used for 0xC0 inside an encoded message?", "0xDB 0xDC", "0xC0 becomes 0xDB 0xDC"],
+        "transport.db_escape":["Which two-byte escape is used for 0xDB inside an encoded message?", "0xDB 0xDD", "0xDB becomes 0xDB 0xDD"]
+      }
+    }
+  }
+}

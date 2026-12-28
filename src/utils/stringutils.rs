@@ -1,6 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
+/// Remove ANSI Select Graphic Rendition sequences while retaining the text they style.
+pub fn strip_ansi_sgr(input: &str) -> std::borrow::Cow<'_, str> {
+    let Some((prefix, rest)) = input.split_once('\x1b') else {
+        return input.into();
+    };
+    let mut plain = String::with_capacity(input.len());
+    plain.push_str(prefix);
+    for part in rest.split('\x1b') {
+        let unstyled = part.strip_prefix('[').and_then(|sequence| {
+            let end = sequence
+                .bytes()
+                .position(|byte| !matches!(byte, b'0'..=b'9' | b';' | b':'))?;
+            sequence[end..].strip_prefix('m')
+        });
+        if let Some(text) = unstyled {
+            plain.push_str(text);
+        } else {
+            plain.push('\x1b');
+            plain.push_str(part);
+        }
+    }
+    plain.into()
+}
+
 /// Return the zero-based line containing a valid UTF-8 byte offset.
 pub fn line_index_at_byte_offset(source: &str, offset: usize) -> Option<usize> {
     source
@@ -117,20 +141,32 @@ pub fn split_period_clauses<'a>(
         })
 }
 
+fn quote_pair(open: char, close: char) -> bool {
+    matches!(
+        (open, close),
+        ('`', '`') | ('\'', '\'') | ('"', '"') | ('‘', '’') | ('“', '”')
+    )
+}
+
+/// Read the full contents of a single paired quotation.
+pub fn quoted_token(token: &str) -> Option<&str> {
+    let mut chars = token.chars();
+    let open = chars.next()?;
+    let close = chars.next_back()?;
+    let inner = chars.as_str();
+    (quote_pair(open, close) && !inner.is_empty() && !inner.contains([open, close]))
+        .then_some(inner)
+}
+
 /// Match an exact literal surrounded by paired code ticks or quotation marks.
 pub fn contains_quoted_literal(statement: &str, identifier: &str) -> bool {
     !identifier.is_empty()
         && statement.match_indices(identifier).any(|(start, value)| {
             let before = statement[..start].chars().next_back();
             let after = statement[start + value.len()..].chars().next();
-            matches!(
-                (before, after),
-                (Some('`'), Some('`'))
-                    | (Some('\''), Some('\''))
-                    | (Some('"'), Some('"'))
-                    | (Some('‘'), Some('’'))
-                    | (Some('“'), Some('”'))
-            )
+            before
+                .zip(after)
+                .is_some_and(|(open, close)| quote_pair(open, close))
         })
 }
 
@@ -512,4 +548,61 @@ pub fn normalize_category_label(label: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
         .to_ascii_lowercase()
+}
+
+/// Original spellings in a captioned template. Adjacent empty assignments
+/// remain in their printed token, so the whitespace count and the number of
+/// assignment markers can legitimately differ after document conversion.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct PrintedKeyedFrame<'a> {
+    pub caption: &'a str,
+    pub selector: &'a str,
+    pub first_key: &'a str,
+    pub first_value: &'a str,
+    pub printed_keys: Vec<&'a str>,
+    pub whitespace_arguments: usize,
+}
+
+/// Read a literal selector assignment followed by empty, named placeholders.
+/// Headings, roles, message ownership and wire validity are external premises.
+pub fn printed_keyed_frame(cell: &str) -> Option<PrintedKeyedFrame<'_>> {
+    fn name(text: &str) -> bool {
+        text.chars().next().is_some_and(char::is_alphabetic)
+            && text
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
+    }
+    let (caption, body) = cell.split_once(':')?;
+    let mut tokens = body.split_whitespace();
+    let selector = tokens.next()?;
+    let (first_key, first_value) = tokens.next()?.split_once('=')?;
+    if caption.trim().is_empty()
+        || !name(first_key)
+        || first_value.is_empty()
+        || !first_value
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
+    {
+        return None;
+    }
+    let mut printed_keys = vec![first_key];
+    let mut whitespace_arguments = 1;
+    for token in tokens {
+        let placeholders = token.strip_suffix('=')?;
+        for key in placeholders.split('=') {
+            if !name(key) || printed_keys.contains(&key) {
+                return None;
+            }
+            printed_keys.push(key);
+        }
+        whitespace_arguments += 1;
+    }
+    Some(PrintedKeyedFrame {
+        caption: caption.trim(),
+        selector,
+        first_key,
+        first_value,
+        printed_keys,
+        whitespace_arguments,
+    })
 }

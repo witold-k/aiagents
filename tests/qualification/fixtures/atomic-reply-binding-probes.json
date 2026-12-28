@@ -1,0 +1,30 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "standard-selector-is-named",
+      "claim": "In y's standard getConfigB response, replyTo is a named key written replyTo=getConfigB. The selector value does not appear as a free positional argument.",
+      "spans": [{"start": 123946, "end": 126354}],
+      "expected": "supported"
+    },
+    {
+      "id": "standard-reply-more-than-one",
+      "claim": "The standard y response to getConfigB permits at most one argument after the command name.",
+      "spans": [{"start": 123946, "end": 126354}],
+      "expected": "contradicted"
+    },
+    {
+      "id": "minimum-does-not-establish-maximum",
+      "claim": "The printed minimum y response and getConfigB description establish a finite maximum of seven arguments for every y response.",
+      "spans": [{"start": 123946, "end": 126354}],
+      "expected": "insufficient"
+    },
+    {
+      "id": "fixed-count-extensible-name-control",
+      "claim": "For REPORT, even though vendor key names are extensible, there is exactly one argument after the command.",
+      "spans": [],
+      "synthetic": "A REPORT contains exactly one argument after the command. That argument must be a key=value pair. Registered vendor names may extend the key namespace. A sender MUST NOT include more than one pair.",
+      "expected": "supported"
+    }
+  ]
+}

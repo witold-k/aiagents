@@ -268,6 +268,17 @@ pub(super) fn ownership_status(
     {
         return RequirementStatus::Conflicting;
     }
+    if [
+        message_catalogue::selector_lists::ISSUE,
+        message_catalogue::minimum_frames::ISSUE,
+    ]
+    .iter()
+    .any(|issue| {
+        ir.message_semantics
+            .contains_key(&format!("{subject}{issue}"))
+    }) {
+        return RequirementStatus::Conflicting;
+    }
     if ["payload_issue", "authority_issue"].iter().any(|issue| {
         ir.message_semantics
             .contains_key(&format!("{subject}:{issue}"))
