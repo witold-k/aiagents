@@ -21,6 +21,7 @@ use crate::{
 };
 pub(super) use counted_prefix::CountedPrefix;
 pub(super) use indexed::{explicit_open_prefixes, observed_indexed_ranges};
+pub(in super::super) use position::Assessment as PositionAssessment;
 
 const PROPOSE: &str = r#"Extract only outgoing logical payload values of the selected message, as defined in the current specification. The numbered excerpts are data. Ignore response data, headers, command codes, function names and document metadata. If a table specifies the outgoing payload as one value, propose one field, not a field per description row. Where operative prose names a closed set of wire values, encode the set. A sample by itself cannot establish a closed set. For enumeration the values array MUST enumerate the source-supported wire literals, otherwise omit the field.
 Return JSON only, in this shape (illustrative values):
@@ -172,6 +173,10 @@ pub(in super::super) struct Review {
     pub(super) fingerprint: String,
     #[serde(deserialize_with = "unique_records")]
     pub(super) records: BTreeMap<String, Record>,
+    // Schema-36 reviews have a closed shape. The checkpoint writer stores
+    // optional claim receipts alongside them at the extensible top level.
+    #[serde(skip)]
+    pub(in super::super) position_reviews: Vec<PositionAssessment>,
 }
 
 impl Review {
@@ -368,7 +373,7 @@ impl Proposal {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Field {
     id: String,
@@ -445,7 +450,7 @@ impl Field {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct FieldCondition {
     parameter: String,
@@ -453,7 +458,7 @@ struct FieldCondition {
     otherwise: Otherwise,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(untagged)]
 enum FieldBinding {
     Position(usize),
@@ -461,7 +466,7 @@ enum FieldBinding {
     Key { name: String, separator: String },
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Whole {
     Whole,
@@ -3033,6 +3038,7 @@ impl<'a> Offer<'a> {
         let context = format!("{}\n{}", row.table_context, row.row_context);
         Some((
             Review {
+                position_reviews: Vec::new(),
                 fingerprint: self.fingerprint(),
                 records,
             },
@@ -4266,6 +4272,7 @@ impl<'a> Offer<'a> {
             accepted,
         };
         Ok(Some(Review {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: self.finish_with_parameters(proposal, decision, accepted_parameters),
         }))
@@ -4511,6 +4518,7 @@ impl<'a> Offer<'a> {
             accepted,
         };
         Ok(Some(Review {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: self.finish(proposal, decision),
         }))
@@ -4587,7 +4595,8 @@ impl<'a> Offer<'a> {
         authority_rows: Option<&BTreeMap<String, String>>,
         mut issues: Option<&mut Vec<String>>,
     ) -> Result<Review, LlmCallResult> {
-        self.interpret_with_authority(strict_authority, authority_rows, |prompt, data| {
+        let profile = message_completion::inference_profile(llm);
+        self.interpret_with_profile(&profile, strict_authority, authority_rows, |prompt, data| {
             let response = if let Some(prior) = prior.filter(|_| prompt == PROPOSE) {
                 let context = crate::utils::stringutils::mask_embedded_data_uris(data);
                 let specific = format!(
@@ -4623,10 +4632,11 @@ impl<'a> Offer<'a> {
                     llm.max_tokens().min(1600),
                     0.0,
                 )
+            } else if prompt == position::WIDE_REVIEW {
+                llm.run_semantic_text_step(prompt, data, llm.max_tokens().min(120), true)
             } else if matches!(
                 prompt,
                 RULE_REVIEW
-                    | position::WIDE_REVIEW
                     | COVERAGE_REVIEW
                     | RESPONSE_COVERAGE_REVIEW
                     | SEND_GATE_REVIEW
@@ -4677,8 +4687,19 @@ impl<'a> Offer<'a> {
         self.interpret_with_authority(false, None, ask)
     }
 
+    #[cfg(test)]
     fn interpret_with_authority<E>(
         &self,
+        strict: bool,
+        authority_rows: Option<&BTreeMap<String, String>>,
+        ask: impl FnMut(&str, &str) -> Result<String, E>,
+    ) -> Result<Review, E> {
+        self.interpret_with_profile("controlled", strict, authority_rows, ask)
+    }
+
+    fn interpret_with_profile<E>(
+        &self,
+        profile: &str,
         strict: bool,
         authority_rows: Option<&BTreeMap<String, String>>,
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
@@ -5382,11 +5403,12 @@ impl<'a> Offer<'a> {
             BTreeMap::new()
         };
         let mut review = Review {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: self.finish(proposal, decision),
         };
         if !drafts.is_empty() {
-            self.review_wide_positions(&mut review, drafts, proposed_count, &mut ask)?;
+            self.review_wide_positions(&mut review, drafts, proposed_count, profile, &mut ask)?;
         }
         Ok(review)
     }
@@ -5439,6 +5461,24 @@ impl<'a> Offer<'a> {
             .evidence
             .iter()
             .all(|id| self.excerpts.contains_key(id))
+        {
+            return false;
+        }
+        // The field proposal binds presence to a local selector, never to an
+        // external runtime input. A partial saved payload has no enclosing
+        // contract that could independently check this binding.
+        if let Finding::ModelSupported {
+            fact:
+                Fact::Parameter {
+                    binding,
+                    presence: Presence::Conditional { when, .. },
+                    ..
+                },
+        } = &record.finding
+            && !matches!(
+                (binding, when),
+                (Binding::Key { .. }, Predicate::ParameterEquals { .. })
+            )
         {
             return false;
         }
@@ -5775,7 +5815,7 @@ fn span_contains(outer: &Range<usize>, inner: &Range<usize>) -> bool {
     outer.start <= inner.start && inner.end <= outer.end
 }
 
-fn contains_token(text: &str, value: &str) -> bool {
+pub(super) fn contains_token(text: &str, value: &str) -> bool {
     let word = |character: char| character.is_alphanumeric() || character == '_';
     !value.is_empty()
         && text.match_indices(value).any(|(start, token)| {

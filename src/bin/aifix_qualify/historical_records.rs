@@ -37,7 +37,7 @@ fn require(condition: bool, label: &str) -> Result<()> {
     }
 }
 
-fn evidence<'a>(source: &'a str, id: &str) -> Result<(usize, usize, &'a str)> {
+pub(super) fn evidence<'a>(source: &'a str, id: &str) -> Result<(usize, usize, &'a str)> {
     let (a, b) = id
         .strip_prefix("evidence:")
         .and_then(|span| span.split_once(':'))

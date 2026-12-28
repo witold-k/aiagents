@@ -6929,3 +6929,199 @@ fn record_and_replay_omission(
     assert!(!rejected.join("published-candidate").exists());
     assert_eq!(provider.requests(), 2);
 }
+
+const COUNTED_SOURCE: &str = concat!(
+    "# Garden recorder reports\n\n| Type | Definition | Count | Fields |\n| --- | --- | --- | --- |\n",
+    "| Sample | The recorder sends three integer readings in the printed order. State is exactly 0 or 1. | 3 | int1 tray, int2 state, int3 samples |\n",
+);
+
+fn counted_catalogue_review(name: &str, accept_open: bool) -> (PathBuf, String, Value) {
+    const FIELDS: &str = "int1 tray, int2 state, int3 samples";
+    let (dir, _, output) = run_fixture_with_options(
+        name,
+        COUNTED_SOURCE,
+        if accept_open { 14 } else { 16 },
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                return r#"{"facts":[]}"#.into();
+            }
+            if prompt.contains("Classify the candidate cell") {
+                return r#"{"role":"declaration"}"#.into();
+            }
+            if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                return r#"{"role":"catalogue","identifier_column":0}"#.into();
+            }
+            if prompt.contains("Check this original occurrence itself")
+                || prompt.contains("Does the candidate source passage define the selected message")
+            {
+                return "1".into();
+            }
+            if prompt.contains("Extract only outgoing logical payload values") {
+                let (_, context) = prompt.split_once("=== CONTEXT ===").unwrap();
+                let data: Value = serde_json::from_str(context.trim()).unwrap();
+                let n = data["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|e| e["text"].as_str().is_some_and(|s| s.contains(FIELDS)))
+                    .unwrap()["n"]
+                    .clone();
+                let fields: Vec<_> = (0..9)
+                    .map(|p| {
+                        json!({
+                            "id":format!("position_{}",p+1),"at":p,"type":"integer",
+                            "optional":false,"evidence":[n]
+                        })
+                    })
+                    .collect();
+                return json!({"payload":"partial","fields":fields}).to_string();
+            }
+            if prompt.contains("Independently verify one proposed outgoing positional field") {
+                let (_, field) = prompt.rsplit_once("Proposed field: ").unwrap();
+                let proposed: Value = serde_json::from_str(field.trim()).unwrap();
+                assert!(prompt.contains("State is exactly 0 or 1"));
+                // An open integer misses state's closed domain. The other two operands are open.
+                return json!({"entailed":accept_open && proposed["at"] != 1}).to_string();
+            }
+            "null".into()
+        },
+    );
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let root = dir.join("source_messages-json-ir");
+    let index = read_json(&root.join("manifest.json"));
+    let owner = format!("entity:{}", COUNTED_SOURCE.find("Sample").unwrap());
+    (dir, owner, index)
+}
+
+#[test]
+fn ordinary_counted_catalogue_preserves_opposite_reviews_on_shared_source_cells() {
+    let (dir, owner, index) = counted_catalogue_review("counted-catalogue-field-reviews", true);
+    let root = dir.join("source_messages-json-ir");
+    let member = read_json(&root.join(index["messages"][&owner].as_str().unwrap()));
+    let decisions = member["position_reviews"]["decisions"].as_array().unwrap();
+    assert_eq!(decisions.len(), 3);
+    for (p, decision) in decisions.iter().enumerate() {
+        assert_eq!(decision["position"], p);
+        assert_eq!(
+            decision["proposal"]["evidence"],
+            decisions[0]["proposal"]["evidence"]
+        );
+        assert_eq!(
+            decision["numbered_evidence"],
+            decisions[0]["numbered_evidence"]
+        );
+        assert_eq!(
+            serde_json::from_str::<Value>(decision["reply"].as_str().unwrap()).unwrap(),
+            json!({"entailed":p!=1})
+        );
+    }
+    let positions: std::collections::BTreeSet<_> = member["message_semantics"]
+        .as_object()
+        .unwrap()
+        .values()
+        .filter_map(|record| record["finding"]["fact"]["binding"]["index"].as_u64())
+        .collect();
+    assert_eq!(positions, [0, 2].into());
+    let member_path = index["semantic_ir"].as_str().unwrap();
+    let original_ir = root.join(member_path);
+    let mut ir = read_json(&original_ir);
+    assert_eq!(ir["position_reviews"]["owners"][&owner], json!(decisions));
+    let run_reader = |flag: &str, input: &Path, destination: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_aifix_message_context"));
+        command.current_dir(&dir).arg(flag);
+        if flag == "--batch-json" {
+            command.arg("source.md").arg(input).arg(destination);
+        } else {
+            command.arg(input).arg("--output").arg(destination);
+        }
+        command.output().unwrap()
+    };
+    assert!(
+        run_reader("--batch-json", &original_ir, "republished")
+            .status
+            .success()
+    );
+    let copy = dir.join("republished");
+    let manifest = copy.join("manifest.json");
+    assert!(
+        run_reader("--generate-from-json", &manifest, "generated-copy")
+            .status
+            .success()
+    );
+    let subject = format!("message_semantic:{owner}");
+    let mut wrong = ir["message_semantics"]
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|r| r["finding"]["fact"]["binding"]["index"] == 0)
+        .unwrap()
+        .clone();
+    wrong["finding"]["fact"]["binding"]["index"] = json!(1);
+    let mut copied_field = ir.clone();
+    copied_field["message_semantics"][format!("{subject}:unchecked_state")] = wrong;
+    let changed = copy.join(member_path);
+    ir["position_reviews"]["owners"][&owner][1]["reply"] = json!(r#"{"entailed":true}"#);
+    // Filling the sole missing slot also changes an existing source obligation.
+    // Changing only the reply isolates the positional review validation.
+    for (modified, reason) in [
+        (
+            copied_field,
+            "Invalid original payload obligation witnesses",
+        ),
+        (ir, "Invalid positional review"),
+    ] {
+        fs::write(&changed, serde_json::to_vec(&modified).unwrap()).unwrap();
+        for (flag, input, destination) in [
+            ("--batch-json", &changed, "invalid-field-master"),
+            ("--generate-from-json", &manifest, "invalid-field-crate"),
+        ] {
+            let rejected = run_reader(flag, input, destination);
+            assert!(!rejected.status.success());
+            assert!(
+                String::from_utf8_lossy(&rejected.stderr).contains(reason),
+                "{flag}: {rejected:?}"
+            );
+            assert!(!dir.join(destination).exists());
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ordinary_counted_catalogue_preserves_reviews_when_every_proposal_is_denied() {
+    let (dir, owner, index) = counted_catalogue_review("denied-counted-catalogue-fields", false);
+    let root = dir.join("source_messages-json-ir");
+    let member = read_json(&root.join(index["messages"][&owner].as_str().unwrap()));
+    let decisions = member["position_reviews"]["decisions"].as_array().unwrap();
+    assert_eq!(decisions.len(), 3);
+    for (position, decision) in decisions.iter().enumerate() {
+        assert_eq!(decision["position"], position);
+        assert_eq!(
+            serde_json::from_str::<Value>(decision["reply"].as_str().unwrap()).unwrap(),
+            json!({"entailed": false})
+        );
+    }
+    assert!(
+        member["message_semantics"]
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|record| record["finding"]["fact"]["binding"]["index"].is_null())
+    );
+    let ir = read_json(&root.join(index["semantic_ir"].as_str().unwrap()));
+    assert_eq!(ir["position_reviews"]["owners"][&owner], json!(decisions));
+    fs::remove_dir_all(dir).unwrap();
+}

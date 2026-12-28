@@ -19,6 +19,9 @@ mod extraction_pilot;
 mod extraction_trace;
 mod field_conditions;
 mod field_history;
+mod field_presence_trial;
+mod field_publication;
+mod field_review_bindings;
 mod fixtures;
 mod gauge;
 mod historical_consumer;
@@ -42,6 +45,7 @@ mod saved_ir;
 mod source_contracts;
 mod source_histories;
 mod source_prose;
+mod staged_applicability;
 mod structural_binding;
 mod structural_contrast;
 mod structural_owners;
@@ -124,7 +128,7 @@ Repository and build evidence
 
 Offline publication and consumers
   boundaries BIN_DIR RUN_DIR CONFIG OUTPUT --cache-model MODEL
-  checkpoint SOURCE OUTPUT [--bin-dir DIR] [--cache-model MODEL] [--expect-incompatible]
+  checkpoint SOURCE OUTPUT [--bin-dir DIR] [--cache-model MODEL] [--expect-incompatible | --expect-invalid-reviews]
   matrix <master|checkpoint> BASELINE CANDIDATE INPUTS OUTPUT [--jobs N] [--cache-model MODEL]
           [--historical-policy obligation|reliable|source | --typed-corpus]
   saved-ir CONTEXT_BIN INPUTS_JSON OUTPUT
@@ -138,7 +142,7 @@ Offline publication and consumers
   revf-oracle MASTER GENERATED OUTPUT [--require NAME ...]
 
 Replay and source evidence
-  replay AIFIX SOURCE RECEIPTS OUTPUT FIRST LAST --cache-model MODEL [--fresh]
+  replay AIFIX SOURCE RECEIPTS OUTPUT FIRST LAST --cache-model MODEL [--fresh] [--analysis-only]
          [--provider-name NAME] [--audit-cache-from DIR] [--interrupt-at-end|--local-comparison-port PORT]
   call-cost RECEIPTS [--turns FIRST LAST]
   atomic-reference SOURCE OUTPUT LEGACY_REFERENCE...
@@ -147,11 +151,22 @@ Replay and source evidence
   structural-owners SOURCE MASTER_DIR WINDOWS ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR MODEL SEED CAP
   structural-score GRADES OUTPUT BINDING_RESULT... [--sole-owner-control]
   structural-publication pair BASE_MASTER BASE_GENERATED NEW_MASTER NEW_GENERATED OUTPUT | matrix MATRIX_DIR OUTPUT
+  field-publication pair BASE_MASTER BASE_GENERATED NEW_MASTER NEW_GENERATED OUTPUT | matrix MATRIX_DIR OUTPUT
+  field-publication mutations CONTEXT_BIN SOURCE MASTER_DIR OUTPUT
+  field-publication reviews CONTEXT_BIN SOURCE MASTER_DIR ORIGINAL_RECEIPTS OUTPUT
+  field-publication review-pair BASE_MASTER BASE_GENERATED NEW_MASTER NEW_GENERATED OUTPUT
   atomic-two-stage SOURCE WINDOWS OUTPUT primary|held-out --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS [--scope-review-from ARCHIVE]
   atomic-review-conditions SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS
+      [--locate-premises | --reference-controls] (use the frozen premise reference for CASES)
+      [--number-excerpts | --offer-occurrences] (use the frozen occurrence reference for CASES)
+  atomic-review-owner-rows MASTER_DIR OCCURRENCE_REFERENCE NUMBERED_RESULT OUTPUT
+ atomic-review-linked-clauses MASTER_DIR CASES TARGET_NAMES ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR
   atomic-review-omission MASTER DIAGNOSTIC REGION ENTRY CONTEXT_BIN OUTPUT --port PORT | --replay DIR
   metrics MANIFEST [--source-plan PLAN] [--checkpoint CHECKPOINT] [--against MANIFEST]
   loss-ledger REFERENCE RUN RECEIPTS OUTPUT [--previous LEDGER] [--reference-receipts DIR]
+  field-presence-trial MASTER_DIR CONTROLS OUTPUT --port PORT|--replay DIR MODEL SEED CAP [--decision-only]
+  field-clause-roles MASTER_DIR CONTROLS FOCI OUTPUT --port PORT|--replay DIR MODEL SEED CAP
+  staged-applicability RUN RECEIPTS TURN CANDIDATE FACT_INDEX FOCI CASE OUTPUT
   field-history RUN RECEIPTS OUTPUT [--verify-fixture] [--compare-publication RUN] [--checkpoints DIR]
   wire-trace RUN OUTPUT [--receipts DIR]
   unpack-checkpoint EXPORT OUTPUT [--checkpoint-sha256 SHA]
@@ -177,9 +192,12 @@ fn execute() -> Result<()> {
         "structural-contrast" => structural_contrast::execute(args),
         "structural-score" => structural_score::execute(args),
         "structural-owners" => structural_owners::execute(args),
-        "structural-publication" => structural_publication::execute(args),
+        "structural-publication" => structural_publication::execute(args, false),
+        "field-publication" => structural_publication::execute(args, true),
         "atomic-two-stage" => atomic_two_stage::execute(args),
         "atomic-review-conditions" => condition_probes::execute(args),
+        "atomic-review-owner-rows" => condition_probes::owner_rows::execute(args),
+        "atomic-review-linked-clauses" => condition_probes::linked_clauses::execute(args),
         "atomic-compare" => atomic_experiment::compare(args),
         "atomic-review-omission" => atomic_omission::execute(args),
         "boundaries" => boundaries::execute(args),
@@ -216,6 +234,9 @@ fn execute() -> Result<()> {
         "metrics" => metrics::execute(args),
         "loss-ledger" => ledger::execute(args),
         "field-history" => field_history::execute(args),
+        "field-presence-trial" => field_presence_trial::execute(args),
+        "field-clause-roles" => field_presence_trial::execute_roles(args),
+        "staged-applicability" => staged_applicability::execute(args),
         "wire-trace" => wire_trace::execute(args),
         "nested-offsets" => protocol_controls::nested_offsets(args),
         "mixed-presence" => protocol_controls::mixed_presence(args),

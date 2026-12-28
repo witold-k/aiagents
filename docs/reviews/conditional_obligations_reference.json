@@ -1,0 +1,47 @@
+{
+  "control_revision": "0ba02ddec184bca90d2407a9ce8447f7b4d843dd",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "source_bytes": 165101,
+  "field_manifest_sha256": "16a5cce753a4cb06be67ad58c6ea30f1de8fe6c29419065a9bcdb5e783cbe618",
+  "field_ir_sha256": "eab61d1a1b8ae525bb50563e76729e0ed81c585b8dc633872bbe093292eb70f8",
+  "lock_sha256": "b6f05f4090176ed11d89d0d1c904033c5f0b5939ec6cf1a7fafe17aeb469a831",
+  "field_archive_sha256": "60bd74358d2f910d40a2103b32a54bd341d1e656a66bc773e3914277c45571c0",
+  "target": {
+    "owner": "entity:120709",
+    "name": "w",
+    "direction": "outgoing",
+    "field": "time",
+    "primary_property": "The sender must supply time when Doppler compensation is to be applied.",
+    "witnesses": [[120709,120710],[120719,121190],[121243,121789],[121807,121957],[121975,122584]],
+    "scored_positive_properties": 1,
+    "sibling_clauses": {
+      "unknown_time": "Supplying zero is recommended. It is a supplied value, with no established omission default.",
+      "omission": "All later values must also be omitted. Doppler compensation is impossible.",
+      "supplied_value": "The timestamp must correspond to the location values.",
+      "separate": ["unit and epoch","receiver capability and request rate","precision and spelling","field binding and complete layout"]
+    },
+    "truth_table": [
+      {"operation":"applied","timestamp":"absent","later":"absent","result":"violates required presence"},
+      {"operation":"applied","timestamp":"absent","later":"present","result":"violates required presence and suffix restriction"},
+      {"operation":"inactive","timestamp":"absent","later":"present","result":"violates suffix restriction"},
+      {"operation":"inactive","timestamp":"absent","later":"absent","result":"no general permission established"},
+      {"operation":"applied","timestamp":"supplied zero","later":"absent","result":"presence satisfied; value validity and compensation success undetermined"},
+      {"operation":"inactive","timestamp":"supplied nonzero","later":"present","result":"conditional presence yields no further conclusion"}
+    ],
+    "reject": ["uppercase W","receiver obligation","mandatory in every mode","optional or forbidden otherwise","zero as an omission default","executable runtime flag","invented equality or position binding","positive qualification from unresolved staged text alone","missing field or clause witness","cross-owner and comparative reference","weak or contradictory modality"]
+  },
+  "transfer": {
+    "development": "An action 'reconcile' requires a signed voucher for the supplier's LedgerEntry; a recommendation to enter zero credit is independent. A second party may receive an incomplete line.",
+    "held_out": "A clinic intake form uses two panels with the same label. The upper panel makes the sample identifier compulsory during a blind review. The lower panel prohibits it during the same operation. Swapping the two panel declarations must swap the scoped obligations or yield abstention.",
+    "controls": ["optional when inactive","forbidden when inactive","inactive behavior unknown","intervening operand","missing role","ambiguous repeated names","recommendation","explicitly competing clauses"]
+  },
+  "shared": {
+    "owner": "entity:114705",
+    "name": "r",
+    "sender_rule": [65070,65641],
+    "receiver_rule_starts": [151493,151634],
+    "local_declaration_starts": [114705,114755,114802,114894],
+    "expected": ["send r 10 B followed by LF","reject outgoing missing initial frequency even if reference B supplied","reject outgoing r 10 with missing mandatory reference","accept short received r 10 followed by LF without fabricating a reference","ignore trailing extension on receipt","uppercase R is distinct"],
+    "attribution": "Historical r consumer already covers full, short and excess inputs. Only a newly exercised boundary can count as new verification."
+  }
+}

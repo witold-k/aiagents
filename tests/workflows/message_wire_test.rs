@@ -356,6 +356,7 @@ fn test_ir_for_name(source: &str, label: &str) -> (SemanticIr, String) {
     let rules = builder.fragment(rules_start..source.len(), source).unwrap();
     let graph = builder.finish();
     let mut ir = SemanticIr {
+        position_reviews: None,
         schema_version: WIRE_MESSAGE_SCHEMA_VERSION,
         message_index: Some(message_projection::project(&graph)),
         graph,

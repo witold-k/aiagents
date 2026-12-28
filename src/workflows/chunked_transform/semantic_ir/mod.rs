@@ -117,10 +117,14 @@ const SUPPLEMENTAL_PROPERTY_SCHEMA_VERSION: u32 = 16;
 const NAMED_VALUE_MEANINGS_SCHEMA_VERSION: u32 = 17;
 const CONDITIONAL_RESPONSE_SCHEMA_VERSION: u32 = 18;
 const DOCUMENTED_FRAME_SELECTOR_SCHEMA_VERSION: u32 = 19;
+const PARTIAL_FIELD_CONTEXT_SCHEMA_VERSION: u32 = 20;
+const POSITION_REVIEW_SCHEMA_VERSION: u32 = 21;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SemanticIr {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    position_reviews: Option<message_formalization::position::ReviewSet>,
     schema_version: u32,
     document: Document,
     graph: SemanticGraph,
@@ -1813,6 +1817,9 @@ impl SemanticIr {
         if self.schema_version >= FORMALIZED_MESSAGE_SCHEMA_VERSION {
             self.validate_formalization(source)?;
         }
+        if let Some(reviews) = &self.position_reviews {
+            reviews.validate(self, source)?;
+        }
         Ok(())
     }
 }
@@ -2271,6 +2278,7 @@ impl Export<'_, '_> {
             return Err("Canonical message review requires projected message identities".into());
         }
         let mut ir = SemanticIr {
+            position_reviews: None,
             schema_version: SCHEMA_VERSION,
             document: Document {
                 name: name.into(),
@@ -2323,6 +2331,37 @@ impl Export<'_, '_> {
 }
 
 impl SemanticIr {
+    /// Old checkpoints have no claim-level receipts. Never infer a decision
+    /// from a scoped exhaustion or from an existing parameter's citations.
+    pub(super) fn attach_position_reviews(
+        &mut self,
+        reviews: &BTreeMap<String, FormalizationReview>,
+        source: &str,
+    ) -> Result<(), String> {
+        let mut positions = BTreeMap::new();
+        for (entity, review) in reviews
+            .iter()
+            .filter(|(_, review)| !review.position_reviews.is_empty())
+        {
+            let Some(offer) = FormalizationOffer::new(self, entity, source) else {
+                continue;
+            };
+            if offer.fingerprint() != review.fingerprint
+                || !self.has_formalized_subject(&offer.subject())
+            {
+                continue;
+            }
+            offer.validate_position_reviews(&review.position_reviews, &self.message_semantics)?;
+            positions.insert(entity.clone(), review.position_reviews.clone());
+        }
+        self.position_reviews = message_formalization::position::ReviewSet::new(
+            positions,
+            &self.document.source_fingerprint,
+        );
+        self.schema_version = self.expected_schema();
+        Ok(())
+    }
+
     fn expected_schema(&self) -> u32 {
         use crate::workflows::message_semantics::{Fact, Finding};
         match (
@@ -2332,6 +2371,8 @@ impl SemanticIr {
             (false, true) => SCHEMA_VERSION,
             (false, false) => MESSAGE_SCHEMA_VERSION,
             (true, true) => PROJECTED_MESSAGE_SCHEMA_VERSION,
+            (true, false) if self.position_reviews.is_some() => POSITION_REVIEW_SCHEMA_VERSION,
+            (true, false) if self.message_semantics.keys().any(|id| id.ends_with(message_catalogue::field_context::ISSUE)) => PARTIAL_FIELD_CONTEXT_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::DocumentedFrameSelector {..} })) => DOCUMENTED_FRAME_SELECTOR_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::SingleResponseOnOmission {..} })) => CONDITIONAL_RESPONSE_SCHEMA_VERSION,
             (true, false) if self.message_semantics.values().any(|r| matches!(r.finding, Finding::Structural { fact: Fact::NamedValueMeanings {..} })) => NAMED_VALUE_MEANINGS_SCHEMA_VERSION,
@@ -2621,6 +2662,7 @@ impl SemanticIr {
                     || id.ends_with(":source_named_presence_issue")
                     || id.ends_with(message_payload_cardinality::ISSUE_SUFFIX)
                     || id.ends_with(message_catalogue::selector_lists::ISSUE)
+                    || id.ends_with(message_catalogue::field_context::ISSUE)
                     || id.ends_with(message_catalogue::minimum_frames::ISSUE)
                     || id.contains(message_catalogue::minimum_frames::SELECTOR)
             })
@@ -2811,6 +2853,21 @@ impl SemanticIr {
                     });
                 if expected.as_ref() != Some(record) {
                     return Err(format!("Invalid competing selector list evidence for {id}"));
+                }
+                continue;
+            }
+            if let Some(subject) = id.strip_suffix(message_catalogue::field_context::ISSUE) {
+                let expected = subject
+                    .strip_prefix("message_semantic:")
+                    .and_then(|entity| {
+                        source_obligations.as_ref()?.partial_field_context(
+                            index.get(entity)?,
+                            subject,
+                            &self.message_semantics,
+                        )
+                    });
+                if expected.as_ref() != Some(record) {
+                    return Err(format!("Invalid unresolved field context for {id}"));
                 }
                 continue;
             }
@@ -3756,6 +3813,23 @@ impl SemanticIr {
         self.message_semantics.extend(observations);
         self.message_semantics.extend(defaults);
         self.message_semantics.extend(quantities);
+        let field_context: Vec<_> = self
+            .message_index
+            .iter()
+            .flatten()
+            .filter_map(|(id, entry)| {
+                let subject = message_formalization::subject(id);
+                let record =
+                    catalogue.partial_field_context(entry, &subject, &self.message_semantics)?;
+                Some((
+                    format!("{subject}{}", message_catalogue::field_context::ISSUE),
+                    record,
+                ))
+            })
+            .collect();
+        self.message_semantics
+            .retain(|id, _| !id.ends_with(message_catalogue::field_context::ISSUE));
+        self.message_semantics.extend(field_context);
         let issues: Vec<_> = self
             .message_index
             .iter()

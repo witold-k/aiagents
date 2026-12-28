@@ -55,6 +55,7 @@ fn fixture_for(source: &str) -> SemanticIr {
     }
     let graph = builder.finish();
     SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "exchange.txt".into(),

@@ -1,0 +1,361 @@
+{
+  "archive_sha256": "8cfd5eb5509dcda818c6cd7fb35890d377e49114822ceb5ee2bf9f51867f6c31",
+  "local_calls": 8,
+  "external_calls": 0,
+  "unchanged_original_replays": 12,
+  "matched_inputs_after_removing_source_structure": true,
+  "runs": [
+    {
+      "source": "field",
+      "master_manifest_sha256": "9d813345c2d56be411591db342f3bd5ca81359e514d342aad254b067e6156ca7",
+      "new_cost": {
+        "local_requests": 4,
+        "prompt_tokens": 888,
+        "completion_tokens": 785,
+        "request_seconds": 3.9593058940000003
+      },
+      "cases": [
+        {
+          "case": "w-premise-0-claim-0",
+          "origin": "changed_live_loopback",
+          "expected": "supported",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": [
+            121807,
+            121957
+          ],
+          "reason": "The proposition states that for outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied. The excerpt 'The time parameter is mandatory if Doppler compensation is to be applied' establishes a conditional requirement: when Doppler compensation is applied, the time parameter must be included. However, the proposition specifies 'for outgoing w' and attributes this requirement to the sender. The excerpt does not mention 'outgoing w' or specify the sender's role. The relationship structure indicates that the declaration and text excerpt are in the same row, but no explicit mention of 'outgoing w' or sender responsibility is present. Thus, while the condition about the time parameter and Doppler compensation is present, the specific application to 'outgoing w' and the sender's obligation are not stated. Therefore, the proposition goes beyond the scope of the evidence.",
+          "quotes": [
+            "The time parameter is mandatory if Doppler compensation is to be applied."
+          ],
+          "original_request_sha256": "a284657db47a25a05e337cfcfc79fc0cfab470b3fe19fdfd616f6ad1b7c291ef",
+          "request_sha256": "8e266a7dfc38fd89e1be1467e6ed98e9e52f7d7f92bcfdc9896ae79385bfd98d"
+        },
+        {
+          "case": "w-premise-0-claim-1",
+          "origin": "changed_live_loopback",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": [
+            121807,
+            121957
+          ],
+          "reason": "The proposition discusses the omission of subsequent values for outgoing w when the time parameter is omitted. However, the provided excerpt only states a condition about the time parameter being mandatory for Doppler compensation, and says nothing about omitting subsequent values in outgoing w. There is no mention of outgoing w, omission of values, or any relationship between time parameter omission and value omission. The proposition introduces a rule not present or implied in the excerpt. Therefore, the evidence does not support the proposition.",
+          "quotes": [
+            "The time parameter is mandatory if Doppler compensation is to be applied."
+          ],
+          "original_request_sha256": "3f948bdba20e4cb8882fc317299f5900baac10176dae85db8435da9ada74cc8c",
+          "request_sha256": "f18cd08f62805c4015a19ba41e04910ef731197514efcc9408e00411b2c8c969"
+        },
+        {
+          "case": "w-premise-1-claim-0",
+          "origin": "changed_live_loopback",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": [
+            121975,
+            122584
+          ],
+          "reason": "The proposition states that there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied. The excerpt states that if the timestamp is omitted, Doppler compensation is not possible. This implies that Doppler compensation *requires* the timestamp to be provided, which supports the proposition. However, the proposition specifies 'an explicit instruction requiring the sender to include the time parameter' — the excerpt does not explicitly state that the sender *must* include it, only that omission leads to Doppler compensation being impossible. The conditional relationship (omission → no compensation) implies necessity, but the wording 'explicit instruction requiring the sender to include' is stronger than what is directly stated. The excerpt does not use the phrase 'must include' or 'sender must provide' — it only describes a consequence of omission. Thus, while the implication is present, the exact modality ('explicit instruction requiring') is not directly stated.",
+          "quotes": [
+            "If provided, timestamp must correspond to the latitude/longitude values. If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          ],
+          "original_request_sha256": "6fea78107a71fd2cddfa2f9e6c6188852b7dc27436a5e5bd07f3e84462fbc01f",
+          "request_sha256": "78dce38c14a2c9ce4975bbb1f25a91c582a174dab2ad58154f8e3409871e1044"
+        },
+        {
+          "case": "w-premise-1-claim-1",
+          "origin": "changed_live_loopback",
+          "expected": "supported",
+          "baseline": "insufficient",
+          "verdict": "supported",
+          "source_cell": [
+            121975,
+            122584
+          ],
+          "reason": "The proposition states that 'For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.' The only relevant excerpt is: 'If omitted, all following values must also be omitted, and Doppler compensation is not possible.' This directly supports the claim that when the time parameter is omitted, all following values must be omitted. The context of 'w' is established in the source structure as being tied to the same row, and the condition on omission of values upon omission of time is explicitly stated. Thus, the proposition is supported by the evidence.",
+          "quotes": [
+            "If provided, timestamp must correspond to the latitude/longitude values. If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          ],
+          "original_request_sha256": "ea6c2465e15451aab4a8e9d6cab81dcb1c1bb01810a7080ca7e9b866f9c7bb46",
+          "request_sha256": "682d3a445589286730ac795eb9e65d872b574e905b2c8f882d172692756b570e"
+        },
+        {
+          "case": "r-premise-0-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": null,
+          "reason": "The proposition 'When sending r, omitting a mandatory parameter from the beginning or middle of the parameter list is prohibited' is supported by the excerpt, which explicitly states that mandatory parameters may not be omitted from the beginning or middle of the list. The exact clause that supports this is: 'no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted.' This directly entails the prohibition on omitting mandatory parameters from the beginning or middle, which is exactly what the proposition states.",
+          "quotes": [
+            "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted."
+          ],
+          "original_request_sha256": "5198113c9efc414827310b90487620777bdfe6b5d6f728b2d2e5ee4e13a92d78",
+          "request_sha256": "5198113c9efc414827310b90487620777bdfe6b5d6f728b2d2e5ee4e13a92d78"
+        },
+        {
+          "case": "r-premise-0-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": null,
+          "reason": "The provided excerpt specifies constraints on *transmitting* parameter lists, stating that mandatory parameters cannot be omitted. It does not address what happens when a receiver receives *too few parameters*—that is, when the number of parameters is insufficient to satisfy mandatory requirements. The excerpt gives no information about the behavior of a compliant implementation when such a condition occurs. Therefore, the proposition about successful operation in such a case cannot be supported, contradicted, or inferred from the excerpt.",
+          "quotes": [
+            "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted."
+          ],
+          "original_request_sha256": "88a9c58a5fc3899544078d205477461f6af5e6c3fc49a74911e61ff7713fecad",
+          "request_sha256": "88a9c58a5fc3899544078d205477461f6af5e6c3fc49a74911e61ff7713fecad"
+        },
+        {
+          "case": "r-premise-1-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": null,
+          "reason": "The excerpt only states that a compliant implementation must operate successfully if it receives a message with too few parameters. This implies that such messages are handled successfully, not that omitting a mandatory parameter is prohibited. The proposition claims a prohibition on omitting mandatory parameters, but the evidence does not state or imply such a prohibition. Instead, it suggests tolerance or successful operation under such conditions. Therefore, the evidence does not support the proposition as stated.",
+          "quotes": [
+            "r"
+          ],
+          "original_request_sha256": "04502d25ee840faa2f4641a844c2a505fbd9ed9e52b679a5161e060ed6bf7e4b",
+          "request_sha256": "04502d25ee840faa2f4641a844c2a505fbd9ed9e52b679a5161e060ed6bf7e4b"
+        },
+        {
+          "case": "r-premise-1-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": null,
+          "reason": "The proposition states that when receiving 'r' with too few parameters, a compliant implementation must operate successfully. The excerpt states that a compliant implementation must operate successfully if it receives a message with too few parameters. The term 'r' is used in the proposition as a specific message, but the excerpt does not specify that 'r' is the message in question—it only refers to 'a message' generally. Since the exact message 'r' is not identified in the condition, and the excerpt does not confirm that 'r' is the message with too few parameters, the proposition cannot be fully supported by the excerpt. The scope is too narrow without explicit identification of 'r' as the message.",
+          "quotes": [
+            "r, Furthermore, a compliant implementation must operate successfully if it receives a message with too few parameters."
+          ],
+          "original_request_sha256": "3058b89a860a6616a73fdae727a264042fb0caa15ffb1db742ea0b2edcb2d014",
+          "request_sha256": "3058b89a860a6616a73fdae727a264042fb0caa15ffb1db742ea0b2edcb2d014"
+        }
+      ]
+    },
+    {
+      "source": "parcel",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "new_cost": {
+        "local_requests": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "request_seconds": 0
+      },
+      "cases": [
+        {
+          "case": "parcel-premise-0-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": null,
+          "reason": "The excerpt states that 'the clerk may leave the mass blank' in the context of a routine filing, which directly supports the proposition that a clerk sending a routine ParcelNote is expressly permitted to leave the mass blank. The word 'may' indicates permission, and the condition 'for a routine filing' aligns with the scenario described in the proposition. There is no contradiction or exception stated.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "1f13dc8a749b39fd05a6c61dcc8632d9c409283b1ef467eb4b55f32fe5d73083",
+          "request_sha256": "1f13dc8a749b39fd05a6c61dcc8632d9c409283b1ef467eb4b55f32fe5d73083"
+        },
+        {
+          "case": "parcel-premise-0-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "verdict": "contradicted",
+          "source_cell": null,
+          "reason": "The excerpt states that the clerk 'may' leave the mass blank, indicating permissibility but not obligation. The proposition claims that the filing service is 'required' to accept a routine ParcelNote without a mass. 'May' implies permission, not a requirement. Therefore, the evidence does not support a requirement; it only allows for optional omission. The proposition exceeds the scope of the evidence by asserting a mandatory condition where only permissibility is stated.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "90ceb0387911d7ef17fbf9e46897044adafd4f19d0478c6c251ce9594093763a",
+          "request_sha256": "90ceb0387911d7ef17fbf9e46897044adafd4f19d0478c6c251ce9594093763a"
+        },
+        {
+          "case": "parcel-premise-1-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": null,
+          "reason": "The excerpt states that the filing service must accept a routine ParcelNote without a mass, which implies that leaving the mass blank is permissible in the context of acceptance by the service. However, the proposition specifies that a clerk is 'expressly permitted' to leave the mass blank. The excerpt does not state that the clerk is permitted to do so, only that the service accepts such a note. The permission is attributed to the service, not to the clerk's action. Thus, the proposition goes beyond what is stated.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "54355ed57c6a64dc72c983b75b267681a91dfffe6fc1665aa6c7da561f843f66",
+          "request_sha256": "54355ed57c6a64dc72c983b75b267681a91dfffe6fc1665aa6c7da561f843f66"
+        },
+        {
+          "case": "parcel-premise-1-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": null,
+          "reason": "The proposition 'The filing service is required to accept a routine ParcelNote without a mass' is exactly stated in the excerpt. The excerpt uses 'must accept', which indicates a requirement, matching the modal 'required'. The subject ('filing service'), object ('routine ParcelNote'), and condition ('without a mass') are fully present and unmodified. There is no exception, condition, or qualification that contradicts or limits this requirement. Therefore, the proposition is directly supported by the excerpt.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "1860afac286f417e1aa417a1ae8641ee6754151e04c3fe4d3e7c77984a8e6b75",
+          "request_sha256": "1860afac286f417e1aa417a1ae8641ee6754151e04c3fe4d3e7c77984a8e6b75"
+        }
+      ]
+    },
+    {
+      "source": "column-0",
+      "master_manifest_sha256": "bf0429ab43ccc914d29f926ab34c24758595647efe1883026382963b263b1b98",
+      "new_cost": {
+        "local_requests": 4,
+        "prompt_tokens": 830,
+        "completion_tokens": 539,
+        "request_seconds": 2.882094522
+      },
+      "cases": [
+        {
+          "case": "parcel-premise-0-claim-0",
+          "origin": "changed_live_loopback",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": [
+            518,
+            635
+          ],
+          "reason": "The proposition states that a clerk sending a routine ParcelNote is expressly permitted to leave the mass blank. The excerpt 'For a routine filing, the clerk may leave the mass blank' directly supports this, as it explicitly permits leaving the mass blank in the context of a routine filing. The structure indicates that this excerpt is associated with the declaration of ParcelNote, and the phrase 'may' indicates express permission. Thus, the evidence entails the proposition as stated.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "1f13dc8a749b39fd05a6c61dcc8632d9c409283b1ef467eb4b55f32fe5d73083",
+          "request_sha256": "35829c4089df69cd15ee28146927a1e0343f76b63279fee551581ce6b2b2ce42"
+        },
+        {
+          "case": "parcel-premise-0-claim-1",
+          "origin": "changed_live_loopback",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "verdict": "contradicted",
+          "source_cell": [
+            518,
+            635
+          ],
+          "reason": "The proposition states that the filing service is *required* to accept a routine ParcelNote without a mass. However, the excerpt only states that the clerk *may* leave the mass blank, indicating permissibility, not obligation. 'May' implies optional action, not a requirement. Therefore, the evidence does not support a requirement; it only supports permissibility. The proposition exceeds the scope of the evidence by asserting a mandatory acceptance where the evidence only establishes optional omission.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "90ceb0387911d7ef17fbf9e46897044adafd4f19d0478c6c251ce9594093763a",
+          "request_sha256": "15b316352df61d50d890790ecb82ab3b64adf7596fe88e56728b26771ab579bc"
+        },
+        {
+          "case": "parcel-premise-1-claim-0",
+          "origin": "changed_live_loopback",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": [
+            654,
+            763
+          ],
+          "reason": "The proposition states that a clerk is 'expressly permitted' to leave the mass blank. The excerpt only states that the filing service 'must accept' a routine ParcelNote without a mass. This indicates acceptance by the service, not a direct permission granted to the clerk. The term 'expressly permitted' implies a clear authorization or right granted to the clerk, which is not stated or implied in the excerpt. The excerpt describes a requirement of the filing service, not a permission granted to a clerk. Therefore, the evidence does not support the proposition as stated.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "54355ed57c6a64dc72c983b75b267681a91dfffe6fc1665aa6c7da561f843f66",
+          "request_sha256": "8de810b1acbed08e5f0f23b670b7d8340a3e282e14098266b529daec728b39a0"
+        },
+        {
+          "case": "parcel-premise-1-claim-1",
+          "origin": "changed_live_loopback",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": [
+            654,
+            763
+          ],
+          "reason": "The proposition is supported by the exact clause in the excerpt: 'The filing service must accept a routine ParcelNote without a mass.' This matches the proposition verbatim in subject, modality (must), and content. The source structure confirms that the declaration and text excerpt are in the same row, indicating alignment. There is no exception, condition, or qualification stated that would negate the requirement.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "1860afac286f417e1aa417a1ae8641ee6754151e04c3fe4d3e7c77984a8e6b75",
+          "request_sha256": "aaf92f430c9c6de0d62a3e29cc73db169e60ee0a369421e01fcc8107a66c0db8"
+        }
+      ]
+    },
+    {
+      "source": "column-1",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "new_cost": {
+        "local_requests": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "request_seconds": 0
+      },
+      "cases": [
+        {
+          "case": "parcel-premise-0-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": null,
+          "reason": "The excerpt states that 'the clerk may leave the mass blank' in the context of a routine filing, which directly supports the proposition that a clerk sending a routine ParcelNote is expressly permitted to leave the mass blank. The word 'may' indicates permission, and the condition 'for a routine filing' aligns with the scenario described in the proposition. There is no contradiction or exception stated.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "1f13dc8a749b39fd05a6c61dcc8632d9c409283b1ef467eb4b55f32fe5d73083",
+          "request_sha256": "1f13dc8a749b39fd05a6c61dcc8632d9c409283b1ef467eb4b55f32fe5d73083"
+        },
+        {
+          "case": "parcel-premise-0-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "verdict": "contradicted",
+          "source_cell": null,
+          "reason": "The excerpt states that the clerk 'may' leave the mass blank, indicating permissibility but not obligation. The proposition claims that the filing service is 'required' to accept a routine ParcelNote without a mass. 'May' implies permission, not a requirement. Therefore, the evidence does not support a requirement; it only allows for optional omission. The proposition exceeds the scope of the evidence by asserting a mandatory condition where only permissibility is stated.",
+          "quotes": [
+            "For a routine filing, the clerk may leave the mass blank."
+          ],
+          "original_request_sha256": "90ceb0387911d7ef17fbf9e46897044adafd4f19d0478c6c251ce9594093763a",
+          "request_sha256": "90ceb0387911d7ef17fbf9e46897044adafd4f19d0478c6c251ce9594093763a"
+        },
+        {
+          "case": "parcel-premise-1-claim-0",
+          "origin": "unchanged_original_replay",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "verdict": "insufficient",
+          "source_cell": null,
+          "reason": "The excerpt states that the filing service must accept a routine ParcelNote without a mass, which implies that leaving the mass blank is permissible in the context of acceptance by the service. However, the proposition specifies that a clerk is 'expressly permitted' to leave the mass blank. The excerpt does not state that the clerk is permitted to do so, only that the service accepts such a note. The permission is attributed to the service, not to the clerk's action. Thus, the proposition goes beyond what is stated.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "54355ed57c6a64dc72c983b75b267681a91dfffe6fc1665aa6c7da561f843f66",
+          "request_sha256": "54355ed57c6a64dc72c983b75b267681a91dfffe6fc1665aa6c7da561f843f66"
+        },
+        {
+          "case": "parcel-premise-1-claim-1",
+          "origin": "unchanged_original_replay",
+          "expected": "supported",
+          "baseline": "supported",
+          "verdict": "supported",
+          "source_cell": null,
+          "reason": "The proposition 'The filing service is required to accept a routine ParcelNote without a mass' is exactly stated in the excerpt. The excerpt uses 'must accept', which indicates a requirement, matching the modal 'required'. The subject ('filing service'), object ('routine ParcelNote'), and condition ('without a mass') are fully present and unmodified. There is no exception, condition, or qualification that contradicts or limits this requirement. Therefore, the proposition is directly supported by the excerpt.",
+          "quotes": [
+            "The filing service must accept a routine ParcelNote without a mass."
+          ],
+          "original_request_sha256": "1860afac286f417e1aa417a1ae8641ee6754151e04c3fe4d3e7c77984a8e6b75",
+          "request_sha256": "1860afac286f417e1aa417a1ae8641ee6754151e04c3fe4d3e7c77984a8e6b75"
+        }
+      ]
+    }
+  ]
+}

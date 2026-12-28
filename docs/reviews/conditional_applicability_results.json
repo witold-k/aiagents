@@ -1,0 +1,556 @@
+{
+  "reference": "85edc7c",
+  "source": "original stored entity registries and matched field receipts",
+  "histories": [
+    {
+      "history": "current-field-fresh",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "b8c5fef27fa89c21fe7052755880ceff266a518054257d79857210fc1b84e6d4",
+      "registry_audit_sha256": "722e69df10317d7159544471b5d840ed56efbc7a3cfa56859a9eca3664efa2dc",
+      "staged_assertions": 479,
+      "declarations": 126,
+      "entities": 125,
+      "retrieval": {
+        "conflicting_proposals": 56,
+        "incompatible_scope": 101,
+        "invalid_evidence": 17,
+        "missing_owner_mention": 92,
+        "retrieved": 15,
+        "ungrounded_owner_mention": 15
+      },
+      "reviews": {
+        "accepted": 4,
+        "invalid_evidence": 8,
+        "invalid_response": 3
+      },
+      "unresolved_associations": {
+        "conflicting_applicability": 2,
+        "invalid_or_unregistered_declaration": 279,
+        "no_supported_scope_proposal": 8
+      }
+    },
+    {
+      "history": "native",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "8f505f8a7afb647a8466eef573ecd1c42109e78e2a4a652f1f12bf5335c2476a",
+      "registry_audit_sha256": "82c30694d1026aaa5cd16458901ae31bdab03957b6ba82eca61a0e01a6cae15e",
+      "staged_assertions": 482,
+      "declarations": 116,
+      "entities": 115,
+      "retrieval": {
+        "conflicting_proposals": 53,
+        "incompatible_scope": 94,
+        "invalid_evidence": 12,
+        "missing_owner_mention": 72,
+        "retrieved": 9,
+        "ungrounded_owner_mention": 17
+      },
+      "reviews": {
+        "accepted": 4,
+        "invalid_evidence": 5
+      },
+      "unresolved_associations": {
+        "conflicting_applicability": 4,
+        "invalid_or_unregistered_declaration": 220,
+        "no_supported_scope_proposal": 62
+      }
+    },
+    {
+      "history": "parcel-exact",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "checkpoint_sha256": "1154b909ddf5c56df2c4971ad09950ba05cfc68ac8c8d506b8b92e18450f8061",
+      "registry_audit_sha256": "3d97b0e102b8a5d23673ab568491ea20525a80b023cf38f7c3ad9214ff636329",
+      "staged_assertions": 13,
+      "declarations": 0,
+      "entities": 0,
+      "retrieval": {
+        "conflicting_proposals": 1,
+        "missing_owner_mention": 7
+      },
+      "reviews": {},
+      "unresolved_associations": {
+        "conflicting_applicability": 2,
+        "invalid_or_unregistered_declaration": 4,
+        "no_supported_scope_proposal": 1,
+        "unbound_entity_applicability": 3
+      }
+    }
+  ],
+  "field_review_counts": {
+    "all": 15,
+    "parsed": 12,
+    "only_offered_id_selected": 12,
+    "separate_owner_quote": 0,
+    "unique_quote_contains_mention": 4,
+    "unique_quote_excludes_mention": 7,
+    "no_exact_original_quote": 1,
+    "duplicate_original_quotes": 0,
+    "explicit_abstention": 0,
+    "malformed_response": 3
+  },
+  "field_rows": [
+    {
+      "turn": 161,
+      "staged": "staged:window-9-candidate-11:0",
+      "review_outcome": "accepted",
+      "citation": [
+        70204,
+        70764
+      ],
+      "returned_declarations": [
+        70212
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            70212
+          ],
+          "inside_selected_quote": true,
+          "registered_cell": 70212,
+          "span": [
+            70212,
+            70213
+          ],
+          "text": "F"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          70204,
+          70764
+        ]
+      ],
+      "request_sha256": "8ec0226b36c98af53ebe6cbb1d4e0807a9270c09fdef724255375bc6d8a0c27c",
+      "reply_sha256": "7d46aefa37b1fac62922c348a36d6827d8a422522bf1b4176d69ec59a524e000",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 162,
+      "staged": "staged:window-9-candidate-12:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        70851,
+        71245
+      ],
+      "returned_declarations": [
+        70784
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            70784
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": 70784,
+          "span": [
+            70784,
+            70785
+          ],
+          "text": "G"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          70859,
+          71217
+        ]
+      ],
+      "request_sha256": "7f2ea801979a61fed32bf05d4c01cb8a00acaa9cd040827117a1872a4ee6736e",
+      "reply_sha256": "92dea938f8b6d991aa5fb1a14e9ad8a411fb57fa952dff428d689194986ec116",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 163,
+      "staged": "staged:window-9-candidate-13:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        71453,
+        71547
+      ],
+      "returned_declarations": [
+        70784
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            70784
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": 70784,
+          "span": [
+            70784,
+            70785
+          ],
+          "text": "G"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          71453,
+          71547
+        ]
+      ],
+      "request_sha256": "afc2ed01bef830cdaee500f18395a53f283c8314c5ddbcd9cf3b7cc9167fac97",
+      "reply_sha256": "247bf361c2d27062c748c6496898c305e446f6835468854b6e808f6177a190ad",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 164,
+      "staged": "staged:window-11-candidate-9:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        83544,
+        84039
+      ],
+      "returned_declarations": [
+        83564
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            83564
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": null,
+          "span": [
+            83564,
+            83565
+          ],
+          "text": "S"
+        }
+      ],
+      "returned_proof_original_spans": [],
+      "request_sha256": "2bd973ae43201abdf65f5a238895d8ca577602810c674f1fa3ee094c9dc3ed08",
+      "reply_sha256": "3ca260f6080d9cc286d992cbdcec056247bd6bd79317566c3655753385775b3d",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 165,
+      "staged": "staged:window-11-candidate-13:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        86497,
+        86834
+      ],
+      "returned_declarations": [
+        86518
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            86518
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": null,
+          "span": [
+            86518,
+            86519
+          ],
+          "text": "W"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          86528,
+          86655
+        ]
+      ],
+      "request_sha256": "676fec538c0d70790e327bf98510561fbb8987203f6bc2fe31531e9bef98b69c",
+      "reply_sha256": "589ee171161c1f9fa328f51c0191184ddc4c499d34fc06bfb4e29973ab09b1ae",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 166,
+      "staged": "staged:window-15-candidate-0:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        107282,
+        110048
+      ],
+      "returned_declarations": [
+        106731
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            106731
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": 106731,
+          "span": [
+            106731,
+            106732
+          ],
+          "text": "g"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          109373,
+          109402
+        ]
+      ],
+      "request_sha256": "919189d0ba420b81e213bf3d10920f190f3a1010b9064a317e97077ae50ccc32",
+      "reply_sha256": "f12491c99c0cd263ee2537e70cfddb36ea993cbb1cc24920f583f3595d618223",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 167,
+      "staged": "staged:window-15-candidate-1:0",
+      "review_outcome": "invalid_response",
+      "request_sha256": "c169afd04acb229a1cada98db73e489fb768be905db2c9dff914062e3ff856d5",
+      "reply_sha256": "3e24451a29c345a69ffbab11ca0b4373af814cf2886cbc7583b708c6ebb9b6cc",
+      "finish_reason": "length"
+    },
+    {
+      "turn": 168,
+      "staged": "staged:window-15-candidate-2:0",
+      "review_outcome": "invalid_response",
+      "request_sha256": "8f69cff8f28c520b166c4e1bdce439ad237daf670b5682ee2fdfb82592de9962",
+      "reply_sha256": "52b55d33b64827f4871321ce2ca86250d5a3b267deb66da98a1d573579dbf4b7",
+      "finish_reason": "length"
+    },
+    {
+      "turn": 169,
+      "staged": "staged:window-16-candidate-8:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        120689,
+        121799
+      ],
+      "returned_declarations": [
+        120709
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            120709
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": 120709,
+          "span": [
+            120709,
+            120710
+          ],
+          "text": "w"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          120719,
+          121190
+        ]
+      ],
+      "request_sha256": "3b3ae3b37c029716b0419cdfae2b90aa17b5ac759434c4a6b3d8bd606afb1f99",
+      "reply_sha256": "f32bc4abf90e73246dc86ad9396681a3e67bb6babc13aba50b249cd4c768d54c",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 170,
+      "staged": "staged:window-16-candidate-11:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        123944,
+        124748
+      ],
+      "returned_declarations": [
+        123964
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            123964
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": null,
+          "span": [
+            123964,
+            123965
+          ],
+          "text": "y"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          123974,
+          124608
+        ]
+      ],
+      "request_sha256": "cdf7f8886d4bb66aec4d3c3b3fa58be55071c398bcb0e204eaf1c480191ef506",
+      "reply_sha256": "fa7562ca3429fef72213326d6973c7e01546d48bfc096e433366f74c1ce1c2d4",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 171,
+      "staged": "staged:coverage-window-9-candidate-9:0",
+      "review_outcome": "accepted",
+      "citation": [
+        69851,
+        69905
+      ],
+      "returned_declarations": [
+        69859
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            69859
+          ],
+          "inside_selected_quote": true,
+          "registered_cell": null,
+          "span": [
+            69859,
+            69860
+          ],
+          "text": "D"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          69851,
+          69905
+        ]
+      ],
+      "request_sha256": "ae5b9f79a0c26e5a287ef78d7b998de7a72b9cd6097b6a704f96f35b81cf932f",
+      "reply_sha256": "0b638827031fc7d5c7bc7cf1126d6828faf3a0aebef5aa18dfbc920b57ae7471",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 172,
+      "staged": "staged:coverage-window-11-candidate-5:0",
+      "review_outcome": "invalid_evidence",
+      "citation": [
+        80813,
+        81042
+      ],
+      "returned_declarations": [
+        80403
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            80403
+          ],
+          "inside_selected_quote": false,
+          "registered_cell": 80403,
+          "span": [
+            80403,
+            80404
+          ],
+          "text": "P"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          80821,
+          81014
+        ]
+      ],
+      "request_sha256": "962f091c642df2fd27cbdf6db2413a6498b170d61d2be9db7e19b42d83d4b3c8",
+      "reply_sha256": "5d5a545803d53b04dae09fbf3ce7ffcb29eda6d43d1ce82067537be9e832a452",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 173,
+      "staged": "staged:coverage-window-20-candidate-1:0",
+      "review_outcome": "invalid_response",
+      "request_sha256": "c3294a837515bc2b0342b4125543afea13d3aefa7cfa555f650d2bea781aabd2",
+      "reply_sha256": "6e2c621124030353036fc24d7c46326dd0aae8cf8f025745c91c2bbcafcd8618",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 174,
+      "staged": "staged:coverage-window-20-candidate-2:0",
+      "review_outcome": "accepted",
+      "citation": [
+        145696,
+        145799
+      ],
+      "returned_declarations": [
+        145709
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            145709
+          ],
+          "inside_selected_quote": true,
+          "registered_cell": null,
+          "span": [
+            145709,
+            145727
+          ],
+          "text": "Transmit frequency"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          145696,
+          145798
+        ]
+      ],
+      "request_sha256": "3ecdec8dc598c1ea44f23fdad9c520893207e248df14ab04cff2e9161ffeff96",
+      "reply_sha256": "6056cc721271ff88c691b3813ff786021ea3fbd5ae4ee1fb6f0fb448bd927091",
+      "finish_reason": "stop"
+    },
+    {
+      "turn": 175,
+      "staged": "staged:coverage-window-20-candidate-5:0",
+      "review_outcome": "accepted",
+      "citation": [
+        146103,
+        146176
+      ],
+      "returned_declarations": [
+        146129
+      ],
+      "separate_owner_quote": null,
+      "mentions": [
+        {
+          "declarations": [
+            146129
+          ],
+          "inside_selected_quote": true,
+          "registered_cell": null,
+          "span": [
+            146129,
+            146151
+          ],
+          "text": "vendor-specific string"
+        }
+      ],
+      "returned_proof_original_spans": [
+        [
+          146103,
+          146175
+        ]
+      ],
+      "request_sha256": "c5323c487f700add9da068a913d60a73d9f9fff1794997021c6a3d5b850b2f21",
+      "reply_sha256": "0b512f505ac954699ccf4245e61a41f542f021d3c3725d182d583299305677ed",
+      "finish_reason": "stop"
+    }
+  ],
+  "interpretation_limit": "Only the original source establishes the field meaning. The offered owner and the returned quote can both match while a different part of a compound assertion is unsupported.",
+  "independently_checked_counterexample": {
+    "turn": 165,
+    "owner": "W",
+    "citation": [
+      86497,
+      86834
+    ],
+    "claim": "minimum value of 1",
+    "source": "One minimum operand is in the count cell. The interval cell gives its type and unit, and the same row explicitly defines zero.",
+    "assessment": "Adding the owner mention could not justify this claimed numeric minimum."
+  }
+}

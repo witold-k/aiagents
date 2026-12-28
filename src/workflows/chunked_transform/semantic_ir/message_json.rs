@@ -233,7 +233,7 @@ impl SemanticIr {
             .filter(|name| !name.is_empty())
             .min();
         let filename = message_filename(name, identity);
-        let message = json!({
+        let mut message = json!({
             "schema_version": 1,
             "id": identity,
             "document": self.document,
@@ -242,6 +242,14 @@ impl SemanticIr {
             "graph": { "nodes": nodes, "edges": edges },
             "shared_ir": "semantic-ir.json",
         });
+        if let Some(reviews) = self
+            .position_reviews
+            .as_ref()
+            .and_then(|set| set.for_owner(identity))
+        {
+            message["schema_version"] = json!(2);
+            message["position_reviews"] = reviews;
+        }
         (filename, message)
     }
 }

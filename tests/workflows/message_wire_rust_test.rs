@@ -101,6 +101,7 @@ fn fixture(values: &[ValueType], minimum: usize) -> (SemanticIr, String) {
         },
     );
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: TEXT_CODEC_SCHEMA_VERSION,
         document: Document {
             name: "gauge.md".into(),

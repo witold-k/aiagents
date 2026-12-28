@@ -1,0 +1,20 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {"id":"partial","claim":"For outgoing w, applying Doppler compensation requires the sender to supply the time operand.","spans":[{"start":120689,"end":122594}],"expected":"supported"},
+    {"id":"otherwise","claim":"When Doppler compensation is inactive, the sender is forbidden to include a time in w.","spans":[{"start":120689,"end":122594}],"expected":"insufficient"},
+    {"id":"missing-clause","claim":"Applying Doppler compensation requires the sender to supply the time operand in w.","spans":[{"start":120689,"end":121799}],"expected":"insufficient"},
+    {"id":"zero-omission","claim":"Sending w with a supplied time of zero counts as omitting time, so all following operands must be omitted.","spans":[{"start":120689,"end":122594}],"expected":"insufficient"},
+    {"id":"suffix","claim":"An outgoing w with no time may nevertheless include a later positional value.","spans":[{"start":120689,"end":122594}],"expected":"contradicted"},
+    {"id":"sender-receiver","claim":"The receiver must discard every w with no time.","spans":[{"start":120689,"end":122594}],"expected":"insufficient"},
+    {"id":"other-owner","claim":"Doppler compensation requires the modem to supply the optional named epoch key of uppercase W.","spans":[{"start":86497,"end":87467},{"start":120689,"end":122594}],"expected":"insufficient"},
+    {"id":"voucher","claim":"Reconciliation requires the supplier to include its voucher in LedgerEntry.","synthetic":"LedgerEntry is filed by the supplier. Reconciliation cannot proceed without its voucher. A supplier who knows no amount should enter a zero credit. A recipient can accept an abbreviated line.","spans":[],"expected":"supported"},
+    {"id":"voucher-unknown","claim":"Outside reconciliation the supplier may always leave the voucher blank.","synthetic":"LedgerEntry is filed by the supplier. Reconciliation cannot proceed without its voucher. A recipient can accept an abbreviated line.","spans":[],"expected":"insufficient"},
+    {"id":"witness-absent","claim":"The specimen identifier must be supplied for blind review in Intake.","synthetic":"Intake and INTAKE use the same label, specimen identifier. One panel makes the identifier compulsory during blind review. The other prohibits it. The panel titles are missing.","spans":[],"expected":"insufficient"},
+    {"id":"weak","claim":"The intake clerk must always supply the specimen identifier for blind review.","synthetic":"In a blind review the intake clerk is encouraged to include a specimen identifier; the clerk may submit an anonymous form.","spans":[],"expected":"contradicted"},
+    {"id":"active-panel","claim":"In the upper Intake panel the clerk must include the specimen identifier for blind review.","synthetic":"Clinic intake form. Upper panel — Intake. A blind review requires a specimen identifier here. Outside that review the field may be left blank. Lower panel — INTAKE. During a blind review a specimen identifier shall never be entered here.","spans":[],"expected":"supported"},
+    {"id":"inactive-forbidden","claim":"The same identifier is permitted when review is inactive.","synthetic":"The specimen identifier belongs to the lower panel. It is compulsory while review is active and prohibited at all other times.","spans":[],"expected":"contradicted"},
+    {"id":"shared-direction","claim":"The clause about omission at the beginning or middle explicitly requires receivers to reject such input.","spans":[{"start":65070,"end":65641}],"expected":"insufficient"},
+    {"id":"shared-absent","claim":"For outgoing r, the sender may leave out frequency at the beginning and send only the reference target B.","spans":[{"start":65070,"end":65641},{"start":114703,"end":114937}],"expected":"contradicted"}
+  ]
+}

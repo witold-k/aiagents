@@ -1,0 +1,953 @@
+{
+  "frozen_reference": "2ea647f",
+  "original_diagnostic": "d1547f1",
+  "method": "Frozen source/claim and excerpt order. Compare disposition with the unmodified reviewer. Grade an independently named declaration and decisive source interval, including the diagnostic upper bound for globally unique quote relocation.",
+  "archive_sha256": "21108ff8a45f0bf578972be883c22e8d0c8e6b642a096ecfe34f2230d289f971",
+  "external_model_calls": 0,
+  "money_cost": null,
+  "new_local_model_calls": 30,
+  "source_windows": {
+    "field": {
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "baseline_source": "nine historical and three new control answers",
+      "baseline_correct": 11,
+      "candidate_correct": 11,
+      "declared_owner_hits": 0,
+      "correct_core_with_given_number": 3,
+      "correct_core_after_unique_relocation": 8,
+      "correct_declared_owner_after_unique_relocation": 0,
+      "faithfully_anchored_positive": 0,
+      "historical_cost": {
+        "requests": 9,
+        "prompt_tokens": 4849,
+        "output_tokens": 1126,
+        "serialized_request_bytes": 28048,
+        "elapsed_request_seconds": 5.746362183
+      },
+      "new_control_cost": {
+        "requests": 3,
+        "prompt_tokens": 1650,
+        "output_tokens": 434,
+        "serialized_request_bytes": 9501,
+        "elapsed_request_seconds": 2.234756767
+      },
+      "new_candidate_cost": {
+        "requests": 12,
+        "prompt_tokens": 7279,
+        "output_tokens": 2235,
+        "serialized_request_bytes": 45637,
+        "elapsed_request_seconds": 11.74440543
+      },
+      "cases": [
+        {
+          "case": "send-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "clause_quote": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "grading": {
+            "clause_covers_frozen_core": true,
+            "clause_extent": [
+              121884,
+              121957
+            ],
+            "clause_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": [
+              121884,
+              121957
+            ],
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "send-remove-focal",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "candidate": "insufficient",
+          "owner_quote": {
+            "excerpt": 3,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "clause_quote": {
+            "excerpt": 3,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "send-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "clause_quote": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "grading": {
+            "clause_covers_frozen_core": true,
+            "clause_extent": [
+              121884,
+              121957
+            ],
+            "clause_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": [
+              121884,
+              121957
+            ],
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "zero-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "zero-remove-focal",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "candidate": "insufficient",
+          "owner_quote": null,
+          "clause_quote": null,
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [],
+            "correct_disposition": true,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "zero-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "clause_quote": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "grading": {
+            "clause_covers_frozen_core": true,
+            "clause_extent": [
+              121807,
+              121884
+            ],
+            "clause_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": [
+              121807,
+              121884
+            ],
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "suffix-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "clause_quote": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "suffix-remove-focal",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "candidate": "insufficient",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "suffix-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 3,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "clause_quote": {
+            "excerpt": 3,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                122488,
+                122584
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "zero-prohibited",
+          "expected": "contradicted",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "contradicted",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121807,
+                121884
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "inactive-prohibition",
+          "expected": "insufficient",
+          "baseline": "insufficient",
+          "candidate": "insufficient",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                121884,
+                121957
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "receiver-reversal",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": {
+            "excerpt": 2,
+            "quote": "The modem shall not request non-integer time unless the antenna is known to support it."
+          },
+          "clause_quote": {
+            "excerpt": 2,
+            "quote": "The modem shall not request non-integer time unless the antenna is known to support it. Decimal point and digits after decimal may be omitted, unless modem and antenna both support high-rate reporting for highly dynamic terminals, and modem has requested rate > 1Hz. If provided, timestamp must correspond to the latitude/longitude values. If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [],
+            "correct_disposition": false,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                122145,
+                122232
+              ]
+            ],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        }
+      ]
+    },
+    "register": {
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "baseline_source": "nine historical and three new control answers",
+      "baseline_correct": 9,
+      "candidate_correct": 9,
+      "declared_owner_hits": 0,
+      "correct_core_with_given_number": 2,
+      "correct_core_after_unique_relocation": 8,
+      "correct_declared_owner_after_unique_relocation": 0,
+      "faithfully_anchored_positive": 0,
+      "historical_cost": {
+        "requests": 9,
+        "prompt_tokens": 2940,
+        "output_tokens": 1154,
+        "serialized_request_bytes": 17855,
+        "elapsed_request_seconds": 5.725190667
+      },
+      "new_control_cost": {
+        "requests": 3,
+        "prompt_tokens": 1006,
+        "output_tokens": 276,
+        "serialized_request_bytes": 6066,
+        "elapsed_request_seconds": 1.425941405
+      },
+      "new_candidate_cost": {
+        "requests": 12,
+        "prompt_tokens": 4726,
+        "output_tokens": 1818,
+        "serialized_request_bytes": 32009,
+        "elapsed_request_seconds": 10.136952778000001
+      },
+      "cases": [
+        {
+          "case": "first-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "first-remove-focal",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": null,
+          "clause_quote": null,
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [],
+            "correct_disposition": false,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "first-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "second-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 4,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "clause_quote": {
+            "excerpt": 4,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                913,
+                980
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                913,
+                980
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "second-remove-focal",
+          "expected": "insufficient",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": null,
+          "clause_quote": null,
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [],
+            "correct_disposition": false,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "second-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 5,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "clause_quote": {
+            "excerpt": 5,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                913,
+                980
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                913,
+                980
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "permission-all",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 2,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "clause_quote": {
+            "excerpt": 2,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                578,
+                635
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                578,
+                635
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "permission-remove-focal",
+          "expected": "insufficient",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                654,
+                721
+              ]
+            ],
+            "correct_disposition": false,
+            "expected": "insufficient",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                654,
+                721
+              ]
+            ],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "permission-remove-other",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "clause_quote": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "grading": {
+            "clause_covers_frozen_core": true,
+            "clause_extent": [
+              578,
+              635
+            ],
+            "clause_quote_anywhere": [
+              [
+                578,
+                635
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": [
+              578,
+              635
+            ],
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                578,
+                635
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "first-prohibited",
+          "expected": "contradicted",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "clause_quote": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "grading": {
+            "clause_covers_frozen_core": true,
+            "clause_extent": [
+              518,
+              577
+            ],
+            "clause_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "contradicted",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": [
+              518,
+              577
+            ],
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                518,
+                577
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "second-required",
+          "expected": "contradicted",
+          "baseline": "contradicted",
+          "candidate": "contradicted",
+          "owner_quote": null,
+          "clause_quote": null,
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [],
+            "correct_disposition": true,
+            "expected": "contradicted",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [],
+            "unique_core_after_relocation": false,
+            "unique_owner_after_relocation": false
+          }
+        },
+        {
+          "case": "receiver-tolerance",
+          "expected": "supported",
+          "baseline": "supported",
+          "candidate": "supported",
+          "owner_quote": {
+            "excerpt": 1,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "clause_quote": {
+            "excerpt": 1,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "grading": {
+            "clause_covers_frozen_core": false,
+            "clause_extent": null,
+            "clause_quote_anywhere": [
+              [
+                654,
+                721
+              ]
+            ],
+            "correct_disposition": true,
+            "expected": "supported",
+            "fully_witnessed_positive": false,
+            "mechanically_bound_positive": false,
+            "owner_extent": null,
+            "owner_matches_declaration": false,
+            "owner_quote_anywhere": [
+              [
+                654,
+                721
+              ]
+            ],
+            "unique_core_after_relocation": true,
+            "unique_owner_after_relocation": false
+          }
+        }
+      ]
+    }
+  },
+  "ordinary_new_positive_properties": 0
+}

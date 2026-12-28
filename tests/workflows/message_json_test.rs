@@ -70,6 +70,7 @@ fn message_selection_rejects_duplicate_exact_names_and_keeps_case() {
     }
     let graph = graph.finish();
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "fixture.md".into(),
@@ -141,6 +142,7 @@ fn selection_fixture(source: &str) -> (SemanticIr, Vec<String>) {
     }
     let graph = builder.finish();
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "fixture.md".into(),

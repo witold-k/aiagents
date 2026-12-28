@@ -19,6 +19,7 @@ fn structural_fixture() -> SemanticIr {
     let mut builder = Builder::default();
     builder.structure(&structure, &tables, SOURCE).unwrap();
     SemanticIr {
+        position_reviews: None,
         schema_version: SCHEMA_VERSION,
         document: Document {
             name: "reservoirs.md".into(),

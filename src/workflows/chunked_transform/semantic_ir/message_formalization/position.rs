@@ -20,6 +20,197 @@ pub(in super::super) struct PositionTask {
     pub(in super::super) measured_prefix: bool,
 }
 
+/// One completed wide positional review. The normalized proposal is replayed
+/// through the same source-bound field parser by standalone consumers.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in crate::workflows::chunked_transform) struct Assessment {
+    position: usize,
+    proposal: Field,
+    #[serde(deserialize_with = "numbered_evidence")]
+    numbered_evidence: BTreeMap<usize, String>,
+    reply: String,
+    inference_profile: String,
+    binding: String,
+}
+
+fn numbered_evidence<'de, D: serde::Deserializer<'de>>(
+    input: D,
+) -> Result<BTreeMap<usize, String>, D::Error> {
+    let values: BTreeMap<String, String> = unique_records(input)?;
+    values
+        .into_iter()
+        .map(|(key, value)| {
+            let index = key
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n > 0 && n.to_string() == key)
+                .ok_or_else(|| {
+                    serde::de::Error::custom("expected a canonical one-based excerpt number")
+                })?;
+            Ok((index, value))
+        })
+        .collect()
+}
+
+impl Assessment {
+    fn binding(&self, subject: &str, task: &PositionTask, context: &str) -> String {
+        extraction_fingerprint(
+            context,
+            &[
+                WIDE_REVIEW,
+                subject,
+                &serde_json::json!(task.scope).to_string(),
+                &self.inference_profile,
+                &self.reply,
+            ],
+        )
+    }
+
+    fn decision(&self) -> Option<Entailment> {
+        serde_json::from_str(&strip_code_fences(&self.reply)).ok()
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in super::super) struct ReviewSet {
+    strategy: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    component_schema_version: Option<u32>,
+    #[serde(deserialize_with = "unique_records")]
+    owners: BTreeMap<String, Vec<Assessment>>,
+    fingerprint: String,
+}
+
+impl ReviewSet {
+    const STRATEGY: &str = "wide_outgoing_positional_field_v1";
+
+    pub(in super::super) fn for_owner(&self, identity: &str) -> Option<serde_json::Value> {
+        self.component_schema_version?;
+        let decisions = self.owners.get(identity)?;
+        Some(
+            serde_json::json!({"strategy":self.strategy,"source":"source.json","decisions":decisions}),
+        )
+    }
+
+    fn fingerprint(owners: &BTreeMap<String, Vec<Assessment>>, source: &str) -> String {
+        let decisions: BTreeMap<_, Vec<_>> = owners
+            .iter()
+            .map(|(owner, assessments)| (owner, assessments.iter().map(|a| &a.binding).collect()))
+            .collect();
+        extraction_fingerprint(
+            source,
+            &[Self::STRATEGY, &serde_json::json!(decisions).to_string()],
+        )
+    }
+
+    pub(in super::super) fn new(
+        owners: BTreeMap<String, Vec<Assessment>>,
+        source: &str,
+    ) -> Option<Self> {
+        (!owners.is_empty()).then(|| Self {
+            strategy: Self::STRATEGY.into(),
+            component_schema_version: Some(2),
+            fingerprint: Self::fingerprint(&owners, source),
+            owners,
+        })
+    }
+
+    pub(in super::super) fn validate(&self, ir: &SemanticIr, source: &str) -> Result<(), String> {
+        if self.owners.is_empty()
+            || self
+                .component_schema_version
+                .is_some_and(|version| version != 2)
+            || self.strategy != Self::STRATEGY
+            || self.fingerprint != Self::fingerprint(&self.owners, &ir.document.source_fingerprint)
+        {
+            return Err("Invalid positional review set".into());
+        }
+        for (entity, assessments) in &self.owners {
+            let offer = Offer::new(ir, entity, source)
+                .filter(|_| !assessments.is_empty())
+                .ok_or_else(|| {
+                    format!("Missing positional review owner or decisions for {entity}")
+                })?;
+            offer.validate_position_reviews(assessments, &ir.message_semantics)?;
+        }
+        Ok(())
+    }
+}
+
+impl PositionTask {
+    fn review_context(&self, field: &Field) -> String {
+        format!(
+            "{}\nProposed field: {}",
+            self.context,
+            serde_json::json!(field)
+        )
+    }
+
+    fn numbered_evidence(&self, offer: &Offer<'_>) -> BTreeMap<usize, String> {
+        offer
+            .ordered()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, (id, _))| self.scope.contains(*id))
+            .map(|(i, (id, _))| (i + 1, id.to_owned()))
+            .collect()
+    }
+}
+
+impl Review {
+    /// Refinements may reconstruct an entire review while changing a single
+    /// field. Keep a decision only while its operative occurrence and slot
+    /// are unchanged. A new review of that slot supersedes it.
+    pub(in super::super) fn retain_position_reviews(&mut self, prior: &Review) {
+        if prior.position_reviews.is_empty() {
+            return;
+        }
+        let is_operative = |entry: &(&String, &Record)| {
+            matches!(
+                entry.1.finding.supported_fact(),
+                Some(Fact::OperativeDefinition { .. })
+            )
+        };
+        let same_scope = self.fingerprint == prior.fingerprint
+            && self
+                .records
+                .iter()
+                .filter(is_operative)
+                .eq(prior.records.iter().filter(is_operative));
+        let mut current: BTreeMap<_, _> = std::mem::take(&mut self.position_reviews)
+            .into_iter()
+            .filter(|assessment| {
+                !prior
+                    .position_reviews
+                    .iter()
+                    .any(|old| old.binding == assessment.binding)
+            })
+            .map(|assessment| (assessment.position, assessment))
+            .collect();
+        if same_scope {
+            for assessment in &prior.position_reviews {
+                let at_position = |entry: &(&String, &Record)| {
+                    matches!(entry.1.finding.supported_fact(),
+                    Some(Fact::Parameter { binding: Binding::Position { index }, .. }) if *index == assessment.position)
+                };
+                if self
+                    .records
+                    .iter()
+                    .filter(at_position)
+                    .eq(prior.records.iter().filter(at_position))
+                {
+                    current
+                        .entry(assessment.position)
+                        .or_insert_with(|| assessment.clone());
+                }
+            }
+        }
+        self.position_reviews = current.into_values().collect();
+    }
+}
+
 pub(super) const WIDE_REVIEW: &str = r#"Independently verify one proposed outgoing positional field. The cited original field column must establish its actual wire position, value domain, unit, presence and effective default on omission. Inspect the selected declaration and continuation cells for capability restrictions, conditions and exceptions. Reject the proposal if any such restriction or default is omitted. Neither a count nor recipient tolerance alone establishes mandatory sending under every condition. Other fields and exhaustive coverage are reviewed separately. Return exactly {"entailed":true} or {"entailed":false}."#;
 
 /// A short list of explicitly typed, labelled operands can be offered for
@@ -630,6 +821,7 @@ impl Offer<'_> {
         review: &mut Review,
         drafts: BTreeMap<usize, String>,
         proposed_count: usize,
+        profile: &str,
         ask: &mut impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<(), E> {
         let Some((count, count_span, column)) = &self.counted_positions else {
@@ -640,13 +832,32 @@ impl Offer<'_> {
             let Some(task) = self.position_task(review, index, *count, count_span, column) else {
                 continue;
             };
-            let Ok((candidate, context)) = self.positional_field(&task, review, &draft) else {
+            let Ok(field) = parse_stage_response(&draft) else {
                 continue;
             };
-            if ask(WIDE_REVIEW, &context)?.trim() == "1" {
+            let Ok((candidate, proposal)) = self.prepare_positional_field(&task, review, field)
+            else {
+                continue;
+            };
+            let context = task.review_context(&proposal);
+            let reply = ask(WIDE_REVIEW, &context)?;
+            let mut assessment = Assessment {
+                position: index,
+                proposal,
+                numbered_evidence: task.numbered_evidence(self),
+                reply,
+                inference_profile: profile.to_owned(),
+                binding: String::new(),
+            };
+            let Some(decision) = assessment.decision() else {
+                continue;
+            };
+            assessment.binding = assessment.binding(&self.subject(), &task, &context);
+            if decision.entailed {
                 *review = candidate;
                 retained += 1;
             }
+            review.position_reviews.push(assessment);
         }
         if retained > 0 {
             record_issue(
@@ -661,13 +872,78 @@ impl Offer<'_> {
         Ok(())
     }
 
+    pub(in super::super) fn validate_position_reviews(
+        &self,
+        assessments: &[Assessment],
+        records: &BTreeMap<String, Record>,
+    ) -> Result<(), String> {
+        let subject = self.subject();
+        let operative = format!("{subject}:operative");
+        let invalid = || format!("Invalid positional review for {subject}");
+        let (count, count_span, column) = self.counted_positions.as_ref().ok_or_else(invalid)?;
+        let prior = Review {
+            fingerprint: self.fingerprint(),
+            records: BTreeMap::from([(
+                operative.clone(),
+                records.get(&operative).ok_or_else(invalid)?.clone(),
+            )]),
+            position_reviews: Vec::new(),
+        };
+        let mut positions = BTreeSet::new();
+        for assessment in assessments {
+            let index = assessment.position;
+            if !positions.insert(index) || assessment.inference_profile.is_empty() {
+                return Err(invalid());
+            }
+            let task = self
+                .position_task(&prior, index, *count, count_span, column)
+                .ok_or_else(invalid)?;
+            let (candidate, normalized) = self
+                .prepare_positional_field(&task, &prior, assessment.proposal.clone())
+                .map_err(|_| invalid())?;
+            if normalized != assessment.proposal
+                || assessment.numbered_evidence != task.numbered_evidence(self)
+                || assessment.binding
+                    != assessment.binding(&subject, &task, &task.review_context(&normalized))
+            {
+                return Err(invalid());
+            }
+            let (id, claim) = candidate.records.iter().find(|(_, r)| matches!(
+                r.finding.supported_fact(), Some(Fact::Parameter { binding: Binding::Position { index: n }, .. }) if *n == index
+            )).ok_or_else(invalid)?;
+            if assessment.decision().ok_or_else(invalid)?.entailed {
+                if records.get(id) != Some(claim) {
+                    return Err(format!("Accepted positional review differs from {id}"));
+                }
+            } else if records
+                .values()
+                .any(|record| record.finding == claim.finding && record.evidence == claim.evidence)
+            {
+                return Err(format!(
+                    "Rejected positional proposal published for {subject} at {index}"
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub(in super::super) fn positional_field(
         &self,
         task: &PositionTask,
         prior: &Review,
         answer: &str,
     ) -> Result<(Review, String), &'static str> {
-        let mut field: Field = parse_stage_response(answer)?;
+        let (candidate, field) =
+            self.prepare_positional_field(task, prior, parse_stage_response(answer)?)?;
+        Ok((candidate, task.review_context(&field)))
+    }
+
+    fn prepare_positional_field(
+        &self,
+        task: &PositionTask,
+        prior: &Review,
+        mut field: Field,
+    ) -> Result<(Review, Field), &'static str> {
         if !matches!(field.at,FieldBinding::Position(n) if n==task.index)
             || field.condition.is_some()
         {
@@ -723,11 +999,6 @@ impl Offer<'_> {
             return Err("ambiguous_positional_identity");
         }
         field.normalize_closed_domain();
-        let context = format!(
-            "{}\nProposed field: {}",
-            task.context,
-            serde_json::json!(field)
-        );
         let operative = &prior.records[&format!("{subject}:operative")].evidence;
         let proof = ordered
             .iter()
@@ -740,7 +1011,7 @@ impl Offer<'_> {
             Proposal {
                 operative: proof,
                 payload: PayloadCoverage::Partial,
-                fields: vec![field],
+                fields: vec![field.clone()],
                 rule: None,
                 gate: None,
                 blank_terminator: None,
@@ -770,7 +1041,7 @@ impl Offer<'_> {
             revised.evidence.extend(original.evidence.iter().cloned());
         }
         candidate.records.insert(id.clone(), revised);
-        Ok((candidate, context))
+        Ok((candidate, field))
     }
 }
 

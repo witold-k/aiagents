@@ -1,0 +1,11 @@
+{
+  "source_targets": {
+    "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": {
+      "w": "w",
+      "r": "r"
+    },
+    "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172": {
+      "parcel": "ParcelNote"
+    }
+  }
+}

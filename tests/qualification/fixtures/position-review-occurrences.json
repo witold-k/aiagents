@@ -1,0 +1,19 @@
+{
+  "base_reference": "position-review-premises.json",
+  "sources": {
+    "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": {
+      "spellings": ["w", "W"],
+      "without_declaration": [
+        {"from":"send-all","id":"send-no-declaration","expected":"insufficient"},
+        {"from":"suffix-all","id":"suffix-no-declaration","expected":"insufficient"}
+      ]
+    },
+    "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172": {
+      "spellings": ["ParcelNote", "PARCELNOTE"],
+      "without_declaration": [
+        {"from":"first-all","id":"first-no-declaration","expected":"supported"},
+        {"from":"second-all","id":"second-no-declaration","expected":"supported"}
+      ]
+    }
+  }
+}

@@ -449,6 +449,7 @@ impl<'a> Offer<'a> {
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let mut review = FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };

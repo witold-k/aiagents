@@ -1,0 +1,496 @@
+{
+  "fixture": "parcel-ledger.md",
+  "sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+  "archive_sha256": "667fe30557430f2f77c27b6ebbf0ba41824aa91ef8e65ceaf44a86182dcf5420",
+  "baseline": {
+    "catalogue_reply": "other",
+    "ordinary_calls": 26,
+    "owners": [],
+    "published": {
+      "typed_semantic_records": 0,
+      "typed_parameter_records": 0,
+      "complete_directional_payload_contracts": 0,
+      "independently_verified_scopes": 0,
+      "generated_artifacts": 0
+    }
+  },
+  "interventions": [
+    {
+      "column": 0,
+      "constructed_replies": 1,
+      "reused_original_replies": 25,
+      "downstream_new": {
+        "local_calls": 17,
+        "prompt_tokens": 10898,
+        "completion_tokens": 453,
+        "model_prompt_ms": 985.1850000000001,
+        "model_generation_ms": 1950.749
+      },
+      "new_per_turn": [
+        {
+          "turn": 26,
+          "prompt_tokens": 743,
+          "completion_tokens": 12,
+          "prompt_ms": 102.895,
+          "predicted_ms": 63.771
+        },
+        {
+          "turn": 27,
+          "prompt_tokens": 958,
+          "completion_tokens": 21,
+          "prompt_ms": 92.941,
+          "predicted_ms": 88.963
+        },
+        {
+          "turn": 28,
+          "prompt_tokens": 1083,
+          "completion_tokens": 6,
+          "prompt_ms": 96.165,
+          "predicted_ms": 23.664
+        },
+        {
+          "turn": 29,
+          "prompt_tokens": 541,
+          "completion_tokens": 25,
+          "prompt_ms": 53.709,
+          "predicted_ms": 104.709
+        },
+        {
+          "turn": 30,
+          "prompt_tokens": 518,
+          "completion_tokens": 25,
+          "prompt_ms": 33.53,
+          "predicted_ms": 104.549
+        },
+        {
+          "turn": 31,
+          "prompt_tokens": 361,
+          "completion_tokens": 42,
+          "prompt_ms": 13.184,
+          "predicted_ms": 174.475
+        },
+        {
+          "turn": 33,
+          "prompt_tokens": 530,
+          "completion_tokens": 10,
+          "prompt_ms": 51.328,
+          "predicted_ms": 39.849
+        },
+        {
+          "turn": 34,
+          "prompt_tokens": 668,
+          "completion_tokens": 2,
+          "prompt_ms": 63.528,
+          "predicted_ms": 4.764
+        },
+        {
+          "turn": 35,
+          "prompt_tokens": 559,
+          "completion_tokens": 2,
+          "prompt_ms": 50.839,
+          "predicted_ms": 20.999
+        },
+        {
+          "turn": 36,
+          "prompt_tokens": 929,
+          "completion_tokens": 220,
+          "prompt_ms": 80.041,
+          "predicted_ms": 958.02
+        },
+        {
+          "turn": 37,
+          "prompt_tokens": 380,
+          "completion_tokens": 2,
+          "prompt_ms": 35.855,
+          "predicted_ms": 13.141
+        },
+        {
+          "turn": 38,
+          "prompt_tokens": 351,
+          "completion_tokens": 7,
+          "prompt_ms": 35.026,
+          "predicted_ms": 27.213
+        },
+        {
+          "turn": 39,
+          "prompt_tokens": 783,
+          "completion_tokens": 62,
+          "prompt_ms": 70.484,
+          "predicted_ms": 266.355
+        },
+        {
+          "turn": 40,
+          "prompt_tokens": 620,
+          "completion_tokens": 2,
+          "prompt_ms": 55.409,
+          "predicted_ms": 4.835
+        },
+        {
+          "turn": 41,
+          "prompt_tokens": 720,
+          "completion_tokens": 7,
+          "prompt_ms": 62.242,
+          "predicted_ms": 27.546
+        },
+        {
+          "turn": 42,
+          "prompt_tokens": 775,
+          "completion_tokens": 2,
+          "prompt_ms": 52.024,
+          "predicted_ms": 4.878
+        },
+        {
+          "turn": 43,
+          "prompt_tokens": 379,
+          "completion_tokens": 6,
+          "prompt_ms": 35.985,
+          "predicted_ms": 23.018
+        }
+      ],
+      "registered_names": [
+        {
+          "name": "ParcelNote",
+          "extent": [
+            394,
+            404
+          ]
+        },
+        {
+          "name": "PARCELNOTE",
+          "extent": [
+            794,
+            804
+          ]
+        }
+      ],
+      "published": {
+        "typed_semantic_records": 8,
+        "typed_parameter_records": 1,
+        "complete_directional_payload_contracts": 1,
+        "independently_verified_scopes": 0,
+        "generated_artifacts": 0
+      },
+      "supported_recount_obligations_published": 0,
+      "unconditional_optional_mass_published": true,
+      "original_sender_rule": "For a recount, the clerk must enter the mass on ParcelNote.",
+      "case_sensitive_upper_rule": "During a recount the clerk must leave the mass blank on PARCELNOTE.",
+      "eligible_for_positive_promotion": false
+    },
+    {
+      "column": 1,
+      "constructed_replies": 1,
+      "reused_original_replies": 25,
+      "downstream_new": {
+        "local_calls": 1,
+        "prompt_tokens": 743,
+        "completion_tokens": 12,
+        "model_prompt_ms": 76.406,
+        "model_generation_ms": 51.861
+      },
+      "new_per_turn": [
+        {
+          "turn": 26,
+          "prompt_tokens": 743,
+          "completion_tokens": 12,
+          "prompt_ms": 76.406,
+          "predicted_ms": 51.861
+        }
+      ],
+      "registered_names": [],
+      "published": {
+        "typed_semantic_records": 0,
+        "typed_parameter_records": 0,
+        "complete_directional_payload_contracts": 0,
+        "independently_verified_scopes": 0,
+        "generated_artifacts": 0
+      },
+      "supported_recount_obligations_published": 0,
+      "unconditional_optional_mass_published": false
+    }
+  ],
+  "matched_offline_replay_on_each_release": [
+    43,
+    27
+  ],
+  "baseline_and_candidate_master_bytes_equal": true,
+  "generated_report_equality_exceptions": [
+    "completion.catalogue_admission.elapsed_ms",
+    "completion.formalization.elapsed_ms"
+  ],
+  "external_model_requests": 0,
+  "monetary_cost": null,
+  "disposition_sensitivity": {
+    "archive_sha256": "92113aa7017fcdfa19b464f8da02a2778f104570a2010a4cbb6efd3173b784f0",
+    "baseline": "column 0 controlled history",
+    "field_review_request_sha256": "d52074989b88ff667fad6bd844f5ecd39029fb2da25682c56f373b2c4799f560",
+    "coverage_review_request_sha256": "693119c9b83570c83c302c8a8c265fcad9bd2fd18979812945e570209445accd",
+    "arms": [
+      {
+        "changed_turn": 38,
+        "replayed_provider_responses": 40,
+        "constructed_replies": 2,
+        "local_model_calls": 9,
+        "new_prompt_tokens": 6693,
+        "new_completion_tokens": 414,
+        "new_model_time_ms": 2280.151,
+        "per_new_response": [
+          {
+            "turn": 39,
+            "prompt_tokens": 1322,
+            "completion_tokens": 146,
+            "prompt_ms": 154.422,
+            "predicted_ms": 659.684
+          },
+          {
+            "turn": 40,
+            "prompt_tokens": 380,
+            "completion_tokens": 2,
+            "prompt_ms": 35.944,
+            "predicted_ms": 18.061
+          },
+          {
+            "turn": 41,
+            "prompt_tokens": 351,
+            "completion_tokens": 7,
+            "prompt_ms": 37.381,
+            "predicted_ms": 27.126
+          },
+          {
+            "turn": 42,
+            "prompt_tokens": 783,
+            "completion_tokens": 62,
+            "prompt_ms": 71.92,
+            "predicted_ms": 267.447
+          },
+          {
+            "turn": 43,
+            "prompt_tokens": 620,
+            "completion_tokens": 2,
+            "prompt_ms": 55.602,
+            "predicted_ms": 5.172
+          },
+          {
+            "turn": 46,
+            "prompt_tokens": 1441,
+            "completion_tokens": 129,
+            "prompt_ms": 62.531,
+            "predicted_ms": 572.21
+          },
+          {
+            "turn": 47,
+            "prompt_tokens": 393,
+            "completion_tokens": 2,
+            "prompt_ms": 7.323,
+            "predicted_ms": 14.526
+          },
+          {
+            "turn": 48,
+            "prompt_tokens": 783,
+            "completion_tokens": 62,
+            "prompt_ms": 8.459,
+            "predicted_ms": 269.131
+          },
+          {
+            "turn": 49,
+            "prompt_tokens": 620,
+            "completion_tokens": 2,
+            "prompt_ms": 8.28,
+            "predicted_ms": 4.932
+          }
+        ],
+        "exact_offline_replay_turns": 49,
+        "indexed_owners": [
+          "entity:394",
+          "entity:794"
+        ],
+        "mass": {
+          "evidence": [
+            "evidence:1087:1209",
+            "evidence:286:1066"
+          ],
+          "requires": [
+            "message_semantic:entity:394",
+            "message_semantic:entity:394:operative"
+          ],
+          "finding": {
+            "status": "model_supported",
+            "fact": {
+              "kind": "parameter",
+              "message": "message_semantic:entity:394",
+              "binding": {
+                "kind": "position",
+                "index": 0
+              },
+              "value": {
+                "kind": "logical_integer"
+              },
+              "presence": {
+                "kind": "required"
+              },
+              "unit": "grammes"
+            }
+          }
+        },
+        "counts": {
+          "typed_semantic_records": 7,
+          "typed_parameter_records": 1,
+          "complete_directional_payload_contracts": 0,
+          "independently_verified_scopes": 0,
+          "generated_artifacts": 0
+        },
+        "supported_recount_obligations_published": 0
+      },
+      {
+        "changed_turn": 41,
+        "replayed_provider_responses": 43,
+        "constructed_replies": 2,
+        "local_model_calls": 4,
+        "new_prompt_tokens": 3236,
+        "new_completion_tokens": 194,
+        "new_model_time_ms": 1233.4720000000002,
+        "per_new_response": [
+          {
+            "turn": 42,
+            "prompt_tokens": 1440,
+            "completion_tokens": 128,
+            "prompt_ms": 137.816,
+            "predicted_ms": 618.025
+          },
+          {
+            "turn": 43,
+            "prompt_tokens": 393,
+            "completion_tokens": 2,
+            "prompt_ms": 37.827,
+            "predicted_ms": 21.593
+          },
+          {
+            "turn": 44,
+            "prompt_tokens": 783,
+            "completion_tokens": 62,
+            "prompt_ms": 75.799,
+            "predicted_ms": 281.215
+          },
+          {
+            "turn": 45,
+            "prompt_tokens": 620,
+            "completion_tokens": 2,
+            "prompt_ms": 56.253,
+            "predicted_ms": 4.944
+          }
+        ],
+        "exact_offline_replay_turns": 47,
+        "indexed_owners": [
+          "entity:394",
+          "entity:794"
+        ],
+        "mass": {
+          "evidence": [
+            "evidence:1087:1209",
+            "evidence:286:1066"
+          ],
+          "requires": [
+            "message_semantic:entity:394",
+            "message_semantic:entity:394:operative"
+          ],
+          "finding": {
+            "status": "model_supported",
+            "fact": {
+              "kind": "parameter",
+              "message": "message_semantic:entity:394",
+              "binding": {
+                "kind": "position",
+                "index": 0
+              },
+              "value": {
+                "kind": "logical_integer"
+              },
+              "presence": {
+                "kind": "optional"
+              },
+              "unit": "grammes"
+            }
+          }
+        },
+        "counts": {
+          "typed_semantic_records": 7,
+          "typed_parameter_records": 1,
+          "complete_directional_payload_contracts": 0,
+          "independently_verified_scopes": 0,
+          "generated_artifacts": 0
+        },
+        "supported_recount_obligations_published": 0
+      }
+    ]
+  },
+  "matched_open_reviews": {
+    "optional": {
+      "arm": "column-0",
+      "proposal_turn": 36,
+      "review_turn": 38,
+      "request_sha256": "d52074989b88ff667fad6bd844f5ecd39029fb2da25682c56f373b2c4799f560",
+      "response_sha256": "b3542cb5079fec3e7a3f8a5ad96d98e2f5d0431b4d2da65c8a0cc703f4ab75e8",
+      "reply": "{\"entailed\":true}",
+      "usage": {
+        "completion_tokens": 7,
+        "prompt_tokens": 351,
+        "total_tokens": 358,
+        "prompt_tokens_details": {
+          "cached_tokens": 3
+        }
+      },
+      "proposed_rule": {
+        "id": "require_mass_for_recount",
+        "parameter": "mass",
+        "equals": 0,
+        "modality": "should",
+        "effect": "execute_immediately",
+        "witness": "For a recount, the clerk must enter the mass on ParcelNote. For a routine filing, the clerk may leave the mass blank.",
+        "evidence": [
+          3
+        ],
+        "context_flag": "recount",
+        "scope_witness": "For a recount, the clerk must enter the mass on ParcelNote. For a routine filing, the clerk may leave the mass blank."
+      }
+    },
+    "required": {
+      "arm": "deny-38",
+      "proposal_turn": 39,
+      "review_turn": 41,
+      "request_sha256": "845bf30979c7fb99d902128bb93735c5d9bd3dcef1512a590483e41f04e14edd",
+      "response_sha256": "709b0921bd7d77940ac266fc6c9f2518411245403539246c5dc02ec6552f897a",
+      "reply": "{\"entailed\":true}",
+      "usage": {
+        "completion_tokens": 7,
+        "prompt_tokens": 351,
+        "total_tokens": 358,
+        "prompt_tokens_details": {
+          "cached_tokens": 3
+        }
+      },
+      "proposed_rule": {
+        "id": "recount_blank",
+        "parameter": "mass",
+        "equals": 0,
+        "modality": "should",
+        "effect": "disable_periodic_sending",
+        "witness": "For a recount, the clerk must enter the mass on ParcelNote. For a routine filing, the clerk may leave the mass blank.",
+        "evidence": [
+          3,
+          6
+        ]
+      }
+    },
+    "request_bytes_each": 1582,
+    "only_byte_substitution": [
+      "Integer, optional presence,",
+      "Integer, required presence,"
+    ],
+    "independently_applicable_form": "ParcelNote",
+    "correct_type": "integer",
+    "unit": "grammes",
+    "routine_omission": "permitted",
+    "recount_omission": "prohibited",
+    "recount_presence_rules_published": 0,
+    "new_inference_for_comparison": 0
+  }
+}

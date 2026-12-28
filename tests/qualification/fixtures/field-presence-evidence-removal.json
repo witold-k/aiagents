@@ -1,0 +1,260 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "send-all",
+      "claim": "The excerpt expressly gives a mandatory inclusion instruction for the outgoing w time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 121884,
+        "end": 121957
+      }
+    },
+    {
+      "id": "send-remove-focal",
+      "claim": "The excerpt expressly gives a mandatory inclusion instruction for the outgoing w time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 121884,
+        "end": 121957
+      }
+    },
+    {
+      "id": "send-remove-other",
+      "claim": "The excerpt expressly gives a mandatory inclusion instruction for the outgoing w time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 121884,
+        "end": 121957
+      }
+    },
+    {
+      "id": "zero-all",
+      "claim": "For outgoing w with unknown time, the source recommends supplying zero as the value.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 121807,
+        "end": 121884
+      }
+    },
+    {
+      "id": "zero-remove-focal",
+      "claim": "For outgoing w with unknown time, the source recommends supplying zero as the value.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 121807,
+        "end": 121884
+      }
+    },
+    {
+      "id": "zero-remove-other",
+      "claim": "For outgoing w with unknown time, the source recommends supplying zero as the value.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 121807,
+        "end": 121884
+      }
+    },
+    {
+      "id": "suffix-all",
+      "claim": "When time is omitted from outgoing w, all subsequent values must also be omitted.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 122488,
+        "end": 122584
+      }
+    },
+    {
+      "id": "suffix-remove-focal",
+      "claim": "When time is omitted from outgoing w, all subsequent values must also be omitted.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121807,
+          "end": 121884
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 122488,
+        "end": 122584
+      }
+    },
+    {
+      "id": "suffix-remove-other",
+      "claim": "When time is omitted from outgoing w, all subsequent values must also be omitted.",
+      "spans": [
+        {
+          "start": 120689,
+          "end": 121799
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        },
+        {
+          "start": 121975,
+          "end": 122488
+        },
+        {
+          "start": 122488,
+          "end": 122584
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 122488,
+        "end": 122584
+      }
+    }
+  ]
+}

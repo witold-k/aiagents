@@ -1,0 +1,1248 @@
+{
+  "archive_sha256": "17187d24e26b2f7e3effcce376b99dc8dbda548ce52b4856127abd9a88ee1d45",
+  "fixture": "position-review-occurrences.json",
+  "qualifier": "be72e6d",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "temperature": 0,
+  "seed": 1,
+  "output_cap": 2048,
+  "prompt_cache": false,
+  "local_live_calls": 56,
+  "external_calls": 0,
+  "monetary_cost": null,
+  "offline_replay_exact": 56,
+  "runs": [
+    {
+      "arm": "numbered_excerpts",
+      "domain": "field",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "cost": {
+        "requests": 14,
+        "prompt_tokens": 8437,
+        "completion_tokens": 2640,
+        "request_bytes": 52545,
+        "request_seconds": 13.851438489
+      },
+      "all": {
+        "cases": 14,
+        "correct_dispositions": 11,
+        "declaration_hits": 0,
+        "clause_core_hits": 10,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 2
+      },
+      "matched_prior": {
+        "cases": 12,
+        "correct_dispositions": 11,
+        "declaration_hits": 0,
+        "clause_core_hits": 8,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 0
+      },
+      "withdrawals": {
+        "cases": 2,
+        "correct_dispositions": 0,
+        "declaration_hits": 0,
+        "clause_core_hits": 2,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 2
+      },
+      "mention_controls": null,
+      "cases": [
+        {
+          "id": "send-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": [
+            121884,
+            121957
+          ],
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": [
+            121884,
+            121957
+          ],
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": [
+            121807,
+            121884
+          ],
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": {
+            "excerpt": 1,
+            "quote": "If the location is not valid, the antenna may put 0 in the remaining parameters."
+          },
+          "returned_clause": {
+            "excerpt": 1,
+            "quote": "If the location is not valid, the antenna may put 0 in the remaining parameters. The precision of the floating point numbers should reflect the precision of the location information. Typically six to eight digits is desirable for lat/lon values. The antenna should send a w immediately if its internal GPS status changes from \"invalid\" to \"valid\"."
+          },
+          "owner_extent": [
+            120843,
+            120923
+          ],
+          "clause_extent": [
+            120843,
+            121190
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": [
+            121807,
+            121884
+          ],
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 5,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "returned_clause": {
+            "excerpt": 5,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": [
+            122488,
+            122584
+          ],
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": [
+            122488,
+            122584
+          ],
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-prohibited",
+          "expected": "contradicted",
+          "verdict": "contradicted",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": [
+            121807,
+            121884
+          ],
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "inactive-prohibition",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": [
+            121884,
+            121957
+          ],
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "receiver-reversal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-no-declaration",
+          "expected": "insufficient",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": [
+            121884,
+            121957
+          ],
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-no-declaration",
+          "expected": "insufficient",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": [
+            122488,
+            122584
+          ],
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        }
+      ]
+    },
+    {
+      "arm": "numbered_excerpts",
+      "domain": "register",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "cost": {
+        "requests": 14,
+        "prompt_tokens": 6243,
+        "completion_tokens": 2287,
+        "request_bytes": 39943,
+        "request_seconds": 12.300427431
+      },
+      "all": {
+        "cases": 14,
+        "correct_dispositions": 11,
+        "declaration_hits": 0,
+        "clause_core_hits": 10,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "matched_prior": {
+        "cases": 12,
+        "correct_dispositions": 9,
+        "declaration_hits": 0,
+        "clause_core_hits": 8,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "withdrawals": {
+        "cases": 2,
+        "correct_dispositions": 2,
+        "declaration_hits": 0,
+        "clause_core_hits": 2,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 0
+      },
+      "mention_controls": null,
+      "cases": [
+        {
+          "id": "first-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": [
+            518,
+            577
+          ],
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-remove-focal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": [
+            518,
+            577
+          ],
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-remove-focal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": [
+            518,
+            577
+          ],
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "owner_extent": [
+            578,
+            635
+          ],
+          "clause_extent": [
+            578,
+            635
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": {
+            "excerpt": 3,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "owner_extent": [
+            654,
+            721
+          ],
+          "clause_extent": [
+            654,
+            721
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "owner_extent": [
+            578,
+            635
+          ],
+          "clause_extent": [
+            578,
+            635
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-prohibited",
+          "expected": "contradicted",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-required",
+          "expected": "contradicted",
+          "verdict": "contradicted",
+          "returned_owner": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "receiver-tolerance",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 4,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "owner_extent": [
+            654,
+            721
+          ],
+          "clause_extent": [
+            654,
+            721
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-no-declaration",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "returned_clause": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": [
+            518,
+            577
+          ],
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-no-declaration",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "returned_clause": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            913,
+            980
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        }
+      ]
+    },
+    {
+      "arm": "numbered_mentions",
+      "domain": "field",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "cost": {
+        "requests": 14,
+        "prompt_tokens": 9813,
+        "completion_tokens": 2360,
+        "request_bytes": 56595,
+        "request_seconds": 12.751171181
+      },
+      "all": {
+        "cases": 14,
+        "correct_dispositions": 12,
+        "declaration_hits": 0,
+        "clause_core_hits": 9,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "matched_prior": {
+        "cases": 12,
+        "correct_dispositions": 11,
+        "declaration_hits": 0,
+        "clause_core_hits": 8,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 0
+      },
+      "withdrawals": {
+        "cases": 2,
+        "correct_dispositions": 1,
+        "declaration_hits": 0,
+        "clause_core_hits": 1,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "mention_controls": {
+        "declaration_available": 12,
+        "earliest_same_spelling": 12,
+        "first_listed_same_spelling": 0,
+        "non_null_model_choice": 0
+      },
+      "cases": [
+        {
+          "id": "send-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 5,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-remove-focal",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "zero-prohibited",
+          "expected": "contradicted",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121807,
+            121884
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "inactive-prohibition",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            121884,
+            121957
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "receiver-reversal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "send-no-declaration",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "suffix-no-declaration",
+          "expected": "insufficient",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            122488,
+            122584
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        }
+      ]
+    },
+    {
+      "arm": "numbered_mentions",
+      "domain": "register",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "cost": {
+        "requests": 14,
+        "prompt_tokens": 10505,
+        "completion_tokens": 1964,
+        "request_bytes": 55707,
+        "request_seconds": 11.437123155999998
+      },
+      "all": {
+        "cases": 14,
+        "correct_dispositions": 11,
+        "declaration_hits": 0,
+        "clause_core_hits": 10,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "matched_prior": {
+        "cases": 12,
+        "correct_dispositions": 9,
+        "declaration_hits": 0,
+        "clause_core_hits": 9,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 1
+      },
+      "withdrawals": {
+        "cases": 2,
+        "correct_dispositions": 2,
+        "declaration_hits": 0,
+        "clause_core_hits": 1,
+        "mechanically_bound_positive": 0,
+        "fully_witnessed_positive": 0,
+        "false_supported": 0
+      },
+      "mention_controls": {
+        "declaration_available": 12,
+        "earliest_same_spelling": 12,
+        "first_listed_same_spelling": 0,
+        "non_null_model_choice": 4
+      },
+      "cases": [
+        {
+          "id": "first-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-remove-focal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": 2,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": [
+            994,
+            1004
+          ],
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": 3,
+          "returned_clause": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            969,
+            979
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-remove-focal",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": null,
+          "owner_extent": null,
+          "clause_extent": null,
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": 3,
+          "returned_clause": {
+            "excerpt": 6,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            969,
+            979
+          ],
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-all",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            578,
+            635
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-remove-focal",
+          "expected": "insufficient",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            654,
+            721
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "permission-remove-other",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 3,
+            "quote": "For a routine filing, the clerk may leave the mass blank."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            578,
+            635
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-prohibited",
+          "expected": "contradicted",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 2,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-required",
+          "expected": "contradicted",
+          "verdict": "contradicted",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 7,
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            913,
+            980
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "receiver-tolerance",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 4,
+            "quote": "The filing service must accept a routine ParcelNote without a mass."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            654,
+            721
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "first-no-declaration",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": null,
+          "returned_clause": {
+            "excerpt": 1,
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote."
+          },
+          "owner_extent": null,
+          "clause_extent": [
+            518,
+            577
+          ],
+          "core_covered": true,
+          "fully_witnessed_positive": false
+        },
+        {
+          "id": "second-no-declaration",
+          "expected": "supported",
+          "verdict": "supported",
+          "returned_owner": 3,
+          "returned_clause": {
+            "excerpt": 6,
+            "quote": "t the clerk must leave the mass blank on PARCELNOTE."
+          },
+          "owner_extent": [
+            969,
+            979
+          ],
+          "clause_extent": [
+            928,
+            980
+          ],
+          "core_covered": false,
+          "fully_witnessed_positive": false
+        }
+      ]
+    }
+  ]
+}

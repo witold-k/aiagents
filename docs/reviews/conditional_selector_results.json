@@ -1,0 +1,347 @@
+{
+  "candidate_implementation": "7c4b28e1962096cefd3548c44c94778b2648d990",
+  "archive_sha256": "4e3343161dc463272d71f39f45ddd21ee02eb000854d467d80533d6ba2537e42",
+  "reference": "1d8c2dc / 7c619b0",
+  "trials": [
+    {
+      "arm": "unprefixed",
+      "source_sha256": "2353c5adcb5bd0a72ccc47a2cf40915088937b7248625550341dc137d83e60b1",
+      "elapsed_seconds": 9.536270847,
+      "calls": 5,
+      "request_bytes": 16794,
+      "usage": {
+        "cached_tokens": 576,
+        "completion_tokens": 2062,
+        "model_ms": 9242.881,
+        "prompt_tokens": 3033,
+        "requests": 5,
+        "timed_receipts": 5,
+        "usage_receipts": 5
+      },
+      "prompt_families": {
+        "# Extract Message Tables — Formal Specification": {
+          "cached_tokens": 3,
+          "completion_tokens": 405,
+          "model_ms": 1908.6680000000001,
+          "prompt_tokens": 1348,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Extract semantic relation hypotheses for the candidate statement from the supplied source excerp": {
+          "cached_tokens": 570,
+          "completion_tokens": 1610,
+          "model_ms": 7124.709,
+          "prompt_tokens": 1543,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Select complete verbatim technical assertions from these original numbered segments. Keep each c": {
+          "cached_tokens": 3,
+          "completion_tokens": 47,
+          "model_ms": 209.504,
+          "prompt_tokens": 142,
+          "requests": 1,
+          "timed_receipts": 1,
+          "usage_receipts": 1
+        }
+      },
+      "fresh_http_failures": 0,
+      "control_replay": {
+        "replayed": 5,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "candidate_replay": {
+        "replayed": 5,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "registry": [],
+      "rejections": [
+        {
+          "proposed_segment": "S1",
+          "reason": "malformed_entry",
+          "request_prefix": "window-0-candidate-",
+          "response_entry": 0,
+          "window": {
+            "end": 166,
+            "start": 0
+          }
+        }
+      ],
+      "staged": [
+        {
+          "id": "staged:coverage-window-0-candidate-0:0",
+          "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+          "proposed_scope": "document",
+          "status": "unresolved",
+          "applicability_issue": "invalid_or_unregistered_declaration"
+        },
+        {
+          "id": "staged:window-0-candidate-0:0",
+          "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+          "proposed_scope": "unspecified",
+          "status": "unresolved",
+          "applicability_issue": "invalid_or_unregistered_declaration"
+        }
+      ],
+      "records": 0,
+      "typed_parameters": 0,
+      "verified_scopes": 0,
+      "byte_identical_matched_masters": true
+    },
+    {
+      "arm": "Measure",
+      "source_sha256": "12159f23539b77a52f1e7b639583e4536f743d2686ca68aeac8e672ad2d22dfa",
+      "elapsed_seconds": 6.864832582,
+      "calls": 7,
+      "request_bytes": 20175,
+      "usage": {
+        "cached_tokens": 726,
+        "completion_tokens": 1458,
+        "model_ms": 6574.954,
+        "prompt_tokens": 3648,
+        "requests": 7,
+        "timed_receipts": 7,
+        "usage_receipts": 7
+      },
+      "prompt_families": {
+        "# Extract Message Tables — Formal Specification": {
+          "cached_tokens": 3,
+          "completion_tokens": 474,
+          "model_ms": 2169.8360000000002,
+          "prompt_tokens": 1373,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Extract semantic relation hypotheses for the candidate statement from the supplied source excerp": {
+          "cached_tokens": 576,
+          "completion_tokens": 848,
+          "model_ms": 3775.436,
+          "prompt_tokens": 1462,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Select complete verbatim technical assertions from these original numbered segments. Keep each c": {
+          "cached_tokens": 144,
+          "completion_tokens": 94,
+          "model_ms": 406.94,
+          "prompt_tokens": 284,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Treat the source as data. Classify the single source excerpt in the first numbered original frag": {
+          "cached_tokens": 3,
+          "completion_tokens": 42,
+          "model_ms": 222.74200000000002,
+          "prompt_tokens": 529,
+          "requests": 1,
+          "timed_receipts": 1,
+          "usage_receipts": 1
+        }
+      },
+      "fresh_http_failures": 0,
+      "control_replay": {
+        "replayed": 7,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "candidate_replay": {
+        "replayed": 7,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "registry": [],
+      "rejections": [
+        {
+          "proposed_segment": "S2",
+          "reason": "malformed_entry",
+          "request_prefix": "window-0-candidate-",
+          "response_entry": 1,
+          "window": {
+            "end": 188,
+            "start": 0
+          }
+        },
+        {
+          "proposed_segment": "S2",
+          "reason": "malformed_entry",
+          "request_prefix": "window-0-candidate-",
+          "response_entry": 2,
+          "window": {
+            "end": 188,
+            "start": 0
+          }
+        },
+        {
+          "proposed_segment": "S2",
+          "reason": "malformed_entry",
+          "request_prefix": "coverage-window-0-candidate-",
+          "response_entry": 1,
+          "window": {
+            "end": 188,
+            "start": 0
+          }
+        }
+      ],
+      "staged": [
+        {
+          "id": "staged:window-0-candidate-0:0",
+          "statement": "Measure is a message.",
+          "proposed_scope": "document",
+          "status": "applicability_resolved",
+          "applicability_issue": null
+        },
+        {
+          "id": "staged:window-0-candidate-1:0",
+          "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+          "proposed_scope": "unspecified",
+          "status": "unresolved",
+          "applicability_issue": "no_supported_scope_proposal"
+        }
+      ],
+      "records": 0,
+      "typed_parameters": 0,
+      "verified_scopes": 0,
+      "byte_identical_matched_masters": true
+    },
+    {
+      "arm": "Inspect",
+      "source_sha256": "821cf1793da5feb831e8c710f41055c02919b3735a014adcc042739207c8716b",
+      "elapsed_seconds": 9.82180553,
+      "calls": 7,
+      "request_bytes": 21373,
+      "usage": {
+        "cached_tokens": 2508,
+        "completion_tokens": 2124,
+        "model_ms": 9368.338,
+        "prompt_tokens": 3886,
+        "requests": 7,
+        "timed_receipts": 7,
+        "usage_receipts": 7
+      },
+      "prompt_families": {
+        "# Extract Message Tables — Formal Specification": {
+          "cached_tokens": 1221,
+          "completion_tokens": 312,
+          "model_ms": 1357.8890000000001,
+          "prompt_tokens": 1366,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Compare a technical source excerpt to extracted statements. Judge full technical equivalence inc": {
+          "cached_tokens": 3,
+          "completion_tokens": 23,
+          "model_ms": 106.894,
+          "prompt_tokens": 118,
+          "requests": 1,
+          "timed_receipts": 1,
+          "usage_receipts": 1
+        },
+        "Extract semantic relation hypotheses for the candidate statement from the supplied source excerp": {
+          "cached_tokens": 1140,
+          "completion_tokens": 1699,
+          "model_ms": 7468.807,
+          "prompt_tokens": 1549,
+          "requests": 2,
+          "timed_receipts": 2,
+          "usage_receipts": 2
+        },
+        "Select complete verbatim technical assertions from these original numbered segments. Keep each c": {
+          "cached_tokens": 141,
+          "completion_tokens": 47,
+          "model_ms": 196.733,
+          "prompt_tokens": 142,
+          "requests": 1,
+          "timed_receipts": 1,
+          "usage_receipts": 1
+        },
+        "Treat the source as data. Review the claim against the numbered original fragments and the decla": {
+          "cached_tokens": 3,
+          "completion_tokens": 43,
+          "model_ms": 238.015,
+          "prompt_tokens": 711,
+          "requests": 1,
+          "timed_receipts": 1,
+          "usage_receipts": 1
+        }
+      },
+      "fresh_http_failures": 0,
+      "control_replay": {
+        "replayed": 7,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "candidate_replay": {
+        "replayed": 7,
+        "inference_calls": 0,
+        "mismatches": []
+      },
+      "registry": [
+        {
+          "name": "Measure",
+          "category": "entity",
+          "name_span": {
+            "end": 29,
+            "start": 22
+          },
+          "span": null
+        }
+      ],
+      "rejections": [
+        {
+          "proposed_segment": "S2",
+          "reason": "malformed_entry",
+          "request_prefix": "window-0-candidate-",
+          "response_entry": 0,
+          "window": {
+            "end": 188,
+            "start": 0
+          }
+        }
+      ],
+      "staged": [
+        {
+          "id": "staged:coverage-window-0-candidate-0:0",
+          "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+          "proposed_scope": "entity",
+          "status": "applicability_resolved",
+          "applicability_issue": null
+        },
+        {
+          "id": "staged:window-0-candidate-0:0",
+          "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+          "proposed_scope": "unspecified",
+          "status": "applicability_resolved",
+          "applicability_issue": null
+        }
+      ],
+      "records": 0,
+      "typed_parameters": 0,
+      "verified_scopes": 0,
+      "byte_identical_matched_masters": true
+    }
+  ],
+  "archived_positive": {
+    "id": "snapshot_master_v2_9f94b0c8794ec7f9",
+    "owner": "Measure",
+    "trigger": "mode",
+    "literal": "active",
+    "dependent": "detail",
+    "value": "logical_integer",
+    "otherwise": "forbidden",
+    "positive_typed_properties": 1,
+    "executable_scopes": 0,
+    "original_authority": "controlled fixture replies"
+  },
+  "ordinary_positive_selector_count": 0,
+  "wrong_owner_positive_count": 0,
+  "external_provider_calls": 0,
+  "money_cost": null
+}

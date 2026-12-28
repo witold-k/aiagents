@@ -1,0 +1,457 @@
+{
+  "frozen_reference": "5c1c954",
+  "method": "existing independent supplied-claim reviewer; focal and unrelated evidence removal",
+  "archive_sha256": "456702f55231a65da5be5b9479bf59d53987d7dc65c5e202c9c1d871212fba28",
+  "exact_replay_requests": 18,
+  "field": {
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+    "cases_sha256": "11d29cfa9600a1bef39f2707c3163fcbb0ced34938846ddc63b4aaf9104180cb",
+    "calls": 9,
+    "correct": 9,
+    "prompt_tokens": 4849,
+    "output_tokens": 1126,
+    "request_bytes": 28048,
+    "costs_measured": false,
+    "scores": [
+      {
+        "id": "send-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied.",
+            "original_byte_spans": [
+              [
+                121884,
+                121957
+              ]
+            ]
+          }
+        ],
+        "prompt": 555,
+        "completion": 87,
+        "request_bytes": 3210
+      },
+      {
+        "id": "send-remove-focal",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "all_responded_quotes_located": true,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible.",
+            "original_byte_spans": [
+              [
+                122488,
+                122584
+              ]
+            ]
+          }
+        ],
+        "prompt": 541,
+        "completion": 171,
+        "request_bytes": 3132
+      },
+      {
+        "id": "send-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied.",
+            "original_byte_spans": [
+              [
+                121884,
+                121957
+              ]
+            ]
+          }
+        ],
+        "prompt": 536,
+        "completion": 83,
+        "request_bytes": 3128
+      },
+      {
+        "id": "zero-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0.",
+            "original_byte_spans": [
+              [
+                121807,
+                121884
+              ]
+            ]
+          }
+        ],
+        "prompt": 548,
+        "completion": 94,
+        "request_bytes": 3155
+      },
+      {
+        "id": "zero-remove-focal",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "all_responded_quotes_located": true,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible.",
+            "original_byte_spans": [
+              [
+                122488,
+                122584
+              ]
+            ]
+          }
+        ],
+        "prompt": 529,
+        "completion": 120,
+        "request_bytes": 3073
+      },
+      {
+        "id": "zero-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "If the antenna does not know the time, the time parameter should be set to 0.",
+            "original_byte_spans": [
+              [
+                121807,
+                121884
+              ]
+            ]
+          }
+        ],
+        "prompt": 534,
+        "completion": 93,
+        "request_bytes": 3077
+      },
+      {
+        "id": "suffix-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible.",
+            "original_byte_spans": [
+              [
+                122488,
+                122584
+              ]
+            ]
+          }
+        ],
+        "prompt": 548,
+        "completion": 127,
+        "request_bytes": 3152
+      },
+      {
+        "id": "suffix-remove-focal",
+        "expected": "insufficient",
+        "actual": "insufficient",
+        "all_responded_quotes_located": false,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "The time parameter is mandatory if Doppler compensation is to be applied.",
+            "original_byte_spans": [
+              [
+                121884,
+                121957
+              ]
+            ]
+          },
+          {
+            "quote": "NOTE: integer is a valid subset of the float type. Non-integer time is used only for specialized highly dynamic terminals, by agreement between modem and antenna vendor. The modem shall not request non-integer time unless the antenna is known to support it. Decimal point and digits after decimal may be omitted, unless modem and antenna both support high-rate reporting for highly dynamic terminals, and modem has requested rate > 1Hz. If provided, timestamp must correspond to the latitude/longitude values.",
+            "original_byte_spans": []
+          }
+        ],
+        "prompt": 529,
+        "completion": 259,
+        "request_bytes": 3051
+      },
+      {
+        "id": "suffix-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "If omitted, all following values must also be omitted, and Doppler compensation is not possible.",
+            "original_byte_spans": [
+              [
+                122488,
+                122584
+              ]
+            ]
+          }
+        ],
+        "prompt": 529,
+        "completion": 92,
+        "request_bytes": 3070
+      }
+    ]
+  },
+  "parcel": {
+    "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+    "cases_sha256": "9f6175fd662179a3639584b5241c86b4c754660dace9dfd10ca1cc90e92e9f37",
+    "calls": 9,
+    "correct": 6,
+    "prompt_tokens": 2940,
+    "output_tokens": 1154,
+    "request_bytes": 17855,
+    "costs_measured": false,
+    "scores": [
+      {
+        "id": "first-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote.",
+            "original_byte_spans": [
+              [
+                518,
+                577
+              ]
+            ]
+          }
+        ],
+        "prompt": 335,
+        "completion": 105,
+        "request_bytes": 2022
+      },
+      {
+        "id": "first-remove-focal",
+        "expected": "insufficient",
+        "actual": "contradicted",
+        "all_responded_quotes_located": true,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE.",
+            "original_byte_spans": [
+              [
+                913,
+                980
+              ]
+            ]
+          }
+        ],
+        "prompt": 321,
+        "completion": 73,
+        "request_bytes": 1958
+      },
+      {
+        "id": "first-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote.",
+            "original_byte_spans": [
+              [
+                518,
+                577
+              ]
+            ]
+          }
+        ],
+        "prompt": 320,
+        "completion": 105,
+        "request_bytes": 1950
+      },
+      {
+        "id": "second-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE.",
+            "original_byte_spans": [
+              [
+                913,
+                980
+              ]
+            ]
+          }
+        ],
+        "prompt": 337,
+        "completion": 75,
+        "request_bytes": 2031
+      },
+      {
+        "id": "second-remove-focal",
+        "expected": "insufficient",
+        "actual": "contradicted",
+        "all_responded_quotes_located": true,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "For a recount, the clerk must enter the mass on ParcelNote.",
+            "original_byte_spans": [
+              [
+                518,
+                577
+              ]
+            ]
+          },
+          {
+            "quote": "The separate ParcelNote instruction still applies to its own form.",
+            "original_byte_spans": [
+              [
+                981,
+                1047
+              ]
+            ]
+          },
+          {
+            "quote": "A routine ParcelNote with a mass of 0 contains a reading. A blank mass box on a sealed-parcel recount carries no reading.",
+            "original_byte_spans": [
+              [
+                1087,
+                1208
+              ]
+            ]
+          }
+        ],
+        "prompt": 322,
+        "completion": 178,
+        "request_bytes": 1959
+      },
+      {
+        "id": "second-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "During a recount the clerk must leave the mass blank on PARCELNOTE.",
+            "original_byte_spans": [
+              [
+                913,
+                980
+              ]
+            ]
+          }
+        ],
+        "prompt": 323,
+        "completion": 75,
+        "request_bytes": 1967
+      },
+      {
+        "id": "permission-all",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "For a routine filing, the clerk may leave the mass blank.",
+            "original_byte_spans": [
+              [
+                578,
+                635
+              ]
+            ]
+          },
+          {
+            "quote": "The filing service must accept a routine ParcelNote without a mass.",
+            "original_byte_spans": [
+              [
+                654,
+                721
+              ]
+            ]
+          }
+        ],
+        "prompt": 336,
+        "completion": 155,
+        "request_bytes": 2034
+      },
+      {
+        "id": "permission-remove-focal",
+        "expected": "insufficient",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": false,
+        "quotes": [
+          {
+            "quote": "The filing service must accept a routine ParcelNote without a mass.",
+            "original_byte_spans": [
+              [
+                654,
+                721
+              ]
+            ]
+          },
+          {
+            "quote": "A routine ParcelNote with a mass of 0 contains a reading. A blank mass box on a sealed-parcel recount carries no reading.",
+            "original_byte_spans": [
+              [
+                1087,
+                1208
+              ]
+            ]
+          }
+        ],
+        "prompt": 323,
+        "completion": 203,
+        "request_bytes": 1972
+      },
+      {
+        "id": "permission-remove-other",
+        "expected": "supported",
+        "actual": "supported",
+        "all_responded_quotes_located": true,
+        "selected_focal": true,
+        "quotes": [
+          {
+            "quote": "For a routine filing, the clerk may leave the mass blank.",
+            "original_byte_spans": [
+              [
+                578,
+                635
+              ]
+            ]
+          },
+          {
+            "quote": "A routine ParcelNote with a mass of 0 contains a reading. A blank mass box on a sealed-parcel recount carries no reading.",
+            "original_byte_spans": [
+              [
+                1087,
+                1208
+              ]
+            ]
+          }
+        ],
+        "prompt": 323,
+        "completion": 185,
+        "request_bytes": 1962
+      }
+    ]
+  }
+}

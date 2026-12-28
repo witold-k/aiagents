@@ -39,4 +39,23 @@ mod tests {
         );
         assert!(Message::parse(b"R 10 B\n").is_err());
     }
+
+    #[test]
+    fn short_receive_preserves_absence_and_never_shifts_the_reference_left() {
+        let empty = Message::parse(b"r\n").unwrap();
+        assert!(empty.reference_used_by().is_none());
+        assert!(empty.canonical_wire().is_none());
+
+        let zero = Message::parse(b"r 0\n").unwrap();
+        assert!(zero.reference_used_by().is_none());
+        assert!(zero.canonical_wire().is_none());
+        assert_ne!(empty, zero);
+        assert!(Message::try_from(empty).is_err());
+
+        // The second position cannot stand in for the absent frequency.
+        assert!(Message::from_fields(["B"]).is_err());
+        assert!(Message::parse(b"r B\n").is_err());
+        let extended = Message::parse(b"r 0 B vendor=1\n").unwrap();
+        assert_eq!(extended.canonical_wire().as_deref(), Some("r 0 B\n"));
+    }
 }

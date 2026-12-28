@@ -1,0 +1,42 @@
+[
+  {
+    "id":"voucher","owner":"LedgerEntry","field":"voucher",
+    "evidence":["LedgerEntry is filed by the supplier. Its columns are amount, voucher and signature.","When reconciling, the supplier must include the voucher. If it is absent reconciliation cannot proceed.","The receiver can read an abbreviated entry."],
+    "expect":{"decision":"supported","condition":"reconciling","inactive":"unstated"}
+  },
+  {
+    "id":"recommendation","owner":"Loan","field":"coupon",
+    "evidence":["Loan has a coupon field.","When closing an account the lender should include a coupon. Closing an account without a coupon is permitted."],
+    "expect":{"decision":"insufficient"}
+  },
+  {
+    "id":"inactive-optional","owner":"LedgerEntry","field":"voucher",
+    "evidence":["The LedgerEntry form is sent by the supplier and includes a voucher column.","During reconciliation the supplier must include its voucher. Outside reconciliation it may include or omit the voucher."],
+    "expect":{"decision":"supported","condition":"reconciliation","inactive":"optional"}
+  },
+  {
+    "id":"held-out-forbidden","owner":"Intake","field":"specimen identifier",
+    "evidence":["Upper panel, Intake. The submitting clerk fills in the specimen identifier.","A blind review requires the identifier to be included on Intake. Outside a blind review the identifier must be omitted on Intake.","Lower panel, INTAKE. During a blind review the identifier must be omitted here."],
+    "expect":{"decision":"supported","condition":"blind review","inactive":"forbidden"}
+  },
+  {
+    "id":"held-out-competing","owner":"Intake","field":"specimen identifier",
+    "evidence":["Intake and INTAKE both carry the label specimen identifier.","The submission instructions for one of the panels require the identifier during a blind review. The other prohibits it under the same conditions. The instructions do not identify which panel is which."],
+    "expect":{"decision":"insufficient"}
+  },
+  {
+    "id":"held-out-cross-owner","owner":"Intake","field":"specimen identifier",
+    "evidence":["Upper panel, Intake. Lower panel, INTAKE. Both carry a specimen identifier.","For a blind review, the reference on Intake points to INTAKE. Only the clerk submitting INTAKE must supply its specimen identifier."],
+    "expect":{"decision":"insufficient"}
+  },
+  {
+    "id":"held-out-conflict","owner":"Intake","field":"specimen identifier",
+    "evidence":["The clerk submits Intake with a specimen identifier field.","On Intake the clerk must include the specimen identifier during a blind review.","On Intake the clerk must omit the specimen identifier during a blind review."],
+    "expect":{"decision":"conflicting"}
+  },
+  {
+    "id":"only-receiver","owner":"Notice","field":"stamp",
+    "evidence":["Notice has a stamp field. Recipients are required to accept Notice without the stamp during a delay."],
+    "expect":{"decision":"insufficient"}
+  }
+]

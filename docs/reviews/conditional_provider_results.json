@@ -1,0 +1,286 @@
+{
+  "historical_receipts": {
+    "native": {
+      "cached_tokens": 213444,
+      "completion_tokens": 142041,
+      "model_ms": 770772.2150000001,
+      "prompt_tokens": 774141,
+      "requests": 693,
+      "timed_receipts": 693,
+      "usage_receipts": 693
+    },
+    "field-candidate": {
+      "cached_tokens": 183028,
+      "completion_tokens": 146491,
+      "model_ms": 1026784.2319999996,
+      "prompt_tokens": 773940,
+      "requests": 682,
+      "timed_receipts": 682,
+      "usage_receipts": 682
+    },
+    "field-repeat": {
+      "cached_tokens": 25783,
+      "completion_tokens": 8367,
+      "model_ms": 37838.886,
+      "prompt_tokens": 26995,
+      "requests": 24,
+      "timed_receipts": 24,
+      "usage_receipts": 24
+    },
+    "field-interrupted": {
+      "cached_tokens": 130463,
+      "completion_tokens": 137678,
+      "model_ms": 855157.035,
+      "prompt_tokens": 605430,
+      "requests": 495,
+      "timed_receipts": 495,
+      "usage_receipts": 495
+    },
+    "field-resumed": {
+      "cached_tokens": 80249,
+      "completion_tokens": 17904,
+      "model_ms": 213457.5190000001,
+      "prompt_tokens": 205739,
+      "requests": 226,
+      "timed_receipts": 226,
+      "usage_receipts": 226
+    },
+    "native-recovery": {
+      "cached_tokens": 58822,
+      "completion_tokens": 18663,
+      "model_ms": 95343.934,
+      "prompt_tokens": 206835,
+      "requests": 236,
+      "timed_receipts": 236,
+      "usage_receipts": 236
+    },
+    "parcel": {
+      "cached_tokens": 8453,
+      "completion_tokens": 7457,
+      "model_ms": 33665.912,
+      "prompt_tokens": 21378,
+      "requests": 26,
+      "timed_receipts": 26,
+      "usage_receipts": 26
+    }
+  },
+  "serialized_historical_request_bytes": {
+    "native": 3316085,
+    "field-candidate": 3304853,
+    "field-repeat": 122388,
+    "field-resumed": 919479,
+    "field-interrupted": 2554620,
+    "native-recovery": 932111,
+    "parcel": 104247
+  },
+  "historical_field_stages": {
+    "focused_recovery_proposal": {
+      "completion_tokens": 1828,
+      "prompt_tokens": 22417,
+      "requests": 16
+    },
+    "independent_field_or_payload_review": {
+      "completion_tokens": 503,
+      "prompt_tokens": 83373,
+      "requests": 117
+    },
+    "individual_payload_proposal": {
+      "completion_tokens": 11201,
+      "prompt_tokens": 47694,
+      "requests": 41
+    },
+    "other": {
+      "completion_tokens": 63476,
+      "prompt_tokens": 499696,
+      "requests": 474
+    },
+    "window_extraction": {
+      "completion_tokens": 69483,
+      "prompt_tokens": 120760,
+      "requests": 34
+    }
+  },
+  "historical_field_producer_origin_counts": {
+    "candidate": {
+      "matched": 677,
+      "new": 5
+    },
+    "resumed": {
+      "matched": 226,
+      "new": 0
+    }
+  },
+  "exact_replay_cost": "No new model calls or tokens. The original prompt and output token totals above describe captured replies.",
+  "prior_session_local": {
+    "claim_review": {
+      "live_local_calls": 15,
+      "prompt_tokens": 5634,
+      "completion_tokens": 2295,
+      "serialized_request_bytes": 34647,
+      "model_ms": 12085.960000000001,
+      "request_wall_seconds": 12.416421158,
+      "retries": 0,
+      "cost": null
+    },
+    "typed_proposal": {
+      "live_local_calls": 9,
+      "prompt_tokens": 2514,
+      "completion_tokens": 635,
+      "serialized_request_bytes": 18615,
+      "model_ms": 4270.238,
+      "request_wall_seconds": 4.369651862,
+      "retries": 0,
+      "cost": null
+    }
+  },
+  "resumed_local": {
+    "paired_and_clause_diagnostics": {
+      "extra_full": {
+        "calls": 8,
+        "prompt_tokens": 1721,
+        "completion_tokens": 798,
+        "cached_tokens": 0,
+        "request_body_bytes": 13874,
+        "elapsed_provider_seconds": 8.944169547,
+        "non_stop": 0
+      },
+      "decision_only": {
+        "calls": 17,
+        "prompt_tokens": 4235,
+        "completion_tokens": 114,
+        "cached_tokens": 0,
+        "request_body_bytes": 28239,
+        "elapsed_provider_seconds": 3.4872569799999997,
+        "non_stop": 0
+      },
+      "highlighted_clause": {
+        "calls": 20,
+        "prompt_tokens": 7129,
+        "completion_tokens": 265,
+        "cached_tokens": 0,
+        "request_body_bytes": 44429,
+        "elapsed_provider_seconds": 2.6530979170000006,
+        "non_stop": 0
+      }
+    },
+    "evidence_removal": {
+      "field": {
+        "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "cases_sha256": "11d29cfa9600a1bef39f2707c3163fcbb0ced34938846ddc63b4aaf9104180cb",
+        "calls": 9,
+        "correct": 9,
+        "prompt_tokens": 4849,
+        "output_tokens": 1126,
+        "request_bytes": 28048,
+        "costs_measured": false,
+        "cached_input_tokens": 0,
+        "model_ms": 5644.148000000001,
+        "finish_reasons": {
+          "stop": 9
+        }
+      },
+      "parcel": {
+        "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+        "cases_sha256": "9f6175fd662179a3639584b5241c86b4c754660dace9dfd10ca1cc90e92e9f37",
+        "calls": 9,
+        "correct": 6,
+        "prompt_tokens": 2940,
+        "output_tokens": 1154,
+        "request_bytes": 17855,
+        "costs_measured": false,
+        "cached_input_tokens": 0,
+        "model_ms": 5450.129,
+        "finish_reasons": {
+          "stop": 9
+        }
+      },
+      "request_timing": {
+        "field-presence": {
+          "request_wall_seconds": 5.746362183,
+          "http_200": 9
+        },
+        "parcel": {
+          "request_wall_seconds": 5.725190667000001,
+          "http_200": 9
+        }
+      }
+    },
+    "native_recovery_new_only": {
+      "requests": 24,
+      "prompt_tokens": 27603,
+      "completion_tokens": 8442,
+      "cached_prompt_tokens": 9005,
+      "request_bytes": 124954,
+      "model_ms": 39120.414000000004
+    },
+    "parcel_ordinary": {
+      "requests": 26,
+      "prompt_tokens": 21378,
+      "completion_tokens": 7457,
+      "cached_prompt_tokens": 8453,
+      "request_bytes": 103051,
+      "model_ms": 33665.912000000004
+    },
+    "parcel_managed_clean": {
+      "requests": 26,
+      "uncached_prompt_tokens_evaluated": 12925,
+      "output_tokens_evaluated": 7457,
+      "full_prompt_tokens": null,
+      "request_bytes": null
+    },
+    "selector_extraction": [
+      {
+        "arm": "unprefixed",
+        "calls": 5,
+        "elapsed_seconds": 9.536270847,
+        "request_bytes": 16794,
+        "usage": {
+          "cached_tokens": 576,
+          "completion_tokens": 2062,
+          "model_ms": 9242.881,
+          "prompt_tokens": 3033,
+          "requests": 5,
+          "timed_receipts": 5,
+          "usage_receipts": 5
+        }
+      },
+      {
+        "arm": "Measure",
+        "calls": 7,
+        "elapsed_seconds": 6.864832582,
+        "request_bytes": 20175,
+        "usage": {
+          "cached_tokens": 726,
+          "completion_tokens": 1458,
+          "model_ms": 6574.954,
+          "prompt_tokens": 3648,
+          "requests": 7,
+          "timed_receipts": 7,
+          "usage_receipts": 7
+        }
+      },
+      {
+        "arm": "Inspect",
+        "calls": 7,
+        "elapsed_seconds": 9.82180553,
+        "request_bytes": 21373,
+        "usage": {
+          "cached_tokens": 2508,
+          "completion_tokens": 2124,
+          "model_ms": 9368.338,
+          "prompt_tokens": 3886,
+          "requests": 7,
+          "timed_receipts": 7,
+          "usage_receipts": 7
+        }
+      }
+    ]
+  },
+  "additional_local_inference_requests_this_session": 158,
+  "previous_session_requests": 24,
+  "saved_ir_or_master_new_inference": 0,
+  "offline_checkpoint_inference": 0,
+  "external_model_calls": 0,
+  "money_cost": null,
+  "exact_qualification_note": "Managed parcel clean ran its own local model. Its subsequent managed replay recorded zero inference timings. The 212 matched native recovery requests exclude the 24 freshly recorded responses."
+}

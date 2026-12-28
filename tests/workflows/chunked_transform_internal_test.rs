@@ -48,6 +48,101 @@ mod checkpoint_review_tests {
     }
 
     #[test]
+    fn completed_positional_decisions_survive_and_detect_partial_checkpoint_copies() {
+        use serde_json::{Value, json};
+        let dir = std::env::temp_dir().join(format!(
+            "aifix-positional-checkpoint-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("checkpoint.json");
+        let base = json!({
+            "version":36,"source_fingerprint":"original","next_chunk":0,"coverage_next_chunk":0,
+            "unresolved_findings":true,"assertions_resolved":false,"assertion_groups":[],
+            "fact_audit_cursor":0,"applicability_reviews":[],"relationship_reviews":[],
+            "message_formalization_reviews":{"owner":{"fingerprint":"scope","records":{}}}
+        });
+        let load = |value: &Value| {
+            fs::write(&path, serde_json::to_vec(value).unwrap()).unwrap();
+            load_checkpoint(&path, &["original"], 1).map(Option::unwrap)
+        };
+        let decision = |position, result| {
+            json!({
+                "position":position,"proposal":{"id":"reading","at":position,"type":"integer",
+                    "optional":false,"evidence":[1]},"numbered_evidence":{"1":"evidence:0:7"},
+                "reply":json!({"entailed":result}).to_string(),"inference_profile":"profile",
+                "binding":format!("witness-{position}")
+            })
+        };
+        let mut earlier = base.clone();
+        earlier["positional_review_receipts"] =
+            json!({"owner":[decision(0,true),decision(1,false)]});
+        let resumed = load(&earlier).unwrap();
+        save_checkpoint(&path, &resumed).unwrap();
+        let stored: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let expected = &resumed.message_formalization_reviews["owner"].position_reviews;
+        assert_eq!(
+            stored["positional_review_receipts"]["owner"],
+            json!(expected)
+        );
+        assert!(stored["positional_review_receipts_fingerprint"].is_string());
+        let mut malformed = stored.clone();
+        malformed["positional_review_receipts_fingerprint"] = json!({"unexpected":true});
+        assert!(
+            load(&malformed)
+                .unwrap_err()
+                .contains("Invalid checkpoint positional review fingerprint")
+        );
+        malformed["version"] = json!(35);
+        assert!(
+            load(&malformed)
+                .unwrap_err()
+                .contains("schema 35; expected 36")
+        );
+        assert_eq!(
+            load(&stored).unwrap().message_formalization_reviews["owner"]
+                .position_reviews
+                .len(),
+            2
+        );
+        let mut partial = stored.clone();
+        partial["positional_review_receipts"]["owner"]
+            .as_array_mut()
+            .unwrap()
+            .pop();
+        assert!(
+            load(&partial)
+                .unwrap_err()
+                .contains("differ from saved decisions")
+        );
+        let mut missing = stored;
+        missing
+            .as_object_mut()
+            .unwrap()
+            .remove("positional_review_receipts");
+        assert!(
+            load(&missing)
+                .unwrap_err()
+                .contains("Missing checkpoint positional review receipts")
+        );
+        let original = load(&base).unwrap();
+        assert!(
+            original.message_formalization_reviews["owner"]
+                .position_reviews
+                .is_empty()
+        );
+        save_checkpoint(&path, &original).unwrap();
+        let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert!(
+            saved
+                .get("positional_review_receipts_fingerprint")
+                .is_none()
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn recovery_state_survives_checkpoint_roundtrip() {
         let mut checkpoint: ExtractionCheckpoint = serde_json::from_str(
             r#"{"version":36,"applicability_reviews":[],"relationship_reviews":[],"source_fingerprint":"test","next_chunk":23,"coverage_next_chunk":0,"assertions_resolved":false,"assertion_groups":[],"fact_audit_cursor":0,"unresolved_findings":false}"#,

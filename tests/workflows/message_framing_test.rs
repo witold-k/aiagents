@@ -46,6 +46,7 @@ fn fixture_for(source: &str) -> SemanticIr {
         )
         .unwrap();
     SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "synthetic.md".into(),

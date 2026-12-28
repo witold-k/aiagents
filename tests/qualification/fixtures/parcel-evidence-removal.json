@@ -1,0 +1,404 @@
+{
+  "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+  "cases": [
+    {
+      "id": "first-all",
+      "claim": "The clerk sending ParcelNote for a recount must enter the mass.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 518,
+        "end": 577
+      }
+    },
+    {
+      "id": "first-remove-focal",
+      "claim": "The clerk sending ParcelNote for a recount must enter the mass.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 518,
+        "end": 577
+      }
+    },
+    {
+      "id": "first-remove-other",
+      "claim": "The clerk sending ParcelNote for a recount must enter the mass.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 518,
+        "end": 577
+      }
+    },
+    {
+      "id": "second-all",
+      "claim": "The clerk sending PARCELNOTE during a recount must leave the mass blank.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 913,
+        "end": 980
+      }
+    },
+    {
+      "id": "second-remove-focal",
+      "claim": "The clerk sending PARCELNOTE during a recount must leave the mass blank.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 913,
+        "end": 980
+      }
+    },
+    {
+      "id": "second-remove-other",
+      "claim": "The clerk sending PARCELNOTE during a recount must leave the mass blank.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 913,
+        "end": 980
+      }
+    },
+    {
+      "id": "permission-all",
+      "claim": "The clerk has permission to omit mass when submitting a routine ParcelNote.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 578,
+        "end": 635
+      }
+    },
+    {
+      "id": "permission-remove-focal",
+      "claim": "The clerk has permission to omit mass when submitting a routine ParcelNote.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 654,
+          "end": 721
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "insufficient",
+      "focal": {
+        "start": 578,
+        "end": 635
+      }
+    },
+    {
+      "id": "permission-remove-other",
+      "claim": "The clerk has permission to omit mass when submitting a routine ParcelNote.",
+      "spans": [
+        {
+          "start": 374,
+          "end": 509
+        },
+        {
+          "start": 518,
+          "end": 577
+        },
+        {
+          "start": 578,
+          "end": 635
+        },
+        {
+          "start": 722,
+          "end": 763
+        },
+        {
+          "start": 774,
+          "end": 904
+        },
+        {
+          "start": 913,
+          "end": 980
+        },
+        {
+          "start": 981,
+          "end": 1047
+        },
+        {
+          "start": 1087,
+          "end": 1208
+        }
+      ],
+      "expected": "supported",
+      "focal": {
+        "start": 578,
+        "end": 635
+      }
+    }
+  ]
+}

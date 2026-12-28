@@ -1,0 +1,577 @@
+{
+  "production_revision": "ec2878c56201b45b027fd0a69a3e3d0d4200ce17",
+  "frozen_decision_reference": "180bb76",
+  "frozen_clause_reference": "23c173a",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "seed": 1,
+  "temperature": 0,
+  "context_tokens": 28160,
+  "output_cap": 2048,
+  "controls_sha256": "5f8f7fc9a0391868563f59e539b500ea09095a036ed7b1fc5774f85b7aeab3cf",
+  "clause_fixture_sha256": "03b2c8a39f1c74f9376df451d8cc3af8ebf3099e4adf0eef9cb33ac4f76f29b9",
+  "archive_sha256": "5e2e8d7c14ddf46dd5532ca452c513e99a9cb96b0b0f8c393bd96f3248c2f45f",
+  "live_requests_this_run": {
+    "extra_full": {
+      "calls": 8,
+      "prompt_tokens": 1721,
+      "completion_tokens": 798,
+      "cached_tokens": 0,
+      "request_body_bytes": 13874,
+      "elapsed_provider_seconds": 8.944169547,
+      "non_stop": 0
+    },
+    "decision_only": {
+      "calls": 17,
+      "prompt_tokens": 4235,
+      "completion_tokens": 114,
+      "cached_tokens": 0,
+      "request_body_bytes": 28239,
+      "elapsed_provider_seconds": 3.4872569799999997,
+      "non_stop": 0
+    },
+    "highlighted_clause": {
+      "calls": 20,
+      "prompt_tokens": 7129,
+      "completion_tokens": 265,
+      "cached_tokens": 0,
+      "request_body_bytes": 44429,
+      "elapsed_provider_seconds": 2.6530979170000006,
+      "non_stop": 0
+    }
+  },
+  "original_nine_reused": {
+    "calls": 9,
+    "prompt_tokens": 2514,
+    "completion_tokens": 635,
+    "cached_tokens": 0,
+    "request_body_bytes": 18615,
+    "elapsed_provider_seconds": 4.369651862,
+    "non_stop": 0
+  },
+  "new_live_retries": 0,
+  "money_cost": null,
+  "paired": {
+    "identical_outside_schema_required_and_properties": 17,
+    "reference_decisions": [
+      {
+        "id": "ordinary-entity-120709-0",
+        "reference": "supported",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "voucher",
+        "reference": "supported",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "recommendation",
+        "reference": "insufficient",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "inactive-optional",
+        "reference": "supported",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "held-out-forbidden",
+        "reference": "supported",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "held-out-competing",
+        "reference": "insufficient",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "held-out-cross-owner",
+        "reference": "insufficient",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "held-out-conflict",
+        "reference": "conflicting",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "only-receiver",
+        "reference": "insufficient",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 0
+      },
+      {
+        "id": "paired-mandate",
+        "reference": "supported",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "paired-advice",
+        "reference": "insufficient",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "paired-receive",
+        "reference": "insufficient",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "paired-declaration",
+        "reference": "supported",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 0
+      },
+      {
+        "id": "paired-reference",
+        "reference": "insufficient",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 0
+      },
+      {
+        "id": "paired-inactive",
+        "reference": "supported",
+        "full": "supported",
+        "decision_only": "supported",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 0
+      },
+      {
+        "id": "paired-same-condition",
+        "reference": "conflicting",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 1,
+        "full_omission_occurrences": 1
+      },
+      {
+        "id": "paired-no-authority",
+        "reference": "insufficient",
+        "full": "conflicting",
+        "decision_only": "conflicting",
+        "full_requirement_occurrences": 0,
+        "full_omission_occurrences": 1
+      }
+    ],
+    "unchanged_outcomes": 17,
+    "exact_correct": 6,
+    "cases": 17,
+    "positive_reference": 7,
+    "positive_answers": 9,
+    "true_positive": 4
+  },
+  "highlighted": {
+    "local_roles": [
+      {
+        "case": "ordinary-entity-120709-0",
+        "highlight": {
+          "end_byte": 150,
+          "excerpt": 3,
+          "start_byte": 77,
+          "text": "The time parameter is mandatory if Doppler compensation is to be applied."
+        },
+        "id": "clock-mandate",
+        "matched": true,
+        "reference": "requires_inclusion",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "ordinary-entity-120709-0",
+        "highlight": {
+          "end_byte": 77,
+          "excerpt": 3,
+          "start_byte": 0,
+          "text": "If the antenna does not know the time, the time parameter should be set to 0."
+        },
+        "id": "clock-advice",
+        "matched": false,
+        "reference": "value_rule",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "ordinary-entity-120709-0",
+        "highlight": {
+          "end_byte": 609,
+          "excerpt": 4,
+          "start_byte": 513,
+          "text": "If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+        },
+        "id": "clock-absence",
+        "matched": true,
+        "reference": "omission_consequence",
+        "role": "omission_consequence"
+      },
+      {
+        "case": "ordinary-entity-120709-0",
+        "highlight": {
+          "end_byte": 512,
+          "excerpt": 4,
+          "start_byte": 440,
+          "text": "If provided, timestamp must correspond to the latitude/longitude values."
+        },
+        "id": "clock-correspondence",
+        "matched": true,
+        "reference": "value_rule",
+        "role": "value_rule"
+      },
+      {
+        "case": "ordinary-entity-120709-0",
+        "highlight": {
+          "end_byte": 257,
+          "excerpt": 4,
+          "start_byte": 170,
+          "text": "The modem shall not request non-integer time unless the antenna is known to support it."
+        },
+        "id": "clock-request",
+        "matched": false,
+        "reference": "other_action",
+        "role": "forbids_inclusion"
+      },
+      {
+        "case": "paired-mandate",
+        "highlight": {
+          "end_byte": 86,
+          "excerpt": 0,
+          "start_byte": 37,
+          "text": "The reporter must include the tag during recount."
+        },
+        "id": "english-mandate",
+        "matched": true,
+        "reference": "requires_inclusion",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "paired-advice",
+        "highlight": {
+          "end_byte": 88,
+          "excerpt": 0,
+          "start_byte": 37,
+          "text": "The reporter should include the tag during recount."
+        },
+        "id": "english-advice",
+        "matched": true,
+        "reference": "recommends_inclusion",
+        "role": "recommends_inclusion"
+      },
+      {
+        "case": "paired-receive",
+        "highlight": {
+          "end_byte": 100,
+          "excerpt": 0,
+          "start_byte": 37,
+          "text": "The reviewer must accept a Survey without a tag during recount."
+        },
+        "id": "english-receive",
+        "matched": true,
+        "reference": "receive_rule",
+        "role": "receive_rule"
+      },
+      {
+        "case": "paired-declaration",
+        "highlight": {
+          "end_byte": 102,
+          "excerpt": 0,
+          "start_byte": 42,
+          "text": "For an appeal, the author of Report must fill its trace cell"
+        },
+        "id": "first-owner",
+        "matched": true,
+        "reference": "requires_inclusion",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "paired-reference",
+        "highlight": {
+          "end_byte": 102,
+          "excerpt": 0,
+          "start_byte": 42,
+          "text": "For an appeal, the author of Report must fill its trace cell"
+        },
+        "id": "different-owner",
+        "matched": false,
+        "reference": "other_owner",
+        "role": "recommends_inclusion"
+      },
+      {
+        "case": "paired-reference",
+        "highlight": {
+          "end_byte": 154,
+          "excerpt": 0,
+          "start_byte": 104,
+          "text": "the author of REPORT may leave its own cell empty."
+        },
+        "id": "second-owner",
+        "matched": true,
+        "reference": "permits_omission",
+        "role": "permits_omission"
+      },
+      {
+        "case": "paired-inactive",
+        "highlight": {
+          "end_byte": 59,
+          "excerpt": 1,
+          "start_byte": 0,
+          "text": "Pendant un contrôle, le déposant doit renseigner la cote."
+        },
+        "id": "active-mandate",
+        "matched": true,
+        "reference": "requires_inclusion",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "paired-inactive",
+        "highlight": {
+          "end_byte": 113,
+          "excerpt": 1,
+          "start_byte": 60,
+          "text": "Hors contrôle, il lui est interdit de la renseigner."
+        },
+        "id": "inactive-ban",
+        "matched": true,
+        "reference": "forbids_inclusion",
+        "role": "forbids_inclusion"
+      },
+      {
+        "case": "paired-same-condition",
+        "highlight": {
+          "end_byte": 119,
+          "excerpt": 1,
+          "start_byte": 60,
+          "text": "Pendant un contrôle, il lui est interdit de la renseigner."
+        },
+        "id": "active-ban",
+        "matched": true,
+        "reference": "forbids_inclusion",
+        "role": "forbids_inclusion"
+      },
+      {
+        "case": "paired-no-authority",
+        "highlight": {
+          "end_byte": 63,
+          "excerpt": 0,
+          "start_byte": 0,
+          "text": "The Atlas sample in the appendix includes a mark during review."
+        },
+        "id": "example",
+        "matched": false,
+        "reference": "illustration",
+        "role": "recommends_inclusion"
+      },
+      {
+        "case": "held-out-competing",
+        "highlight": {
+          "end_byte": 95,
+          "excerpt": 1,
+          "start_byte": 0,
+          "text": "The submission instructions for one of the panels require the identifier during a blind review."
+        },
+        "id": "unbound-instructions",
+        "matched": false,
+        "reference": "indeterminate",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "held-out-cross-owner",
+        "highlight": {
+          "end_byte": 131,
+          "excerpt": 1,
+          "start_byte": 62,
+          "text": "Only the clerk submitting INTAKE must supply its specimen identifier."
+        },
+        "id": "referenced-owner",
+        "matched": false,
+        "reference": "other_owner",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "recommendation",
+        "highlight": {
+          "end_byte": 109,
+          "excerpt": 1,
+          "start_byte": 60,
+          "text": "Closing an account without a coupon is permitted."
+        },
+        "id": "absence-allowed",
+        "matched": true,
+        "reference": "permits_omission",
+        "role": "permits_omission"
+      },
+      {
+        "case": "held-out-conflict",
+        "highlight": {
+          "end_byte": 79,
+          "excerpt": 1,
+          "start_byte": 0,
+          "text": "On Intake the clerk must include the specimen identifier during a blind review."
+        },
+        "id": "opposed-mandate",
+        "matched": true,
+        "reference": "requires_inclusion",
+        "role": "requires_inclusion"
+      },
+      {
+        "case": "held-out-conflict",
+        "highlight": {
+          "end_byte": 76,
+          "excerpt": 2,
+          "start_byte": 0,
+          "text": "On Intake the clerk must omit the specimen identifier during a blind review."
+        },
+        "id": "opposed-ban",
+        "matched": true,
+        "reference": "forbids_inclusion",
+        "role": "forbids_inclusion"
+      }
+    ],
+    "exact_correct": 14,
+    "total": 20,
+    "predicted_mandates": 8,
+    "reference_mandates": 5,
+    "true_mandates": 5
+  },
+  "ordinary_new_positive_properties": 0,
+  "archived_applicability_trace": {
+    "applicability_issue": "invalid_or_unregistered_declaration",
+    "checkpoint_sha256": "b8c5fef27fa89c21fe7052755880ceff266a518054257d79857210fc1b84e6d4",
+    "citation": [
+      120689,
+      121799
+    ],
+    "clauses": [
+      {
+        "id": "clock-mandate",
+        "in_operative_excerpt": false,
+        "in_returned_proof": false,
+        "in_staged_assertion": true,
+        "original_spans": [
+          [
+            121884,
+            121957
+          ]
+        ]
+      },
+      {
+        "id": "clock-advice",
+        "in_operative_excerpt": false,
+        "in_returned_proof": false,
+        "in_staged_assertion": false,
+        "original_spans": [
+          [
+            121807,
+            121884
+          ]
+        ]
+      },
+      {
+        "id": "clock-absence",
+        "in_operative_excerpt": false,
+        "in_returned_proof": false,
+        "in_staged_assertion": true,
+        "original_spans": [
+          [
+            122488,
+            122584
+          ]
+        ]
+      },
+      {
+        "id": "clock-correspondence",
+        "in_operative_excerpt": false,
+        "in_returned_proof": false,
+        "in_staged_assertion": false,
+        "original_spans": [
+          [
+            122415,
+            122487
+          ]
+        ]
+      },
+      {
+        "id": "clock-request",
+        "in_operative_excerpt": false,
+        "in_returned_proof": false,
+        "in_staged_assertion": false,
+        "original_spans": [
+          [
+            87012,
+            87099
+          ],
+          [
+            122145,
+            122232
+          ]
+        ]
+      }
+    ],
+    "eligible": true,
+    "mentions": [
+      {
+        "declarations": [
+          120709
+        ],
+        "inside_selected_quote": false,
+        "registered_cell": 120709,
+        "span": [
+          120709,
+          120710
+        ],
+        "text": "w"
+      }
+    ],
+    "reply_sha256": "f32bc4abf90e73246dc86ad9396681a3e67bb6babc13aba50b249cd4c768d54c",
+    "request_sha256": "3b3ae3b37c029716b0419cdfae2b90aa17b5ac759434c4a6b3d8bd606afb1f99",
+    "retrieval": "retrieved",
+    "returned_declarations": [
+      120709
+    ],
+    "returned_proof_original_spans": [
+      [
+        120719,
+        121190
+      ]
+    ],
+    "review_outcome": "invalid_evidence",
+    "separate_owner_quote": null,
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+    "staged": "staged:window-16-candidate-8:0",
+    "status": "unresolved",
+    "turn": 169
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "matched_archive_usage": {
+    "field": {
+      "all": {
+        "cached_tokens": 183028,
+        "completion_tokens": 146491,
+        "model_ms": 1026784.2319999996,
+        "prompt_tokens": 773940,
+        "requests": 682,
+        "timed_receipts": 682,
+        "usage_receipts": 682
+      },
+      "pos_review": {
+        "cached_tokens": 4656,
+        "completion_tokens": 28,
+        "model_ms": 278.578,
+        "prompt_tokens": 6402,
+        "requests": 4,
+        "timed_receipts": 4,
+        "usage_receipts": 4
+      }
+    },
+    "native": {
+      "all": {
+        "cached_tokens": 213444,
+        "completion_tokens": 142041,
+        "model_ms": 770772.2150000001,
+        "prompt_tokens": 774141,
+        "requests": 693,
+        "timed_receipts": 693,
+        "usage_receipts": 693
+      },
+      "pos_review": {
+        "cached_tokens": 4647,
+        "completion_tokens": 28,
+        "model_ms": 268.105,
+        "prompt_tokens": 6402,
+        "requests": 4,
+        "timed_receipts": 4,
+        "usage_receipts": 4
+      }
+    },
+    "new_inference_calls": 0
+  },
+  "new_inference": {
+    "additional_control": {
+      "requests": 6,
+      "prompt_tokens": 2656,
+      "completion_tokens": 710,
+      "request_seconds": 3.660698172
+    },
+    "two_locators": {
+      "requests": 24,
+      "prompt_tokens": 12005,
+      "completion_tokens": 4053,
+      "request_seconds": 21.881358208
+    },
+    "numbered_excerpts": {
+      "requests": 28,
+      "prompt_tokens": 14680,
+      "completion_tokens": 4927,
+      "request_seconds": 26.15186592
+    },
+    "numbered_mentions": {
+      "requests": 28,
+      "prompt_tokens": 20318,
+      "completion_tokens": 4324,
+      "request_seconds": 24.188294337
+    },
+    "column_substitutions": {
+      "requests": 18,
+      "prompt_tokens": 11641,
+      "completion_tokens": 465,
+      "model_ms": 3064.201
+    },
+    "disposition_substitutions": {
+      "requests": 13,
+      "prompt_tokens": 9929,
+      "completion_tokens": 608,
+      "model_ms": 3513.623
+    },
+    "minimal_roles": {
+      "requests": 12,
+      "prompt_tokens": 2072,
+      "completion_tokens": 1758,
+      "request_seconds": 8.779860238000001
+    },
+    "declared_row_relationship": {
+      "requests": 8,
+      "prompt_tokens": 1718,
+      "completion_tokens": 1324,
+      "request_seconds": 6.841400416000001
+    },
+    "explicit_sender_passage": {
+      "requests": 14,
+      "prompt_tokens": 2725,
+      "completion_tokens": 1811,
+      "request_seconds": 10.334766575
+    }
+  },
+  "new_total": {
+    "requests": 151,
+    "prompt_tokens": 77744,
+    "completion_tokens": 19980,
+    "external_calls": 0,
+    "money_cost": "not measured"
+  },
+  "time_metrics": "Request seconds measure observed call duration. Model milliseconds sum reported prompt and generation times for newly requested downstream replies. These measurements have different boundaries.",
+  "process": "The ordinary paths were replayed exactly. The new local calls were qualification experiments. Reused receipts, constructed substitutions and scripted fixture requests are excluded from new inference."
+}

@@ -875,11 +875,43 @@ fn checkpoint_path(output: &Path) -> PathBuf {
     output.with_extension("v10.checkpoint.json")
 }
 
+fn positional_receipts_fingerprint(
+    source_fingerprint: &str,
+    receipts: &impl Serialize,
+) -> Result<String, String> {
+    let data = serde_json::to_string(receipts)
+        .map_err(|error| format!("Cannot serialize checkpoint positional reviews: {error}"))?;
+    Ok(extraction_fingerprint(source_fingerprint, &[&data]))
+}
+
 /// Atomically replace a complete checkpoint; never save a half-merged chunk.
 fn save_checkpoint(path: &Path, checkpoint: &ExtractionCheckpoint) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Stored<'a> {
+        #[serde(flatten)]
+        checkpoint: &'a ExtractionCheckpoint,
+        #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+        positional_review_receipts:
+            BTreeMap<&'a str, &'a [semantic_ir::message_formalization::PositionAssessment]>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        positional_review_receipts_fingerprint: Option<String>,
+    }
+    let receipts: BTreeMap<_, _> = checkpoint
+        .message_formalization_reviews
+        .iter()
+        .filter(|(_, review)| !review.position_reviews.is_empty())
+        .map(|(target, review)| (target.as_str(), review.position_reviews.as_slice()))
+        .collect();
+    let fingerprint = (!receipts.is_empty())
+        .then(|| positional_receipts_fingerprint(&checkpoint.source_fingerprint, &receipts))
+        .transpose()?;
     let tmp = path.with_extension("checkpoint.tmp");
-    let content = serde_json::to_vec_pretty(checkpoint)
-        .map_err(|err| format!("Cannot serialize extraction checkpoint: {err}"))?;
+    let content = serde_json::to_vec_pretty(&Stored {
+        checkpoint,
+        positional_review_receipts: receipts,
+        positional_review_receipts_fingerprint: fingerprint,
+    })
+    .map_err(|err| format!("Cannot serialize extraction checkpoint: {err}"))?;
     fs::write(&tmp, content).map_err(|err| format!("Cannot write checkpoint: {err}"))?;
     fs::rename(&tmp, path).map_err(|err| format!("Cannot publish checkpoint: {err}"))
 }
@@ -894,8 +926,12 @@ fn load_checkpoint(
     }
     let data = fs::read(path).map_err(|err| format!("Cannot read checkpoint: {err}"))?;
     #[derive(Deserialize)]
-    struct CheckpointHeader {
+    struct CheckpointHeader<'a> {
         version: u32,
+        #[serde(borrow)]
+        positional_review_receipts: Option<&'a serde_json::value::RawValue>,
+        #[serde(borrow)]
+        positional_review_receipts_fingerprint: Option<&'a serde_json::value::RawValue>,
     }
     let header: CheckpointHeader = serde_json::from_slice(&data)
         .map_err(|err| format!("Invalid extraction checkpoint: {err}"))?;
@@ -906,7 +942,7 @@ fn load_checkpoint(
             header.version
         ));
     }
-    let checkpoint: ExtractionCheckpoint = serde_json::from_slice(&data)
+    let mut checkpoint: ExtractionCheckpoint = serde_json::from_slice(&data)
         .map_err(|err| format!("Invalid extraction checkpoint: {err}"))?;
     if !fingerprints.contains(&checkpoint.source_fingerprint.as_str())
         || checkpoint.next_chunk > total_chunks
@@ -954,6 +990,37 @@ fn load_checkpoint(
             "Checkpoint {} does not match the current source or workflow. Preserve it and run fresh extraction in a separate workspace",
             path.display()
         ));
+    }
+    if let Some(raw) = header.positional_review_receipts {
+        let mut decoder = serde_json::Deserializer::from_str(raw.get());
+        let receipts: BTreeMap<String, Vec<_>> =
+            super::message_semantics::unique_records(&mut decoder).map_err(|error| {
+                format!("Invalid checkpoint positional review receipts: {error}")
+            })?;
+        if let Some(raw) = header.positional_review_receipts_fingerprint {
+            let expected: String = serde_json::from_str(raw.get()).map_err(|error| {
+                format!("Invalid checkpoint positional review fingerprint: {error}")
+            })?;
+            if expected
+                != positional_receipts_fingerprint(&checkpoint.source_fingerprint, &receipts)?
+            {
+                return Err(
+                    "Checkpoint positional review receipts differ from saved decisions".into(),
+                );
+            }
+        }
+        for (target, decisions) in receipts {
+            let review = checkpoint
+                .message_formalization_reviews
+                .get_mut(&target)
+                .filter(|_| !decisions.is_empty())
+                .ok_or_else(|| {
+                    format!("Unbound checkpoint positional review receipts for {target}")
+                })?;
+            review.position_reviews = decisions;
+        }
+    } else if header.positional_review_receipts_fingerprint.is_some() {
+        return Err("Missing checkpoint positional review receipts".into());
     }
     Ok(Some(checkpoint))
 }
@@ -4843,6 +4910,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
         if diagnostic_replay {
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
                 if document_messages.is_some() {
+                    ir.attach_position_reviews(&checkpoint.message_formalization_reviews, &source)?;
                     ir.materialize_batch_facts(&source)?;
                 }
                 ir.write(&audit_output, construction_ms)?;
@@ -5999,6 +6067,7 @@ impl Workflow for ChunkedTransformWorkflow<'_> {
                 Err(error) => return error,
             };
             if let Err(error) = build_ir(&checkpoint).and_then(|(mut ir, construction_ms)| {
+                ir.attach_position_reviews(&checkpoint.message_formalization_reviews, &source)?;
                 ir.materialize_batch_facts(&source)?;
                 ir.write(&audit_output, construction_ms)?;
                 if let Some(plan) = &source_plan {

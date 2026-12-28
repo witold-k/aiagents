@@ -1,0 +1,2687 @@
+{
+  "runs": [
+    {
+      "input": "field",
+      "arm": "numbered_excerpts",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "master_manifest_sha256": "9d813345c2d56be411591db342f3bd5ca81359e514d342aad254b067e6156ca7",
+      "numbered_result_sha256": "2d9e561b09e8547d3182d588fd27cdd5bf7dab419b145cc18a8ff2da5aac8cee",
+      "provider_calls": 0,
+      "registered_owners": {
+        "W": {
+          "cells": [
+            [
+              86528,
+              86655
+            ],
+            [
+              86676,
+              86686
+            ],
+            [
+              86707,
+              86824
+            ],
+            [
+              86842,
+              87281
+            ],
+            [
+              87299,
+              87337
+            ],
+            [
+              87346,
+              87346
+            ],
+            [
+              87355,
+              87365
+            ],
+            [
+              87383,
+              87434
+            ],
+            [
+              87443,
+              87443
+            ],
+            [
+              87452,
+              87457
+            ],
+            [
+              87475,
+              87577
+            ],
+            [
+              87586,
+              87586
+            ],
+            [
+              87595,
+              87605
+            ],
+            [
+              87623,
+              87717
+            ],
+            [
+              87726,
+              87726
+            ],
+            [
+              87735,
+              87746
+            ],
+            [
+              87764,
+              87802
+            ],
+            [
+              87811,
+              87811
+            ],
+            [
+              87820,
+              87836
+            ],
+            [
+              87854,
+              87946
+            ],
+            [
+              87955,
+              87955
+            ],
+            [
+              87976,
+              88064
+            ],
+            [
+              88082,
+              88178
+            ],
+            [
+              88187,
+              88187
+            ],
+            [
+              88205,
+              88316
+            ],
+            [
+              88325,
+              88325
+            ],
+            [
+              88343,
+              88609
+            ],
+            [
+              88618,
+              88618
+            ],
+            [
+              88627,
+              88640
+            ]
+          ],
+          "declaration": [
+            86518,
+            86519
+          ],
+          "entity": "entity:86518"
+        },
+        "w": {
+          "cells": [
+            [
+              120719,
+              121190
+            ],
+            [
+              121211,
+              121222
+            ],
+            [
+              121243,
+              121789
+            ],
+            [
+              121807,
+              121957
+            ],
+            [
+              121975,
+              122584
+            ],
+            [
+              122602,
+              122703
+            ],
+            [
+              122712,
+              122827
+            ],
+            [
+              122845,
+              123215
+            ],
+            [
+              123224,
+              123257
+            ],
+            [
+              123275,
+              123407
+            ],
+            [
+              123428,
+              123527
+            ],
+            [
+              123545,
+              123637
+            ],
+            [
+              123655,
+              123751
+            ],
+            [
+              123769,
+              123880
+            ]
+          ],
+          "declaration": [
+            120709,
+            120710
+          ],
+          "entity": "entity:120709"
+        }
+      },
+      "correct_owned_positive": 6,
+      "structurally_bound_positive": 6,
+      "cases": [
+        {
+          "case": "send-all",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "send-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "send-remove-other",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-all",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-remove-focal",
+          "clause": [
+            120843,
+            121190
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            120719,
+            121190
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "zero-remove-other",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "suffix-all",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121975,
+            122584
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "suffix-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "suffix-remove-other",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121975,
+            122584
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-prohibited",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "inactive-prohibition",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "receiver-reversal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "send-no-declaration",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "suffix-no-declaration",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "field",
+      "arm": "offered_mentions",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "master_manifest_sha256": "9d813345c2d56be411591db342f3bd5ca81359e514d342aad254b067e6156ca7",
+      "numbered_result_sha256": "957d1d33db1f6ca3a589bdace5bf0301ab7ca81ae9e3d26c2f2d5d0570cce7a7",
+      "provider_calls": 0,
+      "registered_owners": {
+        "W": {
+          "cells": [
+            [
+              86528,
+              86655
+            ],
+            [
+              86676,
+              86686
+            ],
+            [
+              86707,
+              86824
+            ],
+            [
+              86842,
+              87281
+            ],
+            [
+              87299,
+              87337
+            ],
+            [
+              87346,
+              87346
+            ],
+            [
+              87355,
+              87365
+            ],
+            [
+              87383,
+              87434
+            ],
+            [
+              87443,
+              87443
+            ],
+            [
+              87452,
+              87457
+            ],
+            [
+              87475,
+              87577
+            ],
+            [
+              87586,
+              87586
+            ],
+            [
+              87595,
+              87605
+            ],
+            [
+              87623,
+              87717
+            ],
+            [
+              87726,
+              87726
+            ],
+            [
+              87735,
+              87746
+            ],
+            [
+              87764,
+              87802
+            ],
+            [
+              87811,
+              87811
+            ],
+            [
+              87820,
+              87836
+            ],
+            [
+              87854,
+              87946
+            ],
+            [
+              87955,
+              87955
+            ],
+            [
+              87976,
+              88064
+            ],
+            [
+              88082,
+              88178
+            ],
+            [
+              88187,
+              88187
+            ],
+            [
+              88205,
+              88316
+            ],
+            [
+              88325,
+              88325
+            ],
+            [
+              88343,
+              88609
+            ],
+            [
+              88618,
+              88618
+            ],
+            [
+              88627,
+              88640
+            ]
+          ],
+          "declaration": [
+            86518,
+            86519
+          ],
+          "entity": "entity:86518"
+        },
+        "w": {
+          "cells": [
+            [
+              120719,
+              121190
+            ],
+            [
+              121211,
+              121222
+            ],
+            [
+              121243,
+              121789
+            ],
+            [
+              121807,
+              121957
+            ],
+            [
+              121975,
+              122584
+            ],
+            [
+              122602,
+              122703
+            ],
+            [
+              122712,
+              122827
+            ],
+            [
+              122845,
+              123215
+            ],
+            [
+              123224,
+              123257
+            ],
+            [
+              123275,
+              123407
+            ],
+            [
+              123428,
+              123527
+            ],
+            [
+              123545,
+              123637
+            ],
+            [
+              123655,
+              123751
+            ],
+            [
+              123769,
+              123880
+            ]
+          ],
+          "declaration": [
+            120709,
+            120710
+          ],
+          "entity": "entity:120709"
+        }
+      },
+      "correct_owned_positive": 6,
+      "structurally_bound_positive": 6,
+      "cases": [
+        {
+          "case": "send-all",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "send-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "send-remove-other",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-all",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "zero-remove-other",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "suffix-all",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121975,
+            122584
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "suffix-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "suffix-remove-other",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121975,
+            122584
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "w",
+          "verdict": "supported"
+        },
+        {
+          "case": "zero-prohibited",
+          "clause": [
+            121807,
+            121884
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "inactive-prohibition",
+          "clause": [
+            121884,
+            121957
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": [
+            121807,
+            121957
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "receiver-reversal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "send-no-declaration",
+          "clause": null,
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "suffix-no-declaration",
+          "clause": [
+            122488,
+            122584
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "W",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "w",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register",
+      "arm": "numbered_excerpts",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "numbered_result_sha256": "bbc02d76dc57f6b76e305abfd39d5f04d43055908a89852191fb7446c45335da",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": null,
+        "ParcelNote": null
+      },
+      "correct_owned_positive": 0,
+      "structurally_bound_positive": 0,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register",
+      "arm": "offered_mentions",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "numbered_result_sha256": "43406e86f0cd621097a5fa0dc5dfd52ca6e6b34cce76326f325964ca8bcac69c",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": null,
+        "ParcelNote": null
+      },
+      "correct_owned_positive": 0,
+      "structurally_bound_positive": 0,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": null,
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": null,
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            928,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register_correct_column",
+      "arm": "numbered_excerpts",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "bf0429ab43ccc914d29f926ab34c24758595647efe1883026382963b263b1b98",
+      "numbered_result_sha256": "bbc02d76dc57f6b76e305abfd39d5f04d43055908a89852191fb7446c45335da",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": {
+          "cells": [
+            [
+              825,
+              839
+            ],
+            [
+              848,
+              894
+            ],
+            [
+              913,
+              1047
+            ]
+          ],
+          "declaration": [
+            794,
+            804
+          ],
+          "entity": "entity:794"
+        },
+        "ParcelNote": {
+          "cells": [
+            [
+              425,
+              439
+            ],
+            [
+              448,
+              499
+            ],
+            [
+              518,
+              635
+            ],
+            [
+              654,
+              763
+            ]
+          ],
+          "declaration": [
+            394,
+            404
+          ],
+          "entity": "entity:394"
+        }
+      },
+      "correct_owned_positive": 7,
+      "structurally_bound_positive": 7,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": [
+            913,
+            1047
+          ],
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": [
+            518,
+            635
+          ],
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            654,
+            763
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": true,
+          "other_owned_cell": [
+            913,
+            1047
+          ],
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            654,
+            763
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register_correct_column",
+      "arm": "offered_mentions",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "bf0429ab43ccc914d29f926ab34c24758595647efe1883026382963b263b1b98",
+      "numbered_result_sha256": "43406e86f0cd621097a5fa0dc5dfd52ca6e6b34cce76326f325964ca8bcac69c",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": {
+          "cells": [
+            [
+              825,
+              839
+            ],
+            [
+              848,
+              894
+            ],
+            [
+              913,
+              1047
+            ]
+          ],
+          "declaration": [
+            794,
+            804
+          ],
+          "entity": "entity:794"
+        },
+        "ParcelNote": {
+          "cells": [
+            [
+              425,
+              439
+            ],
+            [
+              448,
+              499
+            ],
+            [
+              518,
+              635
+            ],
+            [
+              654,
+              763
+            ]
+          ],
+          "declaration": [
+            394,
+            404
+          ],
+          "entity": "entity:394"
+        }
+      },
+      "correct_owned_positive": 7,
+      "structurally_bound_positive": 8,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": null,
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": true,
+          "expected": "insufficient",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            654,
+            763
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            518,
+            635
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": true,
+          "expected": "contradicted",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": [
+            913,
+            1047
+          ],
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": true,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": [
+            654,
+            763
+          ],
+          "reference_supported_positive": true,
+          "registered": true,
+          "structurally_bound_positive": true,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            928,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": true,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": true,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register_wrong_column",
+      "arm": "numbered_excerpts",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "numbered_result_sha256": "bbc02d76dc57f6b76e305abfd39d5f04d43055908a89852191fb7446c45335da",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": null,
+        "ParcelNote": null
+      },
+      "correct_owned_positive": 0,
+      "structurally_bound_positive": 0,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "insufficient"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    },
+    {
+      "input": "register_wrong_column",
+      "arm": "offered_mentions",
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "numbered_result_sha256": "43406e86f0cd621097a5fa0dc5dfd52ca6e6b34cce76326f325964ca8bcac69c",
+      "provider_calls": 0,
+      "registered_owners": {
+        "PARCELNOTE": null,
+        "ParcelNote": null
+      },
+      "correct_owned_positive": 0,
+      "structurally_bound_positive": 0,
+      "cases": [
+        {
+          "case": "first-all",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-remove-focal",
+          "clause": null,
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "first-remove-other",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-all",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-remove-focal",
+          "clause": null,
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-remove-other",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-all",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-focal",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "insufficient",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "permission-remove-other",
+          "clause": [
+            578,
+            635
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-prohibited",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "second-required",
+          "clause": [
+            913,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "contradicted",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "contradicted"
+        },
+        {
+          "case": "receiver-tolerance",
+          "clause": [
+            654,
+            721
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "first-no-declaration",
+          "clause": [
+            518,
+            577
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "PARCELNOTE",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "ParcelNote",
+          "verdict": "supported"
+        },
+        {
+          "case": "second-no-declaration",
+          "clause": [
+            928,
+            980
+          ],
+          "declaration_offered": false,
+          "expected": "supported",
+          "other_declaration_offered": false,
+          "other_owned_cell": null,
+          "other_owner": "ParcelNote",
+          "owned_cell": null,
+          "reference_supported_positive": false,
+          "registered": false,
+          "structurally_bound_positive": false,
+          "target": "PARCELNOTE",
+          "verdict": "supported"
+        }
+      ]
+    }
+  ]
+}

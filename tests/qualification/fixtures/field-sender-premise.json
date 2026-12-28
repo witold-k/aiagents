@@ -1,0 +1,155 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "sender-w-premise-0-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "sender-w-premise-0-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "sender-w-premise-1-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "sender-w-premise-1-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "competing-w-premise-0-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 86518,
+          "end": 86632
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "competing-w-premise-0-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 86518,
+          "end": 86632
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "competing-w-premise-1-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 86518,
+          "end": 86632
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "competing-w-premise-1-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 86518,
+          "end": 86632
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "reversed-sender",
+      "claim": "For the outgoing w described here, the modem is the sender that must include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "contradicted"
+    },
+    {
+      "id": "inactive-prohibition",
+      "claim": "When Doppler compensation is not to be applied, outgoing w must omit the time parameter.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120791
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "insufficient"
+    }
+  ]
+}

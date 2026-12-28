@@ -198,6 +198,7 @@ pub fn execute(args: &[String]) -> Result<()> {
     let mut cache_model = None;
     let mut audit_cache = None;
     let mut fresh = false;
+    let mut analysis_only = false;
     let mut interrupt_at_end = false;
     let mut provider_name = "recorded";
     let mut local_port = None;
@@ -212,6 +213,7 @@ pub fn execute(args: &[String]) -> Result<()> {
                 ))
             }
             "--fresh" => fresh = true,
+            "--analysis-only" => analysis_only = true,
             "--interrupt-at-end" => interrupt_at_end = true,
             "--local-comparison-port" => {
                 let port = options
@@ -315,8 +317,8 @@ pub fn execute(args: &[String]) -> Result<()> {
         cache_model,
         false,
     );
+    command.env("AIFIX_ANALYSIS_ONLY", if analysis_only { "1" } else { "0" });
     for name in [
-        "AIFIX_ANALYSIS_ONLY",
         "AIFIX_EXPORT_PARAMETER_INVENTORY",
         "AIFIX_STRUCTURE_LLM_REPLAY",
     ] {
@@ -347,6 +349,9 @@ pub fn execute(args: &[String]) -> Result<()> {
         "tool_sha256": sha(&tool)?, "input_hashes": hashes, "first": first, "last": last,
         "replayed": state.next - first, "mismatches": state.mismatches, "inference_calls": 0,
     });
+    if analysis_only {
+        result["analysis_only"] = json!(true);
+    }
     if interrupt_at_end {
         result["simulated_disconnects"] = json!(state.disconnects);
     }

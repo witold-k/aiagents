@@ -7,6 +7,8 @@ use super::*;
 
 #[path = "message_catalogue/defaults.rs"]
 mod defaults;
+#[path = "message_catalogue/field_context.rs"]
+pub(super) mod field_context;
 #[path = "message_catalogue/fragmented.rs"]
 pub(super) mod fragmented;
 #[path = "message_catalogue/keyed_domains.rs"]

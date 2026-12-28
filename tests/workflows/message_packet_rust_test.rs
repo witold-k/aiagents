@@ -42,6 +42,7 @@ fn independent_transport_verification_checks_all_octets_and_frame_boundaries() {
     let mut builder = Builder::default();
     let evidence = BTreeSet::from([builder.fragment(0..SOURCE.len(), SOURCE).unwrap()]);
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: PACKET_STREAM_CODEC_SCHEMA_VERSION,
         document: Document {
             name: "transport.md".into(),

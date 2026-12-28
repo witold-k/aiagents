@@ -1,0 +1,22 @@
+[
+  {"id":"clock-mandate","case":"ordinary-entity-120709-0","excerpt":3,"focus":"The time parameter is mandatory if Doppler compensation is to be applied.","role":"requires_inclusion"},
+  {"id":"clock-advice","case":"ordinary-entity-120709-0","excerpt":3,"focus":"If the antenna does not know the time, the time parameter should be set to 0.","role":"value_rule"},
+  {"id":"clock-absence","case":"ordinary-entity-120709-0","excerpt":4,"focus":"If omitted, all following values must also be omitted, and Doppler compensation is not possible.","role":"omission_consequence"},
+  {"id":"clock-correspondence","case":"ordinary-entity-120709-0","excerpt":4,"focus":"If provided, timestamp must correspond to the latitude/longitude values.","role":"value_rule"},
+  {"id":"clock-request","case":"ordinary-entity-120709-0","excerpt":4,"focus":"The modem shall not request non-integer time unless the antenna is known to support it.","role":"other_action"},
+  {"id":"english-mandate","case":"paired-mandate","excerpt":0,"focus":"The reporter must include the tag during recount.","role":"requires_inclusion"},
+  {"id":"english-advice","case":"paired-advice","excerpt":0,"focus":"The reporter should include the tag during recount.","role":"recommends_inclusion"},
+  {"id":"english-receive","case":"paired-receive","excerpt":0,"focus":"The reviewer must accept a Survey without a tag during recount.","role":"receive_rule"},
+  {"id":"first-owner","case":"paired-declaration","excerpt":0,"focus":"For an appeal, the author of Report must fill its trace cell","role":"requires_inclusion"},
+  {"id":"different-owner","case":"paired-reference","excerpt":0,"focus":"For an appeal, the author of Report must fill its trace cell","role":"other_owner"},
+  {"id":"second-owner","case":"paired-reference","excerpt":0,"focus":"the author of REPORT may leave its own cell empty.","role":"permits_omission"},
+  {"id":"active-mandate","case":"paired-inactive","excerpt":1,"focus":"Pendant un contrôle, le déposant doit renseigner la cote.","role":"requires_inclusion"},
+  {"id":"inactive-ban","case":"paired-inactive","excerpt":1,"focus":"Hors contrôle, il lui est interdit de la renseigner.","role":"forbids_inclusion"},
+  {"id":"active-ban","case":"paired-same-condition","excerpt":1,"focus":"Pendant un contrôle, il lui est interdit de la renseigner.","role":"forbids_inclusion"},
+  {"id":"example","case":"paired-no-authority","excerpt":0,"focus":"The Atlas sample in the appendix includes a mark during review.","role":"illustration"},
+  {"id":"unbound-instructions","case":"held-out-competing","excerpt":1,"focus":"The submission instructions for one of the panels require the identifier during a blind review.","role":"indeterminate"},
+  {"id":"referenced-owner","case":"held-out-cross-owner","excerpt":1,"focus":"Only the clerk submitting INTAKE must supply its specimen identifier.","role":"other_owner"},
+  {"id":"absence-allowed","case":"recommendation","excerpt":1,"focus":"Closing an account without a coupon is permitted.","role":"permits_omission"},
+  {"id":"opposed-mandate","case":"held-out-conflict","excerpt":1,"focus":"On Intake the clerk must include the specimen identifier during a blind review.","role":"requires_inclusion"},
+  {"id":"opposed-ban","case":"held-out-conflict","excerpt":2,"focus":"On Intake the clerk must omit the specimen identifier during a blind review.","role":"forbids_inclusion"}
+]

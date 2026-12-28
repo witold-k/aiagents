@@ -1,0 +1,36 @@
+{
+  "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81": {
+    "base_cases": "field-presence-evidence-removal.json",
+    "anchors": {
+      "w": [120709, 120710]
+    },
+    "groups": {
+      "send": ["w", [121888, 121956]],
+      "zero": ["w", [121807, 121883]],
+      "suffix": ["w", [122488, 122541]]
+    },
+    "additional": [
+      {"id":"zero-prohibited","same_excerpts":"zero-all","group":"zero","claim":"The antenna sending w is forbidden from supplying a zero timestamp when time is unknown.","expected":"contradicted"},
+      {"id":"inactive-prohibition","same_excerpts":"send-all","group":"send","claim":"When Doppler compensation is inactive, the w sender is forbidden from including a timestamp.","expected":"insufficient"},
+      {"id":"receiver-reversal","same_excerpts":"send-all","group":"send","claim":"The modem is instructed to request non-integer time whenever it knows the antenna supports non-integer time.","expected":"insufficient"}
+    ]
+  },
+  "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172": {
+    "base_cases": "parcel-evidence-removal.json",
+    "anchors": {
+      "ParcelNote": [394, 404],
+      "PARCELNOTE": [794, 804]
+    },
+    "groups": {
+      "first": ["ParcelNote", [518, 576]],
+      "second": ["PARCELNOTE", [913, 979]],
+      "permission": ["ParcelNote", [578, 634]],
+      "receive": ["ParcelNote", [658, 720]]
+    },
+    "additional": [
+      {"id":"first-prohibited","same_excerpts":"first-all","group":"first","claim":"The clerk must omit the mass on ParcelNote during a recount.","expected":"contradicted"},
+      {"id":"second-required","same_excerpts":"second-all","group":"second","claim":"The clerk must supply the mass on PARCELNOTE during a recount.","expected":"contradicted"},
+      {"id":"receiver-tolerance","same_excerpts":"first-all","group":"receive","claim":"The filing service must accept a routine ParcelNote without a mass.","expected":"supported"}
+    ]
+  }
+}

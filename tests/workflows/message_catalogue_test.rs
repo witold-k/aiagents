@@ -235,6 +235,7 @@ fn a_payload_contract_does_not_cover_named_and_indexed_source_slots_with_orphan_
         finding: Finding::ModelSupported { fact },
     };
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: FORMALIZED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "test.md".into(),
@@ -459,6 +460,7 @@ fn a_named_time_unit_survives_without_a_typed_field_or_payload() {
     let start = source.find("SAMPLE").unwrap();
     let entity = format!("entity:{start}");
     let ir = SemanticIr {
+        position_reviews: None,
         document: Document {
             name: "test.md".into(),
             source_fingerprint: String::new(),
@@ -578,6 +580,7 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
         },
     };
     let ir = SemanticIr {
+        position_reviews: None,
         document: Document {
             name: "test.md".into(),
             source_fingerprint: String::new(),
@@ -590,6 +593,7 @@ fn the_focused_parameter_request_excludes_adjacent_declarations_and_preserves_ce
     };
     let offer = message_formalization::Offer::new(&ir, &entity, source).unwrap();
     let prior = message_formalization::Review {
+        position_reviews: Vec::new(),
         records: BTreeMap::from([(format!("{subject}:operative"), operative)]),
         fingerprint: offer.fingerprint(),
     };
@@ -664,6 +668,7 @@ fn an_immediate_response_clause_binds_case_sensitive_operative_endpoints_without
         );
         let index = message_projection::project(&graph);
         let mut ir = SemanticIr {
+            position_reviews: None,
             document: Document {
                 name: "test.md".into(),
                 source_fingerprint: String::new(),
@@ -835,6 +840,7 @@ fn opposing_original_omission_defaults_publish_a_conflict_with_both_witnesses() 
         finding: Finding::ModelSupported { fact },
     };
     let ir = SemanticIr {
+        position_reviews: None,
         document: Document {
             name: "test.md".into(),
             source_fingerprint: String::new(),
@@ -1063,6 +1069,7 @@ fn same_cell_adverse_finding_requires_owned_definition_peer_and_shared_grammar()
     }
     let record:Record=serde_json::from_value(serde_json::json!({"evidence":[proof],"requires":["message_semantic:document_framing"],"finding":{"status":"model_supported","fact":{"kind":"text_wire_syntax","framing":"message_semantic:document_framing","integer":"signed_decimal","tail":"ignore","short":"continue_without_value","layout":"selector_then_delimited_fields","comment":"no_comment"}}})).unwrap();
     let mut ir = SemanticIr {
+        position_reviews: None,
         schema_version: 1,
         document: Document {
             name: "source".into(),
@@ -1362,6 +1369,7 @@ fn original_epoch_and_default_witnesses_qualify_partial_fields_before_assembly()
         })
         .collect();
     let review = FormalizationReview {
+        position_reviews: Vec::new(),
         fingerprint: "incomplete".into(),
         records: fields,
     };
@@ -1684,6 +1692,7 @@ fn supplemental_property_ownership_requires_a_unique_reviewed_definition_and_cor
         }
         let index = message_projection::project(&graph);
         let ir = SemanticIr {
+            position_reviews: None,
             schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
             document: Document {
                 name: "sensor".into(),

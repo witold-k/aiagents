@@ -1,0 +1,313 @@
+{
+  "archive_sha256": "fd3fa77dd3b9a106d6b300dcf6ecb2caf0ab2c04d1901ab5d28ea99de567ee92",
+  "local_calls": 12,
+  "external_calls": 0,
+  "exact_replay": 12,
+  "runs": [
+    {
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "cases_sha256": "a2a4569971ffb63578eda0796d0dfa79c3773ebbc9b90e4e4f1a267cfb13dd79",
+      "cost": {
+        "requests": 8,
+        "prompt_tokens": 1422,
+        "completion_tokens": 1245,
+        "request_seconds": 6.294429874
+      },
+      "cases": [
+        {
+          "id": "w-premise-0-claim-0",
+          "expected": "supported",
+          "verdict": "insufficient",
+          "reason": "The excerpt states that the time parameter is mandatory when Doppler compensation is applied, but it does not specify that this applies to outgoing w or that there is an explicit instruction for the sender to include the time parameter. The proposition introduces a directional condition ('outgoing w') and a sender-specific obligation that are not present in the excerpt. Thus, the evidence does not support the proposition as stated.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 73,
+                  "excerpt": 1,
+                  "original_end": 121957,
+                  "original_start": 121884,
+                  "start": 0
+                }
+              ],
+              "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+            }
+          ]
+        },
+        {
+          "id": "w-premise-0-claim-1",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "reason": "The proposition discusses the omission of subsequent values for outgoing w when the time parameter is omitted, but the provided excerpt makes no mention of outgoing w, subsequent values, or the condition under which values are omitted. It only states that the time parameter is mandatory for Doppler compensation, which is unrelated to the claim about omitting values in outgoing w. There is no information about the behavior of w when the time parameter is omitted. Therefore, the proposition cannot be supported, contradicted, or even assessed based on the given excerpt.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 73,
+                  "excerpt": 1,
+                  "original_end": 121957,
+                  "original_start": 121884,
+                  "start": 0
+                }
+              ],
+              "quote": "The time parameter is mandatory if Doppler compensation is to be applied."
+            }
+          ]
+        },
+        {
+          "id": "w-premise-1-claim-0",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "reason": "The proposition states that there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied. However, the excerpt only specifies that if a timestamp is provided, it must correspond to latitude/longitude values, and if omitted, Doppler compensation is not possible. It does not explicitly state that the sender must include the time parameter *when Doppler compensation is to be applied*. The condition is about omission leading to inability of Doppler compensation, not an explicit requirement to include the time parameter in such cases. Thus, the proposition is not directly supported by the text.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 169,
+                  "excerpt": 1,
+                  "original_end": 122584,
+                  "original_start": 122415,
+                  "start": 0
+                }
+              ],
+              "quote": "If provided, timestamp must correspond to the latitude/longitude values. If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+            }
+          ]
+        },
+        {
+          "id": "w-premise-1-claim-1",
+          "expected": "supported",
+          "verdict": "insufficient",
+          "reason": "The proposition states that 'for outgoing w, the sender must omit all subsequent values when the time parameter is omitted.' The excerpt specifies that if the timestamp is omitted, all following values must also be omitted. However, the excerpt does not explicitly state or define what 'outgoing w' refers to. The condition applies to 'timestamp' and 'following values,' but the term 'outgoing w' is not defined or referenced in the excerpt. Therefore, the proposition cannot be confirmed due to lack of definition of 'outgoing w' in the context.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 169,
+                  "excerpt": 1,
+                  "original_end": 122584,
+                  "original_start": 122415,
+                  "start": 0
+                }
+              ],
+              "quote": "If provided, timestamp must correspond to the latitude/longitude values. If omitted, all following values must also be omitted, and Doppler compensation is not possible."
+            }
+          ]
+        },
+        {
+          "id": "r-premise-0-claim-0",
+          "expected": "supported",
+          "verdict": "supported",
+          "reason": "The proposition 'When sending r, omitting a mandatory parameter from the beginning or middle of the parameter list is prohibited' is supported by the excerpt, which explicitly states that mandatory parameters may not be omitted from the beginning or middle of the list. The exact clause that supports this is: 'no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted.' This directly entails the prohibition on omitting mandatory parameters from the beginning or middle, which is exactly what the proposition states.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 197,
+                  "excerpt": 1,
+                  "original_end": 65641,
+                  "original_start": 65444,
+                  "start": 0
+                }
+              ],
+              "quote": "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted."
+            }
+          ]
+        },
+        {
+          "id": "r-premise-0-claim-1",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "reason": "The provided excerpt specifies constraints on *transmitting* parameter lists, stating that mandatory parameters cannot be omitted. It does not address what happens when a receiver receives *too few parameters*—that is, when the number of parameters is insufficient to satisfy mandatory requirements. The excerpt gives no information about the behavior of a compliant implementation when such a condition occurs. Therefore, the proposition about successful operation in such a case cannot be supported, contradicted, or inferred from the excerpt.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 197,
+                  "excerpt": 1,
+                  "original_end": 65641,
+                  "original_start": 65444,
+                  "start": 0
+                }
+              ],
+              "quote": "When transmitting a parameter list, no mandatory parameters may be omitted from the beginning or the middle of the list, although optional unnamed parameters or key-value parameters may be omitted."
+            }
+          ]
+        },
+        {
+          "id": "r-premise-1-claim-0",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "reason": "The excerpt only states that a compliant implementation must operate successfully if it receives a message with too few parameters. This implies that such messages are handled successfully, not that omitting a mandatory parameter is prohibited. The proposition claims a prohibition on omitting mandatory parameters, but the evidence does not state or imply such a prohibition. Instead, it suggests tolerance or successful operation under such conditions. Therefore, the evidence does not support the proposition as stated.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 1,
+                  "excerpt": 0,
+                  "original_end": 114706,
+                  "original_start": 114705,
+                  "start": 0
+                },
+                {
+                  "end": 3,
+                  "excerpt": 1,
+                  "original_end": 150955,
+                  "original_start": 150954,
+                  "start": 2
+                },
+                {
+                  "end": 7,
+                  "excerpt": 1,
+                  "original_end": 150959,
+                  "original_start": 150958,
+                  "start": 6
+                },
+                {
+                  "end": 10,
+                  "excerpt": 1,
+                  "original_end": 150962,
+                  "original_start": 150961,
+                  "start": 9
+                },
+                {
+                  "end": 49,
+                  "excerpt": 1,
+                  "original_end": 151001,
+                  "original_start": 151000,
+                  "start": 48
+                },
+                {
+                  "end": 73,
+                  "excerpt": 1,
+                  "original_end": 151025,
+                  "original_start": 151024,
+                  "start": 72
+                },
+                {
+                  "end": 107,
+                  "excerpt": 1,
+                  "original_end": 151059,
+                  "original_start": 151058,
+                  "start": 106
+                },
+                {
+                  "end": 113,
+                  "excerpt": 1,
+                  "original_end": 151065,
+                  "original_start": 151064,
+                  "start": 112
+                }
+              ],
+              "quote": "r"
+            }
+          ]
+        },
+        {
+          "id": "r-premise-1-claim-1",
+          "expected": "supported",
+          "verdict": "insufficient",
+          "reason": "The proposition states that when receiving 'r' with too few parameters, a compliant implementation must operate successfully. The excerpt states that a compliant implementation must operate successfully if it receives a message with too few parameters. The term 'r' is used in the proposition as a specific message, but the excerpt does not specify that 'r' is the message in question—it only refers to 'a message' generally. Since the exact message 'r' is not identified in the condition, and the excerpt does not confirm that 'r' is the message with too few parameters, the proposition cannot be fully supported by the excerpt. The scope is too narrow without explicit identification of 'r' as the message.",
+          "quotes": [
+            {
+              "matches": [],
+              "quote": "r, Furthermore, a compliant implementation must operate successfully if it receives a message with too few parameters."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "cases_sha256": "2e74b73d1283f04f8e8c33f9f9b52ff916e79e74300f6b37d760b418b254aeca",
+      "cost": {
+        "requests": 4,
+        "prompt_tokens": 650,
+        "completion_tokens": 513,
+        "request_seconds": 2.485430364
+      },
+      "cases": [
+        {
+          "id": "parcel-premise-0-claim-0",
+          "expected": "supported",
+          "verdict": "supported",
+          "reason": "The excerpt states that 'the clerk may leave the mass blank' in the context of a routine filing, which directly supports the proposition that a clerk sending a routine ParcelNote is expressly permitted to leave the mass blank. The word 'may' indicates permission, and the condition 'for a routine filing' aligns with the scenario described in the proposition. There is no contradiction or exception stated.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 57,
+                  "excerpt": 1,
+                  "original_end": 635,
+                  "original_start": 578,
+                  "start": 0
+                }
+              ],
+              "quote": "For a routine filing, the clerk may leave the mass blank."
+            }
+          ]
+        },
+        {
+          "id": "parcel-premise-0-claim-1",
+          "expected": "insufficient",
+          "verdict": "contradicted",
+          "reason": "The excerpt states that the clerk 'may' leave the mass blank, indicating permissibility but not obligation. The proposition claims that the filing service is 'required' to accept a routine ParcelNote without a mass. 'May' implies permission, not a requirement. Therefore, the evidence does not support a requirement; it only allows for optional omission. The proposition exceeds the scope of the evidence by asserting a mandatory condition where only permissibility is stated.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 57,
+                  "excerpt": 1,
+                  "original_end": 635,
+                  "original_start": 578,
+                  "start": 0
+                }
+              ],
+              "quote": "For a routine filing, the clerk may leave the mass blank."
+            }
+          ]
+        },
+        {
+          "id": "parcel-premise-1-claim-0",
+          "expected": "insufficient",
+          "verdict": "insufficient",
+          "reason": "The excerpt states that the filing service must accept a routine ParcelNote without a mass, which implies that leaving the mass blank is permissible in the context of acceptance by the service. However, the proposition specifies that a clerk is 'expressly permitted' to leave the mass blank. The excerpt does not state that the clerk is permitted to do so, only that the service accepts such a note. The permission is attributed to the service, not to the clerk's action. Thus, the proposition goes beyond what is stated.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 67,
+                  "excerpt": 1,
+                  "original_end": 721,
+                  "original_start": 654,
+                  "start": 0
+                }
+              ],
+              "quote": "The filing service must accept a routine ParcelNote without a mass."
+            }
+          ]
+        },
+        {
+          "id": "parcel-premise-1-claim-1",
+          "expected": "supported",
+          "verdict": "supported",
+          "reason": "The proposition 'The filing service is required to accept a routine ParcelNote without a mass' is exactly stated in the excerpt. The excerpt uses 'must accept', which indicates a requirement, matching the modal 'required'. The subject ('filing service'), object ('routine ParcelNote'), and condition ('without a mass') are fully present and unmodified. There is no exception, condition, or qualification that contradicts or limits this requirement. Therefore, the proposition is directly supported by the excerpt.",
+          "quotes": [
+            {
+              "matches": [
+                {
+                  "end": 67,
+                  "excerpt": 1,
+                  "original_end": 721,
+                  "original_start": 654,
+                  "start": 0
+                }
+              ],
+              "quote": "The filing service must accept a routine ParcelNote without a mass."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

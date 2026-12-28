@@ -55,6 +55,7 @@ fn same_document_can_report_text_and_binary_applicability_independently() {
 #[test]
 fn shared_wire_diagnostic_requires_multiple_complete_potential_text_owners() {
     let mut ir = SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "formats.md".into(),
@@ -196,6 +197,7 @@ fn explicit_source_exclusion_is_local_and_keeps_mixed_format_evidence() {
         (id, record)
     };
     let mut ir = SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "mixed.md".into(),
@@ -299,6 +301,7 @@ fn selector_namespaces_require_evidence_for_both_sides_of_the_same_link() {
         ("entity:3", "client", "server"),
     ];
     let ir = SemanticIr {
+        position_reviews: None,
         schema_version: WIRE_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "test.md".into(),

@@ -364,3 +364,51 @@ fn archived_replay_matches_each_receipt_once_and_forwards_only_the_new_request()
     assert_eq!(report["counts"]["independently_verified_scopes"], 13);
     assert_eq!(report["counts"]["failed_verification_scopes"], 0);
 }
+
+#[test]
+fn field_publication_counts_absent_and_populated_record_maps() {
+    let dir = Fixture::new();
+    let inputs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/qualification/fixtures/measure-selector");
+    let context = env!("CARGO_BIN_EXE_aifix_message_context");
+    let qualifier = env!("CARGO_BIN_EXE_aifix_qualify");
+    for (name, records) in [("source-only", 0), ("conditional", 6)] {
+        let master = dir.0.join(format!("{name}-master"));
+        let generated = dir.0.join(format!("{name}-generated"));
+        let results = dir.0.join(format!("{name}-comparison"));
+        assert!(
+            Command::new(context)
+                .arg("--batch-json")
+                .arg(inputs.join("source.md"))
+                .arg(inputs.join(format!("{name}-ir.json")))
+                .arg(&master)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(
+            Command::new(context)
+                .arg("--generate-from-json")
+                .arg(master.join("manifest.json"))
+                .arg("--output")
+                .arg(&generated)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(
+            Command::new(qualifier)
+                .args(["field-publication", "pair"])
+                .args([&master, &generated, &master, &generated, &results])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let report: Value =
+            serde_json::from_slice(&fs::read(results.join("results.json")).unwrap()).unwrap();
+        assert_eq!(report["old_records"], records);
+        assert_eq!(report["new_records"], records);
+        assert_eq!(report["verified_scopes"], 0);
+        assert_eq!(report["gains"], json!([]));
+    }
+}

@@ -1,0 +1,269 @@
+{
+  "schema_version": 4,
+  "document": {
+    "name": "source.md",
+    "source_fingerprint": "4ffa5bf6e658b423",
+    "source_bytes": 166
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "assertion:0:0",
+        "kind": "assertion",
+        "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+        "origin": "extracted_assertion",
+        "status": "supported",
+        "assessed_verdict": "fully_supported",
+        "qualification_completeness": "verified_absence",
+        "content_role": "definition",
+        "reviewed_scope": "entity",
+        "applicability": "entities"
+      },
+      {
+        "id": "block:0",
+        "kind": "block",
+        "block_kind": "prose",
+        "span": {
+          "start": 0,
+          "end": 166
+        }
+      },
+      {
+        "id": "declaration:0",
+        "kind": "declaration",
+        "alternatives": [
+          {
+            "category": "message",
+            "origin": "extracted_assertion",
+            "name": "Measure",
+            "name_evidence": "evidence:0:7",
+            "declaration_evidence": "evidence:0:166",
+            "aliases": []
+          }
+        ],
+        "identity_conflict": false,
+        "category_disagreement": false
+      },
+      {
+        "id": "document",
+        "kind": "document_scope"
+      },
+      {
+        "id": "entity:0",
+        "kind": "entity"
+      },
+      {
+        "id": "evidence:0:166",
+        "kind": "evidence",
+        "span": {
+          "start": 0,
+          "end": 166
+        },
+        "quote": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise."
+      },
+      {
+        "id": "evidence:0:7",
+        "kind": "evidence",
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "quote": "Measure"
+      },
+      {
+        "id": "staged:window-0-candidate-0:0",
+        "kind": "staged_assertion",
+        "statement": "Measure has a required mode field mode=<text> with exactly active or idle. The integer field detail=<integer> is required when mode is active and forbidden otherwise.",
+        "proposed_scope": "unspecified",
+        "status": "applicability_resolved"
+      }
+    ],
+    "edges": [
+      {
+        "from": "assertion:0:0",
+        "to": "entity:0",
+        "kind": "applicability",
+        "verified": true
+      },
+      {
+        "from": "assertion:0:0",
+        "to": "evidence:0:166",
+        "kind": "evidence",
+        "role": "declaration",
+        "declaration": 0
+      },
+      {
+        "from": "assertion:0:0",
+        "to": "evidence:0:166",
+        "kind": "evidence",
+        "role": "operative",
+        "declaration": null
+      },
+      {
+        "from": "declaration:0",
+        "to": "evidence:0:166",
+        "kind": "evidence",
+        "role": "declaration",
+        "declaration": 0
+      },
+      {
+        "from": "document",
+        "to": "block:0",
+        "kind": "contains"
+      },
+      {
+        "from": "entity:0",
+        "to": "declaration:0",
+        "kind": "entity_declaration"
+      },
+      {
+        "from": "staged:window-0-candidate-0:0",
+        "to": "assertion:0:0",
+        "kind": "interpretation"
+      },
+      {
+        "from": "staged:window-0-candidate-0:0",
+        "to": "evidence:0:166",
+        "kind": "evidence",
+        "role": "occurrence",
+        "declaration": null
+      }
+    ]
+  },
+  "message_semantics": {
+    "message_semantic:entity:0": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "finding": {
+        "status": "structural",
+        "fact": {
+          "kind": "subject",
+          "entity": "entity:0"
+        }
+      }
+    },
+    "message_semantic:entity:0:behavior_issue": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "requires": [
+        "message_semantic:entity:0"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "No supported bounded behavior with a grounded condition and effect was established"
+      }
+    },
+    "message_semantic:entity:0:detail": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "requires": [
+        "message_semantic:entity:0",
+        "message_semantic:entity:0:mode",
+        "message_semantic:entity:0:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:0",
+          "binding": {
+            "kind": "key",
+            "name": "detail",
+            "separator": "="
+          },
+          "value": {
+            "kind": "logical_integer"
+          },
+          "presence": {
+            "kind": "conditional",
+            "when": {
+              "op": "parameter_equals",
+              "parameter": "message_semantic:entity:0:mode",
+              "value": {
+                "kind": "text",
+                "value": "active"
+              }
+            },
+            "otherwise": "forbidden"
+          },
+          "unit": null
+        }
+      }
+    },
+    "message_semantic:entity:0:mode": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "requires": [
+        "message_semantic:entity:0",
+        "message_semantic:entity:0:operative"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "parameter",
+          "message": "message_semantic:entity:0",
+          "binding": {
+            "kind": "key",
+            "name": "mode",
+            "separator": "="
+          },
+          "value": {
+            "kind": "canonical_enumeration",
+            "values": [
+              "active",
+              "idle"
+            ]
+          },
+          "presence": {
+            "kind": "required"
+          },
+          "unit": null
+        }
+      }
+    },
+    "message_semantic:entity:0:operative": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "requires": [
+        "message_semantic:entity:0"
+      ],
+      "finding": {
+        "status": "model_supported",
+        "fact": {
+          "kind": "operative_definition",
+          "message": "message_semantic:entity:0"
+        }
+      }
+    },
+    "message_semantic:entity:0:payload_issue": {
+      "evidence": [
+        "evidence:0:166"
+      ],
+      "requires": [
+        "message_semantic:entity:0"
+      ],
+      "finding": {
+        "status": "unknown",
+        "issue": "Neither an explicit empty payload nor supported input fields were established"
+      }
+    }
+  },
+  "message_index": {
+    "entity:0": {
+      "identity": "resolved",
+      "declarations": [
+        "declaration:0"
+      ],
+      "assertions": [
+        "assertion:0:0"
+      ],
+      "relationships": [],
+      "candidates": []
+    }
+  }
+}

@@ -115,6 +115,7 @@ fn an_existing_indexed_family_does_not_block_completion_of_another_family() {
         evidence: proof.clone(),
     };
     let mut prior = Review {
+        position_reviews: Vec::new(),
         fingerprint: base.fingerprint(),
         records: BTreeMap::from([
             (
@@ -352,6 +353,7 @@ fn source_offer<'a>(source: &'a str, name: &str) -> (super::super::Offer<'a>, Re
     };
     let subject = base.subject();
     let prior = Review {
+        position_reviews: Vec::new(),
         fingerprint: base.fingerprint(),
         records: BTreeMap::from([
             (

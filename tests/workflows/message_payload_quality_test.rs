@@ -43,6 +43,7 @@ fn epoch_positions_and_unit_conflicts_survive_an_incomplete_payload() {
     let found = conflicting_fields(&records, owner, 4);
     assert_eq!(found.len(), 4);
     let prior = FormalizationReview {
+        position_reviews: Vec::new(),
         fingerprint: "prior".into(),
         records: records.clone(),
     };
@@ -103,6 +104,7 @@ fn partial_integer_omission_default_preserves_other_facts_and_checks_domain() {
     };
     *value = ValueType::LogicalInteger {};
     let prior = FormalizationReview {
+        position_reviews: Vec::new(),
         fingerprint: "prior".into(),
         records: BTreeMap::from([("frequency".into(), field)]),
     };

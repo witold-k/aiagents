@@ -784,6 +784,7 @@ impl<'a> Offer<'a> {
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let empty = || FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };
@@ -918,6 +919,7 @@ impl<'a> Offer<'a> {
         }
         let context = self.context();
         let empty = || FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };
@@ -1248,6 +1250,7 @@ impl<'a> Offer<'a> {
             }
         }
         FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records,
         }

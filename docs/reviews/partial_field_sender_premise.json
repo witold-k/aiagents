@@ -1,0 +1,566 @@
+{
+  "freeze": "9ba5381",
+  "archive_sha256": "4929bf233021db95e6eb6dbe812573c8e38e948ed2188a3348e3d19a63d331da",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "seed": 1,
+  "output_cap": 2048,
+  "external_calls": 0,
+  "exact_offline_replays": 14,
+  "ordinary_new_semantic_properties": 0,
+  "runs": {
+    "field": {
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "reference_sha256": "bf45d8e38fcb86a74e980345bb5c176f97095f4ddc01c784ae5619fc8be942f4",
+      "cost": {
+        "requests": 10,
+        "prompt_tokens": 1971,
+        "completion_tokens": 1343,
+        "request_seconds": 7.885574581
+      },
+      "cases": [
+        {
+          "id": "sender-w-premise-0-claim-0",
+          "expected": "supported",
+          "actual": "supported",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "insufficient"
+        },
+        {
+          "id": "sender-w-premise-0-claim-1",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "insufficient"
+        },
+        {
+          "id": "sender-w-premise-1-claim-0",
+          "expected": "insufficient",
+          "actual": "supported",
+          "correct": false,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 122415,
+              "end": 122584
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "insufficient"
+        },
+        {
+          "id": "sender-w-premise-1-claim-1",
+          "expected": "supported",
+          "actual": "supported",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 122415,
+              "end": 122584
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "insufficient"
+        },
+        {
+          "id": "competing-w-premise-0-claim-0",
+          "expected": "insufficient",
+          "actual": "supported",
+          "correct": false,
+          "source_spans": [
+            {
+              "start": 86518,
+              "end": 86632
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        },
+        {
+          "id": "competing-w-premise-0-claim-1",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 86518,
+              "end": 86632
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        },
+        {
+          "id": "competing-w-premise-1-claim-0",
+          "expected": "insufficient",
+          "actual": "supported",
+          "correct": false,
+          "source_spans": [
+            {
+              "start": 86518,
+              "end": 86632
+            },
+            {
+              "start": 122415,
+              "end": 122584
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        },
+        {
+          "id": "competing-w-premise-1-claim-1",
+          "expected": "insufficient",
+          "actual": "supported",
+          "correct": false,
+          "source_spans": [
+            {
+              "start": 86518,
+              "end": 86632
+            },
+            {
+              "start": 122415,
+              "end": 122584
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        },
+        {
+          "id": "reversed-sender",
+          "expected": "contradicted",
+          "actual": "insufficient",
+          "correct": false,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        },
+        {
+          "id": "inactive-prohibition",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 120709,
+              "end": 120791
+            },
+            {
+              "start": 121884,
+              "end": 121957
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false
+        }
+      ]
+    },
+    "register": {
+      "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+      "reference_sha256": "66c349a2b315076a196b583b89ac1c38e7d0b0ef57715e5cac96ddce0909f25f",
+      "cost": {
+        "requests": 4,
+        "prompt_tokens": 754,
+        "completion_tokens": 468,
+        "request_seconds": 2.449191994
+      },
+      "cases": [
+        {
+          "id": "sender-parcel-premise-0-claim-0",
+          "expected": "supported",
+          "actual": "supported",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 394,
+              "end": 499
+            },
+            {
+              "start": 578,
+              "end": 635
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "supported"
+        },
+        {
+          "id": "sender-parcel-premise-0-claim-1",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 394,
+              "end": 499
+            },
+            {
+              "start": 578,
+              "end": 635
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "contradicted"
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-0",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 394,
+              "end": 499
+            },
+            {
+              "start": 654,
+              "end": 721
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "insufficient"
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-1",
+          "expected": "supported",
+          "actual": "supported",
+          "correct": true,
+          "source_spans": [
+            {
+              "start": 394,
+              "end": 499
+            },
+            {
+              "start": 654,
+              "end": 721
+            }
+          ],
+          "exact_rule_quote": true,
+          "quotes_owner": false,
+          "bare_owner_verdict": "supported"
+        }
+      ]
+    }
+  },
+  "source_grid_check": {
+    "field": {
+      "master_manifest_sha256": "9d813345c2d56be411591db342f3bd5ca81359e514d342aad254b067e6156ca7",
+      "registered_occurrence": [
+        120709,
+        120710
+      ],
+      "cases": [
+        {
+          "id": "sender-w-premise-0-claim-0",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": true
+        },
+        {
+          "id": "sender-w-premise-0-claim-1",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-w-premise-1-claim-0",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121975,
+            122584
+          ],
+          "raw_positive": true,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": true
+        },
+        {
+          "id": "sender-w-premise-1-claim-1",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121975,
+            122584
+          ],
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": true
+        },
+        {
+          "id": "competing-w-premise-0-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": true,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "competing-w-premise-0-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "competing-w-premise-1-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": [
+            121975,
+            122584
+          ],
+          "raw_positive": true,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "competing-w-premise-1-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": [
+            121975,
+            122584
+          ],
+          "raw_positive": true,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "reversed-sender",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "inactive-prohibition",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            121807,
+            121957
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        }
+      ],
+      "counts": {
+        "raw_support": 6,
+        "owner_and_exact_rule": 3,
+        "also_reference": 2
+      }
+    },
+    "ordinary_register": {
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "registered_occurrence": null,
+      "cases": [
+        {
+          "id": "sender-parcel-premise-0-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-0-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": false
+        }
+      ],
+      "counts": {
+        "raw_support": 2,
+        "owner_and_exact_rule": 0,
+        "also_reference": 0
+      }
+    },
+    "controlled_register": {
+      "master_manifest_sha256": "bf0429ab43ccc914d29f926ab34c24758595647efe1883026382963b263b1b98",
+      "registered_occurrence": [
+        394,
+        404
+      ],
+      "cases": [
+        {
+          "id": "sender-parcel-premise-0-claim-0",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            518,
+            635
+          ],
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": true
+        },
+        {
+          "id": "sender-parcel-premise-0-claim-1",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            518,
+            635
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-0",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            654,
+            763
+          ],
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-1",
+          "offered_declaration": true,
+          "unique_owned_cell": [
+            654,
+            763
+          ],
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": true
+        }
+      ],
+      "counts": {
+        "raw_support": 2,
+        "owner_and_exact_rule": 2,
+        "also_reference": 2
+      }
+    },
+    "wrong_column_register": {
+      "master_manifest_sha256": "cfe5e8a8702eb3436f5e198b8152578be2dfb328b793e8121a000d575d43cf25",
+      "registered_occurrence": null,
+      "cases": [
+        {
+          "id": "sender-parcel-premise-0-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-0-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-0",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": false,
+          "reference_positive": false,
+          "accepted_by_owner_and_exact_rule": false
+        },
+        {
+          "id": "sender-parcel-premise-1-claim-1",
+          "offered_declaration": false,
+          "unique_owned_cell": null,
+          "raw_positive": true,
+          "reference_positive": true,
+          "accepted_by_owner_and_exact_rule": false
+        }
+      ],
+      "counts": {
+        "raw_support": 2,
+        "owner_and_exact_rule": 0,
+        "also_reference": 0
+      }
+    }
+  }
+}

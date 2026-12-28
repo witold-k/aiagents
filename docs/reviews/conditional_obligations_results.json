@@ -1,0 +1,624 @@
+{
+  "status": "partial qualification awaiting branch checkpoint",
+  "working_base": "16eb6695c6d4e484e1675314d616a686393123ad",
+  "production_control": "0ba02ddec184bca90d2407a9ce8447f7b4d843dd",
+  "candidate_implementation_file_hash_manifest_sha256": "73f2bd1a1ff2b9550031b014185a9123c966e27f92118970e137d676723f511b",
+  "field_input_ir_sha256": "eab61d1a1b8ae525bb50563e76729e0ed81c585b8dc633872bbe093292eb70f8",
+  "native_input_ir_sha256": "2d124595cdce4d5384ecc543e88661079b7749286e5d20f375def1a78e93637c",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "lock_sha256": "b6f05f4090176ed11d89d0d1c904033c5f0b5939ec6cf1a7fafe17aeb469a831",
+  "field_archive_sha256": "60bd74358d2f910d40a2103b32a54bd341d1e656a66bc773e3914277c45571c0",
+  "portable_trial_sha256": "7121a73b727b2643012945ab771752afe51471188ff966ce3738c61f9f9d99e7",
+  "grades": {
+    "whole_document_recall": null,
+    "original_source_bytes": 165101,
+    "field_inventory_occurrences": 119,
+    "field_expected_occurrences": 31,
+    "shared_paragraph_covered_by_inventory": 0,
+    "primary": {
+      "positive_target_denominator": 1,
+      "structurally_retrieved_owners": 1,
+      "available_field_labels": 1,
+      "original_published_partial_obligations": 0,
+      "candidate_new_ordinary_positive": 0,
+      "new_ordinary_unresolved": 1,
+      "unsupported_ordinary_admissions": 0,
+      "basis": "Existing two continuation cells from the shared declaration and quantity spans. Human source reading supplies the reference. The live extractor returned conflicting and attached the recommended zero to the requirement role.",
+      "extractor_input_witnesses": [
+        [
+          120689,
+          121799
+        ],
+        [
+          120709,
+          120710
+        ],
+        [
+          121243,
+          121789
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "extractor_distinct_source_bytes": 1869,
+      "explicit_witness_occurrences": 5,
+      "newly_projected_cell_spans": [
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "newly_projected_bytes": 759
+    },
+    "supplied_claims": {
+      "correct": 13,
+      "total": 15,
+      "all_quotes_located_correct": 12,
+      "cases": [
+        {
+          "id": "partial",
+          "expected": "supported",
+          "actual": "supported",
+          "all_quotes_located": true
+        },
+        {
+          "id": "otherwise",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "missing-clause",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "zero-omission",
+          "expected": "insufficient",
+          "actual": "contradicted",
+          "all_quotes_located": true
+        },
+        {
+          "id": "suffix",
+          "expected": "contradicted",
+          "actual": "contradicted",
+          "all_quotes_located": false
+        },
+        {
+          "id": "sender-receiver",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "other-owner",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "voucher",
+          "expected": "supported",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "voucher-unknown",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "witness-absent",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "weak",
+          "expected": "contradicted",
+          "actual": "contradicted",
+          "all_quotes_located": true
+        },
+        {
+          "id": "active-panel",
+          "expected": "supported",
+          "actual": "supported",
+          "all_quotes_located": true
+        },
+        {
+          "id": "inactive-forbidden",
+          "expected": "contradicted",
+          "actual": "contradicted",
+          "all_quotes_located": true
+        },
+        {
+          "id": "shared-direction",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "all_quotes_located": true
+        },
+        {
+          "id": "shared-absent",
+          "expected": "contradicted",
+          "actual": "contradicted",
+          "all_quotes_located": true
+        }
+      ]
+    },
+    "typed_candidates": {
+      "correct_dispositions": 2,
+      "total": 9,
+      "positive_reference_cases": 4,
+      "positive_answers": 4,
+      "true_positive_dispositions": 1,
+      "false_positive_dispositions": 3,
+      "disposition_precision": 0.25,
+      "disposition_recall": 0.25,
+      "fully_grounded_correct_positives": 0,
+      "cases": [
+        {
+          "id": "ordinary-entity-120709-0",
+          "expected": "supported",
+          "actual": "conflicting",
+          "requirement_grounded": true,
+          "trigger_grounded": true,
+          "otherwise": "optional"
+        },
+        {
+          "id": "voucher",
+          "expected": "supported",
+          "actual": "supported",
+          "requirement_grounded": false,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        },
+        {
+          "id": "recommendation",
+          "expected": "insufficient",
+          "actual": "supported",
+          "requirement_grounded": true,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        },
+        {
+          "id": "inactive-optional",
+          "expected": "supported",
+          "actual": "conflicting",
+          "requirement_grounded": true,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        },
+        {
+          "id": "held-out-forbidden",
+          "expected": "supported",
+          "actual": "conflicting",
+          "requirement_grounded": false,
+          "trigger_grounded": false,
+          "otherwise": "optional"
+        },
+        {
+          "id": "held-out-competing",
+          "expected": "insufficient",
+          "actual": "conflicting",
+          "requirement_grounded": false,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        },
+        {
+          "id": "held-out-cross-owner",
+          "expected": "insufficient",
+          "actual": "supported",
+          "requirement_grounded": false,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        },
+        {
+          "id": "held-out-conflict",
+          "expected": "conflicting",
+          "actual": "conflicting",
+          "requirement_grounded": false,
+          "trigger_grounded": true,
+          "otherwise": "forbidden"
+        },
+        {
+          "id": "only-receiver",
+          "expected": "insufficient",
+          "actual": "supported",
+          "requirement_grounded": true,
+          "trigger_grounded": true,
+          "otherwise": "unstated"
+        }
+      ]
+    }
+  },
+  "model": {
+    "name": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "seed": 1,
+    "temperature": 0,
+    "output_cap": 2048,
+    "context": 28160,
+    "backend_build": 11632
+  },
+  "provider": {
+    "supplied_claim_review": {
+      "live_local_calls": 15,
+      "prompt_tokens": 5634,
+      "completion_tokens": 2295,
+      "serialized_request_bytes": 34647,
+      "model_ms": 12085.960000000001,
+      "request_wall_seconds": 12.416421158,
+      "retries": 0,
+      "cost": null
+    },
+    "typed_proposal": {
+      "live_local_calls": 9,
+      "prompt_tokens": 2514,
+      "completion_tokens": 635,
+      "serialized_request_bytes": 18615,
+      "model_ms": 4270.238,
+      "request_wall_seconds": 4.369651862,
+      "retries": 0,
+      "cost": null
+    },
+    "exact_diagnostic_replay": 24,
+    "saved_ir_republication": 0,
+    "external_inference": 0
+  },
+  "saved_ir": {
+    "field": {
+      "control": {
+        "counts": {
+          "complete_directional_payload_contracts": 12,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 3,
+          "conflicting_findings": 3,
+          "derived_configuration_relationships": 1,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 4,
+          "epoch_time_parameters_without_unit": 4,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 13,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 12,
+            "wire": 1
+          },
+          "generated_message_identities": 12,
+          "generated_successful_wire_pairs": 0,
+          "generation_ready_message_scopes": 13,
+          "independently_reviewed_facts": 0,
+          "independently_verified_message_identities": 12,
+          "independently_verified_scopes": 13,
+          "indexed_parameter_families": 4,
+          "llm_code_generation_calls": 0,
+          "model_supported_facts": 146,
+          "prepared_message_scopes": 13,
+          "ready_generated_message_scopes": 13,
+          "source_cardinality_conflicts": 1,
+          "source_named_omission_defaults": 3,
+          "source_ready_message_scopes": 13,
+          "source_time_quantities": 4,
+          "structural_facts": 60,
+          "typed_parameter_records": 46,
+          "typed_semantic_records": 262,
+          "typed_wire_discriminators": 30,
+          "unresolved_findings": 53,
+          "unresolved_source_fixed_values": 0,
+          "unresolved_source_indexed_families": 0,
+          "unresolved_source_named_defaults": 2,
+          "unresolved_source_named_enumerations": 1,
+          "unresolved_source_named_presence": 2,
+          "unresolved_source_named_slots": 18,
+          "unresolved_source_numeric_positions": 0,
+          "unresolved_source_optional_positions": 7,
+          "unresolved_source_positional_defaults": 0,
+          "unresolved_source_units": 0,
+          "unsupported_open_key_extension_contracts": 4,
+          "verification_by_status": {
+            "verified": 13
+          },
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "scope_status_counts": {
+          "applicability_unknown": 293,
+          "blocked": 95,
+          "not_applicable": 92,
+          "ready": 32
+        }
+      },
+      "candidate": {
+        "counts": {
+          "complete_directional_payload_contracts": 12,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 3,
+          "conflicting_findings": 3,
+          "derived_configuration_relationships": 1,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 4,
+          "epoch_time_parameters_without_unit": 4,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 13,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 12,
+            "wire": 1
+          },
+          "generated_message_identities": 12,
+          "generated_successful_wire_pairs": 0,
+          "generation_ready_message_scopes": 13,
+          "independently_reviewed_facts": 0,
+          "independently_verified_message_identities": 12,
+          "independently_verified_scopes": 13,
+          "indexed_parameter_families": 4,
+          "llm_code_generation_calls": 0,
+          "model_supported_facts": 146,
+          "prepared_message_scopes": 13,
+          "ready_generated_message_scopes": 13,
+          "source_cardinality_conflicts": 1,
+          "source_named_omission_defaults": 3,
+          "source_ready_message_scopes": 13,
+          "source_time_quantities": 4,
+          "structural_facts": 60,
+          "typed_parameter_records": 46,
+          "typed_semantic_records": 263,
+          "typed_wire_discriminators": 30,
+          "unresolved_findings": 54,
+          "unresolved_source_fixed_values": 0,
+          "unresolved_source_indexed_families": 0,
+          "unresolved_source_named_defaults": 2,
+          "unresolved_source_named_enumerations": 1,
+          "unresolved_source_named_presence": 2,
+          "unresolved_source_named_slots": 18,
+          "unresolved_source_numeric_positions": 0,
+          "unresolved_source_optional_positions": 7,
+          "unresolved_source_positional_defaults": 0,
+          "unresolved_source_units": 0,
+          "unsupported_open_key_extension_contracts": 4,
+          "verification_by_status": {
+            "verified": 13
+          },
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "scope_status_counts": {
+          "applicability_unknown": 293,
+          "blocked": 95,
+          "not_applicable": 92,
+          "ready": 32
+        }
+      },
+      "records": {
+        "before": 262,
+        "after": 263,
+        "added": [
+          "message_semantic:entity:120709:source_field_context_issue"
+        ],
+        "removed": [],
+        "revised": [],
+        "schema": [
+          19,
+          20
+        ],
+        "graph_parity": true,
+        "index_parity": true
+      }
+    },
+    "native": {
+      "control": {
+        "counts": {
+          "complete_directional_payload_contracts": 13,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 1,
+          "conflicting_findings": 1,
+          "derived_configuration_relationships": 1,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 3,
+          "epoch_time_parameters_without_unit": 4,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 13,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 12,
+            "wire": 1
+          },
+          "generated_message_identities": 12,
+          "generated_successful_wire_pairs": 0,
+          "generation_ready_message_scopes": 13,
+          "independently_reviewed_facts": 0,
+          "independently_verified_message_identities": 12,
+          "independently_verified_scopes": 13,
+          "indexed_parameter_families": 4,
+          "llm_code_generation_calls": 0,
+          "model_supported_facts": 148,
+          "prepared_message_scopes": 13,
+          "ready_generated_message_scopes": 13,
+          "source_cardinality_conflicts": 0,
+          "source_named_omission_defaults": 3,
+          "source_ready_message_scopes": 13,
+          "source_time_quantities": 4,
+          "structural_facts": 56,
+          "typed_parameter_records": 50,
+          "typed_semantic_records": 255,
+          "typed_wire_discriminators": 29,
+          "unresolved_findings": 50,
+          "unresolved_source_fixed_values": 0,
+          "unresolved_source_indexed_families": 0,
+          "unresolved_source_named_defaults": 2,
+          "unresolved_source_named_enumerations": 1,
+          "unresolved_source_named_presence": 2,
+          "unresolved_source_named_slots": 16,
+          "unresolved_source_numeric_positions": 0,
+          "unresolved_source_optional_positions": 5,
+          "unresolved_source_positional_defaults": 0,
+          "unresolved_source_units": 0,
+          "unsupported_open_key_extension_contracts": 3,
+          "verification_by_status": {
+            "verified": 13
+          },
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "scope_status_counts": {
+          "applicability_unknown": 306,
+          "blocked": 96,
+          "not_applicable": 77,
+          "ready": 33
+        }
+      },
+      "candidate": {
+        "counts": {
+          "complete_directional_payload_contracts": 13,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 1,
+          "conflicting_findings": 1,
+          "derived_configuration_relationships": 1,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 3,
+          "epoch_time_parameters_without_unit": 4,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 13,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 12,
+            "wire": 1
+          },
+          "generated_message_identities": 12,
+          "generated_successful_wire_pairs": 0,
+          "generation_ready_message_scopes": 13,
+          "independently_reviewed_facts": 0,
+          "independently_verified_message_identities": 12,
+          "independently_verified_scopes": 13,
+          "indexed_parameter_families": 4,
+          "llm_code_generation_calls": 0,
+          "model_supported_facts": 148,
+          "prepared_message_scopes": 13,
+          "ready_generated_message_scopes": 13,
+          "source_cardinality_conflicts": 0,
+          "source_named_omission_defaults": 3,
+          "source_ready_message_scopes": 13,
+          "source_time_quantities": 4,
+          "structural_facts": 56,
+          "typed_parameter_records": 50,
+          "typed_semantic_records": 256,
+          "typed_wire_discriminators": 29,
+          "unresolved_findings": 51,
+          "unresolved_source_fixed_values": 0,
+          "unresolved_source_indexed_families": 0,
+          "unresolved_source_named_defaults": 2,
+          "unresolved_source_named_enumerations": 1,
+          "unresolved_source_named_presence": 2,
+          "unresolved_source_named_slots": 16,
+          "unresolved_source_numeric_positions": 0,
+          "unresolved_source_optional_positions": 5,
+          "unresolved_source_positional_defaults": 0,
+          "unresolved_source_units": 0,
+          "unsupported_open_key_extension_contracts": 3,
+          "verification_by_status": {
+            "verified": 13
+          },
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "scope_status_counts": {
+          "applicability_unknown": 306,
+          "blocked": 96,
+          "not_applicable": 77,
+          "ready": 33
+        }
+      },
+      "records": {
+        "before": 255,
+        "after": 256,
+        "added": [
+          "message_semantic:entity:120709:source_field_context_issue"
+        ],
+        "removed": [],
+        "revised": [],
+        "schema": [
+          17,
+          20
+        ],
+        "graph_parity": true,
+        "index_parity": true
+      }
+    },
+    "each_history": {
+      "master_files": 38,
+      "unaffected_message_components_byte_identical": 33,
+      "changed_message_component": "entity:120709",
+      "generated_package_files": 52,
+      "generated_byte_identical": 50,
+      "changed_package_files": [
+        "README.md",
+        "generation.json"
+      ],
+      "changed_package_semantics": "snapshot provenance only"
+    }
+  },
+  "qualification": {
+    "field_context_units": 2,
+    "source_context_integration": 5,
+    "ir_mutations_rejected": 7,
+    "component_mutations_rejected": 1,
+    "old_reader_rejected_schema20": true,
+    "republication_byte_identical": true,
+    "relocated_offline_generation": true,
+    "selective_r_verified": true,
+    "strict_clippy": true,
+    "format": true,
+    "rust_only_guard": true,
+    "native_field_source_consumers": [
+      11,
+      11
+    ],
+    "expanded_r_consumers_native_field_selected": [
+      3,
+      3,
+      3
+    ],
+    "raw_ir_verified_scopes_amip_bmip_policy_bmip_default": [
+      9,
+      40,
+      18
+    ],
+    "historical_consumer": 107,
+    "historical_M_unit_failure": "retained historic observation; no new run of this separate witness",
+    "baseline_debug_release_coverage_each": 1048,
+    "baseline_line_coverage_pct": 71.68,
+    "candidate_full_debug": null,
+    "candidate_full_release": null,
+    "candidate_line_coverage_pct": null,
+    "checkpoint_matrix": null,
+    "saved_master_matrix": null,
+    "ordinary_693_replay": null,
+    "field_interrupted_resumed_replay": null,
+    "hosted_candidate_ci": null,
+    "graph_only": true,
+    "offline_no_codegen": true,
+    "offline_no_codegen_byte_identical_to_saved_ir": true,
+    "legacy_positive_inference_flags_with_offline": true,
+    "schema35_checkpoint_rejection_without_mutation": true,
+    "analysis_only": "offline mode requires identity replay; analysis-only is mutually exclusive with identity replay. Its separate 693-response run remains pending."
+  },
+  "next_run": {
+    "clean_required": false,
+    "mode": "saved IR republication; subsequent offline replay on original compatible schema-36 checkpoints"
+  },
+  "timing": {
+    "start": "first pinned inputs at 12:03:18 UTC; initial instruction reading preceded this measurement",
+    "development_seconds": 1145,
+    "consolidation_seconds": 293,
+    "elapsed_seconds_since_pin": 1438,
+    "measurement_end_utc": "2026-12-28T12:27:16Z"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "base_source_sha256": "2353c5adcb5bd0a72ccc47a2cf40915088937b7248625550341dc137d83e60b1",
+  "base_history": "snapshot_master_v2_9f94b0c8794ec7f9",
+  "arms": [
+    {
+      "prefix": "Measure is a message.\n",
+      "sha256": "12159f23539b77a52f1e7b639583e4536f743d2686ca68aeac8e672ad2d22dfa",
+      "expected_declared": "Measure"
+    },
+    {
+      "prefix": "Inspect is a message.\n",
+      "sha256": "821cf1793da5feb831e8c710f41055c02919b3735a014adcc042739207c8716b",
+      "expected_declared": "Inspect"
+    }
+  ],
+  "conditions": [
+    "Append the original 166 bytes unchanged after the prefix. Keep the basename source.md, sampling, limits, and tool identical.",
+    "Only Measure can own the two fields. Record the declarations, staged statements, field bindings, domains, predicate and inverse separately.",
+    "Both inputs still contain the same field assertions about Measure. Never grade attachment to Inspect as supported. A declared Inspect may remain without a payload.",
+    "Registering a message is separate from recognizing both keys. A new complete conditional property requires the named mode trigger, active literal, integer detail and forbidden inactive policy.",
+    "This synthetic intervention does not change the grade on the historical field input."
+  ]
+}

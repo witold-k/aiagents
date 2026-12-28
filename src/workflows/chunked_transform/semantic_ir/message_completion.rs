@@ -356,6 +356,12 @@ pub(in super::super) struct PendingCompletion {
     responses: Vec<crate::runtimetools::llmcall::TextResponseReceipt>,
 }
 
+pub(super) fn inference_profile(llm: &LlmCall<'_>) -> String {
+    let model = extraction_fingerprint(llm.text_model(), &[&llm.max_tokens().to_string()]);
+    let provider = extraction_fingerprint(llm.text_provider(), &[]);
+    format!("v2/{model}/{provider}")
+}
+
 impl SemanticIr {
     pub(in super::super) fn complete_document_messages(
         &mut self,
@@ -375,12 +381,7 @@ impl SemanticIr {
             .unwrap_or_default();
         let duration = settings.inference_duration().saturating_sub(catalogue_time);
         let llm = llm.bounded_text(settings.max_calls, duration);
-        let model_profile =
-            extraction_fingerprint(llm.text_model(), &[&llm.max_tokens().to_string()]);
-        let inference_profile = format!(
-            "v2/{model_profile}/{}",
-            extraction_fingerprint(llm.text_provider(), &[])
-        );
+        let inference_profile = inference_profile(&llm);
         if let Some(pending) = &checkpoint.pending_message_completion
             && compatible_profile(&pending.inference_profile, &inference_profile)
         {
@@ -1927,6 +1928,7 @@ impl<'document> Completion<'document, '_> {
         self.checkpoint.message_formalization_reviews.insert(
             attempt.clone(),
             FormalizationReview {
+                position_reviews: Vec::new(),
                 fingerprint: fingerprint.clone(),
                 records: BTreeMap::new(),
             },
@@ -1938,8 +1940,8 @@ impl<'document> Completion<'document, '_> {
                 issues.join(",")
             },
         };
-        if let Some(candidate) = candidate {
-            match self.admit_refinement(entity, &prior, &candidate) {
+        if let Some(mut candidate) = candidate {
+            match self.admit_refinement(entity, &prior, &mut candidate) {
                 Ok(()) => {
                     outcome = AttemptOutcome::Admitted { binding: None };
                     if prior.records.iter().any(|(id, previous)| {
@@ -2262,14 +2264,15 @@ impl<'document> Completion<'document, '_> {
             None
         };
         let saved = FormalizationReview {
+            position_reviews: Vec::new(),
             records: BTreeMap::new(),
             fingerprint: fingerprint.clone(),
         };
         self.checkpoint
             .message_formalization_reviews
             .insert(attempt.clone(), saved);
-        if let Some((candidate, issues)) = recovered {
-            let admitted = match self.admit_refinement(entity, &prior, &candidate) {
+        if let Some((mut candidate, issues)) = recovered {
+            let admitted = match self.admit_refinement(entity, &prior, &mut candidate) {
                 Ok(()) => {
                     if issues
                         .iter()
@@ -3706,10 +3709,10 @@ impl<'document> Completion<'document, '_> {
         &mut self,
         entity: &str,
         prior: FormalizationReview,
-        candidate: FormalizationReview,
+        mut candidate: FormalizationReview,
         note: &str,
     ) -> (Vec<String>, AttemptOutcome) {
-        match self.admit_refinement(entity, &prior, &candidate) {
+        match self.admit_refinement(entity, &prior, &mut candidate) {
             Ok(()) => {
                 let digest =
                     extraction_fingerprint(&serde_json::json!(prior.records).to_string(), &[]);
@@ -3833,29 +3836,31 @@ impl<'document> Completion<'document, '_> {
             };
             let contract = format!("{}:payload_contract", offer.subject());
             let outcome = match candidate {
-                Some(candidate) => match self.admit_refinement(entity, &prior, &candidate) {
-                    Ok(()) => {
-                        if prior.records.contains_key(&contract)
-                            && !candidate.records.contains_key(&contract)
-                        {
-                            let digest = extraction_fingerprint(
-                                &serde_json::json!(prior.records).to_string(),
-                                &[],
-                            );
-                            self.checkpoint.message_formalization_reviews.insert(
-                                format!("superseded_automatic_review:{entity}:{digest}"),
-                                prior,
-                            );
+                Some(mut candidate) => {
+                    match self.admit_refinement(entity, &prior, &mut candidate) {
+                        Ok(()) => {
+                            if prior.records.contains_key(&contract)
+                                && !candidate.records.contains_key(&contract)
+                            {
+                                let digest = extraction_fingerprint(
+                                    &serde_json::json!(prior.records).to_string(),
+                                    &[],
+                                );
+                                self.checkpoint.message_formalization_reviews.insert(
+                                    format!("superseded_automatic_review:{entity}:{digest}"),
+                                    prior,
+                                );
+                            }
+                            self.checkpoint
+                                .message_formalization_reviews
+                                .insert(entity.into(), candidate);
+                            AttemptOutcome::Admitted { binding: None }
                         }
-                        self.checkpoint
-                            .message_formalization_reviews
-                            .insert(entity.into(), candidate);
-                        AttemptOutcome::Admitted { binding: None }
+                        Err(reason) => AttemptOutcome::Exhausted {
+                            reason: format!("review_admission_rejected:{reason}"),
+                        },
                     }
-                    Err(reason) => AttemptOutcome::Exhausted {
-                        reason: format!("review_admission_rejected:{reason}"),
-                    },
-                },
+                }
                 None => AttemptOutcome::Exhausted {
                     reason: "focused_named_parameter_not_supported".into(),
                 },
@@ -4187,7 +4192,7 @@ impl<'document> Completion<'document, '_> {
                 Some(Fact::Framing { .. })
             )
         {
-            self.admit_refinement(target, prior, &review)
+            self.admit_refinement(target, prior, &mut review)
         } else {
             self.admit(target, &review)
         };
@@ -4421,7 +4426,7 @@ impl<'document> Completion<'document, '_> {
         &mut self,
         target: &str,
         prior: &FormalizationReview,
-        candidate: &FormalizationReview,
+        candidate: &mut FormalizationReview,
     ) -> Result<(), String> {
         if let Some((dependent, member)) = message_formalization::indexed::external_member_reference(
             &self.ir.message_semantics,
@@ -4448,6 +4453,7 @@ impl<'document> Completion<'document, '_> {
             self.ir.message_semantics.extend(removed);
             self.ir.schema_version = self.ir.expected_schema();
         } else {
+            candidate.retain_position_reviews(prior);
             self.invalidate_wire_reviews(&removed.into_keys().collect());
         }
         result

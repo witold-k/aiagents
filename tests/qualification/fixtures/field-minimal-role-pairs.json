@@ -1,0 +1,125 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "w-premise-0-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120710
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "w-premise-0-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120710
+        },
+        {
+          "start": 121884,
+          "end": 121957
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "w-premise-1-claim-0",
+      "claim": "For outgoing w, there is an explicit instruction requiring the sender to include the time parameter when Doppler compensation is to be applied.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120710
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "w-premise-1-claim-1",
+      "claim": "For outgoing w, the sender must omit all subsequent values when the time parameter is omitted.",
+      "spans": [
+        {
+          "start": 120709,
+          "end": 120710
+        },
+        {
+          "start": 122415,
+          "end": 122584
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "r-premise-0-claim-0",
+      "claim": "When sending r, omitting a mandatory parameter from the beginning or middle of the parameter list is prohibited.",
+      "spans": [
+        {
+          "start": 114705,
+          "end": 114706
+        },
+        {
+          "start": 65444,
+          "end": 65641
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "r-premise-0-claim-1",
+      "claim": "When receiving r with too few parameters, a compliant implementation must still operate successfully.",
+      "spans": [
+        {
+          "start": 114705,
+          "end": 114706
+        },
+        {
+          "start": 65444,
+          "end": 65641
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "r-premise-1-claim-0",
+      "claim": "When sending r, omitting a mandatory parameter from the beginning or middle of the parameter list is prohibited.",
+      "spans": [
+        {
+          "start": 114705,
+          "end": 114706
+        },
+        {
+          "start": 150952,
+          "end": 151067
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "r-premise-1-claim-1",
+      "claim": "When receiving r with too few parameters, a compliant implementation must still operate successfully.",
+      "spans": [
+        {
+          "start": 114705,
+          "end": 114706
+        },
+        {
+          "start": 150952,
+          "end": 151067
+        }
+      ],
+      "expected": "supported"
+    }
+  ]
+}

@@ -1,78 +1,27 @@
-# P0 — Repair the source-context CI regression before merging
+# Qualify conditional presence separately from the whole field
+
+## Resume point
+
+The claim-specific positional review assignment at `git show fc6c9d6:NEXT_AGENT_TASK.md` is complete. Its [qualification and reproduction](docs/reviews/partial_field_regression_qualification.md), [interpretation experiments](docs/reviews/partial_field_review_binding.md) and [input-keyed matrix](docs/reviews/partial_field_regression_matrix.json) record the tested boundaries. Use `feature/source-backed-conditional-obligations`. The positional publication change is at `a1a8b51`, the final checkpoint reader at `e4d3e02`, and the qualifier at `4413b5d`. The ordinary counted-table tests were added at `866bd2d`. The user authorized incremental local commits on this branch. A PR or merge is outside the authorized scope. A push requires separate permission.
+
+**CLEAN REQUIRED: NO.** From the repository root run `cargo test --locked --offline --test mod ordinary_counted_catalogue` and `cargo test --locked --offline --lib saved_model_conditional_fields_require_a_key_and_bound_selector`. A clean checkout can use the dependency lock supplied with the [portable replay commands](docs/reviews/partial_field_regression_qualification.md#reproduction). Those commands reproduce the actual source, four conflicting register histories, accepted and denied w positional decisions, valid keyed Measure selector, source-only early IR and role controls. Preserve original inputs and use isolated output directories.
 
 ## Active assignment
 
-**Resume state — local repair and qualification complete. Hosted CI pending.**
-The repaired code is in `8944fa2` and the test isolation is in `c912968`.
-The original forced-color failure reproduced locally on `84b685f` in
-normal and coverage runs. The fixed revision passed 1,048 tests in each
-local debug, release and LCOV run, along with formatting, strict Clippy
-and the interpreter guard. Native replay matched all 693 receipts, all
-38 master and 52 Cargo package files, 19 checkpoints and 40 saved-master
-cases including two expected rejections. The historical consumer passed
-107 tests. [Root cause, commands and measured results](docs/reviews/source_context_ci_repair.md)
+Determine whether ordinary extraction and standalone publication can retain a supported **directional conditional presence requirement** while leaving other unverified aspects of the field unresolved. Start with the bound lowercase w sender clause and timestamp mandate on the 165,101-byte Revision F original (`03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81`). The declaration and adjacent sentence identify the sending antenna at [120709,120791). The mandate at [121884,121957) and the separate omission consequence at [122415,122584) have different meanings. The established enum operand, timestamp unit, zero recommendation, receiver behavior, suffix omission and uppercase W epoch all have their own witnesses. Preserve the unknown inactive policy. An executable condition still requires a source-derived implementation binding.
 
-To resume, publish the current feature tip with explicit push authorization
-and verify **Build & Test** and **Test Coverage** on that exact SHA. When
-both are green, review the run with the user for a manual merge. If either
-fails, capture its logs and continue this assignment. The next queued
-timestamp assignment remains suspended until the user has merged.
+Use the opposing register as a transfer and stage-loss control. In the 26-turn source-only history neither case-sensitive form registered. A controlled catalogue answer created the correct owners at [394,404) and [794,804). Subsequent proposals already quoted the actual recount clause. Two captured open-field review requests, column-0 turn 38 and denial-38 turn 41, differ by the single word `optional` versus `required`. Both were affirmed. Each uniform mass policy is contradicted by a different original case. The source supports whole grammes when present. Routine omission, required mass on a ParcelNote recount, prohibited mass on a PARCELNOTE recount and receiver acceptance must remain distinct. The 47-turn coverage-denial history prevents false completeness while retaining the unsupported optional field. [Exact requests, replies and typed results](docs/reviews/partial_field_register_results.json)
 
-Continue on `feature/source-first-atomic-extraction`, at or after `84b685f84311b491311d885bd7e559eda8f95c92`. Read AGENTS.md first. This assignment takes precedence over further semantic extraction experiments. The previous conditional timestamp assignment is preserved in BACKLOG_AGENT_TASK.md and at `git show 84b685f84311b491311d885bd7e559eda8f95c92:NEXT_AGENT_TASK.md`; do not lose its criteria or begin it before the user has merged the qualified branch.
+Begin by freezing the positive partial claims and their negative controls against original source bytes. Reproduce the [three changed-evidence controls](docs/reviews/partial_field_regression_qualification.md#reproducing-the-changed-evidence-limit) using the supplied construction for the same typed timestamp with its original witnesses, with the omission consequence added, and with that consequence as its only citation. The exact previously rejected copy is already refused. The two changed-evidence copies still publish 47 parameters and 13 unrelated scopes. Test whether an independently checked obligation can expose or prevent those unsupported claims while allowing a separately supported claim on a different occurrence. Include the genuine `Measure.detail` keyed equality and its forbidden inactive branch, and the empty early IR on the identical source.
 
-The immediate objective is to reproduce, explain and fix the failing GitHub CI test without weakening the on-demand source-context behavior or semantic assurance. Keep the change narrowly scoped; no new extraction strategies, protocol-specific fixes, checkpoint migrations or unrelated refactors.
+Use the [sender-passage comparison](docs/reviews/partial_field_sender_premise.json) as the current upper bound. Even with the actual sender, the reviewer affirmed an explicit instruction on the basis of a consequence. Its w verdicts were identical under substitution of the competing uppercase declaration. Check the original owner, sender/receiver direction, obligation versus consequence, and inactive behavior independently. Keep any result from a constructed reply or supplied retrieval identified as a control. Evaluate a general change in the normal extraction path with preserved raw requests. Do not infer the predicate from document-specific keywords or invent a selector from a model's label.
 
-## Observed failure (not yet a diagnosed cause)
+## Acceptance and regression
 
-[GitHub Actions Rust CI run 52283340555](https://github.com/witold-k/aiagents/actions/runs/52283340555) for commit `84b685f84311b491311d885bd7e559eda8f95c92` failed in both Build & Test (job 161688704166) and Test Coverage (job 161688703970). Both logs report the same test failure:
+- Account for which original statement and occurrence support each new partial property or newly withheld artifact. Keep incomplete fields and unknown branches visible. Preserve separately admitted evidence, contracts and generated behavior.
+- Compare ordinary source-only, compatible-checkpoint, saved-IR and self-contained-master boundaries. If changing discovery or prompts, run fresh matched native comparisons on independent copies; archive original requests, outputs, stage losses, costs and timing. Never migrate checkpoints.
+- Protect the 682/693 ordinary histories, 13 verified scopes and 12 distinct identities, existing y branches, uppercase W, indexed B/P and M/L/c readiness, the lowercase r sender/receiver controls, the two expected rejections among 40 masters and all 19 compatible checkpoints. Recheck the historical raw IR 9/40/18, 107 consumers and both seven-owner controls.
+- Preserve individual proposals by default. Broad decoder promotion still requires five new grounded properties across owners, attributable ordinary publication and zero unsupported promotions. An abstention, a supplied owner, an accepted model judgment or a valid human reading alone is insufficient.
+- Consult independent literature on separating requirements from their consequences before choosing a new intervention. Run the repository Rust checks and generated-crate qualification, and follow the incremental commit, timing and handoff rules in AGENTS.md. Keep unresolved experiments in the backlog when their prerequisites are unavailable.
 
-```text
-source_context_test::repair_requests_use_actual_diagnostics_and_bounded_symbol_results
-tests/workflows/build_lint_test/source_context_test.rs:268:9
-assertion failed: candidate.contents(0).contains("SOURCE EXCERPT: src/lib.rs")
-```
-
-The previous local report recorded 1,046 passing Rust tests per profile. That does not override the CI failure. Determine whether the divergence is a production path-resolution or diagnostics defect, a fixture/environment defect, or both. Do not assume the failing assertion itself is wrong.
-
-## 1. Reproduce and isolate before modifying production code
-
-- Inspect the failing job logs, CI workflow, Rust toolchain, build/lint wrappers, structured diagnostics, on-demand source selection, resolver integration and the test's fixture setup. Compare CI with local environment (including Cargo configuration, RUSTFLAGS, coverage instrumentation, working directory, path normalization, tool availability and inherited Git/Cargo state).
-- Reproduce at the failing commit first. Capture the actual first repair request and the raw normalized compiler diagnostics before and after the source lookup. Use the existing `AIFIX_CONTEXT_CAPTURE_DIR` capture mechanism or targeted Rust test diagnostics; if extending instrumentation, make it safe and independent of real providers. Redact secrets.
-- Locate the first point where the expected source path or excerpt is lost, suppressed or replaced. Determine whether the failure is deterministic or execution-order/environment dependent. Compare small, dependent-symbol and 1,000-irrelevant-file cases; inspect each separately. Verify whether the build actually produced the expected type error. Do not infer the cause merely from the missing marker.
-- Identify the introduction point through the on-demand context changes and subsequent commits. Use a matched baseline where possible. Record the exact reproduction command and failure witness. If the hosted environment cannot be reproduced, retain that limitation and test competing hypotheses locally.
-
-## 2. Implement a minimal evidence-based fix
-
-- Preserve exact diagnostic-driven source selection and on-demand `symbol_to_source_resolver` lookup. The correct diagnostic-owned file and relevant dependency must be accessible without restoring repository-wide file lists.
-- Correct the actual production defect if present. If the test fixture is at fault, prove the production behavior independently and repair the fixture rather than weakening the assertion. Isolate fixture state and inherited toolchain/environment settings only where justified by the reproduced failure.
-- Preserve finite context budgets, bounded/deduplicated tool responses, exact relative/absolute path handling and failed/ambiguous symbol lookup behavior. Do not use a guessed source fallback, hard-coded fixture filenames in production, global inventory, or unconditional source loading. Do not skip the test under CI or coverage, silently suppress errors, or change the workflow to make a failing test disappear.
-- Preserve repair output and real build/test execution; no extra LLM calls or redundant production builds to compensate for a path bug.
-
-## 3. Mandatory regression tests
-
-Use mirrored Rust tests and the existing scripted loopback provider, not live inference. Demonstrate the relevant new test fails against the unfixed baseline and passes with the fix wherever reproducible.
-- Preserve the original test, including the first diagnostic-owned source excerpt, dependency symbol resolution, bounded repeated responses, actual repair, lint/test completion and byte-identical small vs large project requests.
-- Cover the confirmed failing environmental/path condition directly, plus a contrasting working case. Where relevant, exercise a clean checkout, nested project roots, paths with spaces/Unicode, relative vs absolute diagnostic paths, alternate target/coverage environments and missing or ambiguous diagnostics. Select cases based on the actual root cause rather than adding unrelated infrastructure.
-- Verify that 1,000 unrelated files add no inventory, file content, provider calls or request bytes. Ensure no incorrect file attribution or traversal outside the authorized source root. Preserve explicit document review/extraction and module documentation inputs and their scoped tool history.
-- Repeat the failing test alone and under the complete test suite; test the coverage execution mode that failed on GitHub Actions. Check for fixture/order races rather than relying on one passing run. Do not adjust expected request counts unless a justified observable change is qualified and documented.
-
-## 4. Qualification and acceptance
-
-Run the exact CI workflow commands from the checked-in workflow where locally possible, including formatting, strict Clippy, interpreter guard, complete debug/release tests, release build and the Rust coverage/LCOV job. Preserve and compare the prior semantic qualification using the available archived inputs: native 693-request replay (zero live provider requests), 38 JSON-master files, 52 crate files, 13 verified scopes, 19 checkpoint comparisons, 40 saved-master cases including two expected rejections and 107 historical consumer checks. For unaffected inputs require byte parity and no loss of supported facts, generated APIs or verification scopes. Keep the known separate M unit witness and historical incidents visible; they are not new acceptance shortcuts. If an archive or tool is unavailable, state what was not measured.
-
-The previous field history baseline is 262 semantic records, 46 parameters, 12 complete contracts and 13 verified scopes; do not compare this as though it were the distinct native 255-record history. Do not launch an expensive fresh production extraction for this CI-only fix.
-
-**CLEAN REQUIRED: NO** for compatible checkpoints and existing document workspaces. An isolated clean checkout/build may be necessary to reproduce CI; it does not mean clean semantic extraction.
-
-## 5. Reporting and handoff
-
-Commit task changes and tests in logical increments on the existing feature branch, following AGENTS.md. Produce a concise qualification review with reproducible commands, original failure, first divergence, root cause, fix and remaining risks. Include a baseline/candidate results table:
-- failing test and repeat outcomes (normal, release, coverage and hosted CI separately);
-- small/large/dependent fixture request counts, bytes and time; provider calls and tokens (scripted vs live; unavailable tokens explicitly marked);
-- test totals, failures, coverage and build/lint status;
-- archived semantic records, complete contracts, verified scopes and identities, lost/changed records or APIs, replay and consumer outcomes;
-- actual elapsed, development and consolidation time and commit IDs.
-
-Hosted GitHub CI for the **fixed revision** must pass both previously failing jobs before recommending a merge. Local CI-equivalent success is not a substitute. Push only when explicitly authorized; if not, commit locally, give the user the push command and record hosted CI as pending. Do not create a PR, merge, or commit to master.
-
-Follow AGENTS.md on time budgets and incremental commits, but do not expand into new semantic research or pad runtime once this scoped repair and its independent checks are exhausted. Update NEXT_AGENT_TASK.md with the exact resume state and verification evidence. When the fix is qualified, leave a clear waiting-for-manual-merge handoff; the queued timestamp/field assignment resumes on the next designated branch after merge authorization. If a necessary CI check is blocked, report the concrete unblock condition and retain the failing regression as active.
+The historical 13→11 incident is still blocked on its exact inputs. The other y replies, W interval, C/c identity, H's mixed payload and catalogue false projections remain in [the backlog](BACKLOG_AGENT_TASK.md).

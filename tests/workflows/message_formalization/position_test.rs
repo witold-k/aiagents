@@ -27,3 +27,22 @@ fn an_unclear_later_operand_does_not_hide_independently_reviewable_measurements(
         assert!(measurement_prefix(ambiguous, 3).is_empty(), "{ambiguous}");
     }
 }
+
+#[test]
+fn numbered_review_witnesses_have_one_unambiguous_original_address() {
+    for invalid in [
+        r#"{"2":"first","2":"second"}"#,
+        r#"{"2":"first","02":"second"}"#,
+        r#"{"0":"zero"}"#,
+    ] {
+        assert!(numbered_evidence(&mut serde_json::Deserializer::from_str(invalid)).is_err());
+    }
+    let valid = numbered_evidence(&mut serde_json::Deserializer::from_str(
+        r#"{"10":"later","2":"earlier"}"#,
+    ))
+    .unwrap();
+    assert_eq!(
+        serde_json::to_string(&valid).unwrap(),
+        r#"{"2":"earlier","10":"later"}"#
+    );
+}

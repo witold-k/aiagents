@@ -417,6 +417,7 @@ impl<'a> Offer<'a> {
             reply => reply,
         };
         let mut review = FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };

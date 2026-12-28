@@ -48,6 +48,7 @@ pub(super) fn source_codec_reviews(
             Some((
                 target,
                 FormalizationReview {
+                    position_reviews: Vec::new(),
                     fingerprint: offer.fingerprint(),
                     records: BTreeMap::from([(record, derived)]),
                 },
@@ -1899,6 +1900,7 @@ impl<'a> Offer<'a> {
         }
         candidate.evidence.extend(evidence);
         Ok(Ok(FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::from([(SYNTAX_RECORD.into(), candidate)]),
         }))
@@ -1976,6 +1978,7 @@ impl<'a> Offer<'a> {
         mut ask: impl FnMut(&str, &str) -> Result<String, E>,
     ) -> Result<FormalizationReview, E> {
         let mut review = FormalizationReview {
+            position_reviews: Vec::new(),
             fingerprint: self.fingerprint(),
             records: BTreeMap::new(),
         };

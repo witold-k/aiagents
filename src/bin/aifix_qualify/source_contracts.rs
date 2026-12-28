@@ -760,7 +760,7 @@ pub(super) fn contracts(
     consumer::execute(&[
         fixture("source-contract-consumer").display().to_string(),
         output.display().to_string(),
-        "2".into(),
+        "3".into(),
         format!("protocol={}", generated.display()),
     ])?;
     Ok(

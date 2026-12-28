@@ -6,20 +6,25 @@ use std::{fs, path::Path, process::Command};
 
 pub fn execute(args: &[String]) -> Result<()> {
     let [source, output, options @ ..] = args else {
-        return Err("Usage: checkpoint SOURCE OUTPUT [--bin-dir DIR] [--cache-model MODEL] [--expect-incompatible]".into());
+        return Err("Usage: checkpoint SOURCE OUTPUT [--bin-dir DIR] [--cache-model MODEL] [--expect-incompatible | --expect-invalid-reviews]".into());
     };
     let source = Path::new(source).canonicalize()?;
     let mut bin = Path::new("target/release");
     let mut cache_model = None;
     let mut incompatible = false;
+    let mut invalid_reviews = false;
     let mut options = options.iter().map(String::as_str);
     while let Some(option) = options.next() {
         match option {
             "--bin-dir" => bin = Path::new(options.next().ok_or("Missing binary directory")?),
             "--cache-model" => cache_model = Some(options.next().ok_or("Missing cache model")?),
             "--expect-incompatible" => incompatible = true,
+            "--expect-invalid-reviews" => invalid_reviews = true,
             _ => return Err(format!("Unknown checkpoint option: {option}").into()),
         }
+    }
+    if incompatible && invalid_reviews {
+        return Err("Choose one expected checkpoint failure".into());
     }
     let bin = bin.canonicalize()?;
     let output = output_directory(Path::new(output))?;
@@ -64,9 +69,31 @@ pub fn execute(args: &[String]) -> Result<()> {
     }
     let log = output.join("checkpoint.log");
     let exit = run(&mut replay, &log)?;
+    let stem = document
+        .file_stem()
+        .and_then(|v| v.to_str())
+        .ok_or("Invalid source name")?;
+    let master = work.join(format!("{stem}_messages-json-ir"));
+    let generated = work.join("generated");
     let mut result =
         json!({"input_hashes": hashes, "incompatible_checkpoint_rejected": incompatible});
-    if incompatible {
+    if invalid_reviews {
+        let diagnostic = fs::read_to_string(&log)?;
+        let reasons = [
+            "Checkpoint positional review receipts differ from saved decisions",
+            "Missing checkpoint positional review receipts",
+            "Invalid checkpoint positional review receipts:",
+            "Invalid checkpoint positional review fingerprint:",
+            "Unbound checkpoint positional review receipts for",
+        ];
+        let reason = reasons.iter().find(|reason| diagnostic.contains(**reason));
+        if exit == 0 || reason.is_none() || generated.exists() || master.exists() {
+            return Err(
+                "Expected rejection of incomplete positional reviews before publication".into(),
+            );
+        }
+        result["invalid_review_diagnostic"] = json!(reason);
+    } else if incompatible {
         let diagnostic = fs::read_to_string(&log)?;
         if exit == 0
             || !diagnostic.contains("FAIL: Checkpoint ")
@@ -80,12 +107,6 @@ pub fn execute(args: &[String]) -> Result<()> {
                 format!("Checkpoint failed with exit {exit}. Inspect checkpoint.log.").into(),
             );
         }
-        let stem = document
-            .file_stem()
-            .and_then(|v| v.to_str())
-            .ok_or("Invalid source name")?;
-        let master = work.join(format!("{stem}_messages-json-ir"));
-        let generated = work.join("generated");
         let ir = work.join("audit.json.semantic-ir.json");
         let republished = work.join("republished");
         let regenerated = work.join("regenerated");

@@ -1090,6 +1090,7 @@ fn ir_fixture_at(source: &str, start: usize) -> SemanticIr {
     );
     let graph = builder.finish();
     SemanticIr {
+        position_reviews: None,
         schema_version: PROJECTED_MESSAGE_SCHEMA_VERSION,
         document: Document {
             name: "sample.md".into(),
@@ -1187,22 +1188,30 @@ fn independently_reviewed_parameters_require_a_canonical_owner_and_complete_cont
     assert!(ir.validate_graph(&source, None).is_err());
 }
 
-#[test]
-fn a_reviewed_conditional_key_depends_on_a_valid_selector_value() {
-    let source = "R mode is auto or manual. timeout=<int> is required in manual mode and forbidden otherwise.";
-    let ir = ir_fixture(source);
+const CONDITIONAL_SOURCE: &str =
+    "R mode is auto or manual. timeout=<int> is required in manual mode and forbidden otherwise.";
+
+fn conditional_ir() -> SemanticIr {
+    let mut ir = ir_fixture(CONDITIONAL_SOURCE);
     let proposal = r#"{"payload":"complete","fields":[
         {"id":"mode","at":0,"type":"enumeration","values":["auto","manual"],"optional":false,"evidence":[1]},
         {"id":"timeout","at":{"name":"timeout","separator":"="},"type":"integer",
          "optional":true,"condition":{"parameter":"mode","equals":"manual","otherwise":"forbidden"},"evidence":[1]}
     ]}"#;
-    let mut records = Offer::new(&ir, ENTITY, source)
+    ir.message_semantics = Offer::new(&ir, ENTITY, CONDITIONAL_SOURCE)
         .unwrap()
         .interpret_with(|prompt, _| {
             Ok::<_, ()>(if prompt == PROPOSE { proposal } else { "1" }.into())
         })
         .unwrap()
         .records;
+    ir.schema_version = FORMALIZED_MESSAGE_SCHEMA_VERSION;
+    ir
+}
+
+#[test]
+fn a_reviewed_conditional_key_depends_on_a_valid_selector_value() {
+    let mut records = conditional_ir().message_semantics;
     for record in records.values_mut() {
         if let Finding::ModelSupported { fact } = &record.finding {
             record.finding = Finding::Reviewed { fact: fact.clone() };
@@ -1582,6 +1591,7 @@ fn variant_only_fields_require_branch_and_exhaustiveness_reviews() {
     let mut proposed = Proposal::parse(r#"{"payload":"partial","fields":[]}"#);
     proposed.operative.insert(1);
     let prior = Review {
+        position_reviews: Vec::new(),
         fingerprint: base.fingerprint(),
         records: base.finish(
             proposed,
@@ -2380,7 +2390,7 @@ fn the_text_key_is_not_a_one_value_enumeration() {
 
 #[test]
 fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
-    let source = "Sampler emits readings.\n3 (minimum)\nint count; decimal length in metres; decimal delay in seconds.\nDelay may be omitted when paused.\n";
+    let source = "Sampler emits readings.\n3 (minimum)\nint count; decimal length in metres; decimal delay in seconds.\nDelay may be omitted when paused.\nDelay may be omitted when paused.\n";
     let parts: Vec<_> = source
         .split_inclusive('\n')
         .scan(0usize, |start, text| {
@@ -2390,7 +2400,7 @@ fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
         })
         .collect();
     let evidence: Vec<_> = parts.iter().map(evidence_id).collect();
-    let all: BTreeSet<_> = evidence.iter().cloned().collect();
+    let all: BTreeSet<_> = evidence[..4].iter().cloned().collect();
     let offer = Offer {
         source,
         names: BTreeSet::from(["Sampler".into()]),
@@ -2427,9 +2437,11 @@ fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
                     assert!(context.contains("Delay may be omitted when paused."));
                     assessed += 1;
                     if context.contains("\"unit\":\"metres\"") {
-                        "1".into()
+                        r#"{"entailed":true}"#.into()
+                    } else if context.contains("\"position\":2") {
+                        r#"{"entailed":false}"#.into()
                     } else {
-                        "2".into()
+                        "incomplete response".into()
                     }
                 }
             })
@@ -2449,6 +2461,112 @@ fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
         .collect();
     assert_eq!(assessed, 3);
     assert_eq!(positions, [(1, Some("metres"))]);
+    assert_eq!(review.position_reviews.len(), 2);
+    offer
+        .validate_position_reviews(&review.position_reviews, &review.records)
+        .unwrap();
+    let subject = offer.subject();
+    let accepted = review
+        .records
+        .iter()
+        .find(|(_, r)| {
+            matches!(
+                r.finding.supported_fact(),
+                Some(Fact::Parameter {
+                    binding: Binding::Position { index: 1 },
+                    ..
+                })
+            )
+        })
+        .unwrap();
+    let mut changed = review.records.clone();
+    changed.remove(accepted.0);
+    assert!(
+        offer
+            .validate_position_reviews(&review.position_reviews, &changed)
+            .is_err()
+    );
+    let mut rejected = accepted.1.clone();
+    let Finding::ModelSupported {
+        fact: Fact::Parameter { binding, unit, .. },
+    } = &mut rejected.finding
+    else {
+        panic!("expected a model-supported field")
+    };
+    *binding = Binding::Position { index: 2 };
+    *unit = Some("seconds".into());
+    let mut copied = review.records.clone();
+    // Another dependency on an accepted field does not change the proposal
+    // that was rejected on these same original occurrences.
+    rejected.requires.insert(accepted.0.clone());
+    copied.insert(format!("{subject}:another_label"), rejected);
+    assert!(
+        offer
+            .validate_position_reviews(&review.position_reviews, &copied)
+            .unwrap_err()
+            .contains("Rejected positional proposal")
+    );
+    let mut later = review.clone();
+    later.position_reviews.clear();
+    later.retain_position_reviews(&review);
+    assert_eq!(later.position_reviews.len(), 2);
+    later.records = copied;
+    later.retain_position_reviews(&review);
+    assert_eq!(later.position_reviews.len(), 1);
+    offer
+        .validate_position_reviews(&later.position_reviews, &later.records)
+        .unwrap();
+    // The negative at the previous occurrence cannot establish a verdict
+    // about the same field on disjoint evidence.
+    let other = later
+        .records
+        .get_mut(&format!("{subject}:another_label"))
+        .unwrap();
+    other.evidence = [evidence[3].clone()].into();
+    offer
+        .validate_position_reviews(&review.position_reviews, &later.records)
+        .unwrap();
+    later
+        .records
+        .get_mut(&format!("{subject}:operative"))
+        .unwrap()
+        .evidence
+        .clear();
+    later.retain_position_reviews(&review);
+    assert!(later.position_reviews.is_empty());
+    let original = serde_json::to_value(&review.position_reviews).unwrap();
+    assert_eq!(source[parts[3].clone()], source[parts[4].clone()]);
+    let mut relocated = original.clone();
+    let reference = relocated[0]["numbered_evidence"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .find(|value| value.as_str() == Some(&evidence[3]))
+        .unwrap();
+    *reference = serde_json::json!(evidence[4]);
+    let relocated: Vec<_> = serde_json::from_value(relocated).unwrap();
+    assert!(
+        offer
+            .validate_position_reviews(&relocated, &review.records)
+            .is_err()
+    );
+    for (pointer, replacement) in [
+        ("/0/numbered_evidence/1", serde_json::json!("evidence:0:1")),
+        ("/0/position", serde_json::json!(0)),
+        ("/0/inference_profile", serde_json::json!("another model")),
+        ("/0/reply", serde_json::json!(r#"{"entailed":false}"#)),
+        ("/0/proposal/optional", serde_json::json!(true)),
+    ] {
+        let mut modified = original.clone();
+        *modified.pointer_mut(pointer).unwrap() = replacement;
+        let modified: Vec<_> = serde_json::from_value(modified).unwrap();
+        assert!(
+            offer
+                .validate_position_reviews(&modified, &review.records)
+                .is_err(),
+            "{pointer}"
+        );
+    }
     assert!(
         !review
             .records
@@ -2628,6 +2746,68 @@ fn a_newly_bound_scalar_reopens_only_its_source_witnessed_behavior() {
         assert_eq!(
             run(&disputed, true).unwrap_err(),
             "scalar_behavior_condition_or_binding_unwitnessed"
+        );
+    }
+}
+
+#[test]
+fn saved_model_conditional_fields_require_a_key_and_bound_selector() {
+    let partial = || {
+        let mut ir = conditional_ir();
+        ir.message_semantics
+            .remove(&format!("{}:payload_contract", subject(ENTITY)));
+        ir
+    };
+    partial().validate_graph(CONDITIONAL_SOURCE, None).unwrap();
+    let id = format!("{}:timeout", subject(ENTITY));
+    let selector = Predicate::ParameterEquals {
+        parameter: format!("{}:mode", subject(ENTITY)),
+        value: Literal::Text("manual".into()),
+    };
+    let flag = Predicate::RuntimeFlag {
+        input: "manual_mode".into(),
+        enabled: true,
+        source_condition: Some("in manual mode".into()),
+    };
+    let context = Predicate::Equals {
+        context: "manual_mode".into(),
+        value: Literal::Text("manual".into()),
+    };
+    let keyed = Binding::Key {
+        name: "timeout".into(),
+        separator: "=".into(),
+    };
+    for (binding, condition) in [
+        (Binding::Position { index: 1 }, selector.clone()),
+        (keyed.clone(), flag.clone()),
+        (
+            keyed.clone(),
+            Predicate::All {
+                terms: vec![selector, flag],
+            },
+        ),
+        (keyed, context),
+    ] {
+        let mut candidate = partial();
+        let record = candidate.message_semantics.get_mut(&id).unwrap();
+        let Finding::ModelSupported {
+            fact:
+                Fact::Parameter {
+                    binding: target,
+                    presence: Presence::Conditional { when, .. },
+                    ..
+                },
+        } = &mut record.finding
+        else {
+            panic!("missing conditional field")
+        };
+        *target = binding;
+        *when = condition;
+        assert_eq!(
+            candidate
+                .validate_graph(CONDITIONAL_SOURCE, None)
+                .unwrap_err(),
+            format!("Bad fact evidence for {id}")
         );
     }
 }

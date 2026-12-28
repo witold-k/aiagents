@@ -447,6 +447,30 @@ experiment and `atomic-review-conditions` to review known condition
 propositions against original clauses. The replay fixtures and measured
 limits are in the [two-stage qualification](docs/reviews/source_first_two_stage_extraction.md).
 
+For an incomplete outgoing payload, a reviewed declaration and a documented
+field quantity can span the same continuation rows. The publisher preserves
+those original cells under an unresolved finding in the owner's JSON.
+`aifix_qualify field-presence-trial` tests whether a model can distinguish
+conditional presence from recommendations, omission consequences and
+receiver tolerance using those witnesses. [Conditional field qualification](docs/reviews/conditional_obligations.md)
+
+When importing a model-supported conditional parameter, the reader requires
+a named key whose presence depends on the value of a parameter belonging to
+the same message. It checks the selector dependency and its literal domain.
+A source-described operation can remain unresolved with its original
+witnesses. The [regression qualification](docs/reviews/conditional_regression_qualification.md)
+records the supported selector example, the unresolved timestamp and the limits
+of rechecking historical field reviews from a saved IR.
+
+When an oversized outgoing field proposal receives individual positional
+reviews, each completed judgment travels with its normalized field, inference
+profile and numbered original source occurrences. The saved-IR reader and
+standalone master generator check those decisions offline. The owner's JSON
+component contains the same decisions. Historical inputs without receipts
+retain their original representation. A model's rejection of an unconditional
+field leaves the actual conditional policy open.
+[Claim bindings and source controls](docs/reviews/partial_field_review_binding.md) · [Reader limits and reproduction](docs/reviews/partial_field_regression_qualification.md)
+
 The `structural-binding` and `structural-contrast` qualification commands
 replay occurrence choices from captured requests. `structural-owners` limits
 owner choices to local occurrences of names from the original catalogue.

@@ -71,6 +71,7 @@ fn document_workflow_rejects_an_implicit_or_ambiguous_request_policy() {
 #[test]
 fn completed_refinement_markers_and_interrupted_attempts_have_distinct_retry_rules() {
     let legacy = FormalizationReview {
+        position_reviews: Vec::new(),
         fingerprint: "inputs".into(),
         records: BTreeMap::new(),
     };

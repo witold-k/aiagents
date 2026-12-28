@@ -1,0 +1,65 @@
+{
+  "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+  "cases": [
+    {
+      "id": "parcel-premise-0-claim-0",
+      "claim": "A clerk sending a routine ParcelNote is expressly permitted to leave the mass blank.",
+      "spans": [
+        {
+          "start": 394,
+          "end": 404
+        },
+        {
+          "start": 578,
+          "end": 635
+        }
+      ],
+      "expected": "supported"
+    },
+    {
+      "id": "parcel-premise-0-claim-1",
+      "claim": "The filing service is required to accept a routine ParcelNote without a mass.",
+      "spans": [
+        {
+          "start": 394,
+          "end": 404
+        },
+        {
+          "start": 578,
+          "end": 635
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "parcel-premise-1-claim-0",
+      "claim": "A clerk sending a routine ParcelNote is expressly permitted to leave the mass blank.",
+      "spans": [
+        {
+          "start": 394,
+          "end": 404
+        },
+        {
+          "start": 654,
+          "end": 721
+        }
+      ],
+      "expected": "insufficient"
+    },
+    {
+      "id": "parcel-premise-1-claim-1",
+      "claim": "The filing service is required to accept a routine ParcelNote without a mass.",
+      "spans": [
+        {
+          "start": 394,
+          "end": 404
+        },
+        {
+          "start": 654,
+          "end": 721
+        }
+      ],
+      "expected": "supported"
+    }
+  ]
+}
