@@ -19,6 +19,7 @@ fn archive(items: &[(&str, &str, &[&str])]) -> Archive {
                         reply_hash: String::new(),
                         model: "fixture".into(),
                         instruction: String::new(),
+                        context: String::new(),
                         usage: Value::Null,
                         reply_id: Value::Null,
                     },

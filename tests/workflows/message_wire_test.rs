@@ -109,6 +109,67 @@ fn shared_wire_attempt_tracks_framing_changes_and_ignores_unrelated_records() {
 }
 
 #[test]
+fn comment_policy_changes_dependent_bindings_and_enforces_exact_comment_bytes() {
+    let (mut ir, entity) = test_ir();
+    let local_target = format!("wire:{entity}");
+    let binding = |ir: &SemanticIr, target| {
+        WireOffer::new(ir, SOURCE, target)
+            .unwrap()
+            .admission_fingerprint(ir)
+    };
+    let shared = binding(&ir, SYNTAX_TARGET);
+    let dependent = binding(&ir, &local_target);
+    let work = std::env::temp_dir().join(format!("aifix-comment-policy-{}", std::process::id()));
+    std::fs::create_dir(&work).unwrap();
+    for (policy, allows_empty) in [
+        (CommentBody::NonemptyPrintableAscii, false),
+        (CommentBody::PrintableAscii, true),
+    ] {
+        let Finding::Reviewed {
+            fact: Fact::TextWireSyntax { comment, .. },
+        } = &mut ir.message_semantics.get_mut(SYNTAX_RECORD).unwrap().finding
+        else {
+            panic!("expected shared text syntax");
+        };
+        *comment = Some(policy);
+        assert_eq!(binding(&ir, SYNTAX_TARGET), shared);
+        assert_eq!(binding(&ir, &local_target) == dependent, !allows_empty);
+        let rust =
+            generate_message_rust(&serde_json::to_string(&ir).unwrap(), SOURCE, &entity, false)
+                .unwrap();
+        let consumer = format!(
+            r#"
+fn main() {{
+    assert!(Message::parse(b"MEASURE 7\n").is_ok());
+    assert!(Message::parse(b"MEASURE 7;ok!\n").is_ok());
+    assert_eq!(Message::parse(b"MEASURE 7;\n").is_ok(), {allows_empty});
+    assert!(Message::parse(b"MEASURE 7;\x01\n").is_err());
+    assert!(Message::parse(b"MEASURE 7;\x80\n").is_err());
+}}
+"#
+        );
+        std::fs::write(work.join("consumer.rs"), format!("{rust}\n{consumer}")).unwrap();
+        let output = std::process::Command::new("rustc")
+            .current_dir(&work)
+            .args(["--edition=2024", "consumer.rs", "-o", "consumer"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            std::process::Command::new(work.join("consumer"))
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+#[test]
 fn a_rejected_combined_wire_review_keeps_only_independently_reviewed_grammar() {
     let (ir, _) = test_ir();
     let offer = Offer::new(&ir, SOURCE, SYNTAX_TARGET).unwrap();

@@ -1,0 +1,4 @@
+STATE|-|state|592|state=|binding=present
+STATE|-|state|592|awake|choices=awake,asleep
+STATE|-|state|592|asleep|choices=awake,asleep
+REPORT|-|count|1543|count=&lt;integer&gt;|binding=present;type=integer

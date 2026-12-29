@@ -678,7 +678,14 @@ impl SemanticIr {
                 tail,
                 comment,
                 ..
-            }) => (*short, *tail, *comment),
+            }) => (
+                *short,
+                *tail,
+                super::message_comment_grammar::effective(
+                    &completion.ir.message_semantics,
+                    *comment,
+                ),
+            ),
             _ => (None, None, None),
         };
         let receive_attempt = completion
@@ -1712,6 +1719,7 @@ impl<'document> Completion<'document, '_> {
         const EXTENT: &str = r#"Independently check applicability and extent for the indicated binding. Do the original operative clauses allow omission and explicitly permit additional members without a finite upper bound? Account for any contradictory bound, exception or condition. Examples do not establish this policy. Reply {"entailed":true} or {"entailed":false}."#;
         const CONFIGURED: &str = r#"Independently compare the local operative indexed notation and the referenced configuration. Do both apply to the same numbered devices, with the local definition showing its first optional key and the configuration explicitly establishing that starting index? Check exact case and separator. Shared device counts alone do not prove shared numbering. Reject an example-only notation, an independent numbering scheme, incompatible definitions, or an unspecified origin. Reply exactly {"entailed":true} or {"entailed":false}."#;
         const SOURCE_DOMAIN: &str = r#"Review the proposed domain of this one indexed field in the original definition. Verify the logical type, exact literals for a closed domain, unit, omission semantics and applicability to additional numbered members. Check older concrete members and reject any lost exception or restriction. The separately reviewed binding establishes its index and optional extent. Reply {"entailed":true} or {"entailed":false}."#;
+        use message_formalization::indexed::{INCOMPLETE_MEMBER_JSON, MEMBER_CITATION_GRAMMAR};
         let target = format!("indexed_payload_review:{entity}");
         if !self
             .checkpoint
@@ -1784,6 +1792,7 @@ impl<'document> Completion<'document, '_> {
                 &[VALUE, DOMAIN, message_formalization::indexed::MEMBER_REVIEW],
             );
             let mut domain_review = DOMAIN;
+            let mut constrain_citations = false;
             let source_value = if self.refinement_finished(&target, &fingerprint) {
                 // A source-reviewed exception survives a change in proposal strategy.
                 // Its unchanged member and family evidence is part of this fingerprint.
@@ -1806,7 +1815,24 @@ impl<'document> Completion<'document, '_> {
                     ],
                 );
                 if self.refinement_finished(&target, &fingerprint) {
-                    continue;
+                    // This path uses a locally serialized family proposal. A
+                    // syntax failure here came from the member review, before
+                    // the domain verdict. Do not retry a substantive decision.
+                    fingerprint = match self.exhausted_reason(&target, &fingerprint).as_deref() {
+                        Some(INCOMPLETE_MEMBER_JSON) => {
+                            constrain_citations = true;
+                            extraction_fingerprint(&fingerprint, &[MEMBER_CITATION_GRAMMAR])
+                        }
+                        Some("invalid_json") => extraction_fingerprint(
+                            &fingerprint,
+                            &["repair malformed member citation response"],
+                        ),
+                        _ => continue,
+                    };
+                    target = format!("indexed_member_citation_repair:{entity}:{prefix}");
+                    if self.refinement_finished(&target, &fingerprint) {
+                        continue;
+                    }
                 }
                 Some(proposal)
             } else {
@@ -1836,9 +1862,22 @@ impl<'document> Completion<'document, '_> {
                     {
                         Err("indexed_member_has_external_dependents")
                     }
-                    Ok(draft) => {
-                        draft.reconcile(|context| request(member_prompt, context, 200, true))?
-                    }
+                    Ok(draft) => draft.reconcile(|context| {
+                        if !constrain_citations {
+                            return request(member_prompt, context, 200, true);
+                        }
+                        match self.llm.evidence_review(|| {
+                            self.llm.run_text_grammar_step(
+                                member_prompt,
+                                context,
+                                self.llm.max_tokens().min(200),
+                                MEMBER_CITATION_GRAMMAR,
+                            )
+                        }) {
+                            Err(LlmCallResult::BlankTextCompletion) => Ok(String::new()),
+                            result => result,
+                        }
+                    })?,
                     Err(reason) => Err(reason),
                 };
                 let checked = match reconciled {
@@ -1978,6 +2017,7 @@ impl<'document> Completion<'document, '_> {
         subject: &str,
     ) -> Result<(), super::super::WorkflowResult> {
         const REVIEW: &str = r#"Independently decide whether the selected row presently declares a message and explicitly specifies parameters for that exact identity. Compare the table's column headings, operative sender description, count and parameter type cells. Check surrounding rows for reserved assignments and the table introduction for examples or non-operative scope. A wire discriminator alone is insufficient. Verify only ownership and declaration authority; payload exhaustiveness needs a separate review. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const CONTINUED_REVIEW: &str = r#"Review declaration authority only. Does the exact selected catalogue cell bind a current message whose operative definition continues in the rows explicitly covered by that cell? Read the table headings and all supplied owned rows. Identify an affirmative normative operation for the exact identifier. A title, worked frame, placeholder or statement about a different identifier cannot establish authority. Reject competing or unclear applicability. Do not review the completeness of any field list. Reply exactly {"entailed":true} or {"entailed":false}."#;
         self.refine(entity, subject, true)?;
         if !self
             .ir
@@ -2002,23 +2042,37 @@ impl<'document> Completion<'document, '_> {
             message.wire_discriminator,
             Some(message_identifier::IdentifierAssessment::ModelSupported { .. })
         ) || catalogue.authority_gap(message).is_some()
-            || catalogue.counted_size(message).is_none()
         {
             return Ok(());
         }
         let rows = offer.authority_rows(&self.source_analysis, &self.source_layout);
-        if let Some((candidate, context)) = offer.counted_declaration(&prior, &rows) {
-            self.audit_payload_change(
-                entity,
-                prior,
-                PayloadAudit {
-                    target: format!("counted_declaration_authority:{entity}"),
-                    context,
-                    prompt: REVIEW,
-                    note: "independently_reviewed_counted_declaration",
-                    candidate,
-                },
-            )?;
+        let Some((candidate, counted_context)) = offer.unresolved_declaration(&prior, &rows) else {
+            return Ok(());
+        };
+        let continuation = rows
+            .values()
+            .find_map(|row| row.continued_catalogue_context.clone());
+        let audit = if let Some(context) = continuation {
+            Some(PayloadAudit {
+                target: format!("continued_catalogue_authority:{entity}"),
+                context,
+                prompt: CONTINUED_REVIEW,
+                note: "independently_reviewed_continued_catalogue_declaration",
+                candidate,
+            })
+        } else if catalogue.counted_size(message).is_some() {
+            Some(PayloadAudit {
+                target: format!("counted_declaration_authority:{entity}"),
+                context: counted_context,
+                prompt: REVIEW,
+                note: "independently_reviewed_counted_declaration",
+                candidate,
+            })
+        } else {
+            None
+        };
+        if let Some(audit) = audit {
+            self.audit_payload_change(entity, prior, audit)?;
         }
         Ok(())
     }
@@ -2435,11 +2489,15 @@ impl<'document> Completion<'document, '_> {
         let target = format!("source_cardinality_review:{entity}");
         let fingerprint = extraction_fingerprint(&input, &[PROPOSE, AUDIT]);
         if self.refinement_finished(&target, &fingerprint) {
-            if self
-                .exhausted_reason(&target, &fingerprint)
-                .is_some_and(|reason| reason != "presence_audit_did_not_admit")
-            {
-                self.review_partitioned_presence(entity, subject, &issue, &prior, layout)?;
+            if let Some(reason) = self.exhausted_reason(&target, &fingerprint) {
+                self.review_partitioned_presence(
+                    entity,
+                    subject,
+                    &issue,
+                    &prior,
+                    layout,
+                    reason == "presence_audit_did_not_admit",
+                )?;
             }
             return Ok(());
         }
@@ -2516,8 +2574,8 @@ impl<'document> Completion<'document, '_> {
         };
         self.finish_refinement(&target, fingerprint, calls, Vec::new(), outcome);
         self.persist()?;
-        if !proposed {
-            self.review_partitioned_presence(entity, subject, &issue, &prior, layout)?;
+        if !accepted {
+            self.review_partitioned_presence(entity, subject, &issue, &prior, layout, proposed)?;
         }
         Ok(())
     }
@@ -2532,6 +2590,7 @@ impl<'document> Completion<'document, '_> {
         issue: &message_payload_cardinality::Issue,
         prior: &FormalizationReview,
         layout: &FormalizationReview,
+        prior_audit_rejected: bool,
     ) -> Result<(), super::super::WorkflowResult> {
         use crate::workflows::message_semantics::{Binding, Presence};
         const AUDIT: &str = r#"Independently decide whether the original outgoing declaration requires the proposed literal keys on every transmission. Check the actual division between the primary field list and the explicitly optional fields, the count and the meanings of all fields. A minimum alone cannot identify any field. Reject alternative groups, conditional presence, examples, incomplete inventories, or ambiguous wording. Ignore receiver tolerance. Reply exactly {"entailed":true} or {"entailed":false}."#;
@@ -2603,47 +2662,51 @@ impl<'document> Completion<'document, '_> {
         {
             return Ok(());
         }
-        let cells = catalogue
-            .payload_quotes(message)
-            .map(|(span, quote)| (format!("evidence:{}:{}", span.start, span.end), quote))
-            .collect::<BTreeMap<_, _>>();
-        let count = self
-            .ir
-            .graph
-            .nodes
-            .iter()
-            .filter_map(|node| match &node.data {
-                NodeData::Evidence { quote, .. } if issue.evidence.contains(&node.id) => {
-                    Some((&node.id, quote))
-                }
-                _ => None,
-            })
-            .collect::<BTreeMap<_, _>>();
-        let context = json!({"declaration_cells": cells, "source_count": count,
-            "proposed_required_keys": proposed, "explicit_optional_keys": optional,
-            "earlier_fields": parameters.iter().map(|id| (id, &prior.records[id])).collect::<BTreeMap<_,_>>()}).to_string();
         keep_unreviewed_envelope(prior, &mut candidate, subject);
-        if context.len() > 20_000 {
-            return Ok(());
-        }
         let partition = catalogue.partition_witnesses(message, &primary, &optional);
-        let target = format!("source_partitioned_presence:{entity}");
-        let fingerprint = extraction_fingerprint(&context, &[AUDIT]);
-        if self.audit_payload_change(
-            entity,
-            prior.clone(),
-            PayloadAudit {
-                target: target.clone(),
-                prompt: AUDIT,
-                context,
-                note: "source_partitioned_presence_repair",
-                candidate: candidate.clone(),
-            },
-        )? || !matches!(
-            self.exhausted_reason(&target, &fingerprint).as_deref(),
-            Some("independent_payload_review_rejected" | "invalid_payload_review_response")
-        ) {
-            return Ok(());
+        // After a broad adverse audit, reconsider only the two independently
+        // located source boundaries. Keep the adverse receipt in the checkpoint.
+        if !prior_audit_rejected {
+            let cells = catalogue
+                .payload_quotes(message)
+                .map(|(span, quote)| (format!("evidence:{}:{}", span.start, span.end), quote))
+                .collect::<BTreeMap<_, _>>();
+            let count = self
+                .ir
+                .graph
+                .nodes
+                .iter()
+                .filter_map(|node| match &node.data {
+                    NodeData::Evidence { quote, .. } if issue.evidence.contains(&node.id) => {
+                        Some((&node.id, quote))
+                    }
+                    _ => None,
+                })
+                .collect::<BTreeMap<_, _>>();
+            let context = json!({"declaration_cells": cells, "source_count": count,
+                "proposed_required_keys": proposed, "explicit_optional_keys": optional,
+                "earlier_fields": parameters.iter().map(|id| (id, &prior.records[id])).collect::<BTreeMap<_,_>>()}).to_string();
+            if context.len() > 20_000 {
+                return Ok(());
+            }
+            let target = format!("source_partitioned_presence:{entity}");
+            let fingerprint = extraction_fingerprint(&context, &[AUDIT]);
+            if self.audit_payload_change(
+                entity,
+                prior.clone(),
+                PayloadAudit {
+                    target: target.clone(),
+                    prompt: AUDIT,
+                    context,
+                    note: "source_partitioned_presence_repair",
+                    candidate: candidate.clone(),
+                },
+            )? || !matches!(
+                self.exhausted_reason(&target, &fingerprint).as_deref(),
+                Some("independent_payload_review_rejected" | "invalid_payload_review_response")
+            ) {
+                return Ok(());
+            }
         }
         let Some(partition) = partition else {
             return Ok(());
@@ -2980,7 +3043,7 @@ impl<'document> Completion<'document, '_> {
         let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
         let Some(mut conflict) = catalogue.unit_conflict(message, &prior.records, subject) else {
             self.blocked.remove(&target);
-            return Ok(());
+            return self.refine_named_epoch_units(entity, subject);
         };
         conflict
             .fields
@@ -3101,6 +3164,96 @@ impl<'document> Completion<'document, '_> {
         Ok(())
     }
 
+    fn refine_named_epoch_units(
+        &mut self,
+        entity: &str,
+        subject: &str,
+    ) -> Result<(), super::super::WorkflowResult> {
+        use crate::workflows::message_semantics::{Binding, ValueType};
+        const AUDIT: &str = r#"Independently verify the proposed unit of this one named wire operand. Check its exact binding, the statement defining the time and reference epoch, and the original operand declaration. Verify that both describe this exact quantity and scale. Reject alternate or conditional units, an example-only unit or a different field's unit. Keep the existing type, presence and other qualifications. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        let Some((offer, prior)) = self.current_formalization(entity) else {
+            return Ok(());
+        };
+        if prior
+            .records
+            .contains_key(&format!("{subject}:payload_alternatives"))
+        {
+            return Ok(());
+        }
+        let Some(message) = self
+            .ir
+            .message_index
+            .as_ref()
+            .and_then(|index| index.get(entity))
+        else {
+            return Ok(());
+        };
+        let catalogue = message_catalogue::Catalogue::from_graph(&self.ir.graph);
+        for (id, field) in &prior.records {
+            let Finding::ModelSupported {
+                fact:
+                    Fact::Parameter {
+                        message: owner,
+                        binding: Binding::Key { name, .. },
+                        value: ValueType::LogicalDecimal {} | ValueType::LogicalInteger {},
+                        unit: None,
+                        ..
+                    },
+            } = &field.finding
+            else {
+                continue;
+            };
+            if owner != subject {
+                continue;
+            }
+            let Some((unit, evidence)) = catalogue.named_epoch_unit(message, name) else {
+                continue;
+            };
+            let Some(candidate) = message_payload_quality::qualify_named_epoch_unit(
+                &prior, subject, id, unit, &evidence,
+            ) else {
+                continue;
+            };
+            let Some(mut context) = offer.field_repair_context(&prior, &candidate, id, &evidence)
+            else {
+                continue;
+            };
+            // A comparison inherits the scale of its wire operand. Include the
+            // changed comparison in the scoped receipt so a prior verdict for
+            // the field alone cannot be reused for a different repair.
+            for (record_id, record) in &candidate.records {
+                if matches!(
+                    record.finding.supported_fact(),
+                    Some(Fact::BehaviorRule { .. })
+                ) && prior.records.get(record_id) != Some(record)
+                {
+                    context.push_str(&format!(
+                        "\nExisting comparison with its operand's scale: {}",
+                        json!(record)
+                    ));
+                }
+            }
+            let target = format!("source_named_epoch_unit:{id}");
+            if self.refinement_finished(&target, &extraction_fingerprint(&context, &[AUDIT])) {
+                continue;
+            }
+            return self
+                .audit_payload_change(
+                    entity,
+                    prior,
+                    PayloadAudit {
+                        target,
+                        prompt: AUDIT,
+                        context,
+                        note: "source_bound_unit_repair",
+                        candidate,
+                    },
+                )
+                .map(|_| ());
+        }
+        Ok(())
+    }
+
     fn refine_positional_default(
         &mut self,
         entity: &str,
@@ -3167,6 +3320,7 @@ impl<'document> Completion<'document, '_> {
     ) -> Result<(), super::super::WorkflowResult> {
         const AUDIT: &str = r#"Independently verify the proposed exact enumeration for this one named field. Check that the selected operative clauses define a closed exhaustive value set for this exact wire key. Confirm that examples, alternative layouts and later extension rules do not change the domain. Confirm all other field qualifications are preserved. Reply exactly {"entailed":true} or {"entailed":false}."#;
         const NEW_FIELD_AUDIT: &str = r#"Independently verify the proposed new sender field using the original declaration and its owned continuation cells. Judge this field in isolation from the completeness of the payload. Check the exact wire key, separator, outgoing presence, defaults and applicable conditions. Follow a presence heading into its continuation rows only where the heading still applies. Read the wire value list and accompanying descriptions together. Compare every literal with its exact case and check for additional allowed values, conflicting definitions and any qualifications missing from the proposal. Reply exactly {"entailed":true} or {"entailed":false}."#;
+        const INTEGER_AUDIT: &str = r#"Verify the proposed integer enumeration against the original description and the labelled wire value list for this exact named field. Are these values integers with the stated meanings, and do they exhaust the allowed values? Reject opaque codes that merely look numeric, different spellings or aliases, open extensions, examples and any change to presence or omission. Reply exactly {"entailed":true} or {"entailed":false}."#;
         let Some((offer, prior)) = self.current_formalization(entity) else {
             return Ok(());
         };
@@ -3221,6 +3375,40 @@ impl<'document> Completion<'document, '_> {
                         candidate,
                     })
                 });
+        let audit = audit.or_else(|| {
+            catalogue
+                .enumeration_meanings(message, subject, &prior.records)
+                .into_values()
+                .find_map(|meanings| {
+                    let Finding::Structural {
+                        fact: Fact::EnumerationMeanings { parameter, .. },
+                    } = &meanings.finding
+                    else {
+                        return None;
+                    };
+                    let candidate = message_payload_quality::named_integer_enumeration(
+                        &prior, subject, parameter, &meanings,
+                    )?;
+                    let context = offer.field_repair_context(
+                        &prior,
+                        &candidate,
+                        parameter,
+                        &meanings.evidence,
+                    )?;
+                    let target = format!("named_integer_enumeration_review:{parameter}");
+                    (!self.refinement_finished(
+                        &target,
+                        &extraction_fingerprint(&context, &[INTEGER_AUDIT]),
+                    ))
+                    .then_some(PayloadAudit {
+                        target,
+                        prompt: INTEGER_AUDIT,
+                        context,
+                        note: "source_bound_named_enumeration_repair",
+                        candidate,
+                    })
+                })
+        });
         if let Some(audit) = audit {
             self.audit_payload_change(entity, prior, audit)?;
         }
@@ -3759,6 +3947,28 @@ impl<'document> Completion<'document, '_> {
         }
         let attempt = self.checkpoint.message_completion_attempts.get(&target)?;
         attempt.exhausted_reason(&fingerprint, &self.inference_profile)?;
+        if attempt
+            .issues
+            .iter()
+            .any(|issue| issue == "named_constant_candidate_from_source")
+            && attempt.issues.iter().any(|issue| {
+                matches!(
+                    issue.as_str(),
+                    "named_parameter_review_rejected" | "named_parameter_review_invalid_response"
+                )
+            })
+            && let Some((context, fingerprint)) =
+                offer.optional_constant_context(key, &selected, &context)
+        {
+            let target = format!("source_optional_constant:{entity}:{key}");
+            return (!self.refinement_finished(&target, &fingerprint)).then_some(NamedFieldTask {
+                target,
+                fingerprint,
+                selected,
+                context,
+                strategy: NamedFieldStrategy::SourceConstant,
+            });
+        }
         if !attempt.issues.iter().any(|issue| {
             matches!(
                 issue.as_str(),

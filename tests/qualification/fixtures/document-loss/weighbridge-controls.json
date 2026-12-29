@@ -1,0 +1,8 @@
+{
+  "declarations": ["POLL", "ZERO", "CLEAR", "ACK", "READ", "CHECK"],
+  "reserved": "SPARE",
+  "load": {"owner":"READ","selector":"kind=load","request":"mode=load","required_key":"gross","unit":"kilograms","example_only":"147.5"},
+  "service": {"owner":"READ","selector":"kind=service","request":"mode=service","vendor_keys":"permitted","minimum_observations":0,"excluded":"gross"},
+  "unowned": ["ticket=integer","paper ticket"],
+  "interval": {"owner":"CHECK","binding":"offset","minimum":-4,"maximum":7,"included":[-4,-3,0,6,7],"excluded":[-5,8],"source":"offset=&lt;integer -4 to 7&gt;"}
+}

@@ -1,0 +1,167 @@
+{
+  "crosscheck": {
+    "additional_strict_replays_with_full_traces": 2,
+    "boundaries": 23,
+    "documented_single_history_command": "passed including original-history byte comparison, public readers and wire checks",
+    "original_snapshot_sha_entries": {
+      "D8": 194,
+      "D9": 193
+    },
+    "owner_joins_crosschecked": 966,
+    "primary_reextractions_identical": 21,
+    "primary_reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+    "property_outcomes_crosschecked": 17388,
+    "source_bytes_in_verified_partition": 165101,
+    "supplemental_decision_attachment_reconciliation": {
+      "changed_property_classifications": 0,
+      "persisted_position_reviews_refreshed": 7
+    },
+    "supplemental_reference_sha256": "5f9a481fc88534ae878ea4133e30d2a5e43d4811521c80cc609bf62f4d66948b",
+    "whole_original_atom_observations_crosschecked": 27094
+  },
+  "generated_cargo": {
+    "D8": {
+      "check_all_targets": "passed",
+      "debug": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 22
+      },
+      "format": "passed",
+      "release": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 22
+      },
+      "strict_clippy": "passed"
+    },
+    "D9": {
+      "check_all_targets": "passed",
+      "debug": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 25
+      },
+      "format": "passed",
+      "release": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 25
+      },
+      "strict_clippy": "passed"
+    },
+    "revision-final": {
+      "check_all_targets": "passed",
+      "debug": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 37
+      },
+      "format": "passed",
+      "release": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 37
+      },
+      "strict_clippy": "passed"
+    }
+  },
+  "independent_adverse": {
+    "both_readers_match_prior_diagnostic": true,
+    "branch_selector_cases": 6,
+    "interval_forgeries_per_source": 5,
+    "interval_rejections_by_reader_and_source": {
+      "neutral": {
+        "consistent_master": {
+          "missing_dependency": 1,
+          "neighboring_evidence": 1,
+          "wrong_maximum": 1,
+          "wrong_minimum": 1,
+          "wrong_parameter": 1
+        },
+        "ir": {
+          "missing_dependency": 1,
+          "neighboring_evidence": 1,
+          "wrong_maximum": 1,
+          "wrong_minimum": 1,
+          "wrong_parameter": 1
+        }
+      },
+      "revision": {
+        "consistent_master": {
+          "missing_dependency": 1,
+          "neighboring_evidence": 1,
+          "wrong_maximum": 1,
+          "wrong_minimum": 1,
+          "wrong_parameter": 1
+        },
+        "ir": {
+          "missing_dependency": 1,
+          "neighboring_evidence": 1,
+          "wrong_maximum": 1,
+          "wrong_minimum": 1,
+          "wrong_parameter": 1
+        }
+      }
+    },
+    "known_D8_independent_field_failure": "M muteTime has no asserted GPS unit",
+    "known_M_example": "txMuteState=enable rejected by numeric sender/receiver domain"
+  },
+  "original_snapshots_verified": true,
+  "private_full_recordings_published": false,
+  "release_documented_smoke_test": true,
+  "repository": {
+    "binary_sha256": {
+      "aifix": "58cb11adadb4b4dbe4ebcd8f97df609415e20f2ec8e83197d6bafca070bb6089",
+      "aifix_message_context": "19fbd02d342ed07b1415bf9615dc8e7f549d4d23db818970c8d4833453cff041",
+      "aifix_qualify": "dc8acff9952f711d86138230bf3b913f538f1e81670a0e3ba45a00e8fc6d3d46"
+    },
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cargo_llvm_cov": "cargo-llvm-cov 0.9.2",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "coverage": {
+      "color": "always",
+      "covered_lines": 57537,
+      "instrumented_lines": 83098,
+      "percent": 69.23993357240848,
+      "prior_covered": 56217,
+      "prior_instrumented": 79450,
+      "prior_tests_per_profile": 1085
+    },
+    "debug_release_coverage": {
+      "coverage": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1108
+      },
+      "debug": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1108
+      },
+      "release": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1108
+      }
+    },
+    "format": "passed",
+    "guard": {
+      "interpreter_dependencies": [],
+      "interpreter_sources": []
+    },
+    "release_all_binaries": "passed",
+    "strict_clippy": "passed"
+  },
+  "session": {
+    "elapsed_seconds": 7203,
+    "final_consolidation_began": "2026-12-29T17:53:45+01:00",
+    "final_consolidation_seconds": 1203,
+    "investigation_and_development_seconds": 6000,
+    "start": "2026-12-29T16:13:45+01:00",
+    "termination": "Requested minimum reached, available qualification and handoff completed. Matched Devstral and hosted CI remain outstanding.",
+    "verification_completed": "2026-12-29T18:13:48+01:00"
+  },
+  "source_only_reference_confirmed_byte_for_byte": true,
+  "worked_examples_and_neutral_guides_rebuilt": true
+}

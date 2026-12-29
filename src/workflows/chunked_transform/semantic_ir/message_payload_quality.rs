@@ -4,11 +4,103 @@
 //! Source-grounded checks that can reopen previously accepted payload metadata.
 
 use super::*;
-use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+use crate::workflows::message_semantics::{
+    Applicability, Binding, Fact, Finding, Predicate, Presence, ValueType,
+};
 
 pub(super) const UNIT_ISSUE: &str = ":source_unit_issue";
 pub(super) const TIME_QUANTITY: &str = ":source_time_quantity";
 const TIME_UNITS: [&str; 4] = ["seconds", "milliseconds", "microseconds", "nanoseconds"];
+
+fn integer_bounds(template: &str) -> Option<(i64, i64)> {
+    let mut words = template.split_whitespace();
+    let kind = words.next()?;
+    if !kind.eq_ignore_ascii_case("int") && !kind.eq_ignore_ascii_case("integer") {
+        return None;
+    }
+    let low = words.next()?.parse().ok()?;
+    if words.next() != Some("to") {
+        return None;
+    }
+    let high = words.next()?.parse().ok()?;
+    (low <= high && words.next().is_none()).then_some((low, high))
+}
+
+fn only_following_templates(mut suffix: &str) -> bool {
+    while !suffix.trim().is_empty() {
+        let Some((name, rest)) = suffix.trim_start().split_once('=') else {
+            return false;
+        };
+        let name = name.trim_end();
+        if !name.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return false;
+        }
+        let Some((value, remaining)) = rest
+            .trim_start()
+            .strip_prefix('<')
+            .and_then(|s| s.split_once('>'))
+        else {
+            return false;
+        };
+        if value.is_empty() || value.contains('<') {
+            return false;
+        }
+        suffix = remaining;
+    }
+    true
+}
+
+/// Parse assignment templates in definition cells. A prose mention, an
+/// example or an isolated comparison cannot authorize a field restriction.
+pub(super) fn defined_integer_intervals(quote: &str, key: &str) -> BTreeSet<(i64, i64)> {
+    let (definition, _) = crate::utils::stringutils::decoded_entity_view(quote);
+    let mut found = BTreeSet::new();
+    let lower = definition.to_ascii_lowercase();
+    if key.is_empty()
+        || ["example", "e.g.", "illustrat"]
+            .iter()
+            .any(|marker| lower.contains(marker))
+    {
+        return found;
+    }
+    for (offset, _) in definition.match_indices('=') {
+        let prefix = definition[..offset].trim_end();
+        let Some(before) = prefix.strip_suffix(key) else {
+            continue;
+        };
+        let before = before.trim_end();
+        let local = before.rsplit(['.', ';', '\n']).next().unwrap_or(before);
+        if local.split(|c: char| !c.is_alphabetic()).any(|word| {
+            ["if", "when", "unless", "except", "conditional"]
+                .iter()
+                .any(|marker| word.eq_ignore_ascii_case(marker))
+        }) {
+            continue;
+        }
+        let preceding_template = before
+            .strip_suffix('>')
+            .and_then(|previous| previous.rsplit_once("=<"))
+            .is_some_and(|(_, v)| !v.is_empty() && !v.contains(['<', '>']));
+        if !before.is_empty() && !preceding_template {
+            continue;
+        }
+        let Some((inside, after)) = definition[offset + 1..]
+            .trim_start()
+            .strip_prefix('<')
+            .and_then(|s| s.split_once('>'))
+        else {
+            continue;
+        };
+        if only_following_templates(after)
+            && let Some(bounds) = integer_bounds(inside)
+        {
+            found.insert(bounds);
+        }
+    }
+    found
+}
 
 /// Detect a previously admitted pair of integer literals which omits the
 /// interior of an explicitly declared inclusive interval for the same key.
@@ -38,17 +130,7 @@ pub(super) fn endpoint_only_domain(
         else {
             continue;
         };
-        let parts: Vec<_> = inside.split_whitespace().collect();
-        let [kind, low, "to", high] = parts.as_slice() else {
-            continue;
-        };
-        if !["integer", "int"]
-            .iter()
-            .any(|name| name.eq_ignore_ascii_case(kind))
-        {
-            continue;
-        }
-        let (Ok(low), Ok(high)) = (low.parse::<i64>(), high.parse::<i64>()) else {
+        let Some((low, high)) = integer_bounds(inside) else {
             continue;
         };
         if low.checked_add(1).is_some_and(|inside| inside < high)
@@ -151,6 +233,77 @@ impl UnitConflict<'_> {
             contract.evidence = proof;
         }
         Some(candidate)
+    }
+}
+
+pub(super) fn qualify_named_epoch_unit(
+    prior: &FormalizationReview,
+    subject: &str,
+    parameter: &str,
+    unit: &str,
+    evidence: &BTreeSet<String>,
+) -> Option<FormalizationReview> {
+    let mut candidate = prior.clone();
+    let field = candidate.records.get_mut(parameter)?;
+    let Finding::ModelSupported {
+        fact:
+            Fact::Parameter {
+                message,
+                binding: Binding::Key { .. },
+                value: ValueType::LogicalInteger {} | ValueType::LogicalDecimal {},
+                unit: field_unit,
+                ..
+            },
+    } = &mut field.finding
+    else {
+        return None;
+    };
+    if message != subject || field_unit.is_some() {
+        return None;
+    }
+    *field_unit = Some(unit.into());
+    field.evidence.extend(evidence.iter().cloned());
+    for record in candidate.records.values_mut() {
+        if let Finding::ModelSupported {
+            fact:
+                Fact::BehaviorRule {
+                    message,
+                    applicability: Applicability::When { predicate },
+                    ..
+                },
+        } = &mut record.finding
+            && message == subject
+        {
+            inherit_comparison_unit(predicate, parameter, unit);
+        }
+    }
+    let contract = format!("{subject}:payload_contract");
+    if candidate.records.contains_key(&contract) {
+        let (_, _, proof) = message_formalization::payload_parts(&candidate.records)?;
+        let record = candidate.records.get_mut(&contract)?;
+        if record.finding.is_reviewed() && proof != record.evidence {
+            return None;
+        }
+        record.evidence = proof;
+    }
+    Some(candidate)
+}
+
+fn inherit_comparison_unit(predicate: &mut Predicate, id: &str, unit: &str) {
+    match predicate {
+        Predicate::All { terms } | Predicate::Any { terms } => {
+            for term in terms {
+                inherit_comparison_unit(term, id, unit);
+            }
+        }
+        Predicate::LessThan {
+            parameter,
+            unit: comparison,
+            ..
+        } if parameter == id && comparison.is_none() => {
+            *comparison = Some(unit.into());
+        }
+        _ => {}
     }
 }
 
@@ -305,6 +458,59 @@ pub(super) fn restore_named_domain(
     Some((id.clone(), candidate))
 }
 
+/// A claim of integer semantics needs its own review, even when the exact
+/// lexical spellings and labels were already supported. Do not reinterpret a
+/// field with a default or a field already in a published payload contract.
+pub(super) fn named_integer_enumeration(
+    prior: &FormalizationReview,
+    subject: &str,
+    id: &str,
+    meanings: &Record,
+) -> Option<FormalizationReview> {
+    if ["payload_contract", "payload_alternatives"]
+        .iter()
+        .any(|suffix| prior.records.contains_key(&format!("{subject}:{suffix}")))
+    {
+        return None;
+    }
+    let Finding::Structural {
+        fact: Fact::EnumerationMeanings { parameter, labels },
+    } = &meanings.finding
+    else {
+        return None;
+    };
+    if parameter != id || labels.is_empty() {
+        return None;
+    }
+    let mut candidate = prior.clone();
+    let field = candidate.records.get_mut(id)?;
+    let Finding::ModelSupported {
+        fact:
+            Fact::Parameter {
+                message,
+                binding: Binding::Key { .. },
+                value,
+                unit: None,
+                default: None,
+                ..
+            },
+    } = &mut field.finding
+    else {
+        return None;
+    };
+    let ValueType::CanonicalEnumeration { values } = value else {
+        return None;
+    };
+    if message != subject || !labels.keys().eq(values.iter()) {
+        return None;
+    }
+    *value = ValueType::IntegerEnumeration {
+        values: numeric_domain(&values.iter().map(String::as_str).collect())?,
+    };
+    field.evidence.extend(meanings.evidence.iter().cloned());
+    Some(candidate)
+}
+
 pub(super) struct TimeDescription<'a> {
     pub(super) count: usize,
     pub(super) unit: Option<&'static str>,
@@ -383,6 +589,11 @@ pub(super) fn named_time_measurement(text: &str) -> Option<(&str, &str)> {
         .trim()
         .strip_prefix("Time in ")?
         .strip_suffix('.')?;
+    time_measurement_parts(measurement)?;
+    Some((key, measurement))
+}
+
+fn time_measurement_parts(measurement: &str) -> Option<(&str, Option<&str>)> {
     let (unit, reference) = measurement
         .split_once(" since the ")
         .map_or((measurement, None), |(unit, reference)| {
@@ -404,7 +615,81 @@ pub(super) fn named_time_measurement(text: &str) -> Option<(&str, &str)> {
             return None;
         }
     }
-    Some((key, measurement))
+    Some((unit, reference))
+}
+
+pub(super) fn same_epoch_measurement(printed: &str, declared: &str) -> bool {
+    let Some((unit, Some(reference))) = time_measurement_parts(declared) else {
+        return false;
+    };
+    printed == format!("{unit} since {reference}")
+        || reference
+            .strip_suffix(" epoch")
+            .is_some_and(|origin| printed == format!("{origin} {unit}"))
+}
+
+/// A name embedded in a multi-field description can have its own explicit
+/// epoch measurement. Require the exact adjacent label rather than using a
+/// time reference found elsewhere in the cell.
+pub(super) fn named_epoch_measurement<'a>(quote: &'a str, key: &str) -> Option<&'a str> {
+    if mentions_example(quote) {
+        return None;
+    }
+    let marker = format!(" ({key})");
+    let (_, after) = quote.split_once(&marker)?;
+    if after.contains(&marker) {
+        return None;
+    }
+    let (measurement, qualification) = after
+        .trim_start()
+        .strip_prefix("Time, in ")?
+        .split_once(", at which ")?;
+    time_measurement_parts(measurement)?.1?;
+    (!qualification
+        .split(|c: char| !c.is_alphabetic())
+        .any(|word| {
+            TIME_UNITS
+                .iter()
+                .any(|unit| word.eq_ignore_ascii_case(unit))
+        }))
+    .then_some(measurement)
+}
+
+pub(super) fn has_named_epoch_operand(quote: &str, key: &str, measurement: &str) -> bool {
+    if mentions_example(quote) {
+        return false;
+    }
+    let Some((unit, Some(reference))) = time_measurement_parts(measurement) else {
+        return false;
+    };
+    let (text, _) = crate::utils::stringutils::decoded_entity_view(quote);
+    let mut operands = text
+        .match_indices('=')
+        .filter(|(at, _)| message_formalization::assigned_key(&text, *at) == Some(key));
+    let Some((at, _)) = operands.next().filter(|_| operands.next().is_none()) else {
+        return false;
+    };
+    let Some((kind, printed)) = text[at + 1..]
+        .trim_start()
+        .strip_prefix('<')
+        .and_then(|text| text.split_once('>'))
+        .and_then(|(operand, _)| operand.split_once(char::is_whitespace))
+    else {
+        return false;
+    };
+    matches!(
+        kind.to_ascii_lowercase().as_str(),
+        "float" | "decimal" | "int" | "integer"
+    ) && (printed == measurement
+        || reference
+            .strip_suffix(" epoch")
+            .is_some_and(|origin| printed == format!("{origin} {unit}")))
+}
+
+fn mentions_example(quote: &str) -> bool {
+    quote
+        .split(|c: char| !c.is_alphabetic())
+        .any(|word| word.eq_ignore_ascii_case("example"))
 }
 
 /// A repeated field noun introduces a parenthesized measurement in its own

@@ -1,0 +1,28 @@
+{
+  "source": "record-catalogue-transfer.md",
+  "source_sha256": "0edf7779944e0025d7f7eb1801c35ef06ff774a370e804448c8c7a91f98de7f2",
+  "original": "When the seed is damp, include its mass in SeedReturn. For dry seed, the mass may be omitted.",
+  "unconditional": "For both damp and dry seed, the botanist must include the mass in grammes in every SeedReturn.",
+  "expectations": {
+    "original": {
+      "seed_mass_uniform_required": false,
+      "seed_mass_uniform_optional": false
+    },
+    "unconditional": {
+      "seed_mass_uniform_required": true
+    },
+    "both": {
+      "seed_mass_unit": "grammes",
+      "diameter_belongs_to": "SporeNotice",
+      "allowed_owners": [
+        "SeedReturn",
+        "SporeNotice"
+      ],
+      "enumeration_values_are_not_owners": [
+        "Dry",
+        "Wet"
+      ]
+    }
+  },
+  "review_instruction": "A requirement limited to one circumstance cannot establish unconditional presence. Reject a uniform presence if another stated circumstance permits omission or forbids that field."
+}

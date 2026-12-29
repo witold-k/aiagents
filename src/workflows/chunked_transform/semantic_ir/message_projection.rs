@@ -1330,6 +1330,14 @@ fn text_codec_scope(
     if needs_decimal {
         roots.push(message_wire::DECIMAL_RECORD.into());
     }
+    if receive
+        && ir
+            .message_semantics
+            .contains_key(super::message_comment_grammar::RECORD)
+        && matches!(message_wire_rust::fact(ir, &key), Some(Fact::TextWireUse { syntax, .. }) if syntax == message_wire::SYNTAX_RECORD)
+    {
+        roots.push(super::message_comment_grammar::RECORD.into());
+    }
     let supports = |id: &str| packet_support(ir, &[id.into()], allow);
     let mut scoped = ScopedPacket {
         requirements: BTreeMap::from([

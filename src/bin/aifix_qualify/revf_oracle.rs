@@ -64,6 +64,11 @@ const FRAMES: &[(&str, &[&str], &[&str])] = &[
         &["S 12.5 1 -3", "S 12.5 1 -3 name=GEO7"],
         &["12 1", "12 1 name=GEO7"],
     ),
+    (
+        "r",
+        &["r 0 B", "r 10 B", "r 10 T", "r 10 R"],
+        &["0", "10 Z"],
+    ),
     ("T", &["T 1400.5 32", "T 1400.5 32 txDevice=1"], &[]),
     ("c", &["c 1.5 2.5 3.5 4.5", "c 1.5 2.5 3.5 4.5 12"], &[]),
 ];
@@ -111,6 +116,10 @@ fn expected(name: &str) -> Vec<Expected> {
         "M" => vec![
             ("txMuteState", integer_enum, required, "", "txMuteState"),
             ("muteTime", decimal, optional, "GPS seconds", "muteTime"),
+        ],
+        "r" => vec![
+            ("0", integer, required, "MHz", "MHz"),
+            ("1", "reference_target", required, "", "Reference Used By"),
         ],
         "B" | "P" => {
             let (unit, kind, witness) = if name == "B" {
@@ -160,14 +169,15 @@ fn quotes<'a>(source: &'a str, record: &Value) -> Result<Vec<&'a str>> {
         .collect()
 }
 
-fn fields(name: &str, component: &Value, source: &str) -> Result<usize> {
+fn fields(name: &str, component: &Value, source: &str) -> Result<Vec<Value>> {
     let expected = expected(name);
     if expected.is_empty() {
-        return Ok(0);
+        return Ok(Vec::new());
     }
     let subject = format!("message_semantic:{}", text(&component["id"])?);
     let records = &component["message_semantics"];
     let mut checked = BTreeSet::new();
+    let mut examined = Vec::new();
     for (id, record) in entries(records).filter(|(_, r)| {
         r["finding"]["fact"]["kind"] == "parameter" && r["finding"]["fact"]["message"] == subject
     }) {
@@ -189,8 +199,17 @@ fn fields(name: &str, component: &Value, source: &str) -> Result<usize> {
             "expected field binding",
         )?;
         check(checked.insert(label.clone()), id)?;
+        examined.push(
+            json!({"record":id,"binding":binding,"expected_value_kind":kind,
+            "expected_presence":presence,"expected_unit":unit,"evidence":record["evidence"]}),
+        );
         let actual = &fact["value"];
-        if kind == "enum" {
+        if matches!(kind, "enum" | "reference_target") {
+            let expected_values = if kind == "reference_target" {
+                BTreeSet::from(["R", "T", "B"])
+            } else {
+                BTreeSet::from(["H", "L", "R", "V"])
+            };
             check(
                 matches!(
                     actual["kind"].as_str(),
@@ -198,7 +217,7 @@ fn fields(name: &str, component: &Value, source: &str) -> Result<usize> {
                 ) && values(&actual["values"])
                     .filter_map(Value::as_str)
                     .collect::<BTreeSet<_>>()
-                    == BTreeSet::from(["H", "L", "R", "V"]),
+                    == expected_values,
                 id,
             )?;
         } else {
@@ -260,7 +279,7 @@ fn fields(name: &str, component: &Value, source: &str) -> Result<usize> {
                 .collect(),
         name,
     )?;
-    Ok(checked.len())
+    Ok(examined)
 }
 
 fn wire_checks(name: &str, frames: &[&str], invalid: &[&str]) -> Vec<String> {
@@ -276,6 +295,7 @@ fn wire_checks(name: &str, frames: &[&str], invalid: &[&str]) -> Vec<String> {
     if let Some(short) = match name {
         "B" => Some("B 18000.5\n"),
         "P" => Some("P L\n"),
+        "r" => Some("r 0\n"),
         _ => None,
     } {
         let literal = json!(short);
@@ -361,9 +381,13 @@ fn open_fields(master: &Path, index: &Value, report: &Value, source: &str) -> Re
 
 pub(super) fn execute(args: &[String]) -> Result<()> {
     let [master, generated, output, options @ ..] = args else {
-        return Err("Usage: revf-oracle MASTER GENERATED OUTPUT [--require NAME ...]".into());
+        return Err(
+            "Usage: revf-oracle MASTER GENERATED OUTPUT [--field-matrix] [--require NAME ...]"
+                .into(),
+        );
     };
-    let required = match options {
+    let matrix = options.first().is_some_and(|s| s == "--field-matrix");
+    let required = match &options[usize::from(matrix)..] {
         [] => &[][..],
         [flag, required @ ..] if flag == "--require" && !required.is_empty() => required,
         _ => return Err("Expected optional --require NAME ...".into()),
@@ -394,6 +418,8 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
     };
     let mut cases = Vec::new();
     let mut results = BTreeMap::new();
+    let mut field_matrix = BTreeMap::new();
+    let mut failures = BTreeMap::<String, String>::new();
     for &(name, frames, invalid) in FRAMES {
         let artifacts: Vec<_> = entries(&report["messages"])
             .filter_map(|(id, row)| {
@@ -408,11 +434,18 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
         let (id, artifact) = one(artifacts.into_iter(), "exact Rev F codec")?;
         let module = generated.join(text(&artifact["file"])?).canonicalize()?;
         let checks = wire_checks(name, frames, invalid);
-        let count = fields(
+        let source_fields = match fields(
             name,
             &read(&master.join(text(&index["messages"][id])?))?,
             source,
-        )?;
+        ) {
+            Ok(checked) => checked,
+            Err(error) if matrix => {
+                failures.insert(format!("{name}/component"), error.to_string());
+                Vec::new()
+            }
+            Err(error) => return Err(error),
+        };
         let owner = usize::from(name.as_bytes()[0]);
         let build = output.join(format!("wire-{owner}"));
         let oracle = output.join(format!("wire-{owner}.rs"));
@@ -424,7 +457,7 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
                 checks.join("\n")
             ),
         )?;
-        if run(
+        let wire_failed = run(
             Command::new("rustc")
                 .arg("--edition=2024")
                 .arg("-o")
@@ -435,9 +468,13 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
             || run(
                 &mut Command::new(&build),
                 &output.join(format!("wire-{owner}.log")),
-            )? != 0
-        {
-            return Err(format!("Standalone wire oracle failed for {name}").into());
+            )? != 0;
+        if wire_failed {
+            let error = format!("Standalone wire oracle failed for {name}");
+            if !matrix {
+                return Err(error.into());
+            }
+            failures.insert(format!("{name}/wire"), error);
         }
         if let Some(metadata) = &library {
             let (path, _) = one(
@@ -459,7 +496,7 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
                 checks.join("\n")
             ));
         }
-        let mut assessment = json!({"wire_assertions":checks.len(),"source_checked_parameter_records":count,
+        let mut assessment = json!({"wire_assertions":checks.len(),"source_checked_parameter_records":source_fields.len(),
             "epoch_fields_checked":if name == "c" { 4 } else { 0 }});
         if matches!(name, "B" | "P") {
             for (role, clause) in [
@@ -479,23 +516,46 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
                 assessment["shared_source_spans"][role] = json!([start, start + original.len()]);
             }
         }
+        if matrix {
+            field_matrix.insert(name,json!({"fields_checked_in_component":source_fields,
+                "accepted_frame_cases":frames,"rejected_sender_fields":invalid,"wire_assertions":checks.len(),
+                "standalone_passed":!wire_failed,"component_passed":!failures.contains_key(&format!("{name}/component")),
+                "consumer_case":library.is_some(),"qualified_scope":artifact["qualified_scope"]}));
+        }
         results.insert(name, assessment);
     }
     if !cases.is_empty() {
         let oracle_dir = output_directory(&output.join("oracles"))?;
         fs::write(oracle_dir.join("wire.rs"), cases.join("\n"))?;
-        consumer::execute(&[
+        let validation = consumer::execute(&[
             oracle_dir.display().to_string(),
             output.join("consumer").display().to_string(),
             cases.len().to_string(),
             format!("protocol={}", generated.display()),
-        ])?;
+        ]);
+        if let Err(error) = validation {
+            if !matrix {
+                return Err(error);
+            }
+            failures.insert("cargo_consumer".into(), error.to_string());
+        }
     }
     results.insert(
         "partial_contract_assessment",
         open_fields(master, &index, &report, source)?,
     );
     write(&output.join("results.json"), &json!(results))?;
+    if matrix {
+        write(
+            &output.join("field-matrix.json"),
+            &json!({"source_sha256":SOURCE,
+        "master_manifest_sha256":super::fixtures::sha(&master.join("manifest.json"))?,
+        "generated_manifest_sha256":super::fixtures::sha(&generated.join("manifest.json"))?,"owners":field_matrix,"failures":failures}),
+        )?;
+    }
+    if !failures.is_empty() {
+        return Err(format!("Source or wire oracle failures: {:?}", failures.keys()).into());
+    }
     let missing: Vec<_> = required
         .iter()
         .filter(|item| {

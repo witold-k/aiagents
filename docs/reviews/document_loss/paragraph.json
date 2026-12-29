@@ -1,0 +1,2510 @@
+{
+  "direct_plan_overlap": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "directly_citing_records": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      2,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "variants": [
+      [
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_framing",
+          "kind": "framing",
+          "matching_properties_anywhere": [
+            394,
+            396,
+            409,
+            411
+          ],
+          "requires": null
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_text_wire",
+          "kind": "text_wire_syntax",
+          "matching_properties_anywhere": [
+            393,
+            405,
+            406
+          ],
+          "requires": [
+            "message_semantic:document_framing"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:106731:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:110123:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:120709:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:120709",
+            "message_semantic:entity:120709:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:149204:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:149204",
+            "message_semantic:entity:149204:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67506:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67506",
+            "message_semantic:entity:67506:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67679:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69003:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69913:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69913",
+            "message_semantic:entity:69913:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70784:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:72362:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:74373:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:75841:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:76106:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77189:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77881:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77881",
+            "message_semantic:entity:77881:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:81733:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:83564:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84157:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84904:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84904",
+            "message_semantic:entity:84904:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:86518:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:89212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:89212",
+            "message_semantic:entity:89212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91782:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91782",
+            "message_semantic:entity:91782:operative"
+          ]
+        }
+      ],
+      [
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_framing",
+          "kind": "framing",
+          "matching_properties_anywhere": [
+            394,
+            396,
+            409,
+            411
+          ],
+          "requires": null
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_text_wire",
+          "kind": "text_wire_syntax",
+          "matching_properties_anywhere": [
+            405,
+            406
+          ],
+          "requires": [
+            "message_semantic:document_framing"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:106731:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:110123:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:120709:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:120709",
+            "message_semantic:entity:120709:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67506:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67506",
+            "message_semantic:entity:67506:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67679:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69003:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69913:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69913",
+            "message_semantic:entity:69913:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70784:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:72362:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:74373:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:75841:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:76106:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77189:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77881:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77881",
+            "message_semantic:entity:77881:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:80403:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:81733:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:83564:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84157:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84904:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84904",
+            "message_semantic:entity:84904:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:86518:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:88658:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:89212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:89212",
+            "message_semantic:entity:89212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91782:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91782",
+            "message_semantic:entity:91782:operative"
+          ]
+        }
+      ],
+      [
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_framing",
+          "kind": "framing",
+          "matching_properties_anywhere": [
+            394,
+            396,
+            409,
+            411
+          ],
+          "requires": null
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_text_wire",
+          "kind": "text_wire_syntax",
+          "matching_properties_anywhere": [
+            393,
+            405,
+            406
+          ],
+          "requires": [
+            "message_semantic:document_framing"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:106731:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:110123:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:111839:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:111839",
+            "message_semantic:entity:111839:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:114705:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:114705",
+            "message_semantic:entity:114705:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:119221:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:119221",
+            "message_semantic:entity:119221:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:120709:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:120709",
+            "message_semantic:entity:120709:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67506:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67506",
+            "message_semantic:entity:67506:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67679:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69003:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69913:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69913",
+            "message_semantic:entity:69913:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70784:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:72362:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:74373:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:75841:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:76106:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77189:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77881:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77881",
+            "message_semantic:entity:77881:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:79423:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:79423",
+            "message_semantic:entity:79423:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:80403:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:81733:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:83564:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84157:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84904:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84904",
+            "message_semantic:entity:84904:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:86518:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:88658:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:89212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:89212",
+            "message_semantic:entity:89212:operative"
+          ]
+        },
+        {
+          "assurance": "structural",
+          "id": "message_semantic:entity:91531:relationship:controls_period_of",
+          "kind": "relationship",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative",
+            "message_semantic:entity:91531:text_wire"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire",
+          "kind": "text_wire_message",
+          "matching_properties_anywhere": [
+            261
+          ],
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91782:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91782",
+            "message_semantic:entity:91782:operative"
+          ]
+        }
+      ],
+      [
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_framing",
+          "kind": "framing",
+          "matching_properties_anywhere": [
+            394,
+            396,
+            409,
+            411
+          ],
+          "requires": null
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:document_text_wire",
+          "kind": "text_wire_syntax",
+          "matching_properties_anywhere": [
+            393,
+            405,
+            406
+          ],
+          "requires": [
+            "message_semantic:document_framing"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:106731:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:110123:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:114705:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:114705",
+            "message_semantic:entity:114705:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:120709:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:120709",
+            "message_semantic:entity:120709:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:159031:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:159180:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:159180",
+            "message_semantic:entity:159180:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67506:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67506",
+            "message_semantic:entity:67506:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:67679:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69003:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:69913:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:69913",
+            "message_semantic:entity:69913:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:70784:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:72362:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:74373:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:75841:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:76106:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77189:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:77881:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:77881",
+            "message_semantic:entity:77881:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:79423:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:79423",
+            "message_semantic:entity:79423:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:80403:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:81733:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:83564:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84157:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:84904:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:84904",
+            "message_semantic:entity:84904:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:86518:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:88658:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:89212:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:89212",
+            "message_semantic:entity:89212:operative"
+          ]
+        },
+        {
+          "assurance": "structural",
+          "id": "message_semantic:entity:91531:relationship:controls_period_of",
+          "kind": "relationship",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:entity:76106",
+            "message_semantic:entity:76106:operative",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative",
+            "message_semantic:entity:91531:text_wire"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire",
+          "kind": "text_wire_message",
+          "matching_properties_anywhere": [
+            261
+          ],
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:payload_contract"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91531:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91531",
+            "message_semantic:entity:91531:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:91782:text_wire_use",
+          "kind": "text_wire_use",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:91782",
+            "message_semantic:entity:91782:operative"
+          ]
+        }
+      ]
+    ]
+  },
+  "enclosing_verified_original_nodes": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "evidence:64164:65920": [
+          64164,
+          65920
+        ],
+        "evidence:65070:65641": [
+          65070,
+          65641
+        ]
+      }
+    ]
+  },
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "including_continuations": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "independent_properties": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      4,
+      2,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "variants": [
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 395,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "common_presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 400,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "legacy",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 401,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "newer",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 402,
+          "outcome": "unobservable acquisition to typed IR",
+          "owner": "shared",
+          "property": "omission",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 408,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "sender",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 412,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "unsupported",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 395,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "common_presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 400,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "legacy",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 401,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "newer",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 402,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "shared",
+          "property": "omission",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 408,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "sender",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              275,
+              292,
+              293,
+              294,
+              295,
+              296,
+              301,
+              553,
+              565
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 412,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "unsupported",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              25
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 395,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "common_presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              25
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 400,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "legacy",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 401,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "newer",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              25
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 402,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "shared",
+          "property": "omission",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              25
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 408,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "sender",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              25
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              266,
+              297,
+              298,
+              299,
+              300,
+              301,
+              306,
+              545,
+              557
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 412,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "unsupported",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 395,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "common_presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 400,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "legacy",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 401,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "newer",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 402,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "shared",
+          "property": "omission",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 408,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "sender",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              527,
+              539,
+              573,
+              585
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 412,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "unsupported",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 395,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "common_presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 400,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "legacy",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 401,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "newer",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 402,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "shared",
+          "property": "omission",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 408,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "sender",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              5,
+              24
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              272,
+              301,
+              302,
+              303,
+              304,
+              305,
+              310,
+              523,
+              535,
+              556,
+              567
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 412,
+          "outcome": "property requires independent interpretation",
+          "owner": "shared",
+          "property": "unsupported",
+          "supported": []
+        }
+      ]
+    ]
+  },
+  "interval": [
+    65070,
+    65641
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "transitive_dependents_only": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      1,
+      2,
+      3,
+      3,
+      3,
+      3,
+      0,
+      0,
+      3,
+      0,
+      0,
+      3,
+      3,
+      3,
+      3
+    ],
+    "variants": [
+      [
+        "message_semantic:document_text_decimal_syntax",
+        "message_semantic:entity:77189:txMuteState:illustrative_field_spellings"
+      ],
+      [
+        "message_semantic:document_text_comment_minimum",
+        "message_semantic:document_text_decimal_syntax"
+      ],
+      [
+        "message_semantic:document_text_decimal_syntax"
+      ],
+      [
+        "message_semantic:document_text_decimal_syntax",
+        "message_semantic:entity:123964:source_frame_selector:126180",
+        "message_semantic:entity:123964:source_minimum_frame_issue",
+        "message_semantic:entity:77189:txMuteState:illustrative_field_spellings"
+      ]
+    ]
+  }
+}

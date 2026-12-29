@@ -407,7 +407,7 @@ The following block records the original CPU experiment and its external
 trial driver. For current offline reproduction, use the archived replies with
 `aifix_qualify replay`. See the [Rust qualification review](rust_qualification.md).
 
-```bash
+```text
 (
   set -eu
   export QUALIFICATION_BACKEND_PORT=19975

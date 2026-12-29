@@ -142,6 +142,24 @@ pub(super) enum Fact {
         label: String,
         unit: String,
     },
+    /// An exact integer range in the definition of a bound field. A
+    /// conflicting inferred value domain remains independently reviewable.
+    DocumentedIntegerInterval {
+        parameter: String,
+        minimum: i64,
+        maximum: i64,
+    },
+    /// One proved facet of a source-bound field. A property cannot be
+    /// consumed as a parameter or establish an executable payload.
+    DocumentedFieldProperty {
+        message: String,
+        binding: Binding,
+        property: FieldProperty,
+        /// A local original applicability clause, held as evidence rather
+        /// than treated as an executable predicate.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        when: Option<String>,
+    },
     AsynchronousSendPermitted {
         message: String,
     },
@@ -268,6 +286,10 @@ pub(super) enum Fact {
     TextDecimalSyntax {
         syntax: String,
         fraction_separator: u8,
+    },
+    TextCommentMinimum {
+        syntax: String,
+        minimum: u8,
     },
     LengthDelimitedPayload {
         encoding: String,
@@ -641,6 +663,38 @@ pub(super) enum Binding {
     Payload {},
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum FieldProperty {
+    Binding {},
+    PrimitiveType { value: PrimitiveType },
+    Unit { unit: String },
+    LiteralDomain { values: BTreeSet<String> },
+    IntegerInterval { minimum: i64, maximum: i64 },
+}
+
+/// The printed representation class alone. An integer can still have a
+/// finite domain, a fixed literal, signedness rules or a bounded range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum PrimitiveType {
+    Integer,
+    Decimal,
+    Text,
+}
+
+impl PrimitiveType {
+    pub(super) fn from_value(value: &ValueType) -> Option<Self> {
+        match value {
+            ValueType::LogicalInteger {}
+            | ValueType::Integer { .. }
+            | ValueType::IntegerEnumeration { .. } => Some(Self::Integer),
+            ValueType::LogicalDecimal {} | ValueType::Decimal { .. } => Some(Self::Decimal),
+            ValueType::LogicalText {} => Some(Self::Text),
+            ValueType::CanonicalEnumeration { .. } | ValueType::Enumeration { .. } => None,
+        }
+    }
+}
 /// An unsigned base-ten index. Bounds constrain the numerical suffix without
 /// imposing an implementation-sized cap on an open source domain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1096,6 +1150,41 @@ impl Fact {
                 ids.insert((message, ReferenceKind::Message));
                 keys.len() >= 2 && keys.iter().all(|key| !key.is_empty())
             }
+            Self::DocumentedIntegerInterval {
+                parameter,
+                minimum,
+                maximum,
+            } => {
+                ids.insert((parameter, ReferenceKind::Parameter));
+                minimum <= maximum
+            }
+            Self::DocumentedFieldProperty {
+                message,
+                binding,
+                property,
+                when,
+            } => {
+                ids.insert((message, ReferenceKind::Message));
+                let bound = match binding {
+                    Binding::Key { name, separator } => !name.is_empty() && !separator.is_empty(),
+                    Binding::IndexedKey {
+                        prefix,
+                        separator,
+                        domain,
+                    } => !prefix.is_empty() && !separator.is_empty() && domain.valid(),
+                    Binding::Position { .. } | Binding::Payload {} => true,
+                };
+                bound
+                    && when.as_ref().is_none_or(|id| !id.is_empty())
+                    && match property {
+                        FieldProperty::Binding {} | FieldProperty::PrimitiveType { .. } => true,
+                        FieldProperty::Unit { unit } => !unit.trim().is_empty(),
+                        FieldProperty::LiteralDomain { values } => {
+                            values.len() >= 2 && values.iter().all(|v| !v.is_empty())
+                        }
+                        FieldProperty::IntegerInterval { minimum, maximum } => minimum <= maximum,
+                    }
+            }
             Self::DocumentedFieldUnit {
                 message,
                 label,
@@ -1407,6 +1496,10 @@ impl Fact {
                 ids.insert((syntax, ReferenceKind::TextWireSyntax));
                 fraction_separator.is_ascii_punctuation() && *fraction_separator != b'-'
             }
+            Self::TextCommentMinimum { syntax, minimum } => {
+                ids.insert((syntax, ReferenceKind::TextWireSyntax));
+                *minimum <= 1
+            }
         }
     }
     fn requirement_references<'a>(
@@ -1678,7 +1771,10 @@ fn validate_record(
     let mut implicit = BTreeSet::new();
     let valid = match &record.finding {
         Finding::Reviewed { fact } | Finding::ModelSupported { fact } => {
-            fact.references(&mut implicit)
+            !matches!(
+                fact,
+                Fact::DocumentedIntegerInterval { .. } | Fact::DocumentedFieldProperty { .. }
+            ) && fact.references(&mut implicit)
                 && !record.evidence.is_empty()
                 && match fact {
                     Fact::BehaviorRule {
@@ -1708,6 +1804,7 @@ fn validate_record(
                     | Fact::PacketIntegrity { .. }
                     | Fact::StreamEnvelopeReceive { .. }
                     | Fact::TextDecimalSyntax { .. }
+                    | Fact::TextCommentMinimum { .. }
                     | Fact::NamedOmissionDefault { .. }
                     | Fact::DocumentedFrameSelector { .. }
                     | Fact::NamedValueDomain { .. }
@@ -1716,11 +1813,20 @@ fn validate_record(
                     | Fact::NamedPresenceGroup { .. }
                     | Fact::TimeQuantity { .. }
                     | Fact::DocumentedFieldUnit { .. }
+                    | Fact::DocumentedIntegerInterval { .. }
+                    | Fact::DocumentedFieldProperty { .. }
                     | Fact::AsynchronousSendPermitted { .. }
                     | Fact::EnumerationMeanings { .. }
                     | Fact::IllustrativeFieldSpellings { .. }
                     | Fact::Relationship { .. }
             ) && fact.references(&mut implicit)
+                && match fact {
+                    Fact::DocumentedFieldProperty {
+                        when: Some(condition),
+                        ..
+                    } => record.evidence.contains(condition),
+                    _ => true,
+                }
                 && !record.evidence.is_empty()
         }
         Finding::Absent {} | Finding::NotApplicable {} => !record.evidence.is_empty(),

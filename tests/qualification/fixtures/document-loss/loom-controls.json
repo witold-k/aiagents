@@ -1,0 +1,9 @@
+{
+  "owner": "Return",
+  "branches": {
+    "warp": {"normative": "the operator must report thread tension in newtons", "field": "tension", "unit": "newtons", "example": "Return reply=warp tension=12.5"},
+    "dye": {"normative": "the operator may supply observations. The dyer chooses the keys", "presence": "optional", "forbidden_inference": "minimum one observation"}
+  },
+  "excluded": ["Ring the loom bell at the requested hour", "hour=integer"],
+  "reserved": "Spare"
+}

@@ -6114,6 +6114,16 @@ fn rejected_internal_ids_on_partial_fields_do_not_bypass_the_whole_layout_review
 }
 
 #[test]
+fn a_rejected_count_repair_can_recover_from_two_original_presence_columns() {
+    check_required_payload_count(PresenceCase::PartitionAfterRejection);
+}
+
+#[test]
+fn an_unclear_partition_after_rejection_keeps_the_codec_blocked() {
+    check_required_payload_count(PresenceCase::PartitionUnclear);
+}
+
+#[test]
 fn an_explicitly_optional_key_can_recover_correct_presence_and_count() {
     check_required_payload_count(PresenceCase::Optional);
 }
@@ -6128,6 +6138,208 @@ fn an_explicit_choice_group_is_published_and_a_flat_all_optional_codec_is_withhe
     check_required_payload_count(PresenceCase::ChoiceGroup);
 }
 
+#[test]
+fn d9_partial_named_payload_keeps_the_timing_rule_when_its_operand_gains_a_unit() {
+    check_epoch_recovery(false, true);
+}
+
+#[test]
+fn d8_completed_named_payload_rechecks_its_unit_and_preserves_a_rejected_repair() {
+    check_epoch_recovery(true, true);
+    check_epoch_recovery(true, false);
+}
+
+fn check_epoch_recovery(complete: bool, accepted: bool) {
+    const TIMING: &str =
+        "If the time is omitted or earlier than the current clock, execute immediately.";
+    let source = format!(
+        concat!(
+            "## Framing\nASCII messages terminate in LF. Comments are prohibited. The first field is a message type, a single alphabetic character. One or more separators delimit fields. Trailing separators are optional.\n\n",
+            "## Grammar\n```\n<message>::=<selector><fields><optional_spacing>\n",
+            "<fields>::=''|<spacing><parameter><fields>\n<parameter>::=<integer>|<assignment>\n",
+            "<assignment>::='state='<integer>|'deadline='<integer>\n<optional_spacing>::=''|<spacing>\n",
+            "<spacing>::=<separator>|<separator><spacing>\n<separator>::=' '|'\\t'\n",
+            "<integer>::='-'<digits>|<digits>\n<digits>::=<digit>|<digit><digits>\n",
+            "<digit>::='0'|'1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'\n```\n\n",
+            "## Receive rules\nThe receiver must reject unexpected trailing fields. It must continue operating when a message has too few fields, without a replacement value.\n\n",
+            "## Message Types, Sender (Control)\n| Type | Definition | Parameter Count | Fields |\n| --- | --- | --- | --- |\n",
+            "| U | Set output state. The state is required on transmission. 0 disables and 1 enables the output. (Optional key-value format parameters) Execution time (deadline) Time, in seconds since the Station epoch, at which this command is expected to complete. {} | 1(minimum) | state=where 0 disables or 1 enables (optional) deadline=<int Station seconds> |\n\n",
+            "## Valid wire frame examples\n\n```text\nU state=1\n```\n",
+        ),
+        TIMING
+    );
+    let entity = format!("entity:{}", source.find("| U |").unwrap() + 2);
+    let (dir, mut command, output) = run_fixture_with_options(
+        &format!("paired-epoch-{complete}-{accepted}"),
+        &source,
+        21,
+        false,
+        &[],
+        &[],
+        move |_, prompt| {
+            let citation = || {
+                let context: Value = serde_json::from_str(
+                    prompt
+                        .lines()
+                        .find(|line| line.starts_with("{\"numbered_excerpts\""))
+                        .unwrap(),
+                )
+                .unwrap();
+                context["numbered_excerpts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|item| item["text"].as_str().unwrap().starts_with("| U |"))
+                    .unwrap()["n"]
+                    .clone()
+            };
+            if prompt.contains("Extract the relevant atomic assertions")
+                || prompt.contains("Find relevant atomic assertions missing")
+            {
+                r#"{"facts":[]}"#.into()
+            } else if prompt.contains("Classify the candidate cell") {
+                r#"{"role":"declaration"}"#.into()
+            } else if prompt.contains("identifier_column")
+                && prompt.contains("catalogue")
+                && !prompt.contains("Interpret the supplied table")
+            {
+                r#"{"role":"catalogue","identifier_column":0}"#.into()
+            } else if prompt.contains("Extract only outgoing logical payload values") {
+                let n = citation();
+                json!({"payload":if complete {"complete"} else {"partial"},"fields":[
+                    {"id":"state","at":{"name":"state","separator":"="},"type":"enumeration","values":[0,1],"optional":false,"evidence":[n]},
+                    {"id":"deadline","at":{"name":"deadline","separator":"="},"type":"integer","optional":true,"evidence":[n]},
+                ]}).to_string()
+            } else if prompt.contains("Find one explicitly supported conditional behavioral rule")
+                || prompt.contains(
+                    "Look only for when a numeric payload value requires immediate execution",
+                )
+            {
+                json!({"id":"execute","parameter":"deadline","before_context":"clock","absent":true,
+                    "modality":"must","effect":"execute_immediately","witness":TIMING,"evidence":[citation()]}).to_string()
+            } else if prompt
+                .contains("Independently verify the proposed unit of this one named wire operand")
+            {
+                assert!(prompt.contains("Existing comparison with its operand's scale"));
+                assert!(prompt.contains("seconds since the Station epoch"));
+                json!({"entailed":accepted}).to_string()
+            } else if prompt.contains("Read the original prose for shared text message framing") {
+                r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
+                    .into()
+            } else if prompt.contains("Find the permitted whitespace or delimiters") {
+                r#"{"rule":"separator","tokens":[],"evidence":[2]}"#.into()
+            } else if prompt.contains("Read the ordinary text message body and comment productions")
+            {
+                r#"{"layout":"selector_then_delimited_fields","comment":"no_comment","evidence":[1,2]}"#.into()
+            } else if prompt.contains("What is the lexical form of an integer field") {
+                "signed_decimal".into()
+            } else if prompt.contains("Only classify the receive policy") {
+                r#"{"tail":"reject","short":"continue_without_value","evidence":[3]}"#.into()
+            } else if [
+                "Check this original occurrence itself",
+                "Does the candidate source passage define the selected message",
+                "Does the cited specification support the proposed logical field",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                "1".into()
+            } else if [
+                "Check the complete logical payload",
+                "Audit the shared framing",
+                "Audit every non-null proposed fact",
+                "Independently verify the proposed framing property",
+                "Independently verify the proposed encoding",
+                "Compare the proposed behavior to the original source",
+                "Independently verify that the supplied already reviewed fields exhaust",
+            ]
+            .iter()
+            .any(|cue| prompt.contains(cue))
+            {
+                r#"{"entailed":true}"#.into()
+            } else {
+                "null".into()
+            }
+        },
+    );
+    assert!(output.status.success(), "{output:?}");
+    let generated = read_json(&dir.join("generated/manifest.json"));
+    let attempts = &generated["completion"]["attempts"];
+    let attempt = &attempts[format!("source_named_epoch_unit:message_semantic:{entity}:deadline")];
+    assert_eq!(
+        attempt["outcome"]["status"],
+        if accepted { "admitted" } else { "exhausted" }
+    );
+    let published = dir.join("source_messages-json-ir");
+    let index = read_json(&published.join("manifest.json"));
+    let component = read_json(&published.join(index["messages"][&entity].as_str().unwrap()));
+    let records = &component["message_semantics"];
+    let unit = if accepted {
+        json!("seconds since the Station epoch")
+    } else {
+        Value::Null
+    };
+    assert_eq!(
+        records[format!("message_semantic:{entity}:deadline")]["finding"]["fact"]["unit"],
+        unit
+    );
+    let condition = &records[format!("message_semantic:{entity}:rule:execute")]["finding"]["fact"]
+        ["applicability"]["predicate"];
+    assert_eq!(condition["terms"][0]["op"], "absent");
+    assert_eq!(condition["terms"][1]["context"], "clock");
+    assert_eq!(condition["terms"][1]["unit"], unit);
+    let scope = &generated["messages"][&entity]["scopes"]["text_frame_codec"];
+    assert_eq!(scope["independent_verification"], "verified");
+    let artifact = dir
+        .join("generated")
+        .join(scope["artifact"]["file"].as_str().unwrap());
+    let oracle = format!(
+        r#"
+#[path = {artifact:?}]
+mod codec;
+fn main() {{
+    let omitted = codec::Message::parse(b"U state=1\n").unwrap();
+    assert_eq!(omitted.canonical_wire().as_deref(), Some("U state=1\n"));
+    let zero = codec::Message::from_fields(["state=1", "deadline=0"]).unwrap();
+    assert_eq!(zero.canonical_wire().as_deref(), Some("U deadline=0 state=1\n"));
+    assert!(codec::Message::from_fields(["deadline=0"]).is_err());
+    assert!(codec::Message::parse(b"U state=1 deadline=invalid\n").is_err());
+    assert!(codec::Message::parse(b"U\n").unwrap().canonical_wire().is_none());
+}}"#
+    );
+    fs::write(dir.join("oracle.rs"), oracle).unwrap();
+    let compiled = Command::new("rustc")
+        .current_dir(&dir)
+        .args(["--edition=2024", "oracle.rs", "-o", "source-oracle"])
+        .output()
+        .unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    assert!(
+        Command::new(dir.join("source-oracle"))
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let checkpoint = dir.join("source_messages.v10.checkpoint.json");
+    let saved_checkpoint = fs::read(&checkpoint).unwrap();
+    let message = published.join(index["messages"][&entity].as_str().unwrap());
+    let saved_message = fs::read(&message).unwrap();
+    let repeated = command
+        .env("AIFIX_IDENTITY_REPLAY", "1")
+        .env("AIFIX_OFFLINE_REPLAY", "1")
+        .output()
+        .unwrap();
+    assert!(repeated.status.success(), "{repeated:?}");
+    assert_eq!(fs::read(checkpoint).unwrap(), saved_checkpoint);
+    assert_eq!(fs::read(message).unwrap(), saved_message);
+    fs::remove_dir_all(dir).unwrap();
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PresenceCase {
     ChoiceGroup,
@@ -6136,6 +6348,8 @@ enum PresenceCase {
     WrongKey,
     Malformed,
     PartialMalformed,
+    PartitionAfterRejection,
+    PartitionUnclear,
     Continuation,
     Partial,
     Optional,
@@ -6156,8 +6370,17 @@ fn check_required_payload_count(case: PresenceCase) {
         "| U | Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional. | 1(minimum) | state=where 0 disables or 1 enables (optional) delay=<integer> |\n\n",
         "## Valid wire frame examples\n\n```text\nU state=1\n```\n",
     );
+    let partition_review = matches!(
+        case,
+        PresenceCase::PartitionAfterRejection | PresenceCase::PartitionUnclear
+    );
     let source = if case == PresenceCase::ChoiceGroup {
         SOURCE.replace("Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional.","Exactly one of state or delay must be present.").replace(" (optional) delay="," delay=")
+    } else if partition_review {
+        SOURCE.replace(
+            "Set output state. The state is required on transmission. 0 disables and 1 enables the output. Delay is optional.",
+            "Output state (state) The state is required on transmission. 0 disables and 1 enables the output. (Optional key-value format parameters) Delay (delay) Set the delay if needed.",
+        )
     } else {
         SOURCE.to_owned()
     };
@@ -6165,7 +6388,10 @@ fn check_required_payload_count(case: PresenceCase) {
     let field_id = format!("message_semantic:{entity}:state");
     let affirmed = !matches!(
         case,
-        PresenceCase::Rejected | PresenceCase::WrongKey | PresenceCase::ChoiceGroup
+        PresenceCase::Rejected
+            | PresenceCase::WrongKey
+            | PresenceCase::ChoiceGroup
+            | PresenceCase::PartitionUnclear
     );
     let continue_online = case == PresenceCase::Continuation;
     let requested = if case == PresenceCase::WrongKey {
@@ -6182,6 +6408,7 @@ fn check_required_payload_count(case: PresenceCase) {
             PresenceCase::Continuation => 20,
             PresenceCase::Optional => 21,
             PresenceCase::Partial => 22,
+            PresenceCase::PartitionAfterRejection | PresenceCase::PartitionUnclear => 23,
             _ => 22,
         },
         false,
@@ -6249,7 +6476,13 @@ fn check_required_payload_count(case: PresenceCase) {
                 "Independently verify the proposed repair to outgoing required field presence",
             ) {
                 assert!(prompt.contains("The state is required on transmission"));
-                json!({"entailed":affirmed}).to_string()
+                json!({"entailed":affirmed && !partition_review}).to_string()
+            } else if prompt.contains("Classify the outgoing construction rule using the two original source columns") {
+                assert!(partition_review);
+                let columns: Value = serde_json::from_str(prompt.lines().find(|line| line.starts_with("{\"columns\":" )).unwrap()).unwrap();
+                assert!(columns["columns"]["descriptions"]["before"].as_str().unwrap().contains("(state)"));
+                assert!(columns["columns"]["wire_list"]["after"].as_str().unwrap().contains("delay="));
+                if affirmed { "1" } else { "3" }.into()
             } else if prompt.contains("Read the original prose for shared text message framing") {
                 r#"{"encoding":"ASCII","delimiters":["\n"],"comment_prefix":null,"evidence":[1,2]}"#
                     .into()
@@ -6342,6 +6575,19 @@ fn check_required_payload_count(case: PresenceCase) {
         assert_eq!(fs::read_to_string(dir.join("source.md")).unwrap(), SOURCE);
     }
     let batch = read_json(&dir.join("generated/manifest.json"));
+    if partition_review {
+        let attempts = &batch["completion"]["attempts"];
+        assert_eq!(
+            attempts[format!("source_cardinality_audit:{entity}")]["outcome"]["reason"],
+            "independent_payload_review_rejected"
+        );
+        let partition = &attempts[format!("source_presence_marker_scope:{entity}")]["outcome"];
+        if affirmed {
+            assert_eq!(partition["status"], "admitted");
+        } else {
+            assert_eq!(partition["reason"], "source_primary_membership_unclear");
+        }
+    }
     assert_eq!(
         batch["counts"]["source_cardinality_conflicts"],
         usize::from(!affirmed)
@@ -7006,6 +7252,109 @@ fn counted_catalogue_review(name: &str, accept_open: bool) -> (PathBuf, String, 
     (dir, owner, index)
 }
 
+fn check_counted_field_history(dir: &Path) {
+    let qualify = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_aifix_qualify"))
+            .current_dir(dir)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let successful = |args: &[&str]| {
+        let output = qualify(args);
+        assert!(output.status.success(), "{args:?} {output:?}");
+    };
+    successful(&["source-atlas", "source.md", "atlas.json"]);
+    let atlas = read_json(&dir.join("atlas.json"));
+    let start = COUNTED_SOURCE.find("Sample").unwrap();
+    let selector = [start, start + "Sample".len()];
+    let witness = "int1 tray, int2 state, int3 samples";
+    let start = COUNTED_SOURCE.find(witness).unwrap();
+    let field_column = [start, start + witness.len()];
+    let properties: Vec<_> = (0..3)
+        .flat_map(|index| {
+            [("binding", "present"), ("type", "integer")].map(move |(property, expected)| {
+                json!({
+                    "owner":"Sample","branch":"-","binding":format!("#{index}"),
+                    "property":property,"expected":expected,"witnesses":[field_column],
+                    "declaration":selector,"direction":"outgoing"
+                })
+            })
+        })
+        .collect();
+    let fields: Vec<_> = (0..3)
+        .map(|index| json!({"owner":"Sample","branch":"-","binding":format!("#{index}")}))
+        .collect();
+    let reference = json!({
+        "source_sha256":atlas["source_sha256"],"source_bytes":COUNTED_SOURCE.len(),
+        "candidates":[{"token":"Sample","span":selector,"direction":"outgoing","role":"declaration"}],
+        "properties":properties,"section_bytes":[],"physical_counts":{},"witness_union":[field_column],
+        "branch_occurrences":[]
+    });
+    let coverage = json!({"source_sha256":atlas["source_sha256"],"fields":fields});
+    let write = |path, value: &Value| {
+        fs::write(dir.join(path), serde_json::to_vec(value).unwrap()).unwrap();
+    };
+    write("reference.json", &reference);
+    write("coverage.json", &coverage);
+    successful(&[
+        "loss-history",
+        "reference.json",
+        ".",
+        "audit.json",
+        "-",
+        "field-history.json",
+    ]);
+    successful(&[
+        "field-review-matrix",
+        "reference.json",
+        "coverage.json",
+        "field-matrix.json",
+        "ordinary=field-history.json",
+    ]);
+    let field_matrix = read_json(&dir.join("field-matrix.json"));
+    assert_eq!(field_matrix["reference_bindings"], 3);
+    assert_eq!(field_matrix["reference_field_properties"], 6);
+    let types = &field_matrix["summary"]["ordinary"]["stages_by_property"]["type"];
+    assert_eq!(types["supported_in_equal_component"], 3);
+    assert!(types["acquisition"].is_null());
+
+    let mut broken = read_json(&dir.join("field-history.json"));
+    broken["properties"][2]["property"] = json!(1);
+    write("misjoined-history.json", &broken);
+    let rejected = qualify(&[
+        "field-review-matrix",
+        "reference.json",
+        "coverage.json",
+        "invalid-matrix.json",
+        "ordinary=misjoined-history.json",
+    ]);
+    assert!(!rejected.status.success(), "{rejected:?}");
+    assert!(!dir.join("invalid-matrix.json").exists());
+    successful(&[
+        "field-property-readers",
+        "reference.json",
+        ".",
+        "audit.json.semantic-ir.json",
+        env!("CARGO_BIN_EXE_aifix_message_context"),
+        "field-readers",
+    ]);
+    let readers = read_json(&dir.join("field-readers/results.json"));
+    let independent = readers["component_independent_properties"]
+        .as_object()
+        .unwrap();
+    assert_eq!(independent.len(), 6);
+    assert!(
+        independent
+            .values()
+            .all(|record| record["reference_properties"].as_array().unwrap().len() == 1)
+    );
+    assert_eq!(
+        readers["negative_reader_cases"].as_object().unwrap().len(),
+        6
+    );
+}
+
 #[test]
 fn ordinary_counted_catalogue_preserves_opposite_reviews_on_shared_source_cells() {
     let (dir, owner, index) = counted_catalogue_review("counted-catalogue-field-reviews", true);
@@ -7032,9 +7381,22 @@ fn ordinary_counted_catalogue_preserves_opposite_reviews_on_shared_source_cells(
         .as_object()
         .unwrap()
         .values()
+        .filter(|record| record["finding"]["fact"]["kind"] == "parameter")
         .filter_map(|record| record["finding"]["fact"]["binding"]["index"].as_u64())
         .collect();
     assert_eq!(positions, [0, 2].into());
+    assert!(
+        member["message_semantics"]
+            .as_object()
+            .unwrap()
+            .values()
+            .any(|record| {
+                let fact = &record["finding"]["fact"];
+                fact["kind"] == "documented_field_property"
+                    && fact["binding"]["index"] == 1
+                    && fact["property"] == json!({"kind":"primitive_type","value":"integer"})
+            })
+    );
     let member_path = index["semantic_ir"].as_str().unwrap();
     let original_ir = root.join(member_path);
     let mut ir = read_json(&original_ir);
@@ -7066,7 +7428,10 @@ fn ordinary_counted_catalogue_preserves_opposite_reviews_on_shared_source_cells(
         .as_object()
         .unwrap()
         .values()
-        .find(|r| r["finding"]["fact"]["binding"]["index"] == 0)
+        .find(|r| {
+            r["finding"]["fact"]["kind"] == "parameter"
+                && r["finding"]["fact"]["binding"]["index"] == 0
+        })
         .unwrap()
         .clone();
     wrong["finding"]["fact"]["binding"]["index"] = json!(1);
@@ -7074,13 +7439,10 @@ fn ordinary_counted_catalogue_preserves_opposite_reviews_on_shared_source_cells(
     copied_field["message_semantics"][format!("{subject}:unchecked_state")] = wrong;
     let changed = copy.join(member_path);
     ir["position_reviews"]["owners"][&owner][1]["reply"] = json!(r#"{"entailed":true}"#);
-    // Filling the sole missing slot also changes an existing source obligation.
+    // A copied parameter conflicts with the independently derived partial field.
     // Changing only the reply isolates the positional review validation.
     for (modified, reason) in [
-        (
-            copied_field,
-            "Invalid original payload obligation witnesses",
-        ),
+        (copied_field, "Invalid field property or original evidence"),
         (ir, "Invalid positional review"),
     ] {
         fs::write(&changed, serde_json::to_vec(&modified).unwrap()).unwrap();
@@ -7114,14 +7476,23 @@ fn ordinary_counted_catalogue_preserves_reviews_when_every_proposal_is_denied() 
             json!({"entailed": false})
         );
     }
-    assert!(
-        member["message_semantics"]
-            .as_object()
-            .unwrap()
-            .values()
-            .all(|record| record["finding"]["fact"]["binding"]["index"].is_null())
-    );
+    let findings = member["message_semantics"].as_object().unwrap().values();
+    assert!(findings.clone().all(|record| !matches!(
+        record["finding"]["fact"]["kind"].as_str(),
+        Some("parameter" | "payload_contract")
+    )));
+    let documented: std::collections::BTreeSet<_> = findings
+        .filter_map(|record| {
+            let fact = &record["finding"]["fact"];
+            (fact["kind"] == "documented_field_property"
+                && fact["property"] == json!({"kind":"primitive_type","value":"integer"}))
+            .then(|| fact["binding"]["index"].as_u64())
+            .flatten()
+        })
+        .collect();
+    assert_eq!(documented, [0, 1, 2].into());
     let ir = read_json(&root.join(index["semantic_ir"].as_str().unwrap()));
     assert_eq!(ir["position_reviews"]["owners"][&owner], json!(decisions));
+    check_counted_field_history(&dir);
     fs::remove_dir_all(dir).unwrap();
 }

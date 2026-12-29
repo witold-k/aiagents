@@ -1,0 +1,68 @@
+{
+  "after_manifest": "dc70c09ff6f7a0ac654db7e75e48f2eb12132c56f1609fc21356c8631873f865",
+  "before_manifest": "92dd642cd9501e7627686e6a91b297e975c86f290b5f9aeea876675a3e846e34",
+  "changed_properties": [
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:2072:source_integer_interval:offset"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "property": 7
+    }
+  ],
+  "changed_records_by_owner": {
+    "CHECK": [
+      {
+        "id": "message_semantic:entity:2072:source_integer_interval:offset",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:2180:2210"
+          ],
+          "fact_sha256": "f058e73834e37e8887b98c40ddca7999e391c457f6d9f09e111d53701f47a5cc",
+          "kind": "documented_integer_interval",
+          "matched_reference_properties": [
+            7
+          ],
+          "requires": [
+            "message_semantic:entity:2072",
+            "message_semantic:entity:2072:offset",
+            "message_semantic:entity:2072:operative"
+          ]
+        },
+        "old": null
+      }
+    ]
+  },
+  "changed_verified_artifacts": [],
+  "outcome_transitions": {
+    "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 4,
+    "owner context to typed IR unresolved -> owner context to typed IR unresolved": 11,
+    "owner context to typed IR unresolved -> retained in typed master": 1,
+    "property requires independent interpretation -> property requires independent interpretation": 2,
+    "retained in typed master -> retained in typed master": 14
+  },
+  "reference_sha256": "de5e5589c29352c3bc202c81d5cab3d0aaacb2b15d337d9e866a5061587f4e24",
+  "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+}

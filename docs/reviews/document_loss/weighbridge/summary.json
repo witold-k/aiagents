@@ -1,0 +1,860 @@
+{
+  "coverage": {
+    "disjoint_byte_counts": {
+      "console catalogue": 382,
+      "framing prose": 302,
+      "outside cells and prose": 645,
+      "property witness": 230,
+      "response behavior": 208,
+      "scale catalogue": 749
+    },
+    "fields": [
+      {
+        "binding": "offset",
+        "branch": "-",
+        "graded": [
+          "binding",
+          "range",
+          "type"
+        ],
+        "owner": "CHECK",
+        "unadjudicated_dimensions": [
+          "unit",
+          "scale",
+          "choices",
+          "meaning",
+          "fixed",
+          "presence",
+          "default",
+          "omission",
+          "repetition",
+          "condition",
+          "dependency",
+          "sender",
+          "receiver",
+          "order"
+        ]
+      },
+      {
+        "binding": "mode",
+        "branch": "-",
+        "graded": [
+          "binding",
+          "choices"
+        ],
+        "owner": "POLL",
+        "unadjudicated_dimensions": [
+          "type",
+          "range",
+          "unit",
+          "scale",
+          "meaning",
+          "fixed",
+          "presence",
+          "default",
+          "omission",
+          "repetition",
+          "condition",
+          "dependency",
+          "sender",
+          "receiver",
+          "order"
+        ]
+      },
+      {
+        "binding": "kind",
+        "branch": "-",
+        "graded": [
+          "binding",
+          "choices"
+        ],
+        "owner": "READ",
+        "unadjudicated_dimensions": [
+          "type",
+          "range",
+          "unit",
+          "scale",
+          "meaning",
+          "fixed",
+          "presence",
+          "default",
+          "omission",
+          "repetition",
+          "condition",
+          "dependency",
+          "sender",
+          "receiver",
+          "order"
+        ]
+      },
+      {
+        "binding": "gross",
+        "branch": "load",
+        "graded": [
+          "binding",
+          "presence",
+          "type",
+          "unit",
+          "worked_example"
+        ],
+        "owner": "READ",
+        "unadjudicated_dimensions": [
+          "range",
+          "scale",
+          "choices",
+          "meaning",
+          "fixed",
+          "default",
+          "omission",
+          "repetition",
+          "condition",
+          "dependency",
+          "sender",
+          "receiver",
+          "order"
+        ]
+      }
+    ],
+    "nonclaims": [
+      {
+        "disposition": "inapplicable",
+        "owner": "READ",
+        "property": "gross",
+        "reason": "The service response explicitly excludes gross mass.",
+        "scope": "service",
+        "witness": [
+          2472,
+          2515
+        ]
+      },
+      {
+        "disposition": "inapplicable",
+        "owner": "READ",
+        "property": "mandatory observation",
+        "reason": "The service response allows an empty observation set.",
+        "scope": "service",
+        "witness": [
+          2422,
+          2470
+        ]
+      },
+      {
+        "disposition": "inapplicable",
+        "owner": "READ",
+        "property": "binding",
+        "reason": "The paper ticket belongs to a maintenance instruction.",
+        "scope": "ticket",
+        "witness": [
+          1954,
+          2021
+        ]
+      }
+    ],
+    "physical": {
+      "cell_and_passage_union_bytes": 1871,
+      "cells_including_empty": 52,
+      "passages": 8,
+      "physical_rows": 13,
+      "tables": 2
+    },
+    "sections": [
+      {
+        "property_witness_bytes": 0,
+        "section": "description",
+        "span": [
+          0,
+          487
+        ]
+      },
+      {
+        "property_witness_bytes": 41,
+        "section": "console catalogue",
+        "span": [
+          487,
+          1171
+        ]
+      },
+      {
+        "property_witness_bytes": 189,
+        "section": "scale catalogue",
+        "span": [
+          1171,
+          2305
+        ]
+      },
+      {
+        "property_witness_bytes": 0,
+        "section": "response forms",
+        "span": [
+          2305,
+          2516
+        ]
+      }
+    ]
+  },
+  "histories": {
+    "branch": {
+      "audit_sidecars_observed": true,
+      "generated_manifest_sha256": "5b6d5442acc76feb9eb1adefd55aa64e26a2d2147f9b1746717a543e21cfab65",
+      "master_manifest_sha256": "92dd642cd9501e7627686e6a91b297e975c86f290b5f9aeea876675a3e846e34",
+      "observed_grid_cells": 52,
+      "outcomes": {
+        "matching proposed facet to typed IR unresolved": 4,
+        "owner context to typed IR unresolved": 12,
+        "property requires independent interpretation": 2,
+        "retained in typed master": 14
+      },
+      "output_only_joins": [],
+      "plan_region_union": [],
+      "plan_with_continuation_union": [],
+      "production_counts": {
+        "complete_directional_payload_contracts": 4,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 0,
+        "conflicting_findings": 0,
+        "derived_configuration_relationships": 0,
+        "derived_immediate_response_relationships": 0,
+        "derived_periodic_report_relationships": 0,
+        "epoch_time_parameters_without_unit": 0,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 0,
+        "generated_message_artifacts_by_scope": {},
+        "generated_message_identities": 0,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 0,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 0,
+        "independently_verified_scopes": 0,
+        "indexed_parameter_families": 0,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 23,
+        "prepared_message_scopes": 0,
+        "ready_generated_message_scopes": 0,
+        "source_cardinality_conflicts": 0,
+        "source_named_omission_defaults": 0,
+        "source_ready_message_scopes": 0,
+        "source_time_quantities": 0,
+        "structural_facts": 6,
+        "typed_parameter_records": 3,
+        "typed_semantic_records": 37,
+        "typed_wire_discriminators": 0,
+        "unresolved_findings": 8,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 0,
+        "unresolved_source_named_enumerations": 0,
+        "unresolved_source_named_presence": 0,
+        "unresolved_source_named_slots": 2,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 0,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 0,
+        "verification_by_status": {},
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "receipts_observed": true,
+      "requests_by_observed_stage": {
+        "assertion assessment": 24,
+        "broad extraction": 2,
+        "catalogue assessment": 6,
+        "other": 17,
+        "proposal": 32,
+        "review": 20,
+        "table assessment": 2
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 74,
+        "blocked": 14,
+        "not_applicable": 15,
+        "ready": 4
+      },
+      "shared_contract_consumers": {},
+      "stage_observations": {
+        "broad": 23,
+        "component_equal": 14,
+        "graph_contains": 32,
+        "grid": 32,
+        "matched_records": 13,
+        "owner_joined": 32,
+        "owner_plan": 0,
+        "owner_proposal": 32,
+        "owner_review": 32,
+        "plan": 0,
+        "reference_entering": 32,
+        "ungraded_records": 24
+      },
+      "tokens_in_reported_usage": {
+        "completion_tokens": 10457,
+        "prompt_tokens": 80699,
+        "total_tokens": 91156
+      },
+      "verified_scope_artifacts": []
+    },
+    "control": {
+      "audit_sidecars_observed": true,
+      "generated_manifest_sha256": "1becf3ca69d3664817c8a2c9b053ee079884a7d25a19882eb9046730f12f9a5c",
+      "master_manifest_sha256": "92dd642cd9501e7627686e6a91b297e975c86f290b5f9aeea876675a3e846e34",
+      "observed_grid_cells": 52,
+      "outcomes": {
+        "matching proposed facet to typed IR unresolved": 4,
+        "owner context to typed IR unresolved": 12,
+        "property requires independent interpretation": 2,
+        "retained in typed master": 14
+      },
+      "output_only_joins": [],
+      "plan_region_union": [],
+      "plan_with_continuation_union": [],
+      "production_counts": {
+        "complete_directional_payload_contracts": 4,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 0,
+        "conflicting_findings": 0,
+        "derived_configuration_relationships": 0,
+        "derived_immediate_response_relationships": 0,
+        "derived_periodic_report_relationships": 0,
+        "epoch_time_parameters_without_unit": 0,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 0,
+        "generated_message_artifacts_by_scope": {},
+        "generated_message_identities": 0,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 0,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 0,
+        "independently_verified_scopes": 0,
+        "indexed_parameter_families": 0,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 23,
+        "prepared_message_scopes": 0,
+        "ready_generated_message_scopes": 0,
+        "source_cardinality_conflicts": 0,
+        "source_named_omission_defaults": 0,
+        "source_ready_message_scopes": 0,
+        "source_time_quantities": 0,
+        "structural_facts": 6,
+        "typed_parameter_records": 3,
+        "typed_semantic_records": 37,
+        "typed_wire_discriminators": 0,
+        "unresolved_findings": 8,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 0,
+        "unresolved_source_named_enumerations": 0,
+        "unresolved_source_named_presence": 0,
+        "unresolved_source_named_slots": 2,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 0,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 0,
+        "verification_by_status": {},
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "receipts_observed": true,
+      "requests_by_observed_stage": {
+        "assertion assessment": 24,
+        "broad extraction": 2,
+        "catalogue assessment": 6,
+        "other": 17,
+        "proposal": 32,
+        "review": 20,
+        "table assessment": 2
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 74,
+        "blocked": 14,
+        "not_applicable": 15,
+        "ready": 4
+      },
+      "shared_contract_consumers": {},
+      "stage_observations": {
+        "broad": 23,
+        "component_equal": 14,
+        "graph_contains": 32,
+        "grid": 32,
+        "matched_records": 13,
+        "owner_joined": 32,
+        "owner_plan": 0,
+        "owner_proposal": 32,
+        "owner_review": 32,
+        "plan": 0,
+        "reference_entering": 32,
+        "ungraded_records": 24
+      },
+      "tokens_in_reported_usage": {
+        "completion_tokens": 10457,
+        "prompt_tokens": 80699,
+        "total_tokens": 91156
+      },
+      "verified_scope_artifacts": []
+    },
+    "final": {
+      "audit_sidecars_observed": true,
+      "generated_manifest_sha256": "78d881fd5a482d51b2fefc213aca61b6a7f60b46273efc15e928284127d8dfb5",
+      "master_manifest_sha256": "dc70c09ff6f7a0ac654db7e75e48f2eb12132c56f1609fc21356c8631873f865",
+      "observed_grid_cells": 52,
+      "outcomes": {
+        "matching proposed facet to typed IR unresolved": 4,
+        "owner context to typed IR unresolved": 11,
+        "property requires independent interpretation": 2,
+        "retained in typed master": 15
+      },
+      "output_only_joins": [],
+      "plan_region_union": [],
+      "plan_with_continuation_union": [],
+      "production_counts": {
+        "complete_directional_payload_contracts": 4,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 0,
+        "conflicting_findings": 0,
+        "derived_configuration_relationships": 0,
+        "derived_immediate_response_relationships": 0,
+        "derived_periodic_report_relationships": 0,
+        "epoch_time_parameters_without_unit": 0,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 0,
+        "generated_message_artifacts_by_scope": {},
+        "generated_message_identities": 0,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 0,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 0,
+        "independently_verified_scopes": 0,
+        "indexed_parameter_families": 0,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 23,
+        "prepared_message_scopes": 0,
+        "ready_generated_message_scopes": 0,
+        "source_cardinality_conflicts": 0,
+        "source_named_omission_defaults": 0,
+        "source_ready_message_scopes": 0,
+        "source_time_quantities": 0,
+        "structural_facts": 7,
+        "typed_parameter_records": 3,
+        "typed_semantic_records": 38,
+        "typed_wire_discriminators": 0,
+        "unresolved_findings": 8,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 0,
+        "unresolved_source_named_enumerations": 0,
+        "unresolved_source_named_presence": 0,
+        "unresolved_source_named_slots": 2,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 0,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 0,
+        "verification_by_status": {},
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "receipts_observed": true,
+      "requests_by_observed_stage": {
+        "assertion assessment": 24,
+        "broad extraction": 2,
+        "catalogue assessment": 6,
+        "other": 17,
+        "proposal": 32,
+        "review": 20,
+        "table assessment": 2
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 74,
+        "blocked": 14,
+        "not_applicable": 15,
+        "ready": 4
+      },
+      "shared_contract_consumers": {},
+      "stage_observations": {
+        "broad": 23,
+        "component_equal": 15,
+        "graph_contains": 32,
+        "grid": 32,
+        "matched_records": 14,
+        "owner_joined": 32,
+        "owner_plan": 0,
+        "owner_proposal": 32,
+        "owner_review": 32,
+        "plan": 0,
+        "reference_entering": 32,
+        "ungraded_records": 24
+      },
+      "tokens_in_reported_usage": {
+        "completion_tokens": 10457,
+        "prompt_tokens": 80699,
+        "total_tokens": 91156
+      },
+      "verified_scope_artifacts": []
+    },
+    "interval": {
+      "audit_sidecars_observed": true,
+      "generated_manifest_sha256": "62d329eeba9a90646c439bccd4d23999b0f040ad7ab896ff00f8081af2c1a9da",
+      "master_manifest_sha256": "92dd642cd9501e7627686e6a91b297e975c86f290b5f9aeea876675a3e846e34",
+      "observed_grid_cells": 52,
+      "outcomes": {
+        "matching proposed facet to typed IR unresolved": 4,
+        "owner context to typed IR unresolved": 12,
+        "property requires independent interpretation": 2,
+        "retained in typed master": 14
+      },
+      "output_only_joins": [],
+      "plan_region_union": [],
+      "plan_with_continuation_union": [],
+      "production_counts": {
+        "complete_directional_payload_contracts": 4,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 0,
+        "conflicting_findings": 0,
+        "derived_configuration_relationships": 0,
+        "derived_immediate_response_relationships": 0,
+        "derived_periodic_report_relationships": 0,
+        "epoch_time_parameters_without_unit": 0,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 0,
+        "generated_message_artifacts_by_scope": {},
+        "generated_message_identities": 0,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 0,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 0,
+        "independently_verified_scopes": 0,
+        "indexed_parameter_families": 0,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 23,
+        "prepared_message_scopes": 0,
+        "ready_generated_message_scopes": 0,
+        "source_cardinality_conflicts": 0,
+        "source_named_omission_defaults": 0,
+        "source_ready_message_scopes": 0,
+        "source_time_quantities": 0,
+        "structural_facts": 6,
+        "typed_parameter_records": 3,
+        "typed_semantic_records": 37,
+        "typed_wire_discriminators": 0,
+        "unresolved_findings": 8,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 0,
+        "unresolved_source_named_enumerations": 0,
+        "unresolved_source_named_presence": 0,
+        "unresolved_source_named_slots": 2,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 0,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 0,
+        "verification_by_status": {},
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "receipts_observed": true,
+      "requests_by_observed_stage": {
+        "assertion assessment": 24,
+        "broad extraction": 2,
+        "catalogue assessment": 6,
+        "other": 17,
+        "proposal": 32,
+        "review": 20,
+        "table assessment": 2
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 74,
+        "blocked": 14,
+        "not_applicable": 15,
+        "ready": 4
+      },
+      "shared_contract_consumers": {},
+      "stage_observations": {
+        "broad": 23,
+        "component_equal": 14,
+        "graph_contains": 32,
+        "grid": 32,
+        "matched_records": 13,
+        "owner_joined": 32,
+        "owner_plan": 0,
+        "owner_proposal": 32,
+        "owner_review": 32,
+        "plan": 0,
+        "reference_entering": 32,
+        "ungraded_records": 24
+      },
+      "tokens_in_reported_usage": {
+        "completion_tokens": 10457,
+        "prompt_tokens": 80699,
+        "total_tokens": 91156
+      },
+      "verified_scope_artifacts": []
+    }
+  },
+  "history_order": [
+    "branch",
+    "control",
+    "final",
+    "interval"
+  ],
+  "reference": {
+    "branch_occurrences": [
+      [
+        [
+          712,
+          721
+        ],
+        "mode",
+        "load"
+      ],
+      [
+        [
+          725,
+          737
+        ],
+        "mode",
+        "service"
+      ],
+      [
+        [
+          1511,
+          1520
+        ],
+        "kind",
+        "load"
+      ],
+      [
+        [
+          1524,
+          1536
+        ],
+        "kind",
+        "service"
+      ],
+      [
+        [
+          1590,
+          1599
+        ],
+        "mode",
+        "load"
+      ],
+      [
+        [
+          1727,
+          1736
+        ],
+        "kind",
+        "load"
+      ],
+      [
+        [
+          1820,
+          1832
+        ],
+        "mode",
+        "service"
+      ],
+      [
+        [
+          2359,
+          2368
+        ],
+        "kind",
+        "load"
+      ],
+      [
+        [
+          2408,
+          2420
+        ],
+        "kind",
+        "service"
+      ]
+    ],
+    "candidates": [
+      {
+        "direction": "console to scale",
+        "physical_rows": [
+          601,
+          747
+        ],
+        "role": "declaration",
+        "span": [
+          609,
+          613
+        ],
+        "token": "POLL"
+      },
+      {
+        "direction": "console to scale",
+        "physical_rows": [
+          748,
+          834
+        ],
+        "role": "declaration",
+        "span": [
+          756,
+          760
+        ],
+        "token": "ZERO"
+      },
+      {
+        "direction": "console to scale",
+        "physical_rows": [
+          835,
+          923
+        ],
+        "role": "declaration",
+        "span": [
+          843,
+          848
+        ],
+        "token": "CLEAR"
+      },
+      {
+        "direction": "scale to console",
+        "physical_rows": [
+          1285,
+          1368
+        ],
+        "role": "declaration",
+        "span": [
+          1293,
+          1296
+        ],
+        "token": "ACK"
+      },
+      {
+        "direction": "scale to console",
+        "physical_rows": [
+          1369,
+          1546
+        ],
+        "role": "declaration",
+        "span": [
+          1377,
+          1381
+        ],
+        "token": "READ"
+      },
+      {
+        "direction": "scale to console",
+        "physical_rows": [
+          2064,
+          2220
+        ],
+        "role": "declaration",
+        "span": [
+          2072,
+          2077
+        ],
+        "token": "CHECK"
+      },
+      {
+        "direction": "scale to console",
+        "physical_rows": [
+          2221,
+          2295
+        ],
+        "role": "reserved",
+        "span": [
+          2229,
+          2234
+        ],
+        "token": "SPARE"
+      }
+    ],
+    "physical_counts": {
+      "cell_and_passage_union_bytes": 1871,
+      "cells_including_empty": 52,
+      "passages": 8,
+      "physical_rows": 13,
+      "tables": 2
+    },
+    "source_bytes": 2516,
+    "witness_union": [
+      [
+        609,
+        613
+      ],
+      [
+        702,
+        703
+      ],
+      [
+        712,
+        737
+      ],
+      [
+        756,
+        760
+      ],
+      [
+        809,
+        810
+      ],
+      [
+        843,
+        848
+      ],
+      [
+        898,
+        899
+      ],
+      [
+        1293,
+        1296
+      ],
+      [
+        1343,
+        1344
+      ],
+      [
+        1377,
+        1381
+      ],
+      [
+        1493,
+        1502
+      ],
+      [
+        1511,
+        1536
+      ],
+      [
+        1610,
+        1645
+      ],
+      [
+        1664,
+        1677
+      ],
+      [
+        1743,
+        1748
+      ],
+      [
+        1843,
+        1874
+      ],
+      [
+        1880,
+        1907
+      ],
+      [
+        2072,
+        2077
+      ],
+      [
+        2170,
+        2171
+      ],
+      [
+        2180,
+        2210
+      ]
+    ]
+  },
+  "reference_sha256": "de5e5589c29352c3bc202c81d5cab3d0aaacb2b15d337d9e866a5061587f4e24",
+  "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+}

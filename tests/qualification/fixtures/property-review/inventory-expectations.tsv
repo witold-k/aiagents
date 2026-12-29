@@ -1,0 +1,8 @@
+# owner | field | property | expected | independent source witness
+TOTAL|#0|type|decimal|decimal net mass in kilograms
+TOTAL|#0|unit|kilograms|decimal net mass in kilograms
+TOTAL|#1|type|decimal|decimal gross mass in grams
+TOTAL|#1|unit|grams|decimal gross mass in grams
+TOTAL|#2|type|unresolved|check value with product specific interpretation
+SET|capacity|range|1..99|capacity=&lt;integer 1 to 99&gt;
+STATE|capacity|binding|inapplicable|Example: STATE capacity=10

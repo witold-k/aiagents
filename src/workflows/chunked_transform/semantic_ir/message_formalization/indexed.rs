@@ -49,6 +49,16 @@ pub(in super::super) const MEMBER_REVIEW: &str = r#"Adjudicate one previously ac
 
 pub(in super::super) const MEMBER_CITATIONS: &str = r#"Adjudicate one previously accepted literal key against the proposed indexed declaration. Read the original member and family excerpts. Check exact ownership, index, domain, unit, required or optional presence, fixed values, omission default and conditional exceptions. Return a JSON object with decision "covered" and two arrays: member_evidence drawn from member_citations, and family_evidence drawn from family_citations. Choose supporting excerpt numbers separately for each claim. Coverage requires the operative rule to apply to this particular member and explicitly accounts for any discrepancy in earlier facts. If there is a specific exception return {"decision":"special_case"}. If either claim lacks adequate evidence return {"decision":"unresolved"}."#;
 
+pub(in super::super) const MEMBER_CITATION_GRAMMAR: &str = r#"
+root ::= ws "{" ws "\"decision\"" ws ":" ws (covered | "\"special_case\"" | "\"unresolved\"") ws "}" ws
+covered ::= "\"covered\"" ws "," ws "\"member_evidence\"" ws ":" ws citations ws "," ws "\"family_evidence\"" ws ":" ws citations
+citations ::= "[" ws number (ws "," ws number)* ws "]"
+number ::= [1-9] [0-9]*
+ws ::= [ \t\r\n]*
+"#;
+
+pub(in super::super) const INCOMPLETE_MEMBER_JSON: &str = "invalid_indexed_member_json_after_retry";
+
 struct MemberCheck {
     context: String,
     original: BTreeSet<usize>,
@@ -136,7 +146,7 @@ impl FamilyDraft {
             let mut result = classify(&first);
             if matches!(
                 result,
-                Err("invalid_indexed_member_citation" | "invalid_response_schema")
+                Err("invalid_indexed_member_citation" | "invalid_response_schema" | "invalid_json")
             ) {
                 let context = format!(
                     "{}\nThe previous response failed validation: {}. Re-evaluate the evidence. Use the actual member and family excerpt numbers, or return unresolved. Previous response: {}",
@@ -145,6 +155,9 @@ impl FamilyDraft {
                     serde_json::json!(first)
                 );
                 result = classify(&review(&context)?);
+                if result == Err("invalid_json") {
+                    result = Err(INCOMPLETE_MEMBER_JSON);
+                }
             }
             if let Err(reason) = result {
                 return Ok(Err(reason));

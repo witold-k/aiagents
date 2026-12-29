@@ -1141,6 +1141,110 @@ fn corroborated_fragment_can_reopen_a_negative_broad_row_review() {
 }
 
 #[test]
+fn a_disputed_continued_row_is_reviewed_on_its_original_identifier() {
+    use super::super::entity_registry::{DeclarationOccurrence, DeclarationOrigin};
+    let source = concat!(
+        "# 3 Sensor notices\n\nTable 4. Sensor notices\n\n",
+        "| Notice | Description | Count | Arguments |\n| --- | --- | --- | --- |\n",
+        "| First | Begin | 1 | int size |\n\n",
+        "Table 4. Sensor notices (continued)\n\n",
+        "| Notice Description | Count Arguments |\n| --- | --- |\n",
+        "| k9 Report active link | 2 int cycles |\n",
+        "| Target can be one of | string Channel: X, |\n",
+        "| the two paths | or Z (example \"k9 42 Z\") |\n",
+        "| K9 Report an independent signal | 1 int signal |\n\n",
+        "## Examples from sensor to desk\n\n```\nk9 42 Z\nK9 42\n```\n",
+    );
+    let analysis = DocumentAnalysis::parse(source);
+    let plan = inventory::Inventory::build(&analysis, &logical_rows::reconstruct(&analysis));
+    let mut registry = EntityRegistry::default();
+    for token in ["First", "k9", "K9"] {
+        let occurrence = plan
+            .occurrences
+            .iter()
+            .find(|occurrence| {
+                occurrence.token == token
+                    && occurrence.role == inventory::Role::DeclarationCandidate
+            })
+            .unwrap();
+        registry.declarations.insert(
+            DeclarationId(occurrence.span.start),
+            vec![DeclarationOccurrence {
+                name: token.into(),
+                category: "message".into(),
+                name_span: occurrence.span.clone(),
+                source_span: occurrence.region.clone(),
+                heading_path: vec![],
+                quote: source[occurrence.region.clone()].into(),
+                aliases: vec![],
+                origin: DeclarationOrigin::ExtractedAssertion,
+            }],
+        );
+    }
+    let start = source.find("k9 Report").unwrap();
+    let review_id = format!("entity:{start}");
+    let count = source.find("2 int cycles").unwrap();
+    let rejected = |span: std::ops::Range<usize>| {
+        serde_json::from_value(serde_json::json!({"context_fingerprint":"original",
+            "assessment":{"status":"unresolved", "issue":{"reason":"source_authority",
+                "role":"reserved", "evidence":format!("evidence:{}:{}", span.start, span.end)}}}))
+        .unwrap()
+    };
+    let key = BTreeSet::new();
+    for reply in ["k9", "K9"] {
+        let mut admitted = Vec::new();
+        let mut calls = 0;
+        reconcile_inventory(
+            &plan,
+            &analysis,
+            &registry,
+            &key,
+            &BTreeMap::from([(
+                review_id.clone(),
+                rejected(count..count + "2 int cycles".len()),
+            )]),
+            &mut admitted,
+            |prompt, context| {
+                calls += 1;
+                assert_eq!(prompt, REVIEW_MISSING_OCCURRENCE);
+                let context: serde_json::Value = serde_json::from_str(context).unwrap();
+                assert_eq!(context["proposed_name"], "k9");
+                assert_eq!(
+                    context["previous_authority_assessment_on_another_cell"]["cell"]["quote"],
+                    "2 int cycles"
+                );
+                assert!(
+                    context["owned_continuation"]
+                        .to_string()
+                        .contains("Channel: X")
+                );
+                Ok::<_, ()>(Authority::OperativeRow { name: reply.into() })
+            },
+        )
+        .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(admitted.len(), usize::from(reply == "k9"));
+        if let Some(admitted) = admitted.first() {
+            assert_eq!(admitted.name.offset, start);
+            assert!(admitted.operative_row_review);
+        }
+    }
+    reconcile_inventory(
+        &plan,
+        &analysis,
+        &registry,
+        &key,
+        &BTreeMap::from([(
+            review_id,
+            rejected(start..start + "k9 Report active link".len()),
+        )]),
+        &mut Vec::new(),
+        |_, _| -> Result<_, ()> { panic!("the prior denial concerns the original identifier") },
+    )
+    .unwrap();
+}
+
+#[test]
 fn original_inventory_repairs_an_equal_count_substitution_after_adverse_table_discovery() {
     let source = "# Station allocations from kiln to display\n\n| Purpose | Notice | Arguments |\n| --- | --- | --- |\n| report level | Va:2 | int level |\n| reserved | vA:2 | |\n| Purpose | Notice | Arguments |\n\n## Examples\n\n```text\nVa:2 40\nONLY_EXAMPLE 2\n```\n\n# Opposite direction\n\nThe `Va:2` message fields are explained below.\n";
     let analysis = DocumentAnalysis::parse(source);
@@ -1181,9 +1285,10 @@ fn original_inventory_repairs_an_equal_count_substitution_after_adverse_table_di
     let mut calls = 0;
     reconcile_inventory(
         &plan,
-        source,
+        &analysis,
         &registry,
         &wrong,
+        &BTreeMap::new(),
         &mut admitted,
         |prompt, context| {
             calls += 1;
@@ -1212,19 +1317,28 @@ fn original_inventory_repairs_an_equal_count_substitution_after_adverse_table_di
     assert!(admitted[0].operative_row_review);
     reconcile_inventory(
         &plan,
-        source,
+        &analysis,
         &registry,
         &wrong,
+        &BTreeMap::new(),
         &mut admitted,
         |_, _| -> Result<Authority, ()> { panic!("repeated established work") },
     )
     .unwrap();
     let mut rejected = Vec::new();
-    reconcile_inventory(&plan, source, &registry, &wrong, &mut rejected, |_, _| {
-        Ok::<_, ()>(Authority::OperativeRow {
-            name: "va:2".into(),
-        })
-    })
+    reconcile_inventory(
+        &plan,
+        &analysis,
+        &registry,
+        &wrong,
+        &BTreeMap::new(),
+        &mut rejected,
+        |_, _| {
+            Ok::<_, ()>(Authority::OperativeRow {
+                name: "va:2".into(),
+            })
+        },
+    )
     .unwrap();
     assert!(rejected.is_empty());
 }

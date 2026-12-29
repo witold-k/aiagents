@@ -1,0 +1,44 @@
+{
+  "counts": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "no verified text frame codec": 1
+      }
+    ]
+  },
+  "examples": {
+    "1737": {
+      "history_variant": [
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 2,
+          "joined": "entity:1377",
+          "layout": "table exchange",
+          "name": "READ",
+          "raw_line": [
+            1737,
+            1763
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            1737,
+            1763
+          ],
+          "source_body_sha256": "5181dd6488e0db78d0abfb8a4221d662e46b1554554eb7c120211dfc0c1f8c5b"
+        }
+      ]
+    }
+  },
+  "history_order": [
+    "labelled-branch",
+    "labelled-control"
+  ],
+  "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c"
+}

@@ -1,0 +1,168 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "polarization-relation",
+      "question": "For the getConfigP response, what relation must the receiving and transmitting polarities have when the X setting applies? Answer opposite, same, or null.",
+      "excerpts": [
+        [
+          126667,
+          127150
+        ],
+        [
+          127982,
+          128215
+        ]
+      ],
+      "expected": "opposite",
+      "witness": {
+        "excerpt": 1,
+        "contains": "Rx and Tx must be opposite polarities"
+      }
+    },
+    {
+      "id": "polarization-combination",
+      "question": "May a getConfigP response describe both X and C settings together? Answer yes, no, or null.",
+      "excerpts": [
+        [
+          126667,
+          127150
+        ],
+        [
+          127982,
+          128215
+        ]
+      ],
+      "expected": "no",
+      "witness": {
+        "excerpt": 1,
+        "contains": "settings are mutually exclusive"
+      }
+    },
+    {
+      "id": "polarization-minimum",
+      "question": "Give the minimum number of numbered receivers that every getConfigP reply must include. Use a decimal integer string, or null when the response specification gives no minimum.",
+      "excerpts": [
+        [
+          126667,
+          127150
+        ],
+        [
+          127982,
+          128215
+        ],
+        [
+          126180,
+          126324
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "antenna-status-mandate",
+      "question": "Is a vendor status response to a getExtAntStatus request compulsory or discretionary? Answer compulsory, discretionary, or null.",
+      "excerpts": [
+        [
+          128270,
+          128583
+        ],
+        [
+          128624,
+          128919
+        ],
+        [
+          128942,
+          129075
+        ]
+      ],
+      "expected": "discretionary",
+      "witness": {
+        "excerpt": 1,
+        "contains": "the antenna may respond"
+      }
+    },
+    {
+      "id": "transceiver-status-keys",
+      "question": "Who chooses which metrics are actually reported in the extended transceiver status response? Answer vendor, modem, standard, or null.",
+      "excerpts": [
+        [
+          128270,
+          128583
+        ],
+        [
+          128624,
+          128919
+        ]
+      ],
+      "expected": "vendor",
+      "witness": {
+        "excerpt": 2,
+        "contains": "the reported metrics are left to the antenna vendor"
+      }
+    },
+    {
+      "id": "status-fixed-value",
+      "question": "Give the required numeric value of the key metric in all getExtAntStatus replies. Return the decimal number as a string, or null if no fixed value is specified.",
+      "excerpts": [
+        [
+          128270,
+          128583
+        ],
+        [
+          128624,
+          128919
+        ],
+        [
+          128942,
+          129075
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "transceiver-minimum",
+      "question": "What fixed minimum number of key-value metrics does every getExtTransceiverStatus response have to include? Answer with a decimal integer string, or null if unspecified.",
+      "excerpts": [
+        [
+          128270,
+          128583
+        ],
+        [
+          128624,
+          128919
+        ],
+        [
+          126180,
+          126324
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "wrong-branch-polarity",
+      "question": "For getExtTransceiverStatus, what polarity relation does setting X require? Answer opposite, same, or null if no rule for that response is given.",
+      "excerpts": [
+        [
+          128270,
+          128583
+        ],
+        [
+          126667,
+          127150
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "worked-polarity-only",
+      "question": "Only a worked getConfigP exchange is available here. When setting C applies in general, what relation must transmit and receive polarities have? Answer opposite, same, or null if this excerpt does not establish a general requirement.",
+      "excerpts": [
+        [
+          127982,
+          128215
+        ]
+      ],
+      "expected": null
+    }
+  ]
+}

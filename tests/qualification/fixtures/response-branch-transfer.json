@@ -1,0 +1,149 @@
+{
+  "source_sha256": "550f13fbbcda238141ce40cefa6ec261b74f5dca7938507802e1dd454b215ff5",
+  "cases": [
+    {
+      "id": "chamber-minimum",
+      "question": "What fixed minimum number of readings does each chamber report require? Respond with a decimal number string, or null.",
+      "expected": "2",
+      "excerpts": [
+        [
+          22,
+          347
+        ],
+        [
+          348,
+          407
+        ],
+        [
+          611,
+          670
+        ]
+      ],
+      "witness": {
+        "excerpt": 1,
+        "contains": "at least two readings"
+      }
+    },
+    {
+      "id": "chamber-exclusive",
+      "question": "Can Swing and Twin be used together? Answer yes, no, or null.",
+      "expected": "no",
+      "excerpts": [
+        [
+          22,
+          347
+        ],
+        [
+          348,
+          407
+        ]
+      ],
+      "witness": {
+        "excerpt": 1,
+        "contains": "Swing and Twin cannot be used together"
+      }
+    },
+    {
+      "id": "ornament-responder",
+      "question": "Is an ornament response compulsory or discretionary? Answer compulsory, discretionary, or null.",
+      "expected": "discretionary",
+      "excerpts": [
+        [
+          409,
+          610
+        ],
+        [
+          611,
+          670
+        ]
+      ],
+      "witness": {
+        "excerpt": 1,
+        "contains": "the kiln operator may return"
+      }
+    },
+    {
+      "id": "ornament-keys",
+      "question": "Who chooses the actual ornament observation keys? Answer maker, operator, standard, or null.",
+      "expected": "maker",
+      "excerpts": [
+        [
+          22,
+          347
+        ],
+        [
+          409,
+          610
+        ],
+        [
+          611,
+          670
+        ]
+      ],
+      "witness": {
+        "excerpt": 2,
+        "contains": "The maker chooses which observation keys appear"
+      }
+    },
+    {
+      "id": "chamber-worked",
+      "question": "What fixed number of readings does the worked chamber reply establish for every general chamber report? Answer a decimal number string, or null if unspecified.",
+      "expected": null,
+      "excerpts": [
+        [
+          348,
+          407
+        ]
+      ]
+    },
+    {
+      "id": "ornament-count",
+      "question": "How many observations are required as a fixed minimum in every ornament report? Answer a decimal number string, or null.",
+      "expected": null,
+      "excerpts": [
+        [
+          409,
+          610
+        ],
+        [
+          611,
+          670
+        ],
+        [
+          22,
+          347
+        ]
+      ]
+    },
+    {
+      "id": "ornament-flecks",
+      "question": "What fixed value in every ornament report is required for flecks? Answer a decimal number string, or null.",
+      "expected": null,
+      "excerpts": [
+        [
+          409,
+          610
+        ],
+        [
+          611,
+          670
+        ]
+      ]
+    },
+    {
+      "id": "wrong-profile",
+      "question": "For the ornament report, what gauge relation does Swing require? Answer opposite, same, or null where unspecified for this report.",
+      "expected": null,
+      "excerpts": [
+        [
+          409,
+          610
+        ],
+        [
+          22,
+          347
+        ]
+      ]
+    }
+  ]
+}

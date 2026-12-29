@@ -1,0 +1,1350 @@
+{
+  "diagram_cell": [
+    92566,
+    106422
+  ],
+  "diagram_identifies": "Signs, axes and numbered excursions relative to the currently steered antenna position. The adjacent prose supplies timestamps and their epoch. The image does not specify the time unit or new wire fields.",
+  "histories": {
+    "D8-integrated-offline": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D8-integrated-saved-ir": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D8-offline": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D8-original": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D8-saved-ir": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D8-saved-master": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D9-offline": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D9-original": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D9-saved-ir": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "D9-saved-master": {
+      "actual_provider": null,
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:azimuth_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:elevation_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:azimuth_positive",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:elevation_negative",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": null
+    },
+    "field": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          452,
+          459
+        ],
+        "http_requests_inspected": 682,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          453
+        ],
+        "#1": [
+          453
+        ],
+        "#2": [
+          453
+        ],
+        "#3": [
+          453
+        ]
+      }
+    },
+    "field-integrated-replay": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          452,
+          459
+        ],
+        "http_requests_inspected": 682,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          453
+        ],
+        "#1": [
+          453
+        ],
+        "#2": [
+          453
+        ],
+        "#3": [
+          453
+        ]
+      }
+    },
+    "fresh-gpu-base": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "fresh-gpu-candidate": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "fresh-gpu-numeric-control": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          451,
+          458
+        ],
+        "http_requests_inspected": 693,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          452
+        ],
+        "#1": [
+          452
+        ],
+        "#2": [
+          452
+        ],
+        "#3": [
+          452
+        ]
+      }
+    },
+    "fresh-gpu-numeric-review": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          442,
+          449
+        ],
+        "http_requests_inspected": 684,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          443,
+          450
+        ],
+        "#1": [
+          443,
+          450
+        ],
+        "#2": [
+          443,
+          450
+        ],
+        "#3": [
+          443,
+          450
+        ]
+      }
+    },
+    "fresh-gpu-position": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "native": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          451,
+          458
+        ],
+        "http_requests_inspected": 693,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          452
+        ],
+        "#1": [
+          452
+        ],
+        "#2": [
+          452
+        ],
+        "#3": [
+          452
+        ]
+      }
+    },
+    "native-integrated-replay": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          451,
+          458
+        ],
+        "http_requests_inspected": 693,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          452
+        ],
+        "#1": [
+          452
+        ],
+        "#2": [
+          452
+        ],
+        "#3": [
+          452
+        ]
+      }
+    },
+    "revision-branch": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "revision-control": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "revision-final": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    },
+    "revision-interval": {
+      "actual_provider": {
+        "complete_diagram_as_text_turns": [
+          447,
+          454
+        ],
+        "http_requests_inspected": 697,
+        "image_input_turns": []
+      },
+      "available_parameter_records": [
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 0,
+          "record": "message_semantic:entity:91782:field_1",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 1,
+          "record": "message_semantic:entity:91782:field_2",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 2,
+          "record": "message_semantic:entity:91782:field_3",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        },
+        {
+          "attached_fact_kinds": [
+            "time_quantity"
+          ],
+          "position": 3,
+          "record": "message_semantic:entity:91782:field_4",
+          "unit": null,
+          "value_kind": "logical_decimal"
+        }
+      ],
+      "original_owner_join": "entity:91782",
+      "proposal_turns_with_printed_shape": {
+        "#0": [
+          448
+        ],
+        "#1": [
+          448
+        ],
+        "#2": [
+          448
+        ],
+        "#3": [
+          448
+        ]
+      }
+    }
+  },
+  "primary_property_witnesses_confirmed": [
+    {
+      "binding": "#0",
+      "expected": "negative azimuth",
+      "id": 265,
+      "printed_text_witnesses": [
+        [
+          92166,
+          92176
+        ]
+      ]
+    },
+    {
+      "binding": "#1",
+      "expected": "positive elevation",
+      "id": 268,
+      "printed_text_witnesses": [
+        [
+          92190,
+          92200
+        ]
+      ]
+    },
+    {
+      "binding": "#2",
+      "expected": "positive azimuth",
+      "id": 271,
+      "printed_text_witnesses": [
+        [
+          92214,
+          92224
+        ]
+      ]
+    },
+    {
+      "binding": "#3",
+      "expected": "negative elevation",
+      "id": 274,
+      "printed_text_witnesses": [
+        [
+          92238,
+          92248
+        ]
+      ]
+    }
+  ],
+  "source_images": [
+    {
+      "decoded_bytes": 35648,
+      "decoded_sha256": "9f549bca288be5abdc96f2c17c47b22c6aab7e0332bcccbb12930617a4da1924",
+      "encoded_bytes": [
+        27,
+        47559
+      ],
+      "url_bytes": [
+        4,
+        47559
+      ],
+      "visually_reviewed_as": "decorative cover"
+    },
+    {
+      "decoded_bytes": 4355,
+      "decoded_sha256": "eff876a305d604a6548f0b23f9964d6376a194bb25e4d70b121c0f9e689404ce",
+      "encoded_bytes": [
+        55872,
+        61680
+      ],
+      "url_bytes": [
+        55849,
+        61680
+      ],
+      "visually_reviewed_as": "note symbol"
+    },
+    {
+      "decoded_bytes": 10364,
+      "decoded_sha256": "81f8c299e7333f6b4db00a28b78aa44bc43fe6afd2f462fc1abb48eff5884a0d",
+      "encoded_bytes": [
+        92599,
+        106419
+      ],
+      "url_bytes": [
+        92576,
+        106419
+      ],
+      "visually_reviewed_as": "c excursion diagram"
+    }
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

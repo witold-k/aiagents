@@ -199,6 +199,13 @@ impl SemanticIr {
             if let Some(record) = self.message_semantics.get(id)
                 && records.insert(id, record).is_none()
             {
+                if id == super::message_wire::SYNTAX_RECORD
+                    && self
+                        .message_semantics
+                        .contains_key(super::message_comment_grammar::RECORD)
+                {
+                    pending.push(super::message_comment_grammar::RECORD);
+                }
                 pending.extend(record.requires.iter().map(String::as_str));
                 selected.extend(record.evidence.iter().map(String::as_str));
             }
@@ -310,7 +317,7 @@ pub(super) fn load_collection(manifest: &Path) -> Result<ValidatedMaster, String
     if source_data != serialized(&source)? {
         return Err("JSON master source component differs from its canonical bytes".into());
     }
-    let ir: SemanticIr = serde_json::from_str(&ir_data).map_err(|error| error.to_string())?;
+    let mut ir: SemanticIr = serde_json::from_str(&ir_data).map_err(|error| error.to_string())?;
     ir.validate_graph(&source, None)?;
     if ir_data != serialized(&ir)? || snapshot != snapshot_name(&ir_data, &policy)? {
         return Err("JSON master snapshot fingerprint or IR bytes differ".into());
@@ -330,6 +337,9 @@ pub(super) fn load_collection(manifest: &Path) -> Result<ValidatedMaster, String
     if raw != ir.collection_manifest(snapshot, &policy, files)? {
         return Err("JSON master manifest differs from the validated snapshot".into());
     }
+    // Older self-contained collections already carry the original source.
+    // Replay the structural check after validating the original components.
+    ir.derive_comment_minimum();
     Ok(ValidatedMaster {
         ir,
         source,

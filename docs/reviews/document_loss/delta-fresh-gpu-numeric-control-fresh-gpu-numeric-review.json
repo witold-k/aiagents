@@ -1,0 +1,3558 @@
+{
+  "after_manifest": "d210a5c082f77a3acb3367c6e4c51b059fcb8942a88cd465644e4b11348b5b57",
+  "before_manifest": "aab1bace70f4899608a38d38095a22b4292afe5d5f828778c136e88eb625221b",
+  "changed_properties": [
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:0"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:rx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 11
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:0"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:rx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 12
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:0"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:rx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 13
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:1"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:tx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 14
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:1"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:tx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 15
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:indexed_layout:position:1"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:67679:tx"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 16
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 57
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 59
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:time"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 61
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:time"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 62
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:time"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 63
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70212:time"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 64
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70784:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 66
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:70784:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 69
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:72362:frequency"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 75
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:72362:frequency"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 76
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:72362:frequency"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 77
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 136
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:muteTime"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 137
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:muteTime"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 139
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:muteTime"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 140
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:muteTime"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 141
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [
+            [
+              "message_semantic:entity:77189:txMuteState",
+              "optional"
+            ]
+          ],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "typed value differs at cited occurrence"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:77189:txMuteState"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 146
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": [
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ]
+        },
+        "outcome": "matching typed value without this witness"
+      },
+      "property": 158
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:80403:indexed_layout:position:0"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 159
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:80403:tx_polarization"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 161
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:80403:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 164
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:longitude"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 182
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:longitude"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 183
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:longitude"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 184
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:latitude_variance"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 185
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:latitude_variance"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 186
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:latitude_variance"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 187
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:polarization_skew"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 188
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:polarization_skew"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 189
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:polarization_skew"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 190
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:83564:cardinality"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 193
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 196
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 197
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_frequency_mhz"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 198
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_bandwidth"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 199
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_bandwidth"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 200
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:84157:tx_bandwidth"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 201
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 277
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:106731:antenna_functional"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 284
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 286
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 287
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 288
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 289
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 290
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 291
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 292
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 293
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 294
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 295
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 296
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 297
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 298
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 299
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 300
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 367
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:115089:modem_may_transmit"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 368
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 369
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 371
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:115089:tx_disabled"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 372
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 373
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 374
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 375
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 376
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:115089:rf_chain"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 377
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:115089:rf_chain"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "property": 378
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 508
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 510
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 511
+    }
+  ],
+  "changed_records_by_owner": {
+    "B": [
+      {
+        "id": "message_semantic:entity:67679:indexed_layout:key:rx",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "domain": {
+              "maximum": null,
+              "minimum": 2
+            },
+            "kind": "indexed_key",
+            "prefix": "rx",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:67924:67986",
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "978af347c33013fe137b285409be891aaab8220f8f1d8c3e0af4cefe767ddf6a",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "domain": {
+              "maximum": null,
+              "minimum": 2
+            },
+            "kind": "indexed_key",
+            "prefix": "rx",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "978af347c33013fe137b285409be891aaab8220f8f1d8c3e0af4cefe767ddf6a",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:67679:indexed_layout:key:tx",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "domain": {
+              "maximum": null,
+              "minimum": 2
+            },
+            "kind": "indexed_key",
+            "prefix": "tx",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:67924:67986",
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "5d6b86da4a9f7e1e6f39c81f81f114da772e85402c45222599b60d1ee1ba50bf",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            25,
+            26,
+            27
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "domain": {
+              "maximum": null,
+              "minimum": 2
+            },
+            "kind": "indexed_key",
+            "prefix": "tx",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "5d6b86da4a9f7e1e6f39c81f81f114da772e85402c45222599b60d1ee1ba50bf",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            25,
+            26,
+            27
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:67679:indexed_layout:position:0",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:67924:67986"
+          ],
+          "fact_sha256": "e2cce3d1d1ecef2484bdd72dd6ad17324f0a49ae1b9948fb983a0beb9aa6dfc4",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            11,
+            12,
+            13
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:67679:indexed_layout:position:1",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:67924:67986"
+          ],
+          "fact_sha256": "cc6dd50a6112adbc9a6fa40589bd747dc4010efe17f8717ea5a8fa31228dd66d",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            14,
+            15,
+            16
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:67679:payload_contract",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:67659:67996",
+            "evidence:67905:67915",
+            "evidence:67924:67986",
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "825ad3bf64fd4d2d794e4577b6ed931365fd05c9cf090d4a7ba9f400d13773d5",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:cardinality",
+            "message_semantic:entity:67679:indexed_layout:key:rx",
+            "message_semantic:entity:67679:indexed_layout:key:tx",
+            "message_semantic:entity:67679:indexed_layout:position:0",
+            "message_semantic:entity:67679:indexed_layout:position:1",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:67659:67996",
+            "evidence:67905:67915",
+            "evidence:68016:68614",
+            "evidence:68623:68717",
+            "evidence:68747:68985"
+          ],
+          "fact_sha256": "666509fd6ab5cd61871f65c903f98ffa05e5c3bc4fd15f7d54c6e7deeab6a224",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:cardinality",
+            "message_semantic:entity:67679:indexed_layout:key:rx",
+            "message_semantic:entity:67679:indexed_layout:key:tx",
+            "message_semantic:entity:67679:operative",
+            "message_semantic:entity:67679:rx",
+            "message_semantic:entity:67679:tx"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:67679:rx",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:67659:67996"
+          ],
+          "fact_sha256": "e2cce3d1d1ecef2484bdd72dd6ad17324f0a49ae1b9948fb983a0beb9aa6dfc4",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            11,
+            12,
+            13
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:67679:tx",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:67659:67996"
+          ],
+          "fact_sha256": "cc6dd50a6112adbc9a6fa40589bd747dc4010efe17f8717ea5a8fa31228dd66d",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            14,
+            15,
+            16
+          ],
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        }
+      }
+    ],
+    "F": [
+      {
+        "id": "message_semantic:entity:70212:behavior_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:70212:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "96d3e81c31989eb6b7158bc5ce02547e9b0a041d6e36bb71965b9c3889b53dd3",
+          "kind": "cardinality",
+          "matched_reference_properties": [
+            57,
+            59
+          ],
+          "requires": [
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:70212:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "0189de3e2adfe4229d9cc3640b8e228d820b8f8ddb5b792927db0feeee1d824b",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:cardinality",
+            "message_semantic:entity:70212:operative",
+            "message_semantic:entity:70212:time"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:70212:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:70212:rule:early",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "f7f6a60ab8cfa8489949709beb316d1e73a39922f250591d0003c4712da076e6",
+          "kind": "behavior_rule",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative",
+            "message_semantic:entity:70212:time"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:70212:source_named_presence_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:70707:70754"
+          ],
+          "fact_sha256": "395b45aa0377c0c95e3117e7a27153bf87b2f7ddec0a74b57cde58467cc19d9f",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:70212:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:70707:70754"
+          ],
+          "fact_sha256": "ef3a5ef5064e1642fbaccbdbdb2128207efe41c025a200d3162e81f5edc34fc5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70212"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:70212:time",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "time",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:70204:70764"
+          ],
+          "fact_sha256": "4fbeb06ce8b929f0a3701795ebde6f02fe46b52bd88b46602e76140e1147a113",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            61,
+            62,
+            63,
+            64
+          ],
+          "requires": [
+            "message_semantic:entity:70212",
+            "message_semantic:entity:70212:operative"
+          ]
+        }
+      }
+    ],
+    "G": [
+      {
+        "id": "message_semantic:entity:70784:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:70764:70851"
+          ],
+          "fact_sha256": "dbeab6cc1763a844d69f4b5e82c539d28f490a4db1ed86bccb749619917f59b2",
+          "kind": "cardinality",
+          "matched_reference_properties": [
+            66,
+            69
+          ],
+          "requires": [
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:70784:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:70764:70851",
+            "evidence:71377:71415",
+            "evidence:71453:71547",
+            "evidence:71461:71482",
+            "evidence:71500:71537",
+            "evidence:71909:71995",
+            "evidence:71917:71967",
+            "evidence:72054:72070",
+            "evidence:72088:72313"
+          ],
+          "fact_sha256": "5e7d50b1665c58be1112e2abfab98ff930164682ba731c3fc7b9509659144e29",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:cacheStartBeam",
+            "message_semantic:entity:70784:cardinality",
+            "message_semantic:entity:70784:operative",
+            "message_semantic:entity:70784:time"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:70784:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:70764:70851"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:70784"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:70784:time",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "time",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:71461:71482",
+            "evidence:71500:71537",
+            "evidence:71917:71967"
+          ],
+          "fact_sha256": "713e998eb873331d92ec4dbfdaef75f7a56957e0939984fb9ea55eaf7a119518",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            72,
+            73,
+            74
+          ],
+          "requires": [
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "time",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:71377:71415",
+            "evidence:71453:71547",
+            "evidence:71461:71482",
+            "evidence:71500:71537",
+            "evidence:71909:71995",
+            "evidence:71917:71967"
+          ],
+          "fact_sha256": "2d83e794943b08e682e15f9e396f83a490c15b3e16bd5f0f042db93360f22829",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            72,
+            73,
+            74
+          ],
+          "requires": [
+            "message_semantic:entity:70784",
+            "message_semantic:entity:70784:operative"
+          ]
+        }
+      }
+    ],
+    "H": [
+      {
+        "id": "message_semantic:entity:72362:frequency",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:72341:72544"
+          ],
+          "fact_sha256": "3c164b4caec5373457095e748b8b38922b0b2a3d0bfdd792b6bc0e3adf9a646c",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            75,
+            76,
+            77
+          ],
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:72362:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:72341:72544"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:72362"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:72341:72544"
+          ],
+          "fact_sha256": "7eb70039d48b10e951bb4a195389c8cc915821c6f5d8e74fc26a48287827d0d5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:72362"
+          ]
+        }
+      }
+    ],
+    "M": [
+      {
+        "id": "message_semantic:entity:77189:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:77181:77861"
+          ],
+          "fact_sha256": "8d502d6ccea069eb92c848a09605c26a6bc98cc1a1e0d774e00a8d062c81aee5",
+          "kind": "cardinality",
+          "matched_reference_properties": [
+            136
+          ],
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:77189:muteTime",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "muteTime",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:77181:77861"
+          ],
+          "fact_sha256": "a2707a46a8f2e1dc97172fe02dae51f635219a75ea843d3531af3ba761288919",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            137,
+            139,
+            140,
+            141
+          ],
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:77189:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:77181:77861",
+            "evidence:77199:77740",
+            "evidence:77768:77851"
+          ],
+          "fact_sha256": "04ab7370d33436471999789d7070809ed67399997361d2b97aa88f24a39fbf80",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:cardinality",
+            "message_semantic:entity:77189:muteTime",
+            "message_semantic:entity:77189:operative",
+            "message_semantic:entity:77189:txMuteState"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:77189:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:77181:77861"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:77189"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:77189:source_named_presence_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:77768:77851"
+          ],
+          "fact_sha256": "d8df6bac04437d76de0f05dda156b783eee9855f6a71b0ade7252f066520294a",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:77189"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:77189:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:77768:77851"
+          ],
+          "fact_sha256": "aabf04587ccfca764652542793ec28ecfa5a0e6b7387e15c266506ffe14d89f9",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:77189"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:77189:txMuteState",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "txMuteState",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:77181:77861",
+            "evidence:77199:77740",
+            "evidence:77768:77851"
+          ],
+          "fact_sha256": "1e02c521b22e32c997d3633090ad728ba838a412c5772e0b06e1dfbefed64235",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            142,
+            143
+          ],
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "txMuteState",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:77181:77861",
+            "evidence:77199:77740",
+            "evidence:77768:77851"
+          ],
+          "fact_sha256": "a47ebf3728a2b9551448a6b5d4dd3559527875e053501b29bb6fccc8e1d94214",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            142,
+            143,
+            146
+          ],
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        }
+      }
+    ],
+    "P": [
+      {
+        "id": "message_semantic:entity:80403:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:80483:80677"
+          ],
+          "fact_sha256": "6105508174d62ecc94984cda91175caa2ae39a508c9c322a7125784ac1cdf9d0",
+          "kind": "open_cardinality",
+          "matched_reference_properties": [
+            164
+          ],
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:80403:indexed_layout:position:0",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:80483:80677",
+            "evidence:80704:80803"
+          ],
+          "fact_sha256": "3e9d661d1e107591d565b10183a30a5f191f4094106ac4973ec211650cbc21a8",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            159
+          ],
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:80403:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:80483:80677",
+            "evidence:80704:80803",
+            "evidence:80821:81014",
+            "evidence:81266:81344",
+            "evidence:81380:81458"
+          ],
+          "fact_sha256": "98fe8f837e3713335cf9d28e9793a71e72a51f632940ceaed0d602dd1416cc69",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:cardinality",
+            "message_semantic:entity:80403:indexed_layout:key:rx",
+            "message_semantic:entity:80403:indexed_layout:key:tx",
+            "message_semantic:entity:80403:indexed_layout:position:0",
+            "message_semantic:entity:80403:operative",
+            "message_semantic:entity:80403:tx_polarization"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:80403:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:80383:80475"
+          ],
+          "fact_sha256": "7eb70039d48b10e951bb4a195389c8cc915821c6f5d8e74fc26a48287827d0d5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:80403"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:80403:rx2_polarization",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 2,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:80475:80813",
+            "evidence:81042:81175",
+            "evidence:81372:81486"
+          ],
+          "fact_sha256": "2c31e89fb9518809e0629b159ba1413cf474b6c19db647e409f797f779a7a810",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:80403:tx2_polarization",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 3,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:80475:80813",
+            "evidence:81042:81175",
+            "evidence:81372:81486"
+          ],
+          "fact_sha256": "1d4f8ea049ac69e853c85bdcff9d1e85cbf83bcf00edf437b0805d25f52f488d",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:80403:tx_polarization",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:80383:80475",
+            "evidence:80475:80813",
+            "evidence:81372:81486"
+          ],
+          "fact_sha256": "e3b1826261fde48ef170ba7a289029dfba828801f59ed20d41d035fad6024cda",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            160
+          ],
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:80483:80677",
+            "evidence:80704:80803"
+          ],
+          "fact_sha256": "529ca94515d05ed1a09e3e950c7727c19a5998811066a69cb12b9274ffcd1241",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            160,
+            161
+          ],
+          "requires": [
+            "message_semantic:entity:80403",
+            "message_semantic:entity:80403:operative"
+          ]
+        }
+      }
+    ],
+    "S": [
+      {
+        "id": "message_semantic:entity:83564:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:83544:84039"
+          ],
+          "fact_sha256": "0046624c8f2647946a4d7f7dcd9ea58609c29be4f69f9a9cc5ced70670eca6c6",
+          "kind": "cardinality",
+          "matched_reference_properties": [
+            193
+          ],
+          "requires": [
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:83564:latitude_variance",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:83845:83855",
+            "evidence:83864:84029"
+          ],
+          "fact_sha256": "3ff4f6f2b45377aed59cbaabfdcd8a067388de8d7ba454860a75fcb19b6b0bca",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            185,
+            186,
+            187
+          ],
+          "requires": [
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:83564:longitude",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:83544:84039"
+          ],
+          "fact_sha256": "56e2aad81f836eb8a8b0413ff27fafc09eb46f3376eea73fd268eca295f9e211",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            182,
+            183,
+            184
+          ],
+          "requires": [
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:83564:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:83544:84039",
+            "evidence:83574:83836",
+            "evidence:83845:83855",
+            "evidence:83864:84029",
+            "evidence:84047:84104",
+            "evidence:84122:84127"
+          ],
+          "fact_sha256": "c3b3ed4f727307aa9ad4bd7f0bab10bc6e44a0b4bf2020d4154f3aea808720e8",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:cardinality",
+            "message_semantic:entity:83564:latitude_variance",
+            "message_semantic:entity:83564:longitude",
+            "message_semantic:entity:83564:name",
+            "message_semantic:entity:83564:operative",
+            "message_semantic:entity:83564:polarization_skew"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:83564:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:83544:84039"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:83564"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:83564:polarization_skew",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 2,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:83845:83855",
+            "evidence:83864:84029"
+          ],
+          "fact_sha256": "03c3eae25556e98bd8d6bfbfa582ced4061a1de4081a487e9a7c3cf15e341442",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            188,
+            189,
+            190
+          ],
+          "requires": [
+            "message_semantic:entity:83564",
+            "message_semantic:entity:83564:operative"
+          ]
+        }
+      }
+    ],
+    "T": [
+      {
+        "id": "message_semantic:entity:84157:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:84137:84568"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:84157"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:84137:84568"
+          ],
+          "fact_sha256": "7eb70039d48b10e951bb4a195389c8cc915821c6f5d8e74fc26a48287827d0d5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:84157"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:84157:tx_bandwidth",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:84478:84488",
+            "evidence:84497:84558"
+          ],
+          "fact_sha256": "fffe6d6283317ff016b960588ca84dd88edfd1a723435ef221b6f323c425d0f5",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            199,
+            200,
+            201
+          ],
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:84157:tx_frequency_mhz",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:84137:84568",
+            "evidence:84478:84488",
+            "evidence:84497:84558"
+          ],
+          "fact_sha256": "bb96fa7a6f2f5b778f8c24c17fdaab4b3ecdc00d5f2368696389ccb7a250f45a",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            196,
+            197,
+            198
+          ],
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        }
+      }
+    ],
+    "g": [
+      {
+        "id": "message_semantic:entity:106731:antenna_functional",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:106711:107282",
+            "evidence:107282:110048"
+          ],
+          "fact_sha256": "c57618045ddf2b77aa76f789657bc8d3718ed4412199fc16421789f87f30166b",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            284
+          ],
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:106731:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:106711:107282"
+          ],
+          "fact_sha256": "7eb70039d48b10e951bb4a195389c8cc915821c6f5d8e74fc26a48287827d0d5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:106731"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:106711:107282"
+          ],
+          "fact_sha256": "1b7be93d51b106832c32a3a94da7b80a528d6e6e84b7a54023cac0baff6a9c67",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:106731"
+          ]
+        }
+      }
+    ],
+    "s": [
+      {
+        "id": "message_semantic:entity:115089:behavior_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:115087:117821"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:115089:modem_may_transmit",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 1,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:114991:117821"
+          ],
+          "fact_sha256": "a4494cf782a2245217ffeb91d7b2055f4a69c6eac5f80ceea67c74b72b4c4e44",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            368
+          ],
+          "requires": [
+            "message_semantic:entity:115089",
+            "message_semantic:entity:115089:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:115089:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:115087:117821"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:115087:117821"
+          ],
+          "fact_sha256": "7eb70039d48b10e951bb4a195389c8cc915821c6f5d8e74fc26a48287827d0d5",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:115089:rf_chain",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 5,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:114991:117821"
+          ],
+          "fact_sha256": "224681e28c840624858ec9c860cd0d8509c62cd8d75acec4449f295e7f124374",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            377,
+            378
+          ],
+          "requires": [
+            "message_semantic:entity:115089",
+            "message_semantic:entity:115089:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:115089:rule:modem_may_transmit",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:114991:117821"
+          ],
+          "fact_sha256": "a12b207d8a60ac6a4cfd1368731af046d1e0f2d4cba850cb64a13b9e39c43993",
+          "kind": "behavior_rule",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089",
+            "message_semantic:entity:115089:modem_may_transmit",
+            "message_semantic:entity:115089:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:115089:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:115093:117230"
+          ],
+          "fact_sha256": "af1b9f56b8906989eaeb2c22a3b3605f15884d9fa6459ece8aacaef5b472ebd0",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:115093:117230"
+          ],
+          "fact_sha256": "b3ca507a69cc590efb6756bda9d5e5962f01b247de48daeb1d4aaa0c8682cd5e",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:115089"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:115089:tx_disabled",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 3,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:114991:117821"
+          ],
+          "fact_sha256": "35421ea4f73adacc4f22bc98d4573387e876b18c055d908d895767d4fa0d221a",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            372
+          ],
+          "requires": [
+            "message_semantic:entity:115089",
+            "message_semantic:entity:115089:operative"
+          ]
+        }
+      }
+    ],
+    "shared or unresolved": [
+      {
+        "id": "message_semantic:entity:159031:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "083f882a8c9aeaa991e0a435de26d5a9d457bc3556d2582e880be44977c2ae03",
+          "kind": "cardinality",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "cb23ae2ddd485ba3f12764dcd0ceace14437b87d1871bbfabc41135209fc5d12",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:cardinality",
+            "message_semantic:entity:159031:operative",
+            "message_semantic:entity:159031:trkMD"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:159029:159178"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:159031:trkMD",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "220940d0d033f0627d7fb34fd4a2507911485d8641c976fb03f695a5ebf0eba2",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        }
+      }
+    ]
+  },
+  "changed_verified_artifacts": [
+    {
+      "after": {
+        "source": "4157066afaa764a5d0e0fee98a4806f5d80d90c31197a632000c522ddf35454b",
+        "test": "26243209525273446c99ec9d0215928a6dda8432c6b5bd33ff4c2e238e936a0f"
+      },
+      "before": {
+        "source": "1121c23b9b9c2c08e1afe16a0d6a9a04d8777c2329157f18b5374a3f9a06c7de",
+        "test": "fcc6243c390598c0a901766904731aa793e623d0d36a25a02f20e57c856cecb6"
+      },
+      "scope": "text_frame_codec",
+      "subject": "B@67679"
+    },
+    {
+      "after": null,
+      "before": {
+        "source": "77612256d8b87fe1a1ee4c937914215f803056dae95a7dfe1e15debc5db9a186",
+        "test": "506300d889b8c26e2130848f09d90239dc6a8a967de158633a1fcfee60e298a7"
+      },
+      "scope": "text_frame_codec",
+      "subject": "F@70212"
+    },
+    {
+      "after": null,
+      "before": {
+        "source": "05853f2888c9ecc3b6109bd7b89f9efd39dbc3b6188a7118e568886fdad9f407",
+        "test": "ea66677ac8209952bdfa3377a7552aed818a8a96cd731541763fa4b6ffbb5be9"
+      },
+      "scope": "text_frame_codec",
+      "subject": "G@70784"
+    },
+    {
+      "after": null,
+      "before": {
+        "source": "bd53ba528cd61f7f53ac762ef21b903dce1005270eb47b2e34a7694293c849b0",
+        "test": "4ac855f51c63e541ce3ebd6dd0823901eaf02135e9cd854bbafb0a94fdbc29c4"
+      },
+      "scope": "text_frame_codec",
+      "subject": "M@77189"
+    },
+    {
+      "after": null,
+      "before": {
+        "source": "86f2c6f8c87906f2e9570f9806619b819ea81b2373116f4a0aa6a80887610d3d",
+        "test": "77626da8baa110ac4664cc42f073f0e510af7c9ce05b0643e6ae59b11147d6f1"
+      },
+      "scope": "text_frame_codec",
+      "subject": "P@80403"
+    },
+    {
+      "after": null,
+      "before": {
+        "source": "3af18a3577ecac34a9c54ba342aa0e8d3a373d36a52905c8b2681055fbda076f",
+        "test": "73aed434c3ca28edb455449c86fa4fbc5cc65f90d9e83d393f9be35f51dce0e2"
+      },
+      "scope": "text_frame_codec",
+      "subject": "S@83564"
+    }
+  ],
+  "outcome_transitions": {
+    "branch-specific interpretation unresolved -> branch-specific interpretation unresolved": 2,
+    "broad context to owner-specific claim unresolved -> broad context to owner-specific claim unresolved": 56,
+    "catalogue owner missing -> catalogue owner missing": 224,
+    "matching facet in denied field; review to typed IR -> matching facet in denied field; review to typed IR": 34,
+    "matching facet in denied field; review to typed IR -> matching proposed facet to typed IR unresolved": 2,
+    "matching facet in denied field; review to typed IR -> owner context to typed IR unresolved": 1,
+    "matching facet in denied field; review to typed IR -> proposed binding to typed IR unresolved": 1,
+    "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 27,
+    "matching proposed facet to typed IR unresolved -> owner context to typed IR unresolved": 14,
+    "matching proposed facet to typed IR unresolved -> proposed binding to typed IR unresolved": 2,
+    "matching proposed facet to typed IR unresolved -> retained in typed master": 1,
+    "matching typed value without this witness -> matching facet in denied field; review to typed IR": 1,
+    "owner context to typed IR unresolved -> owner context to typed IR unresolved": 64,
+    "property requires independent interpretation -> property requires independent interpretation": 121,
+    "proposed binding to typed IR unresolved -> matching proposed facet to typed IR unresolved": 1,
+    "proposed binding to typed IR unresolved -> owner context to typed IR unresolved": 5,
+    "proposed binding to typed IR unresolved -> proposed binding to typed IR unresolved": 17,
+    "retained in typed master -> matching facet in denied field; review to typed IR": 25,
+    "retained in typed master -> matching proposed facet to typed IR unresolved": 2,
+    "retained in typed master -> owner context to typed IR unresolved": 10,
+    "retained in typed master -> proposed binding to typed IR unresolved": 2,
+    "retained in typed master -> retained in typed master": 133,
+    "retained in typed master -> typed value differs at cited occurrence": 1,
+    "source to typed IR unresolved -> source to typed IR unresolved": 9,
+    "typed value differs at cited occurrence -> typed value differs at cited occurrence": 1
+  },
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

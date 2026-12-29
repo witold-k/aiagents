@@ -2347,7 +2347,7 @@ pub(super) fn bnf_declares_first_literal(grammar: &str, selector: &str) -> bool 
     checked().is_some()
 }
 
-fn bnf_reference(expression: &str) -> Option<(String, &str)> {
+pub(super) fn bnf_reference(expression: &str) -> Option<(String, &str)> {
     let expression = expression.trim_start();
     expression.strip_prefix('<')?;
     let end = expression.find('>')? + 1;

@@ -1,0 +1,165 @@
+{
+  "direct_plan_overlap": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "directly_citing_records": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "enclosing_verified_original_nodes": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "evidence:1547:1702": [
+          1547,
+          1702
+        ],
+        "evidence:1564:1661": [
+          1564,
+          1661
+        ]
+      }
+    ]
+  },
+  "history_order": [
+    "branch",
+    "control"
+  ],
+  "including_continuations": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "independent_properties": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      [
+        {
+          "binding": "gross",
+          "delivery": {
+            "broad": [
+              1,
+              3
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              68,
+              76,
+              79,
+              82,
+              83,
+              94,
+              95,
+              96,
+              97,
+              98,
+              99,
+              100,
+              101,
+              104
+            ],
+            "proposal": [
+              65,
+              67,
+              70,
+              71
+            ],
+            "proposed_facet": {},
+            "review": [
+              69,
+              72
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 23,
+          "outcome": "owner context to typed IR unresolved",
+          "owner": "READ",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "gross",
+          "delivery": {
+            "broad": [
+              1,
+              3
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              68,
+              76,
+              79,
+              82,
+              83,
+              94,
+              95,
+              96,
+              97,
+              98,
+              99,
+              100,
+              101,
+              104
+            ],
+            "proposal": [
+              65,
+              67,
+              70,
+              71
+            ],
+            "proposed_facet": {},
+            "review": [
+              69,
+              72
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 25,
+          "outcome": "owner context to typed IR unresolved",
+          "owner": "READ",
+          "property": "unit",
+          "supported": []
+        }
+      ]
+    ]
+  },
+  "interval": [
+    1564,
+    1661
+  ],
+  "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c",
+  "transitive_dependents_only": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  }
+}

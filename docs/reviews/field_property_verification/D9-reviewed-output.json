@@ -1,0 +1,17 @@
+{
+  "original_inventory": "139d9c0ab62496b0a085f30ec617b75e80be2e7b065fe4706e027d74128a21af",
+  "boundaries": {
+    "saved_master": {
+      "crate_inventory": "914251493e2c858134cd897d14f050e1f9e802a44dbbd8d62b185ba0f3e85b9c",
+      "master_inventory": "6adbf071701381c1d295322bcd8c0c71fe0c8fff57fa42e5c3f71c51ccb61624"
+    },
+    "saved_ir": {
+      "crate_inventory": "f27b8658323bbfab789837831bd33cea11fc403a23c74ad7ecc2a6a7d7a52012",
+      "master_inventory": "ccd355d5f5599bd2d7ded661cbd86d2a88eb793c897896a835948f8a9136c42e"
+    },
+    "offline": {
+      "crate_inventory": "f27b8658323bbfab789837831bd33cea11fc403a23c74ad7ecc2a6a7d7a52012",
+      "master_inventory": "ccd355d5f5599bd2d7ded661cbd86d2a88eb793c897896a835948f8a9136c42e"
+    }
+  }
+}

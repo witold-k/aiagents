@@ -1,0 +1,12 @@
+The parcel sender shall include a seal on every signed manifest.
+The parcel receiver may accept a signed manifest without a seal.
+In the tutorial, the lamp is set to amber.
+The dispatch declaration sets the lamp to blue.
+The dock recommends a reason when a crate is delayed.
+The depot requires a reason when a crate is delayed.
+The bay permits a printed label or an empty label.
+The annex requires a printed label with at least one mark.
+The folio example contains an optional note.
+The tally sender must include a count.
+The tally sender must include a count.
+The receipt allows an optional acknowledgement.

@@ -1,0 +1,3 @@
+TOTAL|-|#0|814|decimal net mass in kilograms|binding=present;type=decimal;unit=kilograms
+TOTAL|-|#1|814|decimal gross mass in grams|binding=present;type=decimal;unit=grams
+SET|-|capacity|468|*|binding=present;type=integer;range=1..99

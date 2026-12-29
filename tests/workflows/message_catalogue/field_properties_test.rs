@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: Apache-2.0
+
+use super::*;
+
+#[test]
+fn keyed_facets_withhold_ambiguous_values_and_attributes() {
+    let (binding, facets) = exact_key_template("trim=&lt;integer -4 to 7&gt;").unwrap();
+    assert_eq!(
+        binding,
+        Binding::Key {
+            name: "trim".into(),
+            separator: "=".into()
+        }
+    );
+    assert_eq!(
+        facets,
+        [
+            FieldProperty::Binding {},
+            FieldProperty::PrimitiveType {
+                value: PrimitiveType::Integer
+            },
+            FieldProperty::IntegerInterval {
+                minimum: -4,
+                maximum: 7
+            },
+        ]
+    );
+    assert_eq!(
+        exact_key_template("trim=").unwrap().1,
+        [FieldProperty::Binding {}]
+    );
+    for adverse in [
+        "Example: trim=&lt;integer -4 to 7&gt;",
+        "trim=&lt;integer -4 to 7&gt; only when enabled",
+        "trim=&lt;integer -4 to 7 if enabled&gt;",
+        "trim=-4",
+        "trim=&lt;integer&gt; other=&lt;decimal&gt;",
+        "trim=&lt;integer -4 or 7&gt;",
+    ] {
+        assert!(exact_key_template(adverse).is_none(), "{adverse}");
+    }
+}
+
+#[test]
+fn ordered_measurements_prove_only_their_own_binding_type_and_unit() {
+    let column = "float input reference in volts, measured at input float reference load in amps, measured under load int correction is product specific";
+    let at = 100;
+    let found = positional_witnesses(&(at..at + column.len()), column, 3, true);
+    assert_eq!(found.len(), 6);
+    assert!(matches!(&found[0].binding, Binding::Position { index: 0 }));
+    assert!(matches!(&found[3].binding, Binding::Position { index: 1 }));
+    assert_eq!(
+        found[2].property,
+        FieldProperty::Unit {
+            unit: "volts".into()
+        }
+    );
+    let second = &found[5];
+    assert_eq!(
+        second.property,
+        FieldProperty::Unit {
+            unit: "amps".into()
+        }
+    );
+    assert_eq!(
+        &column[second.span.start - at..second.span.end - at],
+        "float reference load in amps, measured under load"
+    );
+    assert!(positional_witnesses(&(at..at + column.len()), column, 2, true).is_empty());
+    assert!(positional_witnesses(&(at..at + 4), "text", 1, false).is_empty());
+    assert!(matches!(
+        positional_witnesses(&(at..at + 4), "text", 1, true)[0].binding,
+        Binding::Payload {}
+    ));
+}
+
+#[test]
+fn ownership_conflict_and_worked_rows_never_supply_field_evidence() {
+    let source = r#"<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr>
+<tr><td rowspan="2">READ</td><td>Report calibration offset.</td><td>1</td><td>offset=&lt;integer -4 to 7&gt;</td></tr>
+<tr><td>Worked example</td><td></td><td>forged=&lt;integer&gt;</td></tr>
+<tr><td>PEER</td><td>Another declaration</td><td>1</td><td>offset=&lt;integer 5 to 9&gt;</td></tr></table>"#;
+    let (graph, declarations) = super::super::tests::graph(source, &["READ", "PEER"]);
+    let index = super::super::super::message_projection::project(&graph);
+    let catalogue = Catalogue::from_graph(&graph);
+    let owner = |id: &str| id.replacen("declaration:", "entity:", 1);
+    let entity = owner(&declarations[0]);
+    let subject = message_formalization::subject(&entity);
+    let authority = format!("{subject}:operative");
+    let proof = |name: &str| {
+        let start = source.find(name).unwrap();
+        message_formalization::evidence_id(&(start..start + name.len()))
+    };
+    let operative = |name| Record {
+        evidence: [proof(name)].into(),
+        requires: [subject.clone()].into(),
+        finding: Finding::ModelSupported {
+            fact: Fact::OperativeDefinition {
+                message: subject.clone(),
+            },
+        },
+    };
+    let mut records = BTreeMap::from([(authority.clone(), operative("READ"))]);
+    let admitted = catalogue
+        .field_properties(&index[&entity], &subject, &records)
+        .unwrap();
+    assert_eq!(admitted.records.len(), 3);
+    let (binding_id, _) = admitted
+        .records
+        .iter()
+        .find(|(id, _)| id.ends_with(":binding"))
+        .unwrap();
+    assert!(
+        admitted
+            .records
+            .iter()
+            .filter(|(id, _)| !id.ends_with(":binding"))
+            .all(|(_, v)| v.requires.contains(binding_id))
+    );
+    assert!(
+        admitted
+            .records
+            .values()
+            .all(|v| !v.evidence.contains(&proof("offset=&lt;integer 5 to 9&gt;")))
+    );
+    records.insert(authority, operative("PEER"));
+    assert!(
+        catalogue
+            .field_properties(&index[&entity], &subject, &records)
+            .is_none()
+    );
+}
+
+#[test]
+fn literal_domain_and_index_start_each_require_their_own_normative_statement() {
+    let literal = exact_key_template("mode=one of {fast,normal}").unwrap();
+    assert_eq!(
+        literal.1[1],
+        FieldProperty::LiteralDomain {
+            values: ["fast".into(), "normal".into()].into()
+        }
+    );
+    assert!(exact_key_template("mode={fast,normal}").is_none());
+    assert!(exact_key_template("mode=one of {fast,normal} when enabled").is_none());
+    let definition = "Each sensor uses an index, starting at index 2 (that is, sensor2, sensor3). There is no maximum index for sensor. sensor2=&lt;decimal&gt; sensor3=&lt;decimal&gt; ...";
+    let span = 0..definition.len();
+    let proof = indexed_witnesses(&span, definition);
+    assert_eq!(proof.len(), 1);
+    assert_eq!(
+        proof[0].binding,
+        Binding::IndexedKey {
+            prefix: "sensor".into(),
+            separator: "=".into(),
+            domain: IndexDomain {
+                minimum: 2,
+                maximum: None
+            }
+        }
+    );
+    for changed in [
+        definition.replace("no maximum index", "a maximum index"),
+        definition.replace("starting at index 2", "for example index 2"),
+        definition.replace("index 2", "index 1"),
+        definition.replace("sensor2, sensor3", "peer2, peer3"),
+    ] {
+        assert!(
+            indexed_witnesses(&(0..changed.len()), &changed).is_empty(),
+            "{changed}"
+        );
+    }
+}
+
+#[test]
+fn guarded_templates_keep_the_exact_qualifier_separate_from_the_value() {
+    let source = "mode=one of {Ön,off}; if mode=fast and a signed probe is fitted, supply depth=&lt;integer -4 to 7&gt;.";
+    let original = 25..25 + source.len();
+    let found = guarded_key_witnesses(&original, source);
+    assert_eq!(found.len(), 3);
+    for witness in found {
+        let (start, end) = witness.condition.unwrap();
+        assert_eq!(
+            &source[start - 25..end - 25],
+            "if mode=fast and a signed probe is fitted"
+        );
+        assert_eq!(
+            &source[witness.span.start - 25..witness.span.end - 25],
+            "depth=&lt;integer -4 to 7&gt;"
+        );
+        assert!(matches!(witness.binding,Binding::Key { name, .. } if name=="depth"));
+    }
+    for source in [
+        "For example, if mode=fast, supply depth=&lt;integer&gt;.",
+        "If mode=fast, supply depth=3.",
+        "When mode=fast, supply depth=&lt;integer&gt; or return an error.",
+    ] {
+        assert!(
+            guarded_key_witnesses(&(0..source.len()), source).is_empty(),
+            "{source}"
+        );
+    }
+}
+#[test]
+fn classification_disagreement_only_preserves_the_identical_reviewed_owner() {
+    let alternative =
+        |category: &str, origin, name: &str, token: &str, row: &str| DeclarationAlternative {
+            category: category.into(),
+            origin,
+            name: name.into(),
+            name_evidence: token.into(),
+            declaration_evidence: row.into(),
+            aliases: Vec::new(),
+        };
+    let reviewed = || {
+        alternative(
+            "message",
+            DeclarationOrigin::ReviewedOriginalCatalogue,
+            "TOTAL",
+            "evidence:723:728",
+            "evidence:715:981",
+        )
+    };
+    let asserted = |name, token, row| {
+        alternative(
+            "notice selector",
+            DeclarationOrigin::ExtractedAssertion,
+            name,
+            token,
+            row,
+        )
+    };
+    let same = || asserted("TOTAL", "evidence:723:728", "evidence:715:981");
+    let declaration = |identity_conflict, alternatives| NodeData::Declaration {
+        alternatives,
+        identity_conflict,
+        category_disagreement: true,
+    };
+    let original = declaration(false, vec![same(), reviewed()]);
+    assert_eq!(
+        physical_alternative(&original).map(|a| a.origin),
+        Some(DeclarationOrigin::ReviewedOriginalCatalogue)
+    );
+    for rejected in [
+        declaration(true, vec![same(), reviewed()]),
+        declaration(false, vec![same(), same()]),
+        declaration(
+            false,
+            vec![
+                asserted("total", "evidence:723:728", "evidence:715:981"),
+                reviewed(),
+            ],
+        ),
+        declaration(
+            false,
+            vec![
+                asserted("TOTAL", "evidence:731:736", "evidence:715:981"),
+                reviewed(),
+            ],
+        ),
+        declaration(
+            false,
+            vec![
+                asserted("TOTAL", "evidence:723:728", "evidence:711:981"),
+                reviewed(),
+            ],
+        ),
+    ] {
+        assert!(physical_alternative(&rejected).is_none());
+    }
+}

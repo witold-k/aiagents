@@ -563,6 +563,38 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
                 disputed.records.contains_key(&member) && !recovered.records.contains_key(&member)
             );
             assert!(context.contains("Exact cited passages"));
+            let mut replies = [
+                r#"{"decision":"covered","member_evidence":[1],"family_evidence":[1]"#,
+                r#"{"decision":"covered","member_evidence":[1],"family_evidence":[1]}"#,
+            ]
+            .into_iter();
+            let mut calls = 0;
+            assert!(
+                make()
+                    .reconcile::<()>(|context| {
+                        if calls == 1 {
+                            assert!(context.contains("failed validation: invalid_json"));
+                        }
+                        calls += 1;
+                        Ok(replies.next().unwrap().into())
+                    })
+                    .unwrap()
+                    .is_ok()
+            );
+            assert_eq!(calls, 2);
+            let mut calls = 0;
+            assert_eq!(
+                make()
+                    .reconcile::<()>(|_| {
+                        calls += 1;
+                        Ok(r#"{"decision":"covered","member_evidence":["#.into())
+                    })
+                    .unwrap()
+                    .unwrap_err(),
+                INCOMPLETE_MEMBER_JSON
+            );
+            assert_eq!(calls, 2);
+            let mut calls = 0;
             let changed = serde_json::json!({"value":value,"unit":"invented_unit","evidence":[1]})
                 .to_string();
             assert_eq!(
@@ -572,6 +604,7 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
             assert_eq!(
                 make()
                     .reconcile::<()>(|context| {
+                        calls += 1;
                         assert!(context.contains("MHz") && context.contains("Hz"));
                         Ok(r#"{"decision":"special_case"}"#.into())
                     })
@@ -579,6 +612,7 @@ fn archived_broad_answers_lose_index_bindings_and_one_family_can_survive_an_inco
                     .unwrap_err(),
                 "operative_indexed_member_exception"
             );
+            assert_eq!(calls, 1);
         }
         let invalid = serde_json::json!({"value":value,"unit":unit,"evidence":[888]}).to_string();
         assert_eq!(

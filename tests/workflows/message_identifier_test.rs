@@ -71,7 +71,15 @@ fn a_new_catalogue_column_reconsiders_only_irrelevant_negative_occurrences() {
     assert!(offer.reconsiders_with_catalogue(&negative(elsewhere), Some(&supported)));
     assert!(!offer.reconsiders_with_catalogue(&negative(count), Some(&supported)));
     assert!(!offer.reconsiders_with_catalogue(&negative(c), Some(&supported)));
+    let wrong_cell = negative(count);
+    let right_cell = negative(c);
+    let whole_row = negative("evidence:35:40");
     let wrong_case = negative(elsewhere);
+    offer.fragmented_selector = Some("C");
+    offer.catalogue_table.as_mut().unwrap().cited_row[0].quote = "C Measure the interval";
+    assert!(offer.reconsiders_with_catalogue(&wrong_cell, Some(&supported)));
+    assert!(!offer.reconsiders_with_catalogue(&right_cell, Some(&supported)));
+    assert!(!offer.reconsiders_with_catalogue(&whole_row, Some(&supported)));
     offer.catalogue_table.as_mut().unwrap().cited_row[0].quote = "c";
     assert!(!offer.reconsiders_with_catalogue(&wrong_case, Some(&supported)));
 }

@@ -13,9 +13,9 @@ use std::{
 };
 
 type Scope = (Option<String>, String);
-type Scopes = BTreeMap<Scope, String>;
+pub(super) type Scopes = BTreeMap<Scope, String>;
 
-const AMIP: &[(&str, &str, &str)] = &[
+pub(super) const AMIP: &[(&str, &str, &str)] = &[
     ("F", "find", "amip-additions/find_acceptance.rs"),
     ("A", "a_interval", "amip-additions/a_interval_acceptance.rs"),
     (
@@ -37,7 +37,7 @@ const AMIP: &[(&str, &str, &str)] = &[
         "amip-polarization/indexed-polarization-acceptance.rs",
     ),
 ];
-const BMIP: &[&str] = &[
+pub(super) const BMIP: &[&str] = &[
     "bmip-request-acceptance",
     "bmip-request-codec-acceptance",
     "bmip-empty-request-acceptance",
@@ -88,22 +88,35 @@ fn scopes(directory: &Path) -> Result<Scopes> {
     Ok(result)
 }
 
-fn saved_scope_hashes(directory: &Path) -> Result<BTreeMap<String, Scope>> {
+pub(super) fn saved_scope_files(directory: &Path) -> Result<Vec<(Scope, String)>> {
     let report = read(&directory.join("manifest.json"))?;
-    let mut hashes = BTreeMap::new();
+    let mut files = Vec::new();
     for (selector, scopes) in entries(&report["messages"])
         .map(|(_, row)| (&row["wire_selector"], &row["scopes"]))
         .chain([(&Value::Null, &report["shared_transport_scopes"])])
     {
         for (kind, item) in entries(scopes).filter(|(_, item)| !item["artifact"].is_null()) {
-            let hash = sha(&directory.join(text(&item["artifact"]["file"])?))?;
-            hashes.insert(hash, (self::selector(selector)?, kind.clone()));
+            files.push((
+                (self::selector(selector)?, kind.clone()),
+                text(&item["artifact"]["file"])?.to_owned(),
+            ));
         }
     }
-    Ok(hashes)
+    Ok(files)
 }
 
-fn module<'a>(scopes: &'a Scopes, selector: Option<&str>, kind: &str) -> Result<&'a str> {
+fn saved_scope_hashes(directory: &Path) -> Result<BTreeMap<String, Scope>> {
+    saved_scope_files(directory)?
+        .into_iter()
+        .map(|(scope, file)| Ok((sha(&directory.join(file))?, scope)))
+        .collect()
+}
+
+pub(super) fn module<'a>(
+    scopes: &'a Scopes,
+    selector: Option<&str>,
+    kind: &str,
+) -> Result<&'a str> {
     scopes
         .get(&(selector.map(str::to_owned), kind.into()))
         .map(String::as_str)

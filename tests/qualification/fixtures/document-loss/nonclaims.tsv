@@ -1,0 +1,12 @@
+# owner | field or scope | issue | disposition | reviewed source extent | reason
+G|cacheStartBeam|default|silent in reviewed field definition|71995..72341|A fixed supplied value does not assign an omission value.
+y|getConfigP|minimum|unestablished|126667..128172|The options and sample exchange do not print the getConfigB minimum.
+y|getExtAntStatus|getConfigB minimum|inapplicable|128270..128915|Optional vendor observations use separate response authority.
+y|getExtTransceiverStatus|getConfigB minimum|inapplicable|128270..128915|Optional vendor observations use separate response authority.
+y|sigCarriersEnable|owner|uncertain|129102..129457|A separate instruction follows the response example in the same grid.
+w|#3|unconditional presence|unestablished|121807..121957|The clause states an applicability condition.
+0|selector|canonical spelling|conflict|79407..79766|Printed digit and prose letter disagree.
+I|@|one cardinality for all uses|conflict|74423..74956|Identification and empty solicitation require separate cases.
+R|#24|positional binding|inapplicable|83120..83326|The subsection supplies keyed offsets.
+c|figure|depicted coordinates|unexamined media|92566..106422|An embedded image supplies visual information.
+shared|cover|visual content|excluded from protocol semantics|0..47560|The first source line is the cover image.

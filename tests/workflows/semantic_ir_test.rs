@@ -282,3 +282,163 @@ fn conflicting_catalogue_name_is_projected_as_source_candidate() {
         edge.from == candidate.id && edge.to == format!("evidence:0:{}", source.len())
     }));
 }
+
+#[test]
+fn field_property_report_preserves_runtime_binding_and_conditional_scope() {
+    use crate::workflows::message_semantics::{
+        Binding, Fact, FieldProperty, Finding, IndexDomain, Literal, Otherwise, PacketHeaderField,
+        PayloadDirection, PayloadVariant, Predicate, Presence, ValueType, VariantSelector,
+    };
+    let mut ir = structural_fixture();
+    let entity = "example".to_string();
+    let owner = message_formalization::subject(&entity);
+    let response = message_formalization::subject_for(&entity, PayloadDirection::Response);
+    let projection = serde_json::from_value(serde_json::json!({
+        "declarations":[], "assertions":[], "relationships":[],
+        "candidates":[], "identity":"unresolved", "wire_discriminator":null
+    }))
+    .unwrap();
+    ir.message_index = Some(BTreeMap::from([(entity, projection)]));
+    let fact = |fact| Record {
+        finding: Finding::ModelSupported { fact },
+        evidence: ["definition".into()].into(),
+        requires: BTreeSet::new(),
+    };
+    let binding = Binding::Key {
+        name: "rate".into(),
+        separator: "=".into(),
+    };
+    let modes = "modes".to_string();
+    let when = Predicate::ParameterEquals {
+        parameter: modes.clone(),
+        value: Literal::Text("high".into()),
+    };
+    let record = |id: &str| format!("{owner}:{id}");
+    ir.message_semantics.extend([
+        (
+            record("rate"),
+            fact(Fact::Parameter {
+                message: owner.clone(),
+                binding: binding.clone(),
+                value: ValueType::LogicalInteger {},
+                unit: None,
+                default: None,
+                presence: Presence::Conditional {
+                    when,
+                    otherwise: Otherwise::Forbidden,
+                },
+            }),
+        ),
+        (
+            record("part"),
+            fact(Fact::DocumentedFieldProperty {
+                message: owner.clone(),
+                binding,
+                property: FieldProperty::Unit {
+                    unit: "kilograms".into(),
+                },
+                when: None,
+            }),
+        ),
+        (
+            record("indexed"),
+            fact(Fact::Parameter {
+                message: owner.clone(),
+                binding: Binding::IndexedKey {
+                    prefix: "sensor".into(),
+                    separator: "=".into(),
+                    domain: IndexDomain {
+                        minimum: 2,
+                        maximum: None,
+                    },
+                },
+                value: ValueType::LogicalDecimal {},
+                unit: None,
+                default: None,
+                presence: Presence::Optional {},
+            }),
+        ),
+        (
+            "response".to_string(),
+            fact(Fact::Parameter {
+                message: response,
+                binding: Binding::Payload {},
+                value: ValueType::LogicalText {},
+                unit: None,
+                default: None,
+                presence: Presence::Required {},
+            }),
+        ),
+        (
+            record("shape"),
+            fact(Fact::PayloadContract {
+                message: owner.clone(),
+                parameters: [record("rate")].into(),
+                cardinality: "arity".into(),
+            }),
+        ),
+        (
+            record("choices"),
+            fact(Fact::PayloadAlternatives {
+                message: owner,
+                complete: false,
+                variants: vec![PayloadVariant {
+                    id: "high".into(),
+                    selector: VariantSelector::Value {
+                        parameter: modes,
+                        equals: Literal::Text("high".into()),
+                    },
+                    contract: Some("message_semantic:example:shape".into()),
+                    evidence: ["branch".into()].into(),
+                }],
+            }),
+        ),
+        (
+            "header".to_string(),
+            fact(Fact::PacketHeader {
+                payload_encoding: "binary".into(),
+                table: "header".into(),
+                byte_count: 1,
+                fields: vec![PacketHeaderField {
+                    label: "kind".into(),
+                    byte_offset: 0,
+                    low_bit: 0,
+                    width: 4,
+                    evidence: "field".into(),
+                }],
+            }),
+        ),
+    ]);
+    let result = field_property_report::report(&ir);
+    assert_eq!(result["distinct_typed_bindings"], 3);
+    assert_eq!(result["structured_fields"][0]["coordinate"]["width"], 4);
+    let entries = result["owners"]["example"]["subjects"][0]["bindings"]
+        .as_array()
+        .unwrap();
+    let rate = entries
+        .iter()
+        .find(|v| v["binding"]["name"] == "rate")
+        .unwrap();
+    let observations = rate["observations"].as_array().unwrap();
+    assert_eq!(observations.len(), 2);
+    let existing = observations
+        .iter()
+        .find(|v| v["strategy"] == "existing_parameter_review")
+        .unwrap();
+    assert_eq!(
+        existing["supported"]["presence"]["value"]["kind"],
+        "conditional"
+    );
+    assert_eq!(
+        existing["supported"]["presence"]["value"]["otherwise"],
+        "forbidden"
+    );
+    assert_eq!(
+        existing["branch_scopes"][0]["selector"]["equals"]["value"],
+        "high"
+    );
+    assert_eq!(
+        result["owners"]["example"]["subjects"][1]["bindings"][0]["binding"]["kind"],
+        "payload"
+    );
+}

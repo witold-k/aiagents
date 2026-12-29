@@ -23,6 +23,7 @@ pub struct Turn {
     pub reply_id: Value,
     pub model: String,
     pub instruction: String,
+    pub context: String,
     pub usage: Value,
     pub passages: Vec<String>,
 }
@@ -67,6 +68,7 @@ impl Archive {
                 instruction: content.lines().next().unwrap_or_default().into(),
                 usage: response["usage"].clone(),
                 passages: source_passages(&content),
+                context: content,
             };
             let number = turn.parse()?;
             if turns.insert(number, info).is_some() {

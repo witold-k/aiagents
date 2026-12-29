@@ -1,0 +1,85 @@
+{
+  "after_manifest": "ee92956282949f095baf75522f221b5758866c19407482d505e348a33d3588f7",
+  "before_manifest": "aab1bace70f4899608a38d38095a22b4292afe5d5f828778c136e88eb625221b",
+  "changed_properties": [
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [
+            [
+              "message_semantic:entity:106731:statusCode",
+              "enumerated:0,65535"
+            ]
+          ],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:106731:source_integer_interval:statusCode"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained with competing typed value"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [
+            [
+              "message_semantic:entity:106731:statusCode",
+              "enumerated:0,65535"
+            ]
+          ],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "typed value differs at cited occurrence"
+      },
+      "property": 308
+    }
+  ],
+  "changed_records_by_owner": {
+    "g": [
+      {
+        "id": "message_semantic:entity:106731:source_integer_interval:statusCode",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact_sha256": "42f08b3f60ebbc112b97cd5edfda652efd897e1f4b9d88f5695b5f8e98006050",
+          "kind": "documented_integer_interval",
+          "matched_reference_properties": [
+            308
+          ],
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        },
+        "old": null
+      }
+    ]
+  },
+  "changed_verified_artifacts": [],
+  "outcome_transitions": {
+    "branch-specific interpretation unresolved -> branch-specific interpretation unresolved": 2,
+    "broad context to owner-specific claim unresolved -> broad context to owner-specific claim unresolved": 56,
+    "catalogue owner missing -> catalogue owner missing": 224,
+    "matching facet in denied field; review to typed IR -> matching facet in denied field; review to typed IR": 38,
+    "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 44,
+    "matching typed value without this witness -> matching typed value without this witness": 1,
+    "owner context to typed IR unresolved -> owner context to typed IR unresolved": 64,
+    "property requires independent interpretation -> property requires independent interpretation": 121,
+    "proposed binding to typed IR unresolved -> proposed binding to typed IR unresolved": 23,
+    "retained in typed master -> retained in typed master": 173,
+    "source to typed IR unresolved -> source to typed IR unresolved": 9,
+    "typed value differs at cited occurrence -> retained with competing typed value": 1
+  },
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

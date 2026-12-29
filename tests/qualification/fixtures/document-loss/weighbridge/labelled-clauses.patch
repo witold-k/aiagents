@@ -1,0 +1,14 @@
+--- a/weighbridge.md
++++ b/weighbridge.md
+@@ -18,9 +18,9 @@
+ <table><tr><th>Message type</th><th>Message description</th><th>Number of parameters</th><th>Parameters</th></tr>
+ <tr><td>ACK</td><td>Acknowledge the tare request.</td><td>0</td><td>None.</td></tr>
+ <tr><td>READ</td><td>Return the requested reading in response to POLL. The response selector names the measurement.</td><td>1 minimum</td><td>kind=load or kind=service</td></tr>
+-<tr><td></td><td>When the console requests mode=load the scale must report gross mass in kilograms.</td><td></td><td>gross=decimal</td></tr>
++<tr><td></td><td>Load response. When the console requests mode=load the scale must report gross mass in kilograms.</td><td></td><td>gross=decimal</td></tr>
+ <tr><td></td><td>Worked exchange: READ kind=load gross=147.5</td><td></td><td></td></tr>
+-<tr><td></td><td>When the console requests mode=service the scale may report service observations. The technician chooses the keys.</td><td></td><td></td></tr>
++<tr><td></td><td>Service response. When the console requests mode=service the scale may report service observations. The technician chooses the keys.</td><td></td><td></td></tr>
+ <tr><td></td><td>Maintenance note. The inspector records a paper ticket at the gate.</td><td></td><td>ticket=integer</td></tr>
+ <tr><td>CHECK</td><td>Report calibration offset. Negative and positive interior values are valid.</td><td>1</td><td>offset=&lt;integer -4 to 7&gt;</td></tr>
+ <tr><td>SPARE</td><td>Reserved for future use.</td><td></td><td></td></tr></table>

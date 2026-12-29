@@ -1,0 +1,5 @@
+0..277|framing|Transmitted message names, separators and line endings.
+277..690|console declarations|Exact command occurrences and a reservation.
+690..1161|dictionary|Payload fields and their distinct roles.
+1161..1585|counter declarations|Exact response occurrence and counted field.
+1585..1651|example|Illustrative exchange.

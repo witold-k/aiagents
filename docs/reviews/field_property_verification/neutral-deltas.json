@@ -1,0 +1,866 @@
+{
+  "thermal_gauge": {
+    "after_manifest": "0c1b8be1af3d3fd690c9276eba77ab612baae629b741d4ec981a129d3e77a5d5",
+    "before_manifest": "08ae124fdfccc50548e9f1327fa462afaca2df847df09c8f36811d7b4db6c965",
+    "changed_properties": [
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 12
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:range"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 13
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:type"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 14
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 18
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:type"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 19
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:unit"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 20
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 21
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:type"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 22
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:unit"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "owner context to typed IR unresolved"
+        },
+        "property": 23
+      }
+    ],
+    "changed_records_by_owner": {
+      "MODE": [
+        {
+          "id": "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "depth",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:1054:1082",
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:870:874",
+              "evidence:957:966",
+              "evidence:975:1083",
+              "evidence:995:1045"
+            ],
+            "fact_sha256": "de8a695be37f8a24afdf4d3724eafc867b5df955c6a711f8d535e9ee79b1edea",
+            "kind": "documented_field_property",
+            "matched_reference_properties": null,
+            "requires": [
+              "message_semantic:entity:870",
+              "message_semantic:entity:870:operative"
+            ],
+            "source_checked_property": {
+              "kind": "binding"
+            },
+            "source_condition": "evidence:995:1045"
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:870:source_field_property:925c4a98398fbd82:range",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "depth",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:1054:1082",
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:870:874",
+              "evidence:957:966",
+              "evidence:975:1083",
+              "evidence:995:1045"
+            ],
+            "fact_sha256": "95c002e41e2f4e9bceaed2609b967841b000f96de6228562a71c0d11599f3d22",
+            "kind": "documented_field_property",
+            "matched_reference_properties": null,
+            "requires": [
+              "message_semantic:entity:870",
+              "message_semantic:entity:870:operative",
+              "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding"
+            ],
+            "source_checked_property": {
+              "kind": "integer_interval",
+              "maximum": 5,
+              "minimum": 1
+            },
+            "source_condition": "evidence:995:1045"
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:870:source_field_property:925c4a98398fbd82:type",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "depth",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:1054:1082",
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:870:874",
+              "evidence:957:966",
+              "evidence:975:1083",
+              "evidence:995:1045"
+            ],
+            "fact_sha256": "203e33301c3be60ded39805488f39ed407de81c62b8c6faaee72f37a633ed108",
+            "kind": "documented_field_property",
+            "matched_reference_properties": null,
+            "requires": [
+              "message_semantic:entity:870",
+              "message_semantic:entity:870:operative",
+              "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding"
+            ],
+            "source_checked_property": {
+              "kind": "primitive_type",
+              "value": "integer"
+            },
+            "source_condition": "evidence:995:1045"
+          },
+          "old": null
+        }
+      ],
+      "SET": [
+        {
+          "id": "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "offset",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:764:767",
+              "evidence:811:812",
+              "evidence:821:851"
+            ],
+            "fact_sha256": "225c9a8c461c52b4c159a4a1b8070b2fbafead60167f622fed316eb618d6cb1a",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              12
+            ],
+            "requires": [
+              "message_semantic:entity:764",
+              "message_semantic:entity:764:operative"
+            ],
+            "source_checked_property": {
+              "kind": "binding"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:range",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "offset",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:764:767",
+              "evidence:811:812",
+              "evidence:821:851"
+            ],
+            "fact_sha256": "65761dc827014cd5afbda824757e6bb8c9edbba2ba7e2ccefd09a9107ecb893d",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              13
+            ],
+            "requires": [
+              "message_semantic:entity:764",
+              "message_semantic:entity:764:operative",
+              "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding"
+            ],
+            "source_checked_property": {
+              "kind": "integer_interval",
+              "maximum": 7,
+              "minimum": -4
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:type",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "kind": "key",
+              "name": "offset",
+              "separator": "="
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:764:767",
+              "evidence:811:812",
+              "evidence:821:851"
+            ],
+            "fact_sha256": "3ed720585208d570a52b85e6d75952cb2f998a5ad3f69162dca9b677a8f4f0ea",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              14
+            ],
+            "requires": [
+              "message_semantic:entity:764",
+              "message_semantic:entity:764:operative",
+              "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding"
+            ],
+            "source_checked_property": {
+              "kind": "primitive_type",
+              "value": "integer"
+            }
+          },
+          "old": null
+        }
+      ],
+      "TRIM": [
+        {
+          "id": "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:634:662"
+            ],
+            "fact_sha256": "dde64524c15274ebfa69d7cc9eb133ae47a576cafeff69a0fe180c827c10733a",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              21
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative"
+            ],
+            "source_checked_property": {
+              "kind": "binding"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:type",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:634:662"
+            ],
+            "fact_sha256": "c1656da393f909b4e0c62071ac7e5bfe8e21d9b08b67b0c234e484da024e4a37",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              22
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative",
+              "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "source_checked_property": {
+              "kind": "primitive_type",
+              "value": "decimal"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:unit",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:634:662"
+            ],
+            "fact_sha256": "becf8c2c164ed6a1ec19e5faf7f0efdc884338124d28adc4806510417b251011",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              23
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative",
+              "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "source_checked_property": {
+              "kind": "unit",
+              "unit": "amps"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 0,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:584:633"
+            ],
+            "fact_sha256": "2eec111dca397895f1dd27471710e1bdbcb081c400cd71fe80bbe46f28cd5712",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              18
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative"
+            ],
+            "source_checked_property": {
+              "kind": "binding"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:type",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 0,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:584:633"
+            ],
+            "fact_sha256": "2925034d8cca77cd278f2974c138d24615f13b0f8815b5da51f406f22c47decb",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              19
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative",
+              "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding"
+            ],
+            "source_checked_property": {
+              "kind": "primitive_type",
+              "value": "decimal"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:unit",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 0,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:341:356",
+              "evidence:365:389",
+              "evidence:491:495",
+              "evidence:574:575",
+              "evidence:584:633"
+            ],
+            "fact_sha256": "7c80f67724c2eca2cc665bf45a4fa86b0e4c4de0ba9c4f1c177ad176b417b575",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              20
+            ],
+            "requires": [
+              "message_semantic:entity:491",
+              "message_semantic:entity:491:operative",
+              "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding"
+            ],
+            "source_checked_property": {
+              "kind": "unit",
+              "unit": "volts"
+            }
+          },
+          "old": null
+        }
+      ]
+    },
+    "changed_verified_artifacts": [],
+    "outcome_transitions": {
+      "broad context to owner-specific claim unresolved -> broad context to owner-specific claim unresolved": 2,
+      "matching proposed facet to typed IR unresolved -> retained in typed master": 3,
+      "owner context to typed IR unresolved -> owner context to typed IR unresolved": 11,
+      "owner context to typed IR unresolved -> retained in typed master": 6,
+      "retained in typed master -> retained in typed master": 13,
+      "source to typed IR unresolved -> source to typed IR unresolved": 1
+    },
+    "reference_sha256": "df1bbeb1dcbaf93e779b45798bbd8fb8218a7093e1b57d364aa938b5bc1ea0d5",
+    "source_sha256": "934e3ec0bda0f3a22d4d3bea729f37928ca99e735d0082cf8506a771f74e427d"
+  },
+  "inventory": {
+    "after_manifest": "606e13487f9e280223c0bf0d4ea48175fbdce8210f5a5247fe7b53b5694b7c04",
+    "before_manifest": "8730534ab36846381666a01a2b928e7555c0d955858a224d76a648135aa3c849",
+    "changed_properties": [
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 18
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:type"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 19
+      },
+      {
+        "after": {
+          "component_equal": true,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [
+              "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:unit"
+            ],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "retained in typed master"
+        },
+        "before": {
+          "component_equal": null,
+          "master": {
+            "different": [],
+            "other_owner": [],
+            "supported": [],
+            "unscoped": [],
+            "unwitnessed": []
+          },
+          "outcome": "matching proposed facet to typed IR unresolved"
+        },
+        "property": 20
+      }
+    ],
+    "changed_records_by_owner": {
+      "TOTAL": [
+        {
+          "id": "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:682:688",
+              "evidence:697:704",
+              "evidence:723:728",
+              "evidence:804:805",
+              "evidence:870:897"
+            ],
+            "fact_sha256": "d455f373cca008397b017f5fc0e34a6eeaa6064675702fa159171f427bc6cd6d",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              18
+            ],
+            "requires": [
+              "message_semantic:entity:723",
+              "message_semantic:entity:723:operative"
+            ],
+            "source_checked_property": {
+              "kind": "binding"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:type",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:682:688",
+              "evidence:697:704",
+              "evidence:723:728",
+              "evidence:804:805",
+              "evidence:870:897"
+            ],
+            "fact_sha256": "197fc7eb88edf69216142be6f54c7760de7b65f5cdc3018454353acbea5072cc",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              19
+            ],
+            "requires": [
+              "message_semantic:entity:723",
+              "message_semantic:entity:723:operative",
+              "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "source_checked_property": {
+              "kind": "primitive_type",
+              "value": "decimal"
+            }
+          },
+          "old": null
+        },
+        {
+          "id": "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:unit",
+          "new": {
+            "assurance": "structural",
+            "binding": {
+              "index": 1,
+              "kind": "position"
+            },
+            "evidence": [
+              "evidence:682:688",
+              "evidence:697:704",
+              "evidence:723:728",
+              "evidence:804:805",
+              "evidence:870:897"
+            ],
+            "fact_sha256": "75e724258b7e4eebc30540d95ec1d03244066b301ff38efeb50078c7198d4d3f",
+            "kind": "documented_field_property",
+            "matched_reference_properties": [
+              20
+            ],
+            "requires": [
+              "message_semantic:entity:723",
+              "message_semantic:entity:723:operative",
+              "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding"
+            ],
+            "source_checked_property": {
+              "kind": "unit",
+              "unit": "grams"
+            }
+          },
+          "old": null
+        }
+      ]
+    },
+    "changed_verified_artifacts": [],
+    "outcome_transitions": {
+      "matching proposed facet to typed IR unresolved -> retained in typed master": 3,
+      "owner context to typed IR unresolved -> owner context to typed IR unresolved": 8,
+      "retained in typed master -> retained in typed master": 12,
+      "retained with competing typed value -> retained with competing typed value": 1
+    },
+    "reference_sha256": "e8e1d2f200528e5492ec2d0a59381686d7a8c581dba27fde463c99096f9e88b8",
+    "source_sha256": "880f2cea6a2a331540c55e907947b5138b966232040b01468c4f7f3eff6ba59d"
+  },
+  "weighbridge": {
+    "after_manifest": "dc70c09ff6f7a0ac654db7e75e48f2eb12132c56f1609fc21356c8631873f865",
+    "before_manifest": "dc70c09ff6f7a0ac654db7e75e48f2eb12132c56f1609fc21356c8631873f865",
+    "changed_properties": [],
+    "changed_records_by_owner": {},
+    "changed_verified_artifacts": [],
+    "outcome_transitions": {
+      "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 4,
+      "owner context to typed IR unresolved -> owner context to typed IR unresolved": 11,
+      "property requires independent interpretation -> property requires independent interpretation": 2,
+      "retained in typed master -> retained in typed master": 15
+    },
+    "reference_sha256": "de5e5589c29352c3bc202c81d5cab3d0aaacb2b15d337d9e866a5061587f4e24",
+    "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+  }
+}

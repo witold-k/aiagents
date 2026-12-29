@@ -34,7 +34,9 @@ Of those 29 properties, seven were retained, six recovered, nine unresolved, fou
 
 The [portable history](../../tests/qualification/fixtures/semantic-field-conditions.tar.xz) contains original Markdown, exact historical and candidate requests and replies, a 24-request completed repeat, and a 226-request continuation after an interruption during the wide positional review. It includes a SHA-256 inventory and the candidate request-origin map. The history verifier checks every receipt hash and all 677 original candidate associations and 226 continuation associations. The fixture SHA-256 is `60bd74358d2f910d40a2103b32a54bd341d1e656a66bc773e3914277c45571c0`.
 
-```bash
+The block records the original archived procedure. Use `aifix_qualify field-conditions` for current Rust qualification of the portable fixture, including replay, interruption and published output checks. See the [Rust qualification guide](rust_qualification.md).
+
+```text
 (
 set -eu
 mkdir -p target
@@ -57,9 +59,9 @@ python3 -B tests/qualification/semantic_field_history.py "$out/fresh" "$out/cand
 )
 ```
 
-Run the block from this repository with the pinned Rust dependencies available in the local Cargo cache. Revision `9bdbdd8` contains the final qualification tools, the portable fixture and the same production sources as `c3625ea`. The archive excludes the repository's untracked Cargo lock. The recipe restores the packaged lock inside its own checkout and leaves the results under `target/field-reproduction-*/replay`. The fixture's `build/profile.json` identifies the compiler and dependencies.
+Revision `9bdbdd8` contains the tools used in that archived run, the portable fixture and the same production sources as `c3625ea`. The archive excludes the repository's untracked Cargo lock. The original recipe restored the packaged lock inside its own checkout and left the results under `target/field-reproduction-*/replay`. The fixture's `build/profile.json` identifies the compiler and dependencies.
 
-To reconstruct the control independently, use the pre-field release from commit `5e53724` with the same fresh command and `"$out/control"`, ending at 679. Pass both run directories to the \`field-conditions\` command in \`aifix_qualify\`. Earlier master collections keep their historical publication. Rebuilding an older raw IR can add facts derived from its original evidence.
+The original control used the pre-field release from commit `5e53724` and receipt ordinals 1 through 679. Earlier master collections keep their historical publication. Rebuilding an older raw IR can add facts derived from its original evidence.
 
 ## Independent reproduction
 

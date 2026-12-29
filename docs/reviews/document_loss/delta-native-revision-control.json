@@ -1,0 +1,7395 @@
+{
+  "after_manifest": "3efb35a4c117f0a30d67d33bda4b407a8562acf2af0c7e231856ccd33456f160",
+  "before_manifest": "aab1bace70f4899608a38d38095a22b4292afe5d5f828778c136e88eb625221b",
+  "changed_properties": [
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 89
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 123
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:81733:single_response_on_omission:reportingInterval:entity:111839"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 180
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:110123:antennaSwRev"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 315
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 326
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:111839:operative"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 327
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 328
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 335
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 336
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 337
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 338
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 339
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 340
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 341
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 342
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 343
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 344
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 345
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 346
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 347
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 348
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 349
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 350
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 353
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 354
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "property": 355
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 482
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:119221:operative"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 483
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 484
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 485
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 486
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 487
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 488
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "source to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 489
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "source to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 490
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "source to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 491
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "source to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 492
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 493
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 508
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching facet in denied field; review to typed IR"
+      },
+      "property": 510
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "property": 511
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "proposed binding to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "property": 514
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 544
+    },
+    {
+      "after": {
+        "component_equal": true,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [
+            "message_semantic:entity:123964:operative"
+          ],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "retained in typed master"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 545
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [
+            [
+              "message_semantic:entity:123964:cardinality",
+              "0"
+            ]
+          ],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "typed value differs at cited occurrence"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 546
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 547
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "matching proposed facet to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 548
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 549
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 550
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 551
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 552
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 553
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 554
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 555
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 556
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 557
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 558
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 559
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 560
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 561
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 562
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 563
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 564
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 565
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "owner context to typed IR unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 566
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 567
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 568
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 569
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 570
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 571
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 572
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 573
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 574
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 575
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 576
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 577
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 578
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 579
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 580
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 581
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 582
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 583
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 584
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 585
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 586
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 587
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 588
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 589
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 590
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 591
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 592
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 593
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 594
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 595
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 596
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 597
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 598
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 599
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 600
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 601
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 602
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 603
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 604
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 605
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 606
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 607
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 608
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 609
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 610
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 611
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 612
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 613
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 614
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 615
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 616
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 617
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 618
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 619
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 620
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 621
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 622
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 623
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 624
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 625
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 626
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 627
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 628
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 629
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 630
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 631
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 632
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 633
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 634
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 635
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 636
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 637
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 638
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 639
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 640
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 641
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 642
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 643
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 644
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 645
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 646
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 647
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 648
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 649
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 650
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 651
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 652
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 653
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 654
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 655
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 656
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 657
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 658
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 659
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 660
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 661
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 662
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 663
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 664
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 665
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 666
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 667
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 668
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 669
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 670
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 671
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 672
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 673
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 674
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 675
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 676
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 677
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 678
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 679
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 680
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 681
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 682
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 683
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 684
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 685
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 686
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 687
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 688
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 689
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 690
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 691
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 692
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 693
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "broad context to owner-specific claim unresolved"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 694
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 695
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 696
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 697
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 698
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 699
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 700
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 701
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 702
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 703
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 704
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 705
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 706
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 707
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 708
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 709
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 710
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 711
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 712
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 713
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 714
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 715
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 716
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 717
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 718
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 719
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 720
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 721
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 722
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 723
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 724
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 725
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 726
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 727
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 728
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 729
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 730
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 731
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 732
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 733
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 734
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 735
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 736
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 737
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 738
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 739
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 740
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 741
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 742
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 743
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 744
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 745
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 746
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 747
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 748
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 749
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 750
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 751
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 752
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 753
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 754
+    },
+    {
+      "after": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "property requires independent interpretation"
+      },
+      "before": {
+        "component_equal": null,
+        "master": {
+          "different": [],
+          "other_owner": [],
+          "supported": [],
+          "unscoped": [],
+          "unwitnessed": []
+        },
+        "outcome": "catalogue owner missing"
+      },
+      "property": 755
+    }
+  ],
+  "changed_records_by_owner": {
+    "K": [
+      {
+        "id": "message_semantic:entity:75841:text_wire_use",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:64164:65920",
+            "evidence:67318:67350",
+            "evidence:67405:67409",
+            "evidence:67679:67680",
+            "evidence:75833:76098",
+            "evidence:75841:75842"
+          ],
+          "fact_sha256": "8ff87136a3c70c42d212851fd6c82e66e927e7aafc2bfc16eec679a37ddecf5d",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        },
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:64164:65920",
+            "evidence:67405:67409",
+            "evidence:75833:76098",
+            "evidence:75841:75842"
+          ],
+          "fact_sha256": "8ff87136a3c70c42d212851fd6c82e66e927e7aafc2bfc16eec679a37ddecf5d",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:75841",
+            "message_semantic:entity:75841:operative"
+          ]
+        }
+      }
+    ],
+    "R": [
+      {
+        "id": "message_semantic:entity:81733:relationship:controls_period_of:entity:111839",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084",
+            "evidence:111843:113896",
+            "evidence:81712:82163",
+            "evidence:82826:82844"
+          ],
+          "fact_sha256": "1594b0d83ac20d91deb32b85d4060fdc0140293ba4d87d3411b96da3ea15b445",
+          "kind": "relationship",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:111839",
+            "message_semantic:entity:111839:operative",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:81733:single_response_on_omission:reportingInterval:entity:111839",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084",
+            "evidence:111843:113896",
+            "evidence:81712:82163",
+            "evidence:81743:82125",
+            "evidence:82826:82844",
+            "evidence:82862:83092"
+          ],
+          "fact_sha256": "ec0d54c5bcb51de204d4e14ac7fe39d30132470406c77ea60b751b682adf4794",
+          "kind": "single_response_on_omission",
+          "matched_reference_properties": [
+            180
+          ],
+          "requires": [
+            "message_semantic:entity:111839",
+            "message_semantic:entity:111839:operative",
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative",
+            "message_semantic:entity:81733:relationship:controls_period_of:entity:111839"
+          ]
+        },
+        "old": null
+      }
+    ],
+    "i": [
+      {
+        "id": "message_semantic:entity:110123:antennaSwRev",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "kind": "key",
+            "name": "antennaSwRev",
+            "separator": "="
+          },
+          "evidence": [
+            "evidence:111018:111047",
+            "evidence:111065:111078"
+          ],
+          "fact_sha256": "1466ccb9ade10d92c5b8781615f4eb825c39ff512d36866a52d690533079e553",
+          "kind": "parameter",
+          "matched_reference_properties": [
+            315
+          ],
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:110123:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:110742:110753",
+            "evidence:111096:111194"
+          ],
+          "fact_sha256": "c48355c86013f4efabd6d71b9ab9e98d69adf6fb3ef09f08ffddb8da861711dc",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:110123"
+          ]
+        },
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:110742:110753",
+            "evidence:111065:111078",
+            "evidence:111096:111194"
+          ],
+          "fact_sha256": "e3893f26cc83d5e6f99543540e6ff3dcf9e78a6db361cfcb2cb20d7705b9cfd0",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:110123"
+          ]
+        }
+      }
+    ],
+    "q": [
+      {
+        "id": "message_semantic:entity:111839:authority_issue",
+        "new": null,
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:111843"
+          ],
+          "fact_sha256": "e230736d43e03b1506fea82fafcb5348f780bd61a5c005da47119c529c19e6e6",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:111839"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:111839:behavior_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:111839"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:111839:operative",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084"
+          ],
+          "fact_sha256": "7358408f2d7dcecca897da5eab650d29a1fbd7383372026928c8f1f9fb8d4987",
+          "kind": "operative_definition",
+          "matched_reference_properties": [
+            327
+          ],
+          "requires": [
+            "message_semantic:entity:111839"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:111839:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:111839"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:111839:text_wire_use",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:111691:111739",
+            "evidence:111743:111747",
+            "evidence:111837:114084",
+            "evidence:111839:111840",
+            "evidence:64164:65920"
+          ],
+          "fact_sha256": "9b8e937ab6d36d8bd0c5967d80f5132e4fb9a2abb63072157d8ff08c2600f8e1",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:111839",
+            "message_semantic:entity:111839:operative"
+          ]
+        },
+        "old": null
+      }
+    ],
+    "shared or unresolved": [
+      {
+        "id": "message_semantic:entity:111839",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:114084"
+          ],
+          "fact_sha256": "f0f6bd02d1e33a3c602f1f6a58f4611bd2dfc390843eac1c718199711affc332",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        },
+        "old": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:111837:111843"
+          ],
+          "fact_sha256": "f0f6bd02d1e33a3c602f1f6a58f4611bd2dfc390843eac1c718199711affc332",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        }
+      },
+      {
+        "id": "message_semantic:entity:119221",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:119201:119555"
+          ],
+          "fact_sha256": "edd85dde4e7123107712dde819494a279bead25359c4308c210e6d3fc6c06845",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "27f676803b3a11978b85c476e6a182f99e71c48cda213affccdff50a41163bca",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:159031",
+        "new": null,
+        "old": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:159029:159178"
+          ],
+          "fact_sha256": "c43c2745121fd6e0027096186db1d4134d47375c9b6cffaf4408d7521f22a7af",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:behavior_issue",
+        "new": null,
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:159029:159178"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:cardinality",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "083f882a8c9aeaa991e0a435de26d5a9d457bc3556d2582e880be44977c2ae03",
+          "kind": "cardinality",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:operative",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "351514a4f93649a19ed8621cd192afeb5786ea4e26ea2ce86db0b123532142b6",
+          "kind": "operative_definition",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:payload_contract",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "cb23ae2ddd485ba3f12764dcd0ceace14437b87d1871bbfabc41135209fc5d12",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:cardinality",
+            "message_semantic:entity:159031:operative",
+            "message_semantic:entity:159031:trkMD"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:text_wire_use",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:159029:159178",
+            "evidence:64164:65920",
+            "evidence:65920:67318"
+          ],
+          "fact_sha256": "b4feb78138f4bbd85f9850f9a0c152ebc5d5ee91c7cae6454f9105753c0ffa11",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159031:trkMD",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:158959:159514",
+            "evidence:159029:159178",
+            "evidence:159031:159036"
+          ],
+          "fact_sha256": "220940d0d033f0627d7fb34fd4a2507911485d8641c976fb03f695a5ebf0eba2",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159031",
+            "message_semantic:entity:159031:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180",
+        "new": null,
+        "old": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:159178:159514"
+          ],
+          "fact_sha256": "dd759c7b1c644e82faeaa895bd9065bf0fa7ea807193bbe0153cd02959c7fc6b",
+          "kind": "subject",
+          "matched_reference_properties": null,
+          "requires": null
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180:behavior_issue",
+        "new": null,
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:159178:159514"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159180"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180:operative",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:159178:159514",
+            "evidence:159180:159189",
+            "evidence:159270:159514"
+          ],
+          "fact_sha256": "2ee8f6ee9c3283107dd2597b18bea664e977f01ab1d0d03e75004499f8c3151b",
+          "kind": "operative_definition",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159180"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180:payload_issue",
+        "new": null,
+        "old": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:159178:159514"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159180"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180:text_wire_use",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:159178:159514",
+            "evidence:64164:65920",
+            "evidence:65920:67318"
+          ],
+          "fact_sha256": "dc5cd7e3b76d9ed01020be34795650eb627e8bdbe6375d2278831222381e6830",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:159180",
+            "message_semantic:entity:159180:operative"
+          ]
+        }
+      },
+      {
+        "id": "message_semantic:entity:159180:trkMD",
+        "new": null,
+        "old": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:157017:157048",
+            "evidence:157050:157093",
+            "evidence:157863:157906",
+            "evidence:158915:158958",
+            "evidence:158959:159514"
+          ],
+          "fact_sha256": "22b009f1f42e10bf2d03eee11f23f390c413f0a29de3ce10453b95cd6778982e",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:159180",
+            "message_semantic:entity:159180:operative"
+          ]
+        }
+      }
+    ],
+    "v": [
+      {
+        "id": "message_semantic:entity:119221:behavior_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:119201:119555"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:119221"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:119221:operative",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:119201:119555"
+          ],
+          "fact_sha256": "ca8f841d7e6a2dccbc8ef8116e8266fd4cd12448750f4fa27335d34a3c06f8ca",
+          "kind": "operative_definition",
+          "matched_reference_properties": [
+            483
+          ],
+          "requires": [
+            "message_semantic:entity:119221"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:119221:payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:119201:119555"
+          ],
+          "fact_sha256": "1eb035867ba52486b69a27c2d075abaac4f5ec1c90eac20873c6edf90516510b",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:119221"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:119221:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:120458:120463"
+          ],
+          "fact_sha256": "cd2a6af4fe7441b10c48f38291e180f813bbbff5c345e8a24841459da0f9cd70",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:119221"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:119221:text_wire_use",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:119108:119112",
+            "evidence:119201:119555",
+            "evidence:119221:119222",
+            "evidence:64164:65920"
+          ],
+          "fact_sha256": "f967438a1e74a8440771b6b5d89d2d906e14bfaf9f88486c6f5c2478c09c4e71",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:119221",
+            "message_semantic:entity:119221:operative"
+          ]
+        },
+        "old": null
+      }
+    ],
+    "y": [
+      {
+        "id": "message_semantic:entity:123964:behavior_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "a2d89a004b56ced26ebcaf91a86d27f7730f1d53b8cbc1d35dee84bf6238a731",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:cardinality",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "ffa01a7e224c0c028cd46da21899f18775d14696cebc7da78c596ec48533c769",
+          "kind": "cardinality",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:operative",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "1826266500b619be19883b97671b9ad7525272a6e80d172c289732b76f3d7dbe",
+          "kind": "operative_definition",
+          "matched_reference_properties": [
+            545
+          ],
+          "requires": [
+            "message_semantic:entity:123964"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:payload_contract",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "2a849fa2fdf4581650411be738b00eff71d06d2fa73a4e79379015f7ae606259",
+          "kind": "payload_contract",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:cardinality",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:replyTo"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:replyTo",
+        "new": {
+          "assurance": "model_supported",
+          "binding": {
+            "index": 0,
+            "kind": "position"
+          },
+          "evidence": [
+            "evidence:123944:124748"
+          ],
+          "fact_sha256": "afa848837a869f86a21f09bcd236fbab6ba6f35db1209db5f7f63070c0b312d5",
+          "kind": "parameter",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:source_cardinality_issue",
+        "new": {
+          "assurance": "conflicting",
+          "binding": null,
+          "evidence": [
+            "evidence:119141:119160",
+            "evidence:124617:124627",
+            "evidence:125344:125354",
+            "evidence:125483:125493",
+            "evidence:125622:125632",
+            "evidence:125761:125771",
+            "evidence:125900:125910"
+          ],
+          "fact_sha256": "ba3b5a7192c823a4b0219fb5558a283ca63a250086566b509de61cc58efb0355",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:source_frame_selector:126180",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748",
+            "evidence:123964:123965",
+            "evidence:124636:124738",
+            "evidence:124768:125335",
+            "evidence:126180:126324"
+          ],
+          "fact_sha256": "0b4f6f4099248cb45cc9e6836419edf64220f5618b13408341c381dffdf53753",
+          "kind": "documented_frame_selector",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:text_wire_use"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:source_minimum_frame_issue",
+        "new": {
+          "assurance": "conflicting",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748",
+            "evidence:123964:123965",
+            "evidence:124636:124738",
+            "evidence:124768:125335",
+            "evidence:126180:126324"
+          ],
+          "fact_sha256": "dd54a1fe40fb46c85285ad6dd59491f00e6a2930d2e61894d0b49110caa87663",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:cardinality",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:payload_contract",
+            "message_semantic:entity:123964:text_wire_use"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:source_payload_issue",
+        "new": {
+          "assurance": "unknown",
+          "binding": null,
+          "evidence": [
+            "evidence:123974:124608",
+            "evidence:124636:124738",
+            "evidence:125363:125465",
+            "evidence:125502:125604",
+            "evidence:125641:125743",
+            "evidence:125780:125882",
+            "evidence:125919:126021"
+          ],
+          "fact_sha256": "cc2d1c47099b9de40caf33dde0ce56a1c7de85dd876d0bd14a2a0e75ef8a8d98",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:source_selector_list_issue",
+        "new": {
+          "assurance": "conflicting",
+          "binding": null,
+          "evidence": [
+            "evidence:123944:124748",
+            "evidence:123964:123965",
+            "evidence:124636:124738",
+            "evidence:124768:125335",
+            "evidence:125344:125354",
+            "evidence:125363:125465",
+            "evidence:125483:125493",
+            "evidence:125502:125604",
+            "evidence:125622:125632",
+            "evidence:125641:125743",
+            "evidence:125761:125771",
+            "evidence:125780:125882",
+            "evidence:125900:125910",
+            "evidence:125919:126021"
+          ],
+          "fact_sha256": "f69dabb6a8a7069d81097dde41c4441685bc941705267c45d3fa81035deaaa8e",
+          "kind": null,
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:payload_contract",
+            "message_semantic:entity:123964:replyTo"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:supplemental:149197:149197",
+        "new": {
+          "assurance": "structural",
+          "binding": null,
+          "evidence": [
+            "evidence:123974:124608",
+            "evidence:149197:149534"
+          ],
+          "fact_sha256": "5c24a49fbc9b2cd76fff8f03f91638c45b8b82d9b0b8daeed6bbdb22f38e8418",
+          "kind": "asynchronous_send_permitted",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        "old": null
+      },
+      {
+        "id": "message_semantic:entity:123964:text_wire_use",
+        "new": {
+          "assurance": "model_supported",
+          "binding": null,
+          "evidence": [
+            "evidence:119108:119112",
+            "evidence:123944:124748",
+            "evidence:123964:123965",
+            "evidence:64164:65920"
+          ],
+          "fact_sha256": "5f900867a2857999bb20020ef10a39307d039f36d755153c85f847237d9632e3",
+          "kind": "text_wire_use",
+          "matched_reference_properties": null,
+          "requires": [
+            "message_semantic:document_text_wire",
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        "old": null
+      }
+    ]
+  },
+  "changed_verified_artifacts": [
+    {
+      "after": {
+        "source": "2d90382433f60226068c0dede8416aa0523c3ce0dd48598a4696b2dc7ee36ae6",
+        "test": "3cd45d02ca90c4b714cb5f8b74027066783670f6beccc7973ecabd536ad13d56"
+      },
+      "before": {
+        "source": "14802d4f5256e16f8a36c353c4e57a140c445cd2e1fc3faf53ec1e2f395763bb",
+        "test": "3cd45d02ca90c4b714cb5f8b74027066783670f6beccc7973ecabd536ad13d56"
+      },
+      "scope": "text_frame_codec",
+      "subject": "A@67506"
+    },
+    {
+      "after": {
+        "source": "516335efa820d131d7fc0bf08d0eca3430938497d892e736a4f6deaf92638150",
+        "test": "fcc6243c390598c0a901766904731aa793e623d0d36a25a02f20e57c856cecb6"
+      },
+      "before": {
+        "source": "1121c23b9b9c2c08e1afe16a0d6a9a04d8777c2329157f18b5374a3f9a06c7de",
+        "test": "fcc6243c390598c0a901766904731aa793e623d0d36a25a02f20e57c856cecb6"
+      },
+      "scope": "text_frame_codec",
+      "subject": "B@67679"
+    },
+    {
+      "after": {
+        "source": "e2196efca3a768e130d6b133a99851846a196fa81dcde54c641a7945cf9ad0de",
+        "test": "c7ec1ef75f457be0f50037a953d34c2490ebe67b5e4fe16d225f22af10f26bcb"
+      },
+      "before": {
+        "source": "20e56ccbe5bff268532d3307379153dffa470c2091b35c2453d2eeb4abc650ff",
+        "test": "c7ec1ef75f457be0f50037a953d34c2490ebe67b5e4fe16d225f22af10f26bcb"
+      },
+      "scope": "text_frame_codec",
+      "subject": "E@69913"
+    },
+    {
+      "after": {
+        "source": "7e961c42b23f891e06e614de4a1aa386d76ee5f4ee9460cf595e8250f2761d1c",
+        "test": "4b487df6e99ed9cefa03572bdccdd364ff5db0303a01b66b2e35fd7825d015c0"
+      },
+      "before": {
+        "source": "c6bb226fcc5565df7c963ca410900643b174cc6fbae44068440c6e8beed7bba1",
+        "test": "4b487df6e99ed9cefa03572bdccdd364ff5db0303a01b66b2e35fd7825d015c0"
+      },
+      "scope": "text_frame_codec",
+      "subject": "K@75841"
+    },
+    {
+      "after": {
+        "source": "210b95a631c58a0fea7d439cfd85de2b98d931d0effc3c113ef2b1a6d1ff488c",
+        "test": "73aed434c3ca28edb455449c86fa4fbc5cc65f90d9e83d393f9be35f51dce0e2"
+      },
+      "before": {
+        "source": "3af18a3577ecac34a9c54ba342aa0e8d3a373d36a52905c8b2681055fbda076f",
+        "test": "73aed434c3ca28edb455449c86fa4fbc5cc65f90d9e83d393f9be35f51dce0e2"
+      },
+      "scope": "text_frame_codec",
+      "subject": "S@83564"
+    },
+    {
+      "after": {
+        "source": "a739decd484a1d64747201a9f571a434e191e5c1c129d4719b0ed2a0602006cc",
+        "test": "2b040203bf547df3a5b74873f4142519e63f60edb8b7e1e093390831ad94dcb3"
+      },
+      "before": {
+        "source": "24fc15c0f7e446d84c44c5faf1ba414875ac8e8e343b829025402364b694d9d2",
+        "test": "2b040203bf547df3a5b74873f4142519e63f60edb8b7e1e093390831ad94dcb3"
+      },
+      "scope": "text_frame_codec",
+      "subject": "r@114705"
+    }
+  ],
+  "outcome_transitions": {
+    "branch-specific interpretation unresolved -> branch-specific interpretation unresolved": 2,
+    "broad context to owner-specific claim unresolved -> broad context to owner-specific claim unresolved": 33,
+    "broad context to owner-specific claim unresolved -> owner context to typed IR unresolved": 21,
+    "broad context to owner-specific claim unresolved -> retained in typed master": 2,
+    "catalogue owner missing -> broad context to owner-specific claim unresolved": 15,
+    "catalogue owner missing -> matching facet in denied field; review to typed IR": 1,
+    "catalogue owner missing -> matching proposed facet to typed IR unresolved": 2,
+    "catalogue owner missing -> owner context to typed IR unresolved": 14,
+    "catalogue owner missing -> property requires independent interpretation": 184,
+    "catalogue owner missing -> proposed binding to typed IR unresolved": 1,
+    "catalogue owner missing -> retained in typed master": 2,
+    "catalogue owner missing -> source to typed IR unresolved": 4,
+    "catalogue owner missing -> typed value differs at cited occurrence": 1,
+    "matching facet in denied field; review to typed IR -> matching facet in denied field; review to typed IR": 35,
+    "matching facet in denied field; review to typed IR -> matching proposed facet to typed IR unresolved": 1,
+    "matching facet in denied field; review to typed IR -> proposed binding to typed IR unresolved": 1,
+    "matching facet in denied field; review to typed IR -> retained in typed master": 1,
+    "matching proposed facet to typed IR unresolved -> matching facet in denied field; review to typed IR": 2,
+    "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 41,
+    "matching proposed facet to typed IR unresolved -> proposed binding to typed IR unresolved": 1,
+    "matching typed value without this witness -> matching typed value without this witness": 1,
+    "owner context to typed IR unresolved -> owner context to typed IR unresolved": 64,
+    "property requires independent interpretation -> property requires independent interpretation": 121,
+    "proposed binding to typed IR unresolved -> matching proposed facet to typed IR unresolved": 1,
+    "proposed binding to typed IR unresolved -> proposed binding to typed IR unresolved": 22,
+    "retained in typed master -> retained in typed master": 173,
+    "source to typed IR unresolved -> source to typed IR unresolved": 9,
+    "typed value differs at cited occurrence -> typed value differs at cited occurrence": 1
+  },
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

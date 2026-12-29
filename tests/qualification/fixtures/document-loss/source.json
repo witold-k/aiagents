@@ -1,0 +1,30 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "selector_width": 1, "branch_keys": ["replyTo","extCmd"],
+  "declaration_tables": [
+    [67390,"Modem to Antenna"], [91415,"Antenna to Modem"], [111741,"Antenna to Modem"],
+    [114135,"Antenna to Modem"], [114991,"Antenna to Modem"], [117872,"Antenna to Modem"], [119093,"Antenna to Modem"]
+  ],
+  "disputed": [79423],
+  "other_occurrences": [
+    [91327,91332,"d - f","reservation range","sender uncertain"],
+    [111675,111680,"j - p","reservation range","Antenna to Modem"],
+    [66520,66521,"0","grammar literal","unspecified"],
+    [79562,79563,"O","conflicting prose spelling","Modem to Antenna"]
+  ],
+  "dictionary_tables": [
+    [129665,"shared","antenna status","code definition"],[131862,"shared","antenna status","code definition"],
+    [156694,"y","getExtAntStatus","suggested metric"],[157094,"y","getExtAntStatus","suggested metric"],
+    [157907,"y","getExtAntStatus","suggested metric"],[158959,"y","getExtAntStatus","suggested metric"],
+    [159574,"y","getExtAntStatus","suggested metric"],[160849,"y","getExtAntStatus","suggested metric"],
+    [161784,"y","getExtTransceiverStatus","suggested metric"],[163541,"y","getExtTransceiverStatus","suggested metric"]
+  ],
+  "sections": [
+    [0,"cover and publisher information"],[50171,"revision history"],[52085,"contents"],[53360,"purpose and disclaimer"],
+    [63002,"introduction"],[63844,"chapter navigation"],[64164,"shared syntax and compatibility"],[65920,"wire grammar"],
+    [67318,"modem catalogue"],[91327,"displaced reservation"],[91343,"antenna catalogue"],[129540,"status registry"],
+    [132140,"transport"],[135506,"message behavior and timing"],[142400,"worked examples"],[149977,"compatibility"],
+    [154558,"response policy and examples"],[156554,"suggested antenna dictionary"],[161635,"suggested transceiver dictionary"],
+    [164965,"publisher contact"]
+  ]
+}

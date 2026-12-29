@@ -4,6 +4,7 @@
 //! Independently recover one operand from an owned, counted type column.
 
 use super::*;
+use crate::workflows::message_semantics::PrimitiveType;
 
 pub(in super::super) const EXTRACT: &str = r#"Read the marked count and ordered field column with the surrounding original definition. Extract only the indicated zero-based positional operand, if the sender's declaration actually establishes it. A count alone does not distinguish a named key from a position. Return {"id":"source_label","at":0,"type":"integer","values":[],"unit":null,"optional":false,"default":null,"evidence":[1]} using the actual position and original excerpt numbers. Use decimal, integer, text or enumeration, with all exact transmitted literals for a closed enumeration. Check any conditions, bounds, defaults, and the units of the value itself. Return null if absent, ambiguous, conditional, or subject to an unrepresentable restriction."#;
 pub(in super::super) const REVIEW: &str = r#"Independently verify just this outgoing positional field. Read the original field column in wire order and check its actual position, full value domain (including all exact enumeration values or range restrictions), unit, mandatory or optional presence, and effective default on omission. A descriptive label is not a wire value. Reject an ungrounded label, a mistaken index, a missing condition, or an incomplete domain. Other fields and exhaustive coverage are reviewed separately. Reply exactly {"entailed":true} or {"entailed":false}."#;
@@ -314,6 +315,80 @@ fn measurement_prefix(column: &str, count: usize) -> Vec<(&str, &str, FieldValue
             Some((clause, unit, pair[0].1))
         })
         .collect()
+}
+
+pub(in super::super) fn measured_position_properties(
+    column: &str,
+    count: usize,
+) -> Vec<(Range<usize>, &str, PrimitiveType)> {
+    let mut measurements: Vec<_> = measurement_prefix(column, count)
+        .into_iter()
+        .map(|(clause, unit, kind)| {
+            let start = clause.as_ptr().addr() - column.as_ptr().addr();
+            let value = match kind {
+                FieldValue::Integer => PrimitiveType::Integer,
+                _ => PrimitiveType::Decimal,
+            };
+            (start..start + clause.len(), unit, value)
+        })
+        .collect();
+    if let Some((previous, _, _)) = measurements.last()
+        && measurements.len() < count
+        && let Some(field) = following_measurement(column, previous.end)
+    {
+        measurements.push(field);
+    }
+    measurements
+}
+
+/// A terminal typed clause can independently label its own measurement even
+/// when the names or boundaries of later fields are unclear.
+fn following_measurement(
+    column: &str,
+    start: usize,
+) -> Option<(Range<usize>, &str, PrimitiveType)> {
+    let tail = column.get(start..)?.trim_start();
+    let start = column.len() - tail.len();
+    let (typed, rest) = tail.split_once(char::is_whitespace)?;
+    let value = match typed {
+        "float" | "decimal" => PrimitiveType::Decimal,
+        "int" | "integer" => PrimitiveType::Integer,
+        _ => return None,
+    };
+    let (label, measured) = rest.split_once(" in ")?;
+    let end = measured.find([',', '.']).unwrap_or(measured.len());
+    let unit = &measured[..end];
+    if label.trim().is_empty()
+        || label.contains([',', ';', '.', ':', '='])
+        || unit.is_empty()
+        || !unit.chars().all(char::is_alphabetic)
+    {
+        return None;
+    }
+    let qualification = measured[end..].trim_start_matches(',').split('.').next()?;
+    if label
+        .split_whitespace()
+        .chain(qualification.split(|c: char| !c.is_alphabetic()))
+        .any(|word| {
+            [
+                "or",
+                "if",
+                "when",
+                "optional",
+                "unless",
+                "except",
+                "only",
+                "example",
+                "alternatively",
+            ]
+            .iter()
+            .any(|cue| word.eq_ignore_ascii_case(cue))
+        })
+    {
+        return None;
+    }
+    let meaningful = tail.len() - measured.len() + end;
+    Some((start..start + meaningful, unit, value))
 }
 
 /// Keep the final operand when its ordinal omission clause and ordered
@@ -915,16 +990,52 @@ impl Offer<'_> {
                 if records.get(id) != Some(claim) {
                     return Err(format!("Accepted positional review differs from {id}"));
                 }
-            } else if records
+            } else if let Some(reason) = records
                 .values()
-                .any(|record| record.finding == claim.finding && record.evidence == claim.evidence)
+                .find_map(|record| self.denied_position_issue(record, claim, &task))
             {
-                return Err(format!(
-                    "Rejected positional proposal published for {subject} at {index}"
-                ));
+                return Err(format!("{reason} for {subject} at {index}"));
             }
         }
         Ok(())
+    }
+
+    // A negative receipt covers one proposal. Keep a later occurrence available
+    // for independent support, while applying the ordinary unit-witness rule to
+    // revised citations taken entirely from the already inspected source window.
+    fn denied_position_issue(
+        &self,
+        record: &Record,
+        claim: &Record,
+        task: &PositionTask,
+    ) -> Option<&'static str> {
+        if record.finding != claim.finding {
+            return None;
+        }
+        if record.evidence == claim.evidence {
+            return Some("Rejected positional proposal published");
+        }
+        if !record.evidence.is_subset(&task.scope) {
+            return None;
+        }
+        // Appending context already offered in the denied review is a revised
+        // proposal. A separate affirmative assessment can bind that revision.
+        if claim.evidence.is_subset(&record.evidence) {
+            return Some("Extended positional citations have no affirmative review");
+        }
+        let Some(Fact::Parameter {
+            unit: Some(unit), ..
+        }) = claim.finding.supported_fact()
+        else {
+            return None;
+        };
+        let unit_witnessed = record.evidence.iter().any(|id| {
+            self.excerpts
+                .get(id)
+                .and_then(|span| self.source.get(span.clone()))
+                .is_some_and(|quote| contains_token(quote, unit))
+        });
+        (!unit_witnessed).then_some("Revised positional citations lack a unit witness")
     }
 
     pub(in super::super) fn positional_field(

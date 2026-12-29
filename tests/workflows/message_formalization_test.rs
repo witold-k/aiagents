@@ -204,6 +204,61 @@ fn authority_review_uses_original_rowspan_grid_coordinates() {
 }
 
 #[test]
+fn continued_authority_recovery_uses_the_owned_catalogue_rows_and_keeps_payload_open() {
+    let source = concat!(
+        "# Controller catalogue\n\n<table>\n",
+        "<tr><th>Family</th><th>Wire label</th><th>Meaning</th></tr>\n",
+        "<tr><td>report</td><td rowspan=\"5\">Measure</td><td>Current reading</td></tr>\n",
+        "<tr><td></td><td>First condition</td></tr>\n",
+        "<tr><td></td><td>Second condition</td></tr>\n",
+        "<tr><td></td><td>Separate field</td></tr>\n",
+        "<tr><td></td><td>Normative operation</td></tr>\n",
+        "<tr><td>reserved</td><td>measure</td><td>Other owner</td></tr>\n",
+        "</table>\n",
+    );
+    let analysis = simplelexer::tablelexer::DocumentAnalysis::parse(source);
+    let layout = crate::workflows::chunked_transform::logical_rows::reconstruct(&analysis);
+    let (_, row) = analysis
+        .source_row_at(source.find("<tr><td>report").unwrap())
+        .unwrap();
+    let span = row.span.start..row.span.end;
+    let proof = evidence_id(&span);
+    let mut offer = Offer {
+        source,
+        excerpts: BTreeMap::from([(proof.clone(), span)]),
+        declaration_proof: BTreeSet::from([proof.clone()]),
+        occurrences: BTreeMap::from([(proof.clone(), BTreeSet::from([proof.clone()]))]),
+        names: BTreeSet::from(["Measure".into()]),
+        ..offer()
+    };
+    let prior = offer
+        .interpret_with_authority(true, None, |_, _| Ok::<_, ()>("2".into()))
+        .unwrap();
+    let rows = offer.authority_rows(&analysis, &layout);
+    assert!(rows[&proof].continued_catalogue_context.is_none());
+    offer.catalogue_proof.insert(proof.clone());
+    let rows = offer.authority_rows(&analysis, &layout);
+    let row = &rows[&proof];
+    assert!(!row.row_context.contains("Normative operation"));
+    let complete = row.continued_catalogue_context.as_ref().unwrap();
+    assert!(complete.contains("Normative operation"));
+    assert!(!complete.contains("Other owner"));
+    let (review, _) = offer.unresolved_declaration(&prior, &rows).unwrap();
+    assert!(
+        review
+            .records
+            .contains_key(&format!("{}:operative", offer.subject()))
+    );
+    assert!(
+        !review
+            .records
+            .contains_key(&format!("{}:payload_contract", offer.subject()))
+    );
+    offer.prior_authority_conflict = true;
+    assert!(offer.unresolved_declaration(&prior, &rows).is_none());
+}
+
+#[test]
 fn authority_refinement_restricts_review_to_the_bound_source_row() {
     let source = "# Motor commands\n\n| Id | Payload |\n| --- | --- |\n| S | one integer |\n| s | example |\n";
     let start = source.find("| S |").unwrap();
@@ -2106,6 +2161,68 @@ fn an_exact_fixed_value_yields_a_source_bound_repair_for_an_existing_key() {
 }
 
 #[test]
+fn focused_optional_constant_witnesses_keep_supplied_value_distinct_from_omission() {
+    let source = "Optional arguments\nretain=1\nIf this key is used, the value is always ‘1’.";
+    let header = 0.."Optional arguments".len();
+    let start = source.find("retain=1").unwrap();
+    let assignment = start..start + "retain=1".len();
+    let fixed = source.find("If this key").unwrap()..source.len();
+    let mut offer = Offer {
+        source,
+        excerpts: [header.clone(), assignment.clone(), fixed.clone()]
+            .into_iter()
+            .map(|span| (evidence_id(&span), span))
+            .collect(),
+        named_contexts: BTreeMap::from([(
+            "retain".into(),
+            message_catalogue::NamedContext {
+                optional_headers: std::iter::once(header.clone()).collect(),
+                ..Default::default()
+            },
+        )]),
+        fixed_values: BTreeMap::from([(
+            "retain".into(),
+            vec![message_catalogue::LiteralWitness {
+                value: Literal::Integer(1),
+                evidence: vec![assignment.clone(), fixed.clone()],
+            }],
+        )]),
+        ..offer()
+    };
+    let selection = offer.excerpts.keys().cloned().collect();
+    let field = offer.optional_constant_field("retain", &selection).unwrap();
+    assert!(field.optional && field.default.is_none());
+    assert_eq!(
+        field.values,
+        BTreeSet::from([Scalar::from(&Literal::Integer(1))])
+    );
+    let (context, _) = offer
+        .optional_constant_context("retain", &selection, "Scoped original")
+        .unwrap();
+    for witness in [header, assignment, fixed.clone()] {
+        assert!(context.contains(&source[witness]));
+    }
+    let other = "other";
+    assert!(
+        offer
+            .optional_constant_context(other, &selection, "")
+            .is_none()
+    );
+    offer.named_defaults.insert(
+        "retain".into(),
+        vec![message_catalogue::LiteralWitness {
+            value: Literal::Integer(2),
+            evidence: vec![fixed],
+        }],
+    );
+    assert!(
+        offer
+            .optional_constant_context("retain", &selection, "")
+            .is_none()
+    );
+}
+
+#[test]
 fn archived_other_table_reply_does_not_veto_independent_review_of_an_admitted_row() {
     const ORIGINAL: &str = include_str!("fixtures/archived-authority/continued-row.md");
     let reply: serde_json::Value = serde_json::from_str(include_str!(
@@ -2390,7 +2507,7 @@ fn the_text_key_is_not_a_one_value_enumeration() {
 
 #[test]
 fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
-    let source = "Sampler emits readings.\n3 (minimum)\nint count; decimal length in metres; decimal delay in seconds.\nDelay may be omitted when paused.\nDelay may be omitted when paused.\n";
+    let source = "Sampler emits readings.\n3 (minimum)\nint count; decimal length in metres; decimal delay in seconds.\nDelay may be omitted when paused.\nDelay may be omitted when paused.\nIn its third position the sender always supplies a decimal delay in seconds.\n";
     let parts: Vec<_> = source
         .split_inclusive('\n')
         .scan(0usize, |start, text| {
@@ -2400,7 +2517,11 @@ fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
         })
         .collect();
     let evidence: Vec<_> = parts.iter().map(evidence_id).collect();
-    let all: BTreeSet<_> = evidence[..4].iter().cloned().collect();
+    let all: BTreeSet<_> = evidence[..4]
+        .iter()
+        .chain([&evidence[5]])
+        .cloned()
+        .collect();
     let offer = Offer {
         source,
         names: BTreeSet::from(["Sampler".into()]),
@@ -2516,16 +2637,74 @@ fn a_wide_sender_draft_can_retain_only_separately_reviewed_counted_positions() {
     offer
         .validate_position_reviews(&later.position_reviews, &later.records)
         .unwrap();
-    // The negative at the previous occurrence cannot establish a verdict
-    // about the same field on disjoint evidence.
+    // Appending background already offered in the review does not give a
+    // revised proposal an affirmative decision. The consequence alone also
+    // lacks the concrete unit required by ordinary positional grounding.
+    let other = later
+        .records
+        .get_mut(&format!("{subject}:another_label"))
+        .unwrap();
+    let original_proof = other.evidence.clone();
+    other.evidence.insert(evidence[3].clone());
+    assert!(
+        offer
+            .validate_position_reviews(&review.position_reviews, &later.records)
+            .is_err()
+    );
     let other = later
         .records
         .get_mut(&format!("{subject}:another_label"))
         .unwrap();
     other.evidence = [evidence[3].clone()].into();
+    assert!(
+        offer
+            .validate_position_reviews(&review.position_reviews, &later.records)
+            .is_err()
+    );
+    // A distinct source occurrence can independently state the same type,
+    // binding, unit and presence, even inside the offered context.
+    let other = later
+        .records
+        .get_mut(&format!("{subject}:another_label"))
+        .unwrap();
+    other.evidence = [evidence[5].clone()].into();
+    assert!(other.evidence.is_disjoint(&original_proof));
     offer
         .validate_position_reviews(&review.position_reviews, &later.records)
         .unwrap();
+    // Keep the original witnesses as well when the amended proposal actually
+    // receives its own affirmative assessment. Other positions keep their
+    // independent dispositions.
+    let another = offer
+        .ordered()
+        .iter()
+        .position(|(id, _)| *id == evidence[5])
+        .unwrap()
+        + 1;
+    let mut extended = payload.clone();
+    extended[2]["evidence"] = serde_json::json!([number, another]);
+    let updated = offer
+        .interpret_with_authority(true, Some(&rows), |prompt, context| {
+            Ok::<_, ()>(match prompt {
+                TABLE_ROW_AUTHORITY => "1".into(),
+                PROPOSE => serde_json::json!({"payload":"complete","fields":extended}).to_string(),
+                _ if context.contains("\"position\":0") => "incomplete response".into(),
+                _ => r#"{"entailed":true}"#.into(),
+            })
+        })
+        .unwrap();
+    offer
+        .validate_position_reviews(&updated.position_reviews, &updated.records)
+        .unwrap();
+    let independent = &later.records[&format!("{subject}:another_label")];
+    let renewed = updated
+        .records
+        .values()
+        .find(|r| r.finding == independent.finding)
+        .unwrap();
+    assert!(renewed.evidence.contains(&evidence[2]));
+    assert!(renewed.evidence.contains(&evidence[5]));
+    assert_eq!(updated.records.get(accepted.0), Some(accepted.1));
     later
         .records
         .get_mut(&format!("{subject}:operative"))

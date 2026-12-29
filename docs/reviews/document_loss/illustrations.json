@@ -1,0 +1,1641 @@
+{
+  "counts": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      {
+        "no verified text frame codec": 17,
+        "physical lines require interpretation": 2,
+        "source placeholder": 3,
+        "source tokens run together": 10,
+        "source-joined owner absent or ambiguous": 2
+      },
+      {
+        "canonical tokens equal": 1,
+        "no verified text frame codec": 16,
+        "physical lines require interpretation": 2,
+        "source placeholder": 3,
+        "source tokens run together": 10,
+        "source-joined owner absent or ambiguous": 2
+      },
+      {
+        "canonical tokens equal": 1,
+        "no verified text frame codec": 14,
+        "physical lines require interpretation": 2,
+        "source placeholder": 3,
+        "source tokens run together": 10,
+        "source-joined owner absent or ambiguous": 4
+      }
+    ]
+  },
+  "examples": {
+    "109373": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 8,
+          "joined": "entity:106731",
+          "layout": "table",
+          "name": "g",
+          "raw_line": [
+            109373,
+            109402
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            109373,
+            109402
+          ],
+          "source_body_sha256": "6581b1dc7f830e4c1fc700a9f4f6d1d0d3033d7e65690dfd56c2b3155deb370f"
+        }
+      ]
+    },
+    "111600": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 3,
+          "joined": "entity:110123",
+          "layout": "table",
+          "name": "i",
+          "raw_line": [
+            111600,
+            111634
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            111600,
+            111634
+          ],
+          "source_body_sha256": "70dfa8570364428cbe6cb0b6d5e86a15a0c8531fbc36af4d7bde03cf64af31fe"
+        }
+      ]
+    },
+    "114913": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "fields": 2,
+          "joined": "entity:114705",
+          "layout": "quoted table text",
+          "name": "r",
+          "raw_line": [
+            114913,
+            114919
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            114913,
+            114919
+          ],
+          "source_body_sha256": "6d9176aaebefedc1eb141958f6b356f407f83bef348687cc089ca9785d2afa50"
+        },
+        {
+          "fields": 2,
+          "joined": "entity:114705",
+          "layout": "quoted table text",
+          "name": "r",
+          "raw_line": [
+            114913,
+            114919
+          ],
+          "result": "canonical tokens equal",
+          "source": [
+            114913,
+            114919
+          ],
+          "source_body_sha256": "6d9176aaebefedc1eb141958f6b356f407f83bef348687cc089ca9785d2afa50"
+        }
+      ]
+    },
+    "120539": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "v",
+          "raw_line": [
+            120539,
+            120547
+          ],
+          "result": "source tokens run together",
+          "source": [
+            120539,
+            120547
+          ],
+          "source_body_sha256": "3da6dff1bc1b1d85b01f5b120fcedb5ed53b1594fa6687ca5f8db1d3c7e61f76"
+        }
+      ]
+    },
+    "120589": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "v",
+          "raw_line": [
+            120589,
+            120601
+          ],
+          "result": "source tokens run together",
+          "source": [
+            120589,
+            120601
+          ],
+          "source_body_sha256": "961d7b78f98aef42eec77c62a4050127953fa24218e30ed8ff4d7d9ff6fca416"
+        }
+      ]
+    },
+    "120672": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:119221",
+          "layout": "table",
+          "name": "v",
+          "raw_line": [
+            120672,
+            120679
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            120672,
+            120679
+          ],
+          "source_body_sha256": "3a6b50808638258bdd59cfbb65ef0f3708174910ae17852eacd0946311fc426c"
+        },
+        {
+          "fields": 1,
+          "layout": "table",
+          "name": "v",
+          "raw_line": [
+            120672,
+            120679
+          ],
+          "result": "source-joined owner absent or ambiguous",
+          "source": [
+            120672,
+            120679
+          ],
+          "source_body_sha256": "3a6b50808638258bdd59cfbb65ef0f3708174910ae17852eacd0946311fc426c"
+        }
+      ]
+    },
+    "126227": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "y",
+          "raw_line": [
+            126227,
+            126324
+          ],
+          "result": "source placeholder",
+          "source": [
+            126227,
+            126324
+          ],
+          "source_body_sha256": "83f6cd9b93bbddcb4b4e369c58adbf7c3837d76ab8797f039b5755a31f471a1d"
+        }
+      ]
+    },
+    "126385": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:89212",
+          "layout": "table",
+          "name": "Y",
+          "raw_line": [
+            126385,
+            126404
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            126385,
+            126404
+          ],
+          "source_body_sha256": "8eef4121fca1a2a5c6bb995460788e9d7ef349869656311b710d9b5da0ac53de"
+        }
+      ]
+    },
+    "126414": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "y",
+          "raw_line": [
+            126414,
+            126622
+          ],
+          "result": "source tokens run together",
+          "source": [
+            126414,
+            126622
+          ],
+          "source_body_sha256": "e61d9c0eb46e461253505d5a6c6af78653419e60f274fc7e02c35fc1b9d109bd"
+        }
+      ]
+    },
+    "128002": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:89212",
+          "layout": "table",
+          "name": "Y",
+          "raw_line": [
+            128002,
+            128021
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            128002,
+            128021
+          ],
+          "source_body_sha256": "337939d504f8dddaee6b15d79a9f941720f91cc9e1e80c747df046fb3c384e16"
+        }
+      ]
+    },
+    "128031": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "y",
+          "raw_line": [
+            128031,
+            128172
+          ],
+          "result": "source tokens run together",
+          "source": [
+            128031,
+            128172
+          ],
+          "source_body_sha256": "1b471db56f62c8de783c7240be3fe8ebbcf36abd680e950be7baceb575198247"
+        }
+      ]
+    },
+    "128962": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:89212",
+          "layout": "table",
+          "name": "Y",
+          "raw_line": [
+            128962,
+            128986
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            128962,
+            128986
+          ],
+          "source_body_sha256": "15a3cec7e34a0be119dfff298482c3c5bbe8c84d5e25505f3add5fefa0f157fe"
+        }
+      ]
+    },
+    "128996": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "y",
+          "raw_line": [
+            128996,
+            129072
+          ],
+          "result": "source tokens run together",
+          "source": [
+            128996,
+            129072
+          ],
+          "source_body_sha256": "672ad07347739ad3157825d9090c0dd4b7f8d4efced4ab0f71fbbdf95bced401"
+        }
+      ]
+    },
+    "149535": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 16,
+          "joined": "entity:123964",
+          "layout": "unfenced paragraph",
+          "name": "y",
+          "raw_line": [
+            149535,
+            149847
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            149535,
+            149847
+          ],
+          "source_body_sha256": "ff082ef5371df933493a0bb8cc9bd3ee9669e9a1ff5a9a218a5d792260c88377"
+        },
+        {
+          "fields": 16,
+          "layout": "unfenced paragraph",
+          "name": "y",
+          "raw_line": [
+            149535,
+            149847
+          ],
+          "result": "source-joined owner absent or ambiguous",
+          "source": [
+            149535,
+            149847
+          ],
+          "source_body_sha256": "ff082ef5371df933493a0bb8cc9bd3ee9669e9a1ff5a9a218a5d792260c88377"
+        }
+      ]
+    },
+    "152673": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "layout": "extension example",
+          "name": "Yoyodyne:NID",
+          "raw_line": [
+            152673,
+            152690
+          ],
+          "result": "source-joined owner absent or ambiguous",
+          "source": [
+            152673,
+            152690
+          ],
+          "source_body_sha256": "1d757e2c8805f46046281da181c4ff6232bb246fcdebfe4a72c744d5d225de15"
+        }
+      ]
+    },
+    "152726": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "layout": "extension example",
+          "name": "iDirect:stow",
+          "raw_line": [
+            152726,
+            152740
+          ],
+          "result": "source-joined owner absent or ambiguous",
+          "source": [
+            152726,
+            152740
+          ],
+          "source_body_sha256": "f892e45ef51a775ded4f861b981f316ae8c69d6f5c0e0ebbf327803b1e416d46"
+        }
+      ]
+    },
+    "154771": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:89212",
+          "layout": "inline exchange",
+          "name": "Y",
+          "raw_line": [
+            154771,
+            154795
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            154771,
+            154795
+          ],
+          "source_body_sha256": "15a3cec7e34a0be119dfff298482c3c5bbe8c84d5e25505f3add5fefa0f157fe"
+        }
+      ]
+    },
+    "154811": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "inline exchange",
+          "name": "y",
+          "raw_line": [
+            154811,
+            154879
+          ],
+          "result": "source placeholder",
+          "source": [
+            154811,
+            154879
+          ],
+          "source_body_sha256": "33662a023b627f32fc3bebab04aff5164d68c1bef2834ba916501a71eb4c3a2e"
+        }
+      ]
+    },
+    "154898": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:89212",
+          "layout": "inline exchange",
+          "name": "Y",
+          "raw_line": [
+            154898,
+            154930
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            154898,
+            154930
+          ],
+          "source_body_sha256": "7be6bdb10db1d7a0f8f4ae288d23cc0bbc0d91b8d8c58f36cf98e23c8f65492e"
+        }
+      ]
+    },
+    "154946": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "inline exchange",
+          "name": "y",
+          "raw_line": [
+            154946,
+            155022
+          ],
+          "result": "source placeholder",
+          "source": [
+            154946,
+            155022
+          ],
+          "source_body_sha256": "57ddfdcfe647b4600990d7860d411e5b5d17faf538b6c73da442ce7fa8c13022"
+        }
+      ]
+    },
+    "155885": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "fenced continuation",
+          "name": "y",
+          "raw_line": [
+            155885,
+            156345
+          ],
+          "result": "physical lines require interpretation",
+          "source": [
+            155885,
+            156345
+          ],
+          "source_body_sha256": "c06acf2330f8fd19c4423fe009935fa39426ae4b1e2ca14aa4f66617d7b18083"
+        }
+      ]
+    },
+    "156418": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "fenced continuation",
+          "name": "y",
+          "raw_line": [
+            156418,
+            156548
+          ],
+          "result": "physical lines require interpretation",
+          "source": [
+            156418,
+            156548
+          ],
+          "source_body_sha256": "74ef405c78931b047327b8b31fa9d2d1ac9997ed4eeb2f76fb8c24b1a301341c"
+        }
+      ]
+    },
+    "68756": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "B",
+          "raw_line": [
+            68756,
+            68828
+          ],
+          "result": "source tokens run together",
+          "source": [
+            68756,
+            68828
+          ],
+          "source_body_sha256": "ad3f3f79bca85d995a1746651df88212dbac4ad3d0d0c2c0d619fab2f7c423cc"
+        }
+      ]
+    },
+    "73904": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 2,
+          "joined": "entity:72362",
+          "layout": "table",
+          "name": "H",
+          "raw_line": [
+            73904,
+            73923
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            73904,
+            73923
+          ],
+          "source_body_sha256": "5d7f65265009e7f4c607147e342f996a530aa8f747989fc3f99bc7e0b5bbb84e"
+        }
+      ]
+    },
+    "74003": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "H",
+          "raw_line": [
+            74003,
+            74061
+          ],
+          "result": "source tokens run together",
+          "source": [
+            74003,
+            74061
+          ],
+          "source_body_sha256": "9904af79c2176e23f06cb500bf502d18566ce687b014e225c95988074c8fad68"
+        }
+      ]
+    },
+    "75285": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 4,
+          "joined": "entity:74373",
+          "layout": "table",
+          "name": "I",
+          "raw_line": [
+            75285,
+            75335
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            75285,
+            75335
+          ],
+          "source_body_sha256": "76c7ffe6dc96e4c3b8e4a9535fb0bd2ab072f968f8099db01b6f58a2002755e3"
+        }
+      ]
+    },
+    "75719": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 3,
+          "joined": "entity:74373",
+          "layout": "table",
+          "name": "I",
+          "raw_line": [
+            75719,
+            75751
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            75719,
+            75751
+          ],
+          "source_body_sha256": "5d964d06b3e131ff055eb3d1938843b8d491034015af7d08a03d144d0e6c044b"
+        }
+      ]
+    },
+    "81388": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "P",
+          "raw_line": [
+            81388,
+            81409
+          ],
+          "result": "source tokens run together",
+          "source": [
+            81388,
+            81409
+          ],
+          "source_body_sha256": "d0bf80fc581234f899cda1e97f9ff6e26a49768b9667aecb0bb5046d256f1d94"
+        }
+      ]
+    },
+    "83472": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "R",
+          "raw_line": [
+            83472,
+            83516
+          ],
+          "result": "source tokens run together",
+          "source": [
+            83472,
+            83516
+          ],
+          "source_body_sha256": "76cc7e8ba2152d38df33af96b6787e6f73c462b503ee82e6692cea69993c4f44"
+        }
+      ]
+    },
+    "86242": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 0,
+          "joined": "entity:84904",
+          "layout": "table",
+          "name": "V",
+          "raw_line": [
+            86242,
+            86243
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            86242,
+            86243
+          ],
+          "source_body_sha256": "de5a6f78116eca62d7fc5ce159d23ae6b889b365a1739ad2cf36f925a140d0cc"
+        }
+      ]
+    },
+    "86324": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 2,
+          "joined": "entity:84904",
+          "layout": "table",
+          "name": "V",
+          "raw_line": [
+            86324,
+            86329
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            86324,
+            86329
+          ],
+          "source_body_sha256": "89274319877bd9a39ea18da87ce90f215c9a4359c0db70d9d6108e90e866eee1"
+        }
+      ]
+    },
+    "86337": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 4,
+          "joined": "entity:84904",
+          "layout": "table",
+          "name": "V",
+          "raw_line": [
+            86337,
+            86354
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            86337,
+            86354
+          ],
+          "source_body_sha256": "461a54b66fa2b8767170b7798226aac156fd37b7d913194d83ac496d675db8e8"
+        }
+      ]
+    },
+    "86462": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": 1,
+          "joined": "entity:84904",
+          "layout": "table",
+          "name": "V",
+          "raw_line": [
+            86462,
+            86469
+          ],
+          "result": "no verified text frame codec",
+          "source": [
+            86462,
+            86469
+          ],
+          "source_body_sha256": "2f7c203a8a50a871254b8e89cd2a9e30cc2296dc86310356f61884496b77d795"
+        }
+      ]
+    },
+    "89650": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "fields": null,
+          "layout": "table",
+          "name": "Y",
+          "raw_line": [
+            89650,
+            89686
+          ],
+          "result": "source tokens run together",
+          "source": [
+            89650,
+            89686
+          ],
+          "source_body_sha256": "1987d047516796a6d48b422498c35081608446f0f87a3899ee39659f469a98c5"
+        }
+      ]
+    }
+  },
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

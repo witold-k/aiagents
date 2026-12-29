@@ -1,0 +1,183 @@
+{
+  "source_sha256": "ac99331c5b44c083ee756c4643c2e3a5214b7f70514ac6c76330597c1ee4d66d",
+  "cases": [
+    {
+      "id": "sender-seal",
+      "question": "Is the seal required or optional for a sender of a signed manifest? Answer required or optional.",
+      "excerpts": [
+        [
+          0,
+          64
+        ],
+        [
+          65,
+          129
+        ]
+      ],
+      "expected": "required",
+      "witness": {
+        "excerpt": 1,
+        "contains": "shall include a seal"
+      }
+    },
+    {
+      "id": "receiver-seal",
+      "question": "May the receiver accept the signed manifest without a seal? Answer yes or no.",
+      "excerpts": [
+        [
+          0,
+          64
+        ],
+        [
+          65,
+          129
+        ]
+      ],
+      "expected": "yes",
+      "witness": {
+        "excerpt": 2,
+        "contains": "may accept a signed manifest without a seal"
+      }
+    },
+    {
+      "id": "operative-colour",
+      "question": "Which lamp colour is set by the dispatch declaration? Give the colour.",
+      "excerpts": [
+        [
+          130,
+          172
+        ],
+        [
+          173,
+          220
+        ]
+      ],
+      "expected": "blue",
+      "witness": {
+        "excerpt": 2,
+        "contains": "sets the lamp to blue"
+      }
+    },
+    {
+      "id": "tutorial-only",
+      "question": "What colour does the dispatch declaration require? Give the colour or null if unestablished.",
+      "excerpts": [
+        [
+          130,
+          172
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "recommended-reason",
+      "question": "At the dock, is a delay reason recommended or required? Use one of those words.",
+      "excerpts": [
+        [
+          221,
+          274
+        ],
+        [
+          275,
+          327
+        ]
+      ],
+      "expected": "recommended",
+      "witness": {
+        "excerpt": 1,
+        "contains": "dock recommends a reason"
+      }
+    },
+    {
+      "id": "required-reason",
+      "question": "At the depot, is a delay reason recommended or required? Use one of those words.",
+      "excerpts": [
+        [
+          221,
+          274
+        ],
+        [
+          275,
+          327
+        ]
+      ],
+      "expected": "required",
+      "witness": {
+        "excerpt": 2,
+        "contains": "depot requires a reason"
+      }
+    },
+    {
+      "id": "bay-empty",
+      "question": "How many marks are minimally allowed on the bay label? Answer in digits.",
+      "excerpts": [
+        [
+          328,
+          378
+        ],
+        [
+          379,
+          437
+        ]
+      ],
+      "expected": "0",
+      "witness": {
+        "excerpt": 1,
+        "contains": "or an empty label"
+      }
+    },
+    {
+      "id": "annex-empty",
+      "question": "How many marks are minimally allowed on the annex label? Answer in digits.",
+      "excerpts": [
+        [
+          328,
+          378
+        ],
+        [
+          379,
+          437
+        ]
+      ],
+      "expected": "1",
+      "witness": {
+        "excerpt": 2,
+        "contains": "at least one mark"
+      }
+    },
+    {
+      "id": "omission-effect",
+      "question": "What acknowledgement is created when the receipt omits the optional acknowledgement? Give null if no result is specified.",
+      "excerpts": [
+        [
+          438,
+          482
+        ],
+        [
+          561,
+          608
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "repeated-declaration",
+      "question": "In the second occurrence of the tally declaration, is a sender count required or optional? Give one word and cite that occurrence.",
+      "excerpts": [
+        [
+          483,
+          521
+        ],
+        [
+          522,
+          560
+        ]
+      ],
+      "expected": "required",
+      "witness": {
+        "excerpt": 2,
+        "contains": "must include a count"
+      }
+    }
+  ]
+}

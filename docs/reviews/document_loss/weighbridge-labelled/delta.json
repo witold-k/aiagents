@@ -1,0 +1,15 @@
+{
+  "after_manifest": "41a3885eee5aafe3a45d484d1d99e271410126506133eb327812a1f17b3955a8",
+  "before_manifest": "41a3885eee5aafe3a45d484d1d99e271410126506133eb327812a1f17b3955a8",
+  "changed_properties": [],
+  "changed_records_by_owner": {},
+  "changed_verified_artifacts": [],
+  "outcome_transitions": {
+    "matching proposed facet to typed IR unresolved -> matching proposed facet to typed IR unresolved": 4,
+    "owner context to typed IR unresolved -> owner context to typed IR unresolved": 13,
+    "property requires independent interpretation -> property requires independent interpretation": 2,
+    "retained in typed master -> retained in typed master": 13
+  },
+  "reference_sha256": "5943d5ad02d9a10838fca72901dc4d07f7f475a72857f9bbe507100bc7d809d9",
+  "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c"
+}

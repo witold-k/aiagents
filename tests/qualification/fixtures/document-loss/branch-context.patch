@@ -1,0 +1,116 @@
+--- a/src/workflows/chunked_transform/mod.rs
++++ b/src/workflows/chunked_transform/mod.rs
+@@ -6,6 +6,8 @@
+ #[path = "assertion_staging.rs"]
+ mod assertion_staging;
+ pub mod atomic_diagnostic;
++#[path = "../../bin/aifix_qualify/branch_trial/retrieval.rs"]
++mod branch_source;
+ #[path = "codegen_readiness.rs"]
+ mod codegen_readiness;
+ #[path = "coverage_audit.rs"]
+--- a/src/workflows/chunked_transform/message_discovery.rs
++++ b/src/workflows/chunked_transform/message_discovery.rs
+@@ -1473,6 +1473,16 @@
+                 context["repeated_occurrences"] = serde_json::json!(occurrences);
+             }
+             let joined = headers != peer_headers;
++            let passages = super::branch_source::retrieve(
++                analysis.source,
++                cell.source.quote,
++                [row.source.span.start, row.source.span.end],
++            );
++            if !passages.is_empty() {
++                context["branch_source_for_review"]=serde_json::json!(passages.iter().map(|p| serde_json::json!({
++                    "role":p.role,"span":p.span,"quote":&analysis.source[p.span[0]..p.span[1]],"clause":p.anchor,
++                    "independent_selector_occurrences":p.selectors})).collect::<Vec<_>>());
++            }
+             let fragment = (joined && offer.column == 0)
+                 .then(|| {
+                     let pairs = table
+--- a/src/workflows/chunked_transform/semantic_ir/message_formalization.rs
++++ b/src/workflows/chunked_transform/semantic_ir/message_formalization.rs
+@@ -1210,6 +1210,7 @@
+     declaration_proof: BTreeSet<String>,
+     catalogue_proof: BTreeSet<String>,
+     fragment_contexts: BTreeMap<String, FragmentContext>,
++    branch_passages: Vec<super::super::branch_source::Passage>,
+     selector_anchors: BTreeSet<String>,
+     names: BTreeSet<String>,
+     empty_rows: Vec<EmptyPayloadRow>,
+@@ -1604,7 +1605,7 @@
+         }
+         // Keep small tables whole. For large tables use only the appropriate row
+         // group, including rows covered by a spanning declaration cell.
+-        let mut occurrences = BTreeMap::new();
++        let mut occurrences: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+         let mut section_paths = BTreeMap::new();
+         let mut prose_passages = BTreeMap::new();
+         for anchor in anchors {
+@@ -1945,10 +1946,50 @@
+                 }
+             }
+         }
++        let mut branch_passages = Vec::new();
++        if direction == PayloadDirection::Outgoing
++            && names.len() == 1
++            && catalogue_proof.len() == 1
++            && let Some(anchor) = catalogue_proof.first()
++            && !rejected_authority_anchors.contains(anchor)
++            && let Some(row) = evidence_span(anchor)
++        {
++            let passages = super::super::branch_source::retrieve(
++                source,
++                names.first().copied()?,
++                [row.start, row.end],
++            );
++            let mut additional = BTreeMap::new();
++            for passage in &passages {
++                let span = passage.span[0]..passage.span[1];
++                let id = evidence_id(&span);
++                if evidence_span(&id) != Some(&span) {
++                    additional.clear();
++                    break;
++                }
++                additional.insert(id, span);
++            }
++            if !additional.is_empty()
++                && additional
++                    .iter()
++                    .filter(|(id, _)| !excerpts.contains_key(*id))
++                    .map(|(_, s)| s.len())
++                    .sum::<usize>()
++                    <= budget
++            {
++                occurrences
++                    .entry(anchor.clone())
++                    .or_default()
++                    .extend(additional.keys().cloned());
++                excerpts.extend(additional);
++                branch_passages = passages;
++            }
++        }
+         Some(Self {
+             entity,
+             direction,
+             excerpts,
++            branch_passages,
+             declaration_proof,
+             catalogue_proof,
+             fragment_contexts,
+@@ -2156,6 +2197,15 @@
+             .collect::<Vec<_>>();
+         let mut context =
+             serde_json::json!({"selected_declaration":proofs,"numbered_excerpts":excerpts});
++        let branch=self.branch_passages.iter().filter_map(|p| {
++            let id=evidence_id(&(p.span[0]..p.span[1]));
++            if selected.is_some_and(|ids|!ids.contains(&id)){return None;}
++            let number=ordered.iter().position(|(key,_)|**key==id)?+1;
++            Some(serde_json::json!({"n":number,"role":p.role,"governing_clause":p.anchor,"independent_selector_occurrences":p.selectors}))
++        }).collect::<Vec<_>>();
++        if !branch.is_empty() {
++            context["branch_source_for_review"] = serde_json::json!(branch);
++        }
+         let prose = self.prose_passages.iter().flat_map(|(anchor, passages)| {
+             let ordered = &ordered;
+             passages.iter().filter(|passage| passage.selected()).filter_map(move |passage| {

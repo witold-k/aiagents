@@ -1,0 +1,744 @@
+{
+  "direct_plan_overlap": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "directly_citing_records": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      [],
+      [
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:cardinality",
+          "kind": "cardinality",
+          "matching_properties_anywhere": [
+            546
+          ],
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:payload_contract",
+          "kind": "payload_contract",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:cardinality",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:replyTo"
+          ]
+        },
+        {
+          "assurance": "model_supported",
+          "id": "message_semantic:entity:123964:replyTo",
+          "kind": "parameter",
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:operative"
+          ]
+        },
+        {
+          "assurance": "conflicting",
+          "id": "message_semantic:entity:123964:source_minimum_frame_issue",
+          "kind": null,
+          "matching_properties_anywhere": null,
+          "requires": [
+            "message_semantic:entity:123964",
+            "message_semantic:entity:123964:cardinality",
+            "message_semantic:entity:123964:operative",
+            "message_semantic:entity:123964:payload_contract",
+            "message_semantic:entity:123964:text_wire_use"
+          ]
+        }
+      ]
+    ]
+  },
+  "enclosing_verified_original_nodes": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "evidence:128262:128616": [
+          128262,
+          128616
+        ],
+        "evidence:128270:128597": [
+          128270,
+          128597
+        ]
+      }
+    ]
+  },
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "including_continuations": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "independent_properties": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      2,
+      3,
+      3,
+      4,
+      2,
+      2,
+      2
+    ],
+    "variants": [
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 581,
+          "outcome": "unobservable acquisition to typed IR",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 582,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 694,
+          "outcome": "unobservable acquisition to typed IR",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 695,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 581,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 582,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 694,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 695,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 581,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 582,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 694,
+          "outcome": "broad context to owner-specific claim unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 695,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              13,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 581,
+          "outcome": "catalogue owner missing",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              13,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 582,
+          "outcome": "catalogue owner missing",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              13,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 694,
+          "outcome": "catalogue owner missing",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              13,
+              31
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 695,
+          "outcome": "catalogue owner missing",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        }
+      ],
+      [
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              500
+            ],
+            "proposal": [
+              497,
+              499
+            ],
+            "proposed_facet": {},
+            "review": [
+              498,
+              501
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 581,
+          "outcome": "owner context to typed IR unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              500
+            ],
+            "proposal": [
+              497,
+              499
+            ],
+            "proposed_facet": {},
+            "review": [
+              498,
+              501
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 582,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              500
+            ],
+            "proposal": [
+              497,
+              499
+            ],
+            "proposed_facet": {},
+            "review": [
+              498,
+              501
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 694,
+          "outcome": "owner context to typed IR unresolved",
+          "owner": "y",
+          "property": "presence",
+          "supported": []
+        },
+        {
+          "binding": "@",
+          "delivery": {
+            "broad": [
+              14,
+              32
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              500
+            ],
+            "proposal": [
+              497,
+              499
+            ],
+            "proposed_facet": {},
+            "review": [
+              498,
+              501
+            ],
+            "reviewed_facet": {}
+          },
+          "id": 695,
+          "outcome": "property requires independent interpretation",
+          "owner": "y",
+          "property": "response",
+          "supported": []
+        }
+      ]
+    ]
+  },
+  "interval": [
+    128270,
+    128597
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "transitive_dependents_only": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      [],
+      [
+        "message_semantic:entity:123964:source_selector_list_issue"
+      ]
+    ]
+  }
+}

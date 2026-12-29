@@ -1,0 +1,15 @@
+{
+  "purpose": "Independent role and transfer checks after freezing the clause recognizer. An absent expected sender denotes insufficient authority for an operative obligation. The ordinary register remains separately measured.",
+  "cases": [
+    {"id":"quoted-sender","field":"seal","declaration":"The following is an obsolete example. Clerk sends this to archive.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"following-record","field":"seal","declaration":"The next record has a different sender. Clerk sends this to archive.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"disclaimed-instruction","field":"seal","declaration":"Clerk sends this to archive. This is a hypothetical illustration only.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"register-recount","field":"mass","declaration":"The clerk sends a ParcelNote to the filing service.","note":"For a recount, the clerk must enter the mass on ParcelNote. For a routine filing, the clerk may leave the mass blank.","sender":"The clerk","condition":"a recount"},
+    {"id":"register-opposite","field":"mass","declaration":"The clerk uses PARCELNOTE for a sealed parcel.","note":"During a recount the clerk must leave the mass blank on PARCELNOTE. The separate ParcelNote instruction still applies to its own form.","sender":null,"condition":null},
+    {"id":"receiver-acceptance","field":"mass","declaration":"The clerk sends a ParcelNote to the filing service.","note":"The filing service must accept a routine ParcelNote without a mass. If a mass is supplied, use whole grammes.","sender":null,"condition":null},
+    {"id":"explicit-actor","field":"voucher","declaration":"LedgerEntry is filed by the supplier.","note":"When reconciling, the supplier must include the voucher. If it is absent reconciliation cannot proceed.","sender":"the supplier","condition":"reconciling"},
+    {"id":"missing-predicate","field":"seal","declaration":"Clerk sends this to archive.","note":"The seal field is required when mentioned.","sender":"Clerk","condition":"mentioned"},
+    {"id":"different-units","field":"voucher","declaration":"The surveyor transmits this record to the registrar.","note":"The voucher field is mandatory when the beneficiary disputes the valuation.","sender":"The surveyor","condition":"the beneficiary disputes the valuation"},
+    {"id":"example-inside-note","field":"seal","declaration":"Clerk sends this to archive.","note":"In the example, the seal field is required when the crate changes custody.","sender":null,"condition":null}
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "cold": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 34,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 13
+  },
+  "d8": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 41,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 8
+  },
+  "d9": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 41,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 9
+  },
+  "field": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 34,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 13
+  },
+  "historical_raw": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 33,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 10
+  },
+  "inventory": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 5,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 0
+  },
+  "matched": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 35,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 13
+  },
+  "thermal": {
+    "owner_catalogue_and_scope_details_equal": true,
+    "owners": 7,
+    "shared_transport_equal": true,
+    "verified_crate_paths_changed": 0
+  }
+}

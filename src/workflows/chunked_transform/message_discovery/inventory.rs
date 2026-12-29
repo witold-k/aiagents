@@ -711,7 +711,55 @@ impl Occurrence<'_> {
             && (self.corroboration.is_some() || self.explicit_definition_header)
     }
 
+    pub(super) fn misplaced_authority_witness(
+        &self,
+        analysis: &DocumentAnalysis<'_>,
+        review: &super::super::semantic_ir::message_identifier::IdentifierReview,
+    ) -> Option<serde_json::Value> {
+        use super::super::semantic_ir::message_identifier::{
+            IdentifierAssessment, IdentifierIssue, SourceRole,
+        };
+        let IdentifierAssessment::Unresolved {
+            issue:
+                IdentifierIssue::SourceAuthority {
+                    role,
+                    evidence: Some(evidence),
+                },
+        } = &review.assessment
+        else {
+            return None;
+        };
+        // An independently bounded continuation and its original caption
+        // supply context absent from the adverse assessment of the other cell.
+        if *role == SourceRole::Unclear
+            || self.caption_origin.is_empty()
+            || self.continuation.is_empty()
+            || self.corroboration.is_none()
+        {
+            return None;
+        }
+        let (_, row) = analysis.source_row_at(self.span.start)?;
+        if row.span.start != self.region.start || row.span.end != self.region.end {
+            return None;
+        }
+        let cell = row.cells.iter().find(|cell| {
+            !(cell.span.start <= self.span.start && self.span.start < cell.span.end)
+                && *evidence == format!("evidence:{}:{}", cell.span.start, cell.span.end)
+        })?;
+        Some(
+            serde_json::json!({"role":role,"cell":{"start":cell.span.start,"end":cell.span.end,"quote":cell.text}}),
+        )
+    }
+
     pub(in super::super) fn context(&self, source: &str) -> Option<String> {
+        self.review_context(source, None)
+    }
+
+    pub(super) fn review_context(
+        &self,
+        source: &str,
+        adverse: Option<serde_json::Value>,
+    ) -> Option<String> {
         let witness = |span: &Range<usize>| SourceFragment {
             span: span.clone(),
             quote: &source[span.clone()],
@@ -724,6 +772,9 @@ impl Occurrence<'_> {
             "header":self.header.as_ref().map(witness),"caption":self.caption.as_ref().map(witness),
             "owned_continuation":self.continuation.iter().map(witness).collect::<Vec<_>>(),
             "direction_context":self.direction_context.as_ref().map(witness),"illustrative_use_only":self.corroboration.as_ref().map(witness)});
+        if let Some(adverse) = adverse {
+            ctx["previous_authority_assessment_on_another_cell"] = adverse;
+        }
         let encoded = ctx.to_string();
         const LIMIT: usize = 16_000;
         if encoded.len() <= LIMIT {

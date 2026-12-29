@@ -1,0 +1,8752 @@
+{
+  "advisory_dictionary": [
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "alt",
+          "owner": "y",
+          "witness": [
+            [
+              161103,
+              161106
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "alt",
+          "owner": "y",
+          "witness": [
+            [
+              161103,
+              161106
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsAz",
+          "owner": "y",
+          "witness": [
+            [
+              157314,
+              157322
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsAz",
+          "owner": "y",
+          "witness": [
+            [
+              157314,
+              157322
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsCL",
+          "owner": "y",
+          "witness": [
+            [
+              157575,
+              157583
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsCL",
+          "owner": "y",
+          "witness": [
+            [
+              157575,
+              157583
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsEl",
+          "owner": "y",
+          "witness": [
+            [
+              157441,
+              157449
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antAbsEl",
+          "owner": "y",
+          "witness": [
+            [
+              157441,
+              157449
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antErrAz",
+          "owner": "y",
+          "witness": [
+            [
+              158230,
+              158238
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antErrAz",
+          "owner": "y",
+          "witness": [
+            [
+              158230,
+              158238
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antErrEl",
+          "owner": "y",
+          "witness": [
+            [
+              158355,
+              158363
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antErrEl",
+          "owner": "y",
+          "witness": [
+            [
+              158355,
+              158363
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antID",
+          "owner": "y",
+          "witness": [
+            [
+              156906,
+              156911
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antID",
+          "owner": "y",
+          "witness": [
+            [
+              156906,
+              156911
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antMD",
+          "owner": "y",
+          "witness": [
+            [
+              158710,
+              158715
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antMD",
+          "owner": "y",
+          "witness": [
+            [
+              158710,
+              158715
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antMan",
+          "owner": "y",
+          "witness": [
+            [
+              156756,
+              156762
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antMan",
+          "owner": "y",
+          "witness": [
+            [
+              156756,
+              156762
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antPN",
+          "owner": "y",
+          "witness": [
+            [
+              156799,
+              156804
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antPN",
+          "owner": "y",
+          "witness": [
+            [
+              156799,
+              156804
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antRltAz",
+          "owner": "y",
+          "witness": [
+            [
+              157713,
+              157721
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antRltAz",
+          "owner": "y",
+          "witness": [
+            [
+              157713,
+              157721
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antSN",
+          "owner": "y",
+          "witness": [
+            [
+              156851,
+              156856
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antSN",
+          "owner": "y",
+          "witness": [
+            [
+              156851,
+              156856
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antSW",
+          "owner": "y",
+          "witness": [
+            [
+              156965,
+              156970
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antSW",
+          "owner": "y",
+          "witness": [
+            [
+              156965,
+              156970
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antStatus",
+          "owner": "y",
+          "witness": [
+            [
+              159180,
+              159189
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antStatus",
+          "owner": "y",
+          "witness": [
+            [
+              159180,
+              159189
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antTrgAz",
+          "owner": "y",
+          "witness": [
+            [
+              157979,
+              157987
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antTrgAz",
+          "owner": "y",
+          "witness": [
+            [
+              157979,
+              157987
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antTrgEl",
+          "owner": "y",
+          "witness": [
+            [
+              158099,
+              158107
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "antTrgEl",
+          "owner": "y",
+          "witness": [
+            [
+              158099,
+              158107
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "heading",
+          "owner": "y",
+          "witness": [
+            [
+              161246,
+              161253
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "heading",
+          "owner": "y",
+          "witness": [
+            [
+              161246,
+              161253
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "lat",
+          "owner": "y",
+          "witness": [
+            [
+              160911,
+              160914
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "lat",
+          "owner": "y",
+          "witness": [
+            [
+              160911,
+              160914
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "long",
+          "owner": "y",
+          "witness": [
+            [
+              161005,
+              161009
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "long",
+          "owner": "y",
+          "witness": [
+            [
+              161005,
+              161009
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "orbitType",
+          "owner": "y",
+          "witness": [
+            [
+              159757,
+              159766
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "orbitType",
+          "owner": "y",
+          "witness": [
+            [
+              159757,
+              159766
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "pitch",
+          "owner": "y",
+          "witness": [
+            [
+              161493,
+              161498
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "pitch",
+          "owner": "y",
+          "witness": [
+            [
+              161493,
+              161498
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "rfBand",
+          "owner": "y",
+          "witness": [
+            [
+              160466,
+              160472
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "rfBand",
+          "owner": "y",
+          "witness": [
+            [
+              160466,
+              160472
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "roll",
+          "owner": "y",
+          "witness": [
+            [
+              161423,
+              161427
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "roll",
+          "owner": "y",
+          "witness": [
+            [
+              161423,
+              161427
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "rxFeedPolSetting",
+          "owner": "y",
+          "witness": [
+            [
+              159982,
+              159998
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "rxFeedPolSetting",
+          "owner": "y",
+          "witness": [
+            [
+              159982,
+              159998
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "satID",
+          "owner": "y",
+          "witness": [
+            [
+              160699,
+              160704
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "satID",
+          "owner": "y",
+          "witness": [
+            [
+              160699,
+              160704
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "satSkew",
+          "owner": "y",
+          "witness": [
+            [
+              160110,
+              160117
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "satSkew",
+          "owner": "y",
+          "witness": [
+            [
+              160110,
+              160117
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "speed",
+          "owner": "y",
+          "witness": [
+            [
+              161173,
+              161178
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "speed",
+          "owner": "y",
+          "witness": [
+            [
+              161173,
+              161178
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "stOffset",
+          "owner": "y",
+          "witness": [
+            [
+              158480,
+              158488
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "stOffset",
+          "owner": "y",
+          "witness": [
+            [
+              158480,
+              158488
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "time",
+          "owner": "y",
+          "witness": [
+            [
+              161355,
+              161359
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "time",
+          "owner": "y",
+          "witness": [
+            [
+              161355,
+              161359
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "tleStatus",
+          "owner": "y",
+          "witness": [
+            [
+              160575,
+              160584
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "tleStatus",
+          "owner": "y",
+          "witness": [
+            [
+              160575,
+              160584
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trgSatPos",
+          "owner": "y",
+          "witness": [
+            [
+              159636,
+              159645
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trgSatPos",
+          "owner": "y",
+          "witness": [
+            [
+              159636,
+              159645
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkBW",
+          "owner": "y",
+          "witness": [
+            [
+              160354,
+              160359
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkBW",
+          "owner": "y",
+          "witness": [
+            [
+              160354,
+              160359
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkFreq",
+          "owner": "y",
+          "witness": [
+            [
+              160222,
+              160229
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkFreq",
+          "owner": "y",
+          "witness": [
+            [
+              160222,
+              160229
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkLevel",
+          "owner": "y",
+          "witness": [
+            [
+              157166,
+              157174
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkLevel",
+          "owner": "y",
+          "witness": [
+            [
+              157166,
+              157174
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkMD",
+          "owner": "y",
+          "witness": [
+            [
+              159031,
+              159036
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "trkMD",
+          "owner": "y",
+          "witness": [
+            [
+              159031,
+              159036
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "txFeedPolSetting",
+          "owner": "y",
+          "witness": [
+            [
+              159853,
+              159869
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "txFeedPolSetting",
+          "owner": "y",
+          "witness": [
+            [
+              159853,
+              159869
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtAntStatus",
+          "key": "yaw",
+          "owner": "y",
+          "witness": [
+            [
+              161565,
+              161568
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtAntStatus",
+          "key": "yaw",
+          "owner": "y",
+          "witness": [
+            [
+              161565,
+              161568
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "InbLatchedfault",
+          "owner": "y",
+          "witness": [
+            [
+              163273,
+              163288
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "InbLatchedfault",
+          "owner": "y",
+          "witness": [
+            [
+              163273,
+              163288
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "InbState",
+          "owner": "y",
+          "witness": [
+            [
+              162984,
+              162992
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "InbState",
+          "owner": "y",
+          "witness": [
+            [
+              162984,
+              162992
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucADC",
+          "owner": "y",
+          "witness": [
+            [
+              164462,
+              164468
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucADC",
+          "owner": "y",
+          "witness": [
+            [
+              164462,
+              164468
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucAtt",
+          "owner": "y",
+          "witness": [
+            [
+              162701,
+              162707
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucAtt",
+          "owner": "y",
+          "witness": [
+            [
+              162701,
+              162707
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucFanSpeed",
+          "owner": "y",
+          "witness": [
+            [
+              162884,
+              162895
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucFanSpeed",
+          "owner": "y",
+          "witness": [
+            [
+              162884,
+              162895
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucFwdPower",
+          "owner": "y",
+          "witness": [
+            [
+              162511,
+              162522
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucFwdPower",
+          "owner": "y",
+          "witness": [
+            [
+              162511,
+              162522
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucID",
+          "owner": "y",
+          "witness": [
+            [
+              164136,
+              164141
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucID",
+          "owner": "y",
+          "witness": [
+            [
+              164136,
+              164141
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucIFFilter",
+          "owner": "y",
+          "witness": [
+            [
+              164222,
+              164233
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucIFFilter",
+          "owner": "y",
+          "witness": [
+            [
+              164222,
+              164233
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucInputPower",
+          "owner": "y",
+          "witness": [
+            [
+              162596,
+              162609
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucInputPower",
+          "owner": "y",
+          "witness": [
+            [
+              162596,
+              162609
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucLOSetting",
+          "owner": "y",
+          "witness": [
+            [
+              163736,
+              163748
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucLOSetting",
+          "owner": "y",
+          "witness": [
+            [
+              163736,
+              163748
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucLatchedFault",
+          "owner": "y",
+          "witness": [
+            [
+              162214,
+              162229
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucLatchedFault",
+          "owner": "y",
+          "witness": [
+            [
+              162214,
+              162229
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucMan",
+          "owner": "y",
+          "witness": [
+            [
+              163870,
+              163876
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucMan",
+          "owner": "y",
+          "witness": [
+            [
+              163870,
+              163876
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucPN",
+          "owner": "y",
+          "witness": [
+            [
+              163950,
+              163955
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucPN",
+          "owner": "y",
+          "witness": [
+            [
+              163950,
+              163955
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucPol",
+          "owner": "y",
+          "witness": [
+            [
+              164671,
+              164677
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucPol",
+          "owner": "y",
+          "witness": [
+            [
+              164671,
+              164677
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucSN",
+          "owner": "y",
+          "witness": [
+            [
+              164040,
+              164045
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucSN",
+          "owner": "y",
+          "witness": [
+            [
+              164040,
+              164045
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucSW",
+          "owner": "y",
+          "witness": [
+            [
+              164382,
+              164387
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucSW",
+          "owner": "y",
+          "witness": [
+            [
+              164382,
+              164387
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucTemp",
+          "owner": "y",
+          "witness": [
+            [
+              162786,
+              162793
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "bucTemp",
+          "owner": "y",
+          "witness": [
+            [
+              162786,
+              162793
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "lnbLOSetting",
+          "owner": "y",
+          "witness": [
+            [
+              163603,
+              163615
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "lnbLOSetting",
+          "owner": "y",
+          "witness": [
+            [
+              163603,
+              163615
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "lnbPol",
+          "owner": "y",
+          "witness": [
+            [
+              164822,
+              164828
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "lnbPol",
+          "owner": "y",
+          "witness": [
+            [
+              164822,
+              164828
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "status": "no bound wire field"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "txState",
+          "owner": "y",
+          "witness": [
+            [
+              161846,
+              161853
+            ]
+          ]
+        },
+        {
+          "assessment": {
+            "fields": [],
+            "status": "owner unavailable"
+          },
+          "branch": "getExtTransceiverStatus",
+          "key": "txState",
+          "owner": "y",
+          "witness": [
+            [
+              161846,
+              161853
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "catalogue": [
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "A",
+          "owners": [
+            "entity:67506"
+          ],
+          "role": "declaration",
+          "source": [
+            67506,
+            67507
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "A",
+          "owners": [
+            "entity:67506"
+          ],
+          "role": "declaration",
+          "source": [
+            67506,
+            67507
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "B",
+          "owners": [
+            "entity:67679"
+          ],
+          "role": "declaration",
+          "source": [
+            67679,
+            67680
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "B",
+          "owners": [
+            "entity:67679"
+          ],
+          "role": "declaration",
+          "source": [
+            67679,
+            67680
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "C",
+          "owners": [
+            "entity:69003"
+          ],
+          "role": "declaration",
+          "source": [
+            69003,
+            69004
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "C",
+          "owners": [
+            "entity:69003"
+          ],
+          "role": "declaration",
+          "source": [
+            69003,
+            69004
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "D",
+          "owners": [
+            "entity:69859"
+          ],
+          "role": "reserved",
+          "source": [
+            69859,
+            69860
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "D",
+          "owners": [
+            "entity:69859"
+          ],
+          "role": "reserved",
+          "source": [
+            69859,
+            69860
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "E",
+          "owners": [
+            "entity:69913"
+          ],
+          "role": "declaration",
+          "source": [
+            69913,
+            69914
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "E",
+          "owners": [
+            "entity:69913"
+          ],
+          "role": "declaration",
+          "source": [
+            69913,
+            69914
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "F",
+          "owners": [
+            "entity:70212"
+          ],
+          "role": "declaration",
+          "source": [
+            70212,
+            70213
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "F",
+          "owners": [
+            "entity:70212"
+          ],
+          "role": "declaration",
+          "source": [
+            70212,
+            70213
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "G",
+          "owners": [
+            "entity:70784"
+          ],
+          "role": "declaration",
+          "source": [
+            70784,
+            70785
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "G",
+          "owners": [
+            "entity:70784"
+          ],
+          "role": "declaration",
+          "source": [
+            70784,
+            70785
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "H",
+          "owners": [
+            "entity:72362"
+          ],
+          "role": "declaration",
+          "source": [
+            72362,
+            72363
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "H",
+          "owners": [
+            "entity:72362"
+          ],
+          "role": "declaration",
+          "source": [
+            72362,
+            72363
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "I",
+          "owners": [
+            "entity:74373"
+          ],
+          "role": "declaration",
+          "source": [
+            74373,
+            74374
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "I",
+          "owners": [
+            "entity:74373"
+          ],
+          "role": "declaration",
+          "source": [
+            74373,
+            74374
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "J",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            75787,
+            75788
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "J",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            75787,
+            75788
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "J",
+          "owners": [
+            "entity:75787"
+          ],
+          "role": "reserved",
+          "source": [
+            75787,
+            75788
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "K",
+          "owners": [
+            "entity:75841"
+          ],
+          "role": "declaration",
+          "source": [
+            75841,
+            75842
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "K",
+          "owners": [
+            "entity:75841"
+          ],
+          "role": "declaration",
+          "source": [
+            75841,
+            75842
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "L",
+          "owners": [
+            "entity:76106"
+          ],
+          "role": "declaration",
+          "source": [
+            76106,
+            76107
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "L",
+          "owners": [
+            "entity:76106"
+          ],
+          "role": "declaration",
+          "source": [
+            76106,
+            76107
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "M",
+          "owners": [
+            "entity:77189"
+          ],
+          "role": "declaration",
+          "source": [
+            77189,
+            77190
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "M",
+          "owners": [
+            "entity:77189"
+          ],
+          "role": "declaration",
+          "source": [
+            77189,
+            77190
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "N",
+          "owners": [
+            "entity:77881"
+          ],
+          "role": "declaration",
+          "source": [
+            77881,
+            77882
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "N",
+          "owners": [
+            "entity:77881"
+          ],
+          "role": "declaration",
+          "source": [
+            77881,
+            77882
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "0",
+          "owners": [
+            "entity:79423"
+          ],
+          "role": "disputed",
+          "source": [
+            79423,
+            79424
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "0",
+          "owners": [
+            "entity:79423"
+          ],
+          "role": "disputed",
+          "source": [
+            79423,
+            79424
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "P",
+          "owners": [
+            "entity:80403"
+          ],
+          "role": "declaration",
+          "source": [
+            80403,
+            80404
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "P",
+          "owners": [
+            "entity:80403"
+          ],
+          "role": "declaration",
+          "source": [
+            80403,
+            80404
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "Q",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            81666,
+            81667
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "Q",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            81666,
+            81667
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "R",
+          "owners": [
+            "entity:81733"
+          ],
+          "role": "declaration",
+          "source": [
+            81733,
+            81734
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "R",
+          "owners": [
+            "entity:81733"
+          ],
+          "role": "declaration",
+          "source": [
+            81733,
+            81734
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "S",
+          "owners": [
+            "entity:83564"
+          ],
+          "role": "declaration",
+          "source": [
+            83564,
+            83565
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "S",
+          "owners": [
+            "entity:83564"
+          ],
+          "role": "declaration",
+          "source": [
+            83564,
+            83565
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "T",
+          "owners": [
+            "entity:84157"
+          ],
+          "role": "declaration",
+          "source": [
+            84157,
+            84158
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "T",
+          "owners": [
+            "entity:84157"
+          ],
+          "role": "declaration",
+          "source": [
+            84157,
+            84158
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "U",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            84838,
+            84839
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "U",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            84838,
+            84839
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "V",
+          "owners": [
+            "entity:84904"
+          ],
+          "role": "declaration",
+          "source": [
+            84904,
+            84905
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "V",
+          "owners": [
+            "entity:84904"
+          ],
+          "role": "declaration",
+          "source": [
+            84904,
+            84905
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "W",
+          "owners": [
+            "entity:86518"
+          ],
+          "role": "declaration",
+          "source": [
+            86518,
+            86519
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "W",
+          "owners": [
+            "entity:86518"
+          ],
+          "role": "declaration",
+          "source": [
+            86518,
+            86519
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "X",
+          "owners": [
+            "entity:88658"
+          ],
+          "role": "declaration",
+          "source": [
+            88658,
+            88659
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "X",
+          "owners": [
+            "entity:88658"
+          ],
+          "role": "declaration",
+          "source": [
+            88658,
+            88659
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "4fefa6bc71aca4834b2f2d2853b5aec1a24d03d43bd922ed52f694f9d7fc566c",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "450"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "2815d62fbdb9dae58519db6e1299e72c2244e2573b5f01da021b8d21f2b27458",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "9f1dbc8c86a44d1b6a2c58b86c210e26346e035ae1893968496c8c68278129bb",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "046135110a5538d4222f025f3e552a2727e2c6a573e0969aecda4720876e0164",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "449"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "23e5a43befc931c3aa542cb71e668da2998cb15a980f81c3151e0afae23548f9",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "440"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "429094cbc73199bee950fe2d8d62982d4d7f4ee963f5a69cb27e65032330b994",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "4e6d1c91713d772b25590193123cc25ef892c800d8c3a06b58ef5284648b2fff",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "449"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "b44916ecd9f92e76459bbdbf5fbb8b31148003eeb9f7dbf566091489f712f147",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "4990c796ed01e271209e4aefbb0f7f8d6e8570dce06cd9a73b94343328ee9d92",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "001ea597e5b390610c746681f25aee4e1934e2e948e11132f849ba7769cf0f3d",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "2ecb7b44d678625d8761fbe9d498228bea06851a8b2bb7ad5f859bcb0e3f54fa",
+              "request": "cf57e9fba4e9cac8c18e4c4a59625cd2406b0caef47e35f54c0cb76f40746ef9",
+              "role": "catalogue assessment",
+              "turn": "445"
+            }
+          ],
+          "name": "Y",
+          "owners": [
+            "entity:89212"
+          ],
+          "role": "declaration",
+          "source": [
+            89212,
+            89213
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "Z",
+          "owners": [
+            "entity:91271"
+          ],
+          "role": "reserved",
+          "source": [
+            91271,
+            91272
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "Z",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            91271,
+            91272
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "bd8ecac3836bbe7197e4463b3fb19e59a742888e6aa57be998d15a3fbaf24d1d",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "157"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "ab1866a4a0bb6c7b7c1e6ce7a62dccc6d7eda7366a212fc0275057ce02b6b36e",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "11ed8231b85b22a6947af582bb1c34d78d8fe125e819f3d4be5f866d8dc05a9e",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "aea54f44d150157770bcfbf80bfd35958e715abb63b0cbd5bbb06effaab5dc92",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "160"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "c5911a9043cc17d669d13a65c4c507b31afc9da4075d88373f55f63216f17d1d",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "160"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "e4458dbcf8355e8f4404afcd77c0dad53cd4628bf5b9f7837bc526f188f6fb14",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "f633b70d58dd4f41b2e5745f761b0ece5fee7193c5c2da794fc2bc6a3db94c81",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "160"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8396d315cf1693de6d371e6a6e485ad701b032919599e5fae26bf36e21449c78",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "85ea944ebde199e12f01a2661a645b670388c8feccfdd8d375e166e4dac54885",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "3097ab6012a43a3469bcacd60656f20aad5c4c2d6e239892ca2ad378841807a0",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "84390b7eb82042e1725b5098ad97fdb80099b17aa8beeb4691646cc7f65ec469",
+              "request": "00f08772cdc9d8abfd533b66a760a87e7f0e4974f81117484515c81254939149",
+              "role": "catalogue assessment",
+              "turn": "153"
+            }
+          ],
+          "name": "a",
+          "owners": [
+            "entity:91531"
+          ],
+          "role": "declaration",
+          "source": [
+            91531,
+            91532
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "b",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            91716,
+            91717
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "b",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            91716,
+            91717
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "2a4d68b64caaa26ad8452eb47697d4910aa350b111432cea198c1e872aaa5cd1",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "158"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "85840cb81d495af1f08de1122ae675a569a200955d7e281f7f726adc1f802f12",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "1c6f90c600866a744202d418f26e388d01d2cececc01a8ef5fe040972699805d",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "efcdca196a4f4e52d4eff17ed6821115667ec2d782bb7b937b16ce7b71d2c388",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "161"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "fca9f87afaaa072067f6ed9ea4f17a6073cb59658a816c8fa41b2161206dba51",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "161"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "5013ab667821c7e320cad27443101b4a9019e052fcfe1e33cff94b7b0d6225ce",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "9ca67c9fcff58df575abaefec0421241032a4851579fa07a4020f4fc1216c97d",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "161"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "ab672e3cb0e324efb3bcd3774dbf52b37339f84e97d74be0adb05f2d84632637",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "099478eb4d07ac4adff2eb23ed6aaf6d9c52fd58293cf33bc86fc2b5e40ca9f5",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "58c735eb821b2e8fd13e8f844b7175e09e2a543e463bd8d23493758536f14a41",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "186091603d0a136ababe26762f623bef1d957e4499ee93cd1d6668270aef89d7",
+              "request": "81341e44501f16ba854c459f2205c0cbaef25986c7b6e4d34d962a25ba435238",
+              "role": "catalogue assessment",
+              "turn": "154"
+            }
+          ],
+          "name": "c",
+          "owners": [
+            "entity:91782"
+          ],
+          "role": "declaration",
+          "source": [
+            91782,
+            91783
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "9d236c7105d14bdecbed6b0ce771f57c71a9a4991a8067e604ebf02a37ef1f0b",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "159"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "97d7d9f23a5a6c2f0369a93bc31d522c115c86ef43e285abd8d3ea66cdfea0c4",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "de48926b3899dece044b783fe6e1ba802a8417d1240e78e742e4b5cce7c92dae",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8360740131319b75cfa33a852859daefa0641f4ec659d3bb23db3b2a468aa78b",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "162"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "0591b44001b2947256598c87c51f957e2eff3619631de5343adb4e4e184f6a77",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "162"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "110583a45ff4396e3b35df2da37ddb818064bd17a2663d541dfd78717aae792e",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "6b1d0cf6d45d9c9f012e02ab7cff3e2aadc8469b30ea49cf67f323138839458b",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "162"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "37db122c52f559285ee741595f2c40aea56bc12280e32239e8f3463c9600141f",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "db2cc42627fa2cca93495bf2328388c178263d75341be7b969d64d1391c06ff1",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "7a71cf3251c7c7c8b7889bac832a93a6ed1b2caabae6726e4236392e4ef8ac6d",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "f30eaa45e361cf9d1092de4e5a3b1805262399a6bc9532a574f03083eae24afc",
+              "request": "3baf29cf6d88b0ebd29e7e97ad5985be045a1506c36029cbaf90743fcdd83cab",
+              "role": "catalogue assessment",
+              "turn": "155"
+            }
+          ],
+          "name": "g",
+          "owners": [
+            "entity:106731"
+          ],
+          "role": "declaration",
+          "source": [
+            106731,
+            106732
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "h",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            110056,
+            110057
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "h",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            110056,
+            110057
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "c5b0b1437e9ada8f4ed67a8609939a71e232fd95b251a715dbcb706ab5814922",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "160"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8e2999d6faf81de910f886b2449080e7dfc0be9bf89242d8dbc7c5ec3b10adc1",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "af03776f5b920c0ac07e829da7d7157cab3e29a4046b348624f5a8731059b0af",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "a2114d1cec82a4544e01d825f73a38c833c66c04d0cfafeda663a474548446e8",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "163"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "3a7e7b06fdeb01a65b29ce28fec40c4cf20d21eabd30a7092dbe1364732de484",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "163"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "a02e730bee3a3e9ba3bb8a16928e2c58ee4592d0ba573e187e9e8faa072e4c3c",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "f74ccccc87c58e7f9d305df127b531a8e91f3e315bf7a00a1b5df08d89d20ca2",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "163"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "d81d76d48060aeb1ebe13fd3ad40da72560c13471c250d2899e8f137041205f3",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "c37ca91d7fa67655d998b08e516b255d11f1966aa85f3c04cb4bdfb75bd5f674",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "561d033f8ff8416295c94d3dc87f458ed8960e25c3435bd8e6539249799a4a27",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "78892c275a786ab6912da79669aafc737575ea17f227c06c0e64692c94acfd4c",
+              "request": "3b7607a45c5fa4f354e63647cb43dfe3507e9e0766d2b44002aca37460cf35d9",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "i",
+          "owners": [
+            "entity:110123"
+          ],
+          "role": "declaration",
+          "source": [
+            110123,
+            110124
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "q",
+          "owners": [
+            "entity:111839"
+          ],
+          "role": "declaration",
+          "source": [
+            111839,
+            111840
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "q",
+          "owners": [
+            "entity:111839"
+          ],
+          "role": "declaration",
+          "source": [
+            111839,
+            111840
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "06c7f8b798d2006558011d99f21f9b9637110082770ef76dd56beda6c09c5114",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "154"
+            },
+            {
+              "answer": "denied",
+              "reply": "ddf16597e24b967df049839477f68a3ab585fae4e4beb22f2fa63d32926c3ca3",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "155"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "6a5b9b3fa17bac048f5a77900a43468a0115d7257057e9a1beda7a1ce242c85f",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "156"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "4ffaafcbf2861ee1a6187522541111b4af5d8d5389433088bc3ff81aa268abaf",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "c585e5c970199717706e7ae05b2c57ef38c31194804020989ce8e700e1585c60",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "cd3fb7a7e1c8225db85e20ee6f39c5e61eef7a8b8bc22ebf488df8e8543fd748",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "6195373a4078f3360a9dbcdd7576fb7a7e8098aa35a6e3ba0f676a0153dbb7f7",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "89bbfe8c8862fbdcc5a0475f5be926f87f7d6b5aeed0d4b3490643a9286183b2",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "a30cbd1f0abbf6438d749e7546ad6677a266ed48a49ada4477049c0f08890d88",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "b1a3848969f65403841c04256373ff41e352adb739b88f12884f8464bd708984",
+              "request": "b8173b20cd8b7335c69d9c66b3d6ed575a3222847328733fda34b10c6aa88993",
+              "role": "catalogue proposal",
+              "turn": "147"
+            },
+            {
+              "answer": "denied",
+              "reply": "d42baf3111421094ac6c135962db924ac6d61accb72956054cbc9a7b3fa867d2",
+              "request": "cf545a6a1306e4ad0953b1ce9429f551a4b47aa5642f7e85616eeb3d20876898",
+              "role": "catalogue assessment",
+              "turn": "148"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "d736d34ec4a4339c02044b33c04bdb0ff45b23c526f442f2f5f1db773df7a3e0",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "149"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "645c3da9ebeb85a14554dd8bb48cf5b18a0a12fe23728a0fc634fa2c9e274a75",
+              "request": "b8173b20cd8b7335c69d9c66b3d6ed575a3222847328733fda34b10c6aa88993",
+              "role": "catalogue proposal",
+              "turn": "147"
+            },
+            {
+              "answer": "denied",
+              "reply": "d7515b7fff67fe0978a612036aab91bc33e2e145c20b136a7d40aca982421b04",
+              "request": "cf545a6a1306e4ad0953b1ce9429f551a4b47aa5642f7e85616eeb3d20876898",
+              "role": "catalogue assessment",
+              "turn": "148"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "b5143f433f4323c0d78209c7c1a6f5430e404cd541e1dcc8edff395f87499512",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "149"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "bce90c136a2c7a11dd4e0090a0b20b936c74863a99f22a1a67e182dbc157f6e6",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "bdd30dc0c230f72ee6889dcb99b12acb6809f13818a3ab9fc4e3405ab7e425a6",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "92b6c2d0f63bbe5d6f4ae2e75dcafa14262c1a32c8724b3853baafab30b7395e",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "3c7fb20def986547906bd32f1975e0836b6651a87742e309648eac18b162f0d4",
+              "request": "b8173b20cd8b7335c69d9c66b3d6ed575a3222847328733fda34b10c6aa88993",
+              "role": "catalogue proposal",
+              "turn": "147"
+            },
+            {
+              "answer": "denied",
+              "reply": "4bcb3318f0f9617550a2bd29fb1d07df0a8c054617f6b99fc1d1f32510ba9d57",
+              "request": "cf545a6a1306e4ad0953b1ce9429f551a4b47aa5642f7e85616eeb3d20876898",
+              "role": "catalogue assessment",
+              "turn": "148"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "8d96a64c64dfbb869f5cc60c12d2f1a756279f68cd9fb7086f7773d1ee67c791",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "149"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "9b93fe1d96a1812274c73f8b6c2d07bc00515971d92222c984c07a06147bd20b",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "2057603c3594170816a06b4a1175f766746b8a02db3da20b40e040e87fd4a6fb",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "0b29faba7bbe7d1917ed63530b45cd1d3f9626bab2e131056df55401ce560f63",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "7051cc70d291f80c48d835bc206fbf0085b0524d78d8d165e21f16be38324c9a",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "dd2b5bd9cd932fbd1c6d474fa521dbf1a8d11a9520b2179aa64e831b30ae1be8",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "e7fe16ffea8a6f7af0a35646dc889cc0d784b25e8aa8f6532f349c1e73359423",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "e5833141d94885865e75892a9d454478ab472b266a9c5edbfcfc081e31ccb8e9",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "007ecae8c9896698c9cb4c1053d03f5aab6534972158109811665d80cf576adb",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "02f7f4594ee020f245bc35dde2e8e005268fcbdbae5db38fc1930bce17a5b4bd",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8357ba0b96dd26bfd480722389cbc63c5c707d4abf3f9dca9ce25d7331d99be6",
+              "request": "99ce246efe88b104a4c3f83b06d581fdb2bbbb01ba21cb33a0082a196088901d",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "749ec455a2e2f1335412b19b2080ee3303e2099cf3b0248b67a616db7d44785d",
+              "request": "afd69b573273083b66366394266db2d1bca97bedb299e53cc8a13ba2f9e142bf",
+              "role": "catalogue assessment",
+              "turn": "151"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "cc7c1f6903342e07a510673d2584dad8b73c4e3b031b558de110f40c52408965",
+              "request": "ec7c439382508470f7071a85b6b6d98087f891def6e1af991f19bc2881bfaf78",
+              "role": "catalogue assessment",
+              "turn": "152"
+            }
+          ],
+          "name": "r",
+          "owners": [
+            "entity:114705"
+          ],
+          "role": "declaration",
+          "source": [
+            114705,
+            114706
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        4,
+        4,
+        6,
+        7,
+        8,
+        9
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8ef1e24f93e1c4c9f4eed5bb8be648a4c1ede19d2ee0ace4553dbf1b0c986907",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "677ac15d32bdd7b63bdf5f1829d5e61f9ade6cce742bfa1a838634737590c256",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "858f2f8855c9250b378022db8bd31f53ad82805942503654de35258a5dff301c",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "efc5ca3bcdb2df82226253ff498db97c089f225cbfd126c2eebca8ac3971a257",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8e2ce0f1d02b57e3ce6ecd4848c86a056edde129600b421ce04d361ac74146ba",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "f6e9c8d17ab9f0b8c76005865794c0e7ec3f0601eeeb5856b6f79d59bf7e1793",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "9e23b923178c4086c3d40829a614220df8abd9cfca784c76ddd22c680f7749a8",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "092e826611aa07f2c36985d034d2448690e8540f25f968a538ddb5d0e5542aee",
+              "request": "391f098218ee21db68b5025d384da79489e67461b191aa7fe50b4fa5ba9a1649",
+              "role": "catalogue proposal",
+              "turn": "113"
+            }
+          ],
+          "name": "s",
+          "owners": [
+            "entity:115089"
+          ],
+          "role": "declaration",
+          "source": [
+            115089,
+            115090
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "t",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            119008,
+            119009
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "t",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            119008,
+            119009
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "u",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            119026,
+            119027
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "u",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            119026,
+            119027
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "a1c428f18687fd312544c7223e3829212df7856f196a1449942d647c6f75f870",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "111"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "6c148f351366e3a13edfe5fc13f5033098c629d3eea93224915891aac0db4e56",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "4ca557abefb8baab7a7100395cff64e28da01e563ff4cd3239082840cb0f83a0",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "5ea9ba5b6870b517637870e2bcef103c5d49b6bf3c33c761e6939b0ac64bdac2",
+              "request": "e49ab8b57bf5ec44619045dc810224d39013349e7f3bd283a108edd4efea31ee",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "0464ad29385cd149da4cc9d03725fd9dd1fb5f1e98707818b4ab661e2cfb6348",
+              "request": "d95fa0a881c7c60214c226128371eea3b638c0ecf82d832af276e25fcf7c55a0",
+              "role": "catalogue assessment",
+              "turn": "151"
+            }
+          ],
+          "name": "v",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "7acf3805d2c8bfa6bce01875826d41382e6c9185b6d3100b06d40aa2e40beaba",
+              "request": "e49ab8b57bf5ec44619045dc810224d39013349e7f3bd283a108edd4efea31ee",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "c778a00db879d7cb7cb876f5942298d511366e425414bff9dae82aff17a39543",
+              "request": "d95fa0a881c7c60214c226128371eea3b638c0ecf82d832af276e25fcf7c55a0",
+              "role": "catalogue assessment",
+              "turn": "151"
+            }
+          ],
+          "name": "v",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "af73505d5d982490c75c188933ecfcde96dda4aeeae204b8cb99fb749bcff302",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "be20381cbc6b6c65773d82cdf5cb4f98097100cb618a1a0d07dec21a95107bc0",
+              "request": "e49ab8b57bf5ec44619045dc810224d39013349e7f3bd283a108edd4efea31ee",
+              "role": "catalogue proposal",
+              "turn": "150"
+            },
+            {
+              "answer": "denied",
+              "reply": "2b46d9101793dabeb3fdf124b389981c5d02ffe09523a2802df56c49d3fb10d7",
+              "request": "d95fa0a881c7c60214c226128371eea3b638c0ecf82d832af276e25fcf7c55a0",
+              "role": "catalogue assessment",
+              "turn": "151"
+            }
+          ],
+          "name": "v",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "7eaa3cf0a7406238fbd25f7204ed0db93e7fd31a0fc3cf4eab0440ed2d4565ca",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "8f66c3061b5f70a00af8be09eb67b0f1d4dae01b6667bd90ef39d86a73503dd9",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "8e923b431e7a46c16109c056e159694e67f9057faa89225fe7a0c52f0a0a32e3",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "parsed",
+              "reply": "becf52571bc40dcfabdf17de753eae97684263918f107e712c65ccb703e772cd",
+              "request": "c591fb6a220dbe823edeab396063589495b855f5b0aa9a1ea0e23dd18ae4c8bb",
+              "role": "catalogue proposal",
+              "turn": "112"
+            }
+          ],
+          "name": "v",
+          "owners": [
+            "entity:119221"
+          ],
+          "role": "declaration",
+          "source": [
+            119221,
+            119222
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "b35897367585d1a07480688f99d22ae85cfcdbe1094805bc00c2f343c7232076",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "130"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "15649717968d7dca981c0e85cd681b710541c621a3d264ddc5ad259aae4ff8fe",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "51906c736c89bb9515b534b327650916fc7421b6c68f03e9cb8f183275151b3a",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "474055889f62fa59ae80acd0ab83935c15c27bf4e972bf7e4ea07f6b5d4386d9",
+              "request": "b1bfa48e474c82203a8ae9111ffcd0612a59ee84a12bf2c49b6e334217ae0ef5",
+              "role": "catalogue proposal",
+              "turn": "152"
+            },
+            {
+              "answer": "denied",
+              "reply": "a3833897639def602a03e227021b11520f441689ecaa42301bf584007a2cdae2",
+              "request": "59c28124213d147f4541c35ae794f6fcc3bb8329c9b533d4e136a9c4d1e38a95",
+              "role": "catalogue assessment",
+              "turn": "153"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "1cd26ec0bf8f9ae0b5d8255e3028a3314331dc1072e610a0c2f315e93b01aa4e",
+              "request": "e12e58594acfe5e1074dc9423ab813e8875d13fc702eeead4b7e83fd807aef29",
+              "role": "catalogue assessment",
+              "turn": "164"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "322aca7eb53a57aec14f86cc839a161a86d0dfed08087c20bff8724bffe7da2c",
+              "request": "b1bfa48e474c82203a8ae9111ffcd0612a59ee84a12bf2c49b6e334217ae0ef5",
+              "role": "catalogue proposal",
+              "turn": "152"
+            },
+            {
+              "answer": "denied",
+              "reply": "44644cf218ef862d9620b04ff8ffd5c9242642fe596f691a76556ac6a5d41514",
+              "request": "59c28124213d147f4541c35ae794f6fcc3bb8329c9b533d4e136a9c4d1e38a95",
+              "role": "catalogue assessment",
+              "turn": "153"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "b9a4df13c1f751f97cb9d39a4add800f5f0e53d843a007a3786896ab836e0055",
+              "request": "e12e58594acfe5e1074dc9423ab813e8875d13fc702eeead4b7e83fd807aef29",
+              "role": "catalogue assessment",
+              "turn": "164"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "53fcc8d086040753e4992b91108232ec6db03fe08385ba13d8d97cd9f2b6b350",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "25704a9b84a2cc9711b81102be5063a86a9c85f2e2348ac93211a8d249e63bd7",
+              "request": "b1bfa48e474c82203a8ae9111ffcd0612a59ee84a12bf2c49b6e334217ae0ef5",
+              "role": "catalogue proposal",
+              "turn": "152"
+            },
+            {
+              "answer": "denied",
+              "reply": "28563e225fe15e11e3c6f7adf727aec311a3037e4ed09a66e50eccc6bf3484ee",
+              "request": "59c28124213d147f4541c35ae794f6fcc3bb8329c9b533d4e136a9c4d1e38a95",
+              "role": "catalogue assessment",
+              "turn": "153"
+            },
+            {
+              "answer": "affirmed",
+              "reply": "d169d12c5ab67a1f50096cd17f43bbbcf3c7ed33afa582dc3f6a1d8857828ecd",
+              "request": "e12e58594acfe5e1074dc9423ab813e8875d13fc702eeead4b7e83fd807aef29",
+              "role": "catalogue assessment",
+              "turn": "164"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "a5098fee1fd77d47cae2c06150149ab7f45c1918a0b52ae2995ef9ace642d57d",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "12ad98cfe90f37ac24c30b6d1afdc2f1bb230d82e1bd1686e0f99f033b446e8b",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "cae78f1257f9437edd0a62ecd1a39d0ff75562e93b7063571fa67b1ff3c15de9",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "336b41bf84907a3c6b8587e89012de841b27cec389564475b192d66ee1581b61",
+              "request": "763d4663e81761c0a5767861fbcd41e93d0a72546e43979cc501311333341ce3",
+              "role": "catalogue proposal",
+              "turn": "131"
+            }
+          ],
+          "name": "w",
+          "owners": [
+            "entity:120709"
+          ],
+          "role": "declaration",
+          "source": [
+            120709,
+            120710
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "x",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            123898,
+            123899
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "x",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            123898,
+            123899
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "6193fb3145f2d00cebb29d513068e11ec0d81c21e0d91d5736a3036537c1deac",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "134"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "8985180e2a7866498452d88f848fbc0325ee5adac54f1dbaf48b137cb4e8929f",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "7b27ffad516123fcc00308df75fb109d77f4d1175134fb4fca3793884a53b120",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "3daae9ba9fd053caa0c2f33250ffadb2c233b834dc9e14409a6f2adda9d15420",
+              "request": "8e9ee365f59a338b78e43802fd5a0e70f85c8abd323a5252e5cc9073b55e7fe7",
+              "role": "catalogue proposal",
+              "turn": "156"
+            },
+            {
+              "answer": "denied",
+              "reply": "7a34333743be6fb2a149840a8d0f9bb46e94c2e63332524d8952c30201963fad",
+              "request": "96234f187a7437247587cd4c0cfdfb69ffe213b911698ce7b36fb3f64f4f338f",
+              "role": "catalogue assessment",
+              "turn": "157"
+            }
+          ],
+          "name": "y",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "e12ef5d4d434a0596f389677c4a6dbc197cb7fe9b5b0b895ae1eaf5a211bc1e6",
+              "request": "8e9ee365f59a338b78e43802fd5a0e70f85c8abd323a5252e5cc9073b55e7fe7",
+              "role": "catalogue proposal",
+              "turn": "156"
+            },
+            {
+              "answer": "denied",
+              "reply": "3d32eb8efbb8e837f80b752852fb94568a19b27270041b777eb58805c7451ca5",
+              "request": "96234f187a7437247587cd4c0cfdfb69ffe213b911698ce7b36fb3f64f4f338f",
+              "role": "catalogue assessment",
+              "turn": "157"
+            }
+          ],
+          "name": "y",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "06f88b9592cf95a470cc85973015cc7f7aea92feaaa9f6875305b73bb9aafc36",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "61c2190ff62e58bb31bc2be129965c6899e8f84b8afb49b55d623c2748d913ad",
+              "request": "8e9ee365f59a338b78e43802fd5a0e70f85c8abd323a5252e5cc9073b55e7fe7",
+              "role": "catalogue proposal",
+              "turn": "156"
+            },
+            {
+              "answer": "denied",
+              "reply": "dcfefd4300d07a0afd325eb7d79290b790ea559b020b2a4dfa8041c938dd5d06",
+              "request": "96234f187a7437247587cd4c0cfdfb69ffe213b911698ce7b36fb3f64f4f338f",
+              "role": "catalogue assessment",
+              "turn": "157"
+            }
+          ],
+          "name": "y",
+          "owners": [],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "25a8ec9d642f33f026ce837ecee513dcfd40632f4bba1cf159dae4ada73175fb",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "f935cd1458e6aee5bba121006f0b15474ed9d47f78b160efa1fc17f4435a8ec4",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "6cfabbb077f862437fb0592e555500c41ce8514a5ce77fa4df8d3fc7f93c4eeb",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        },
+        {
+          "catalogue_turns": [
+            {
+              "answer": "affirmed",
+              "reply": "80ae71f03416418014a008f4c0eea9e10aac93804505f7c6aff3539033a2fb61",
+              "request": "ca6716ed526bc0564839636cc1e79dc15b593dbb8174c359478e0fa6f4bedcfb",
+              "role": "catalogue proposal",
+              "turn": "135"
+            }
+          ],
+          "name": "y",
+          "owners": [
+            "entity:123964"
+          ],
+          "role": "declaration",
+          "source": [
+            123964,
+            123965
+          ]
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "catalogue_turns": null,
+          "name": "z",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            129484,
+            129485
+          ]
+        },
+        {
+          "catalogue_turns": [],
+          "name": "z",
+          "owners": [],
+          "role": "reserved",
+          "source": [
+            129484,
+            129485
+          ]
+        }
+      ]
+    }
+  ],
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "persisted_explicit_position_denials": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      3,
+      3,
+      3,
+      3
+    ],
+    "variants": [
+      {
+        "entity:120709": [
+          {
+            "field": "latitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 1,
+            "profile": "v2/04e362852360b276/c0d7f96e8fa09f61",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "longitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 2,
+            "profile": "v2/04e362852360b276/c0d7f96e8fa09f61",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "time",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 3,
+            "profile": "v2/04e362852360b276/c0d7f96e8fa09f61",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          }
+        ]
+      },
+      {},
+      {
+        "entity:120709": [
+          {
+            "field": "latitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 1,
+            "profile": "v2/9581e16cc2dfe6a1/7576e0a84c7bbed5",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "longitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 2,
+            "profile": "v2/9581e16cc2dfe6a1/7576e0a84c7bbed5",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "position_4",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 3,
+            "profile": "v2/9581e16cc2dfe6a1/7576e0a84c7bbed5",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "entity:120709": [
+          {
+            "field": "latitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 1,
+            "profile": "v2/9581e16cc2dfe6a1/9fd314fad0098caf",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "longitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 2,
+            "profile": "v2/9581e16cc2dfe6a1/9fd314fad0098caf",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "entity:120709": [
+          {
+            "field": "latitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 1,
+            "profile": "v2/9581e16cc2dfe6a1/9fd314fad0098caf",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "longitude",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 2,
+            "profile": "v2/9581e16cc2dfe6a1/9fd314fad0098caf",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          },
+          {
+            "field": "position_4",
+            "numbered_evidence": {
+              "1": "evidence:111672:111689",
+              "10": "evidence:122712:122827",
+              "11": "evidence:122845:123215",
+              "12": "evidence:123224:123257",
+              "13": "evidence:123275:123407",
+              "14": "evidence:123428:123527",
+              "15": "evidence:123545:123637",
+              "16": "evidence:123655:123751",
+              "17": "evidence:123769:123880",
+              "2": "evidence:120689:121799",
+              "3": "evidence:120709:120710",
+              "4": "evidence:120719:121190",
+              "5": "evidence:121211:121222",
+              "6": "evidence:121243:121789",
+              "7": "evidence:121807:121957",
+              "8": "evidence:121975:122584",
+              "9": "evidence:122602:122703"
+            },
+            "position": 3,
+            "profile": "v2/9581e16cc2dfe6a1/9fd314fad0098caf",
+            "proposal_evidence": [
+              2,
+              6
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "reviewed_negative_controls": [
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "candidates": [],
+            "fields": [],
+            "result": "field unavailable; no default"
+          },
+          "source": {
+            "disposition": "silent in reviewed field definition",
+            "owner": "G",
+            "property": "default",
+            "reason": "A fixed supplied value does not assign an omission value.",
+            "scope": "cacheStartBeam",
+            "witness": [
+              71995,
+              72341
+            ]
+          }
+        },
+        {
+          "assessment": {
+            "candidates": [],
+            "fields": [
+              "message_semantic:entity:70784:cacheStartBeam"
+            ],
+            "result": "default withheld on a retained field"
+          },
+          "source": {
+            "disposition": "silent in reviewed field definition",
+            "owner": "G",
+            "property": "default",
+            "reason": "A fixed supplied value does not assign an omission value.",
+            "scope": "cacheStartBeam",
+            "witness": [
+              71995,
+              72341
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "requires source interpretation"
+          },
+          "source": {
+            "disposition": "conflict",
+            "owner": "I",
+            "property": "one cardinality for all uses",
+            "reason": "Identification and empty solicitation require separate cases.",
+            "scope": "@",
+            "witness": [
+              74423,
+              74956
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "requires source interpretation"
+          },
+          "source": {
+            "disposition": "conflict",
+            "owner": "0",
+            "property": "canonical spelling",
+            "reason": "Printed digit and prose letter disagree.",
+            "scope": "selector",
+            "witness": [
+              79407,
+              79766
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "result": "no such positional field"
+          },
+          "source": {
+            "disposition": "inapplicable",
+            "owner": "R",
+            "property": "positional binding",
+            "reason": "The subsection supplies keyed offsets.",
+            "scope": "#24",
+            "witness": [
+              83120,
+              83326
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "requires source interpretation"
+          },
+          "source": {
+            "disposition": "unexamined media",
+            "owner": "c",
+            "property": "depicted coordinates",
+            "reason": "An embedded image supplies visual information.",
+            "scope": "figure",
+            "witness": [
+              92566,
+              106422
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "fields": [],
+            "presence": [],
+            "result": "partial field observation"
+          },
+          "source": {
+            "disposition": "unestablished",
+            "owner": "w",
+            "property": "unconditional presence",
+            "reason": "The clause states an applicability condition.",
+            "scope": "#3",
+            "witness": [
+              121807,
+              121957
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "branch contract observation",
+            "variants": []
+          },
+          "source": {
+            "disposition": "unestablished",
+            "owner": "y",
+            "property": "minimum",
+            "reason": "The options and sample exchange do not print the getConfigB minimum.",
+            "scope": "getConfigP",
+            "witness": [
+              126667,
+              128172
+            ]
+          }
+        },
+        {
+          "assessment": {
+            "result": "owner absent or ambiguous"
+          },
+          "source": {
+            "disposition": "unestablished",
+            "owner": "y",
+            "property": "minimum",
+            "reason": "The options and sample exchange do not print the getConfigB minimum.",
+            "scope": "getConfigP",
+            "witness": [
+              126667,
+              128172
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "branch contract observation",
+            "variants": []
+          },
+          "source": {
+            "disposition": "inapplicable",
+            "owner": "y",
+            "property": "getConfigB minimum",
+            "reason": "Optional vendor observations use separate response authority.",
+            "scope": "getExtAntStatus",
+            "witness": [
+              128270,
+              128915
+            ]
+          }
+        },
+        {
+          "assessment": {
+            "result": "owner absent or ambiguous"
+          },
+          "source": {
+            "disposition": "inapplicable",
+            "owner": "y",
+            "property": "getConfigB minimum",
+            "reason": "Optional vendor observations use separate response authority.",
+            "scope": "getExtAntStatus",
+            "witness": [
+              128270,
+              128915
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "branch contract observation",
+            "variants": []
+          },
+          "source": {
+            "disposition": "inapplicable",
+            "owner": "y",
+            "property": "getConfigB minimum",
+            "reason": "Optional vendor observations use separate response authority.",
+            "scope": "getExtTransceiverStatus",
+            "witness": [
+              128270,
+              128915
+            ]
+          }
+        },
+        {
+          "assessment": {
+            "result": "owner absent or ambiguous"
+          },
+          "source": {
+            "disposition": "inapplicable",
+            "owner": "y",
+            "property": "getConfigB minimum",
+            "reason": "Optional vendor observations use separate response authority.",
+            "scope": "getExtTransceiverStatus",
+            "witness": [
+              128270,
+              128915
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "assessment": {
+            "result": "requires source interpretation"
+          },
+          "source": {
+            "disposition": "uncertain",
+            "owner": "y",
+            "property": "owner",
+            "reason": "A separate instruction follows the response example in the same grid.",
+            "scope": "sigCarriersEnable",
+            "witness": [
+              129102,
+              129457
+            ]
+          }
+        },
+        {
+          "assessment": {
+            "result": "owner absent or ambiguous"
+          },
+          "source": {
+            "disposition": "uncertain",
+            "owner": "y",
+            "property": "owner",
+            "reason": "A separate instruction follows the response example in the same grid.",
+            "scope": "sigCarriersEnable",
+            "witness": [
+              129102,
+              129457
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

@@ -211,6 +211,27 @@ scoped decision, its evidence and whether the current invocation used the
 provider. The [reliable recovery qualification](docs/reviews/reliable_semantic_recovery.md)
 includes exact-input comparisons and instructions for continuing a saved run.
 
+After a rejected payload count repair, the completion workflow can review the
+primary and optional keys against both original source columns. It separately
+reviews an incomplete named operand's epoch unit when its definition and wire
+slot agree. A malformed indexed-member citation has a bounded retry. For a
+continued catalogue row, the workflow can re-review an identifier when the
+adverse finding cited another cell of that row. A separate review can confirm
+integer semantics for an exact set of already supported numeric spellings
+with source-backed labels. The original decisions and
+the evidence supporting each new review remain available in the checkpoint.
+[Production codec recovery](docs/reviews/production_codec_recovery.md)
+
+The [Revision F information-loss audit](docs/reviews/revision_f_document_loss.md) traces original field and message witnesses through actual Qwen requests, decisions, saved readers and wire checks. It includes a reproducible offline trace and the default documented-integer-interval behavior.
+
+The ordinary JSON master also retains independently established field
+properties for incomplete messages. A documented field property carries an
+exact binding, source evidence and any original condition. The audit
+`*.field-property-review.json` inventories typed bindings, earlier review
+decisions and separately supported properties. Both standalone readers check
+the original proof again. Generation still requires a verified contract.
+[Field property verification and Qwen qualification](docs/reviews/field_property_verification.md)
+
 The initial extraction qualification compares source-fragment citations,
 paragraph and table context, and structured response layouts using isolated
 model receipts. It measures extraction, grounding, production admission and
@@ -432,6 +453,23 @@ round-trips, `matrix` for matched comparisons, and `historical-consumer` for the
 independent Cargo oracles. The [qualification review](docs/reviews/rust_qualification.md)
 maps the retired commands to their replacements and records the verified inputs.
 
+For private or ignored qualification directories, pass each task-owned root
+with `inventory . --scope DIRECTORY`. The output identifies repository
+entries and explicit-scope findings. CI uses `guard .` for the working tree.
+The [private tooling cleanup review](docs/reviews/rust_only_cleanup.md) records
+the scoped inventory and the offline checks for saved review material.
+
+Use `aifix_qualify production-history SNAPSHOT OUTPUT --bin-dir DIR` to qualify
+a frozen clean run through saved-master generation, saved-IR publication and
+offline checkpoint replay. The report compares verified owners and scope kinds,
+published records and generated crate files. `paired-properties` runs the same
+source questions and exact witness grading against separate local models.
+[Paired production qualification](docs/reviews/paired_production_codec_recovery.md)
+Use `aifix_qualify owner-state DOCUMENT OWNER SPELLING OUTPUT --expect SNAPSHOT` to check a case-sensitive owner, its semantic-record witnesses and its verified scopes in an ordinary run. The field, native and fresh response-owner fixtures pin distinct acquisition histories.
+The D9 comment correction has an exact reviewed archive reference. Pass
+`--reviewed-output tests/qualification/fixtures/paired-production-comment-correction.json`
+to check its three regenerated boundaries. [Wire correction and live Qwen results](docs/reviews/live_qwen_production_recovery.md)
+
 Use `aifix_qualify atomic-reference`, `atomic-extract` and `atomic-compare` to
 audit source-region coverage and compare proposed values, evidence and ownership
 against a frozen reference. The commands write diagnostic reports. See the
@@ -469,6 +507,7 @@ standalone master generator check those decisions offline. The owner's JSON
 component contains the same decisions. Historical inputs without receipts
 retain their original representation. A model's rejection of an unconditional
 field leaves the actual conditional policy open.
+An extended citation set within an already reviewed occurrence needs an affirmative assessment of the revised field. Replacement citations within that occurrence must still establish its claimed unit. A separate occurrence can support a new assessment. The live review includes the exact two previously admitted inputs, the independent positive controls and both public reader outcomes.
 [Claim bindings and source controls](docs/reviews/partial_field_review_binding.md) · [Reader limits and reproduction](docs/reviews/partial_field_regression_qualification.md)
 
 The `structural-binding` and `structural-contrast` qualification commands

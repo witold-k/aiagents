@@ -1,0 +1,17 @@
+{
+  "after_manifest": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9",
+  "before_manifest": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9",
+  "changed_properties": [],
+  "changed_records_by_owner": {},
+  "changed_verified_artifacts": [],
+  "outcome_transitions": {
+    "branch-specific interpretation unresolved -> branch-specific interpretation unresolved": 1,
+    "matching typed value without this witness -> matching typed value without this witness": 1,
+    "property requires independent interpretation -> property requires independent interpretation": 305,
+    "retained in typed master -> retained in typed master": 161,
+    "typed value differs at cited occurrence -> typed value differs at cited occurrence": 1,
+    "unobservable acquisition to typed IR -> unobservable acquisition to typed IR": 287
+  },
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

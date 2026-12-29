@@ -1,0 +1,1389 @@
+{
+  "revision_f": {
+    "actual_model_requests": 159,
+    "cached_prompt_tokens": 0,
+    "cases": [
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-1",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-101",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-102",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-103",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-105",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-106",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-107",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-108",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-112",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-115",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-120",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-123",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-13",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-130",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-132",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-141",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-142",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-151",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-156",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-158",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-16",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-160",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-167",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-169",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-174",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-177",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-181",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-184",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-187",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-190",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": true,
+        "id": "property-195",
+        "outcome": "grounded_positive",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-198",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-201",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-205",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-210",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-211",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-213",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-214",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-216",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-221",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-227",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-228",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-23",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-235",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-237",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-238",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-239",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-246",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-248",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-25",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-251",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-252",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-255",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": true,
+        "id": "property-259",
+        "outcome": "grounded_positive",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-266",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-269",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-272",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-275",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-279",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-28",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-284",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-286",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-290",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-291",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-296",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-298",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-30",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-300",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-306",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-309",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-31",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-314",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-315",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-317",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-318",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-32",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-320",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-321",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-322",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-323",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-331",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-334",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-338",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-34",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-341",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-344",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-347",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-35",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-350",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-352",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-355",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-358",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-359",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-36",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-366",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-368",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-370",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-371",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-372",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-374",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-376",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-378",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-38",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-381",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-388",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-39",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-392",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-43",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-45",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-485",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-486",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-488",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-489",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-491",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-494",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-496",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-498",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-499",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-502",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-503",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-506",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-507",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-511",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-515",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-519",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-52",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-522",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-525",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-528",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-531",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-536",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-537",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-543",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-547",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-552",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-555",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-558",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-562",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-564",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-566",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-567",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-568",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-569",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-576",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-577",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-578",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-579",
+        "outcome": "inconsistent_answer_and_citation",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-6",
+        "outcome": "missed_answer",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-64",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-70",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-74",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-77",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-78",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-81",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-85",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-89",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-91",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-92",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "property-94",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      }
+    ],
+    "completion_tokens": 3987,
+    "correct_abstentions": 0,
+    "elapsed_http_seconds": 30.44949697,
+    "finish_reasons": {
+      "stop": 159
+    },
+    "grounded_positive": 2,
+    "http_failures": 0,
+    "outcomes": {
+      "correct_without_witness": 36,
+      "grounded_positive": 2,
+      "inconsistent_answer_and_citation": 8,
+      "missed_answer": 45,
+      "wrong_answer": 68
+    },
+    "profile": {
+      "cases_sha256": "91cc825100a093c2cb45aad1eac3afdfa495512545281410d976057db11c4868",
+      "mode": "--port",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "output_tokens": 176,
+      "seed": 1,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "variant": "--references"
+    },
+    "prompt_tokens": 129971,
+    "request_file_bytes": 722796,
+    "response_file_bytes": 115261,
+    "unsupported_positive": 104
+  },
+  "thermal_gauge": {
+    "actual_model_requests": 6,
+    "cached_prompt_tokens": 0,
+    "cases": [
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": true,
+        "id": "outgoing-unit",
+        "outcome": "grounded_positive",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "opposite-direction-unit",
+        "outcome": "correct_without_witness",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "conditional-missing-default",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "wrong-owner-range",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      },
+      {
+        "answer_correct": true,
+        "correct_abstention": true,
+        "grounded_positive": false,
+        "id": "hyperliteral-example",
+        "outcome": "correct_abstention",
+        "unsupported_positive": false
+      },
+      {
+        "answer_correct": false,
+        "correct_abstention": false,
+        "grounded_positive": false,
+        "id": "negative-ordinal",
+        "outcome": "wrong_answer",
+        "unsupported_positive": true
+      }
+    ],
+    "completion_tokens": 145,
+    "correct_abstentions": 1,
+    "elapsed_http_seconds": 0.940589999,
+    "finish_reasons": {
+      "stop": 6
+    },
+    "grounded_positive": 1,
+    "http_failures": 0,
+    "outcomes": {
+      "correct_abstention": 1,
+      "correct_without_witness": 1,
+      "grounded_positive": 1,
+      "wrong_answer": 3
+    },
+    "profile": {
+      "cases_sha256": "ab85edcedad8d3f190253ce2f53e9a87bd97e3688d2f537d78fc0b41ffccdd73",
+      "mode": "--port",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "output_tokens": 176,
+      "seed": 1,
+      "source_sha256": "934e3ec0bda0f3a22d4d3bea729f37928ca99e735d0082cf8506a771f74e427d",
+      "variant": "--references"
+    },
+    "prompt_tokens": 2009,
+    "request_file_bytes": 15320,
+    "response_file_bytes": 4305,
+    "unsupported_positive": 4
+  }
+}

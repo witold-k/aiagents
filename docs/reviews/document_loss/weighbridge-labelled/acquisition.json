@@ -1,0 +1,15 @@
+{
+  "candidate_binary": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+  "candidate_requests": 104,
+  "changed_choices_on_identical_requests": 0,
+  "common_ordinals": 104,
+  "control_binary": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+  "control_requests": 104,
+  "equivalent_json_or_text_choices": 104,
+  "first_changed_choice": null,
+  "first_changed_request": null,
+  "identical_choices": 104,
+  "identical_requests": 104,
+  "mode": "fresh_native",
+  "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c"
+}

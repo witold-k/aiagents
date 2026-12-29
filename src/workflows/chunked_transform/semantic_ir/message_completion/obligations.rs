@@ -64,6 +64,7 @@ impl Strategy {
                 "source_unit_review",
                 "source_epoch_unit_review",
                 "source_field_unit:message_semantic",
+                "source_named_epoch_unit:message_semantic",
             ],
             Self::Cardinality => &[
                 "source_cardinality_review",
@@ -84,7 +85,11 @@ impl Strategy {
                 "bound_named_field_value",
                 "source_typed_named_field",
             ],
-            Self::NamedDomains => &["named_enumeration_review", "named_parameter_qualification"],
+            Self::NamedDomains => &[
+                "named_enumeration_review",
+                "named_integer_enumeration_review:message_semantic",
+                "named_parameter_qualification",
+            ],
             Self::NamedPresence => &[
                 "source_named_presence_review",
                 "source_partitioned_presence",
@@ -100,6 +105,7 @@ impl Strategy {
                 "indexed_configuration_binding",
                 "indexed_optional_extent",
                 "indexed_source_domain",
+                "indexed_member_citation_repair",
             ],
             Self::Behavior => &["scalar_behavior", "scalar_condition_effect"],
             Self::Assembly => &["payload_composition", "payload_composition_from_fields"],

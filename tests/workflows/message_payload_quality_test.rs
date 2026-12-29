@@ -93,6 +93,67 @@ fn ambiguous_partial_positions_do_not_acquire_a_quantity_or_unit_repair() {
 }
 
 #[test]
+fn partial_named_integer_enumeration_keeps_exact_values_and_source_meanings() {
+    let subject = "message_semantic:mode";
+    let id = "message_semantic:mode:state";
+    for (second, default, expected) in [
+        ("2", None, true),
+        ("02", None, false),
+        ("2", Some(Literal::Text("0".into())), false),
+    ] {
+        let prior = FormalizationReview {
+            position_reviews: vec![],
+            fingerprint: "source".into(),
+            records: BTreeMap::from([(
+                id.into(),
+                Record {
+                    evidence: ["wire-operand".into()].into(),
+                    requires: [subject.into()].into(),
+                    finding: Finding::ModelSupported {
+                        fact: Fact::Parameter {
+                            message: subject.into(),
+                            binding: Binding::Key {
+                                name: "state".into(),
+                                separator: "=".into(),
+                            },
+                            value: ValueType::CanonicalEnumeration {
+                                values: ["0".into(), second.into()].into(),
+                            },
+                            presence: Presence::Optional {},
+                            unit: None,
+                            default,
+                        },
+                    },
+                },
+            )]),
+        };
+        let meanings = Record {
+            evidence: ["printed-values".into(), "printed-meanings".into()].into(),
+            requires: [id.into()].into(),
+            finding: Finding::Structural {
+                fact: Fact::EnumerationMeanings {
+                    parameter: id.into(),
+                    labels: [
+                        ("0".into(), "inactive".into()),
+                        (second.into(), "active".into()),
+                    ]
+                    .into(),
+                },
+            },
+        };
+        let candidate = named_integer_enumeration(&prior, subject, id, &meanings);
+        assert_eq!(candidate.is_some(), expected);
+        if let Some(candidate) = candidate {
+            let record = &candidate.records[id];
+            assert!(
+                matches!(record.finding.supported_fact(), Some(Fact::Parameter { value: ValueType::IntegerEnumeration { values }, presence: Presence::Optional {}, .. }) if values == &[0,2].into())
+            );
+            assert!(meanings.evidence.is_subset(&record.evidence));
+        }
+    }
+}
+
+#[test]
 fn partial_integer_omission_default_preserves_other_facts_and_checks_domain() {
     let owner = "rate";
     let mut field = decimal(owner, 4, "Hertz");
@@ -175,4 +236,40 @@ fn an_inline_epoch_unit_needs_one_matching_label_and_unqualified_definition() {
     ] {
         assert!(column_epoch_units(&unbound).is_empty(), "{unbound}");
     }
+}
+
+#[test]
+fn integer_interval_definition_requires_the_exact_bound_key_and_unqualified_template() {
+    let positive = [(-4, 7)].into();
+    for text in [
+        "offset=&lt;integer -4 to 7&gt;",
+        "peer=<int sec>offset=<int -4 to 7>",
+    ] {
+        assert_eq!(defined_integer_intervals(text, "offset"), positive);
+    }
+    for text in [
+        "Offset=<int -4 to 7>",
+        "Example: offset=<int -4 to 7>",
+        "if hot offset=<int -4 to 7>",
+        "if hot peer=<int>offset=<int -4 to 7>",
+        "offset=<int -4 to 7> only when hot",
+        "offset=<int -4 to 7>peer=<int> only when hot",
+        "myoffset=<int -4 to 7>",
+        "offset=<int 7 to -4>",
+        "offset=<int -4 or 7>",
+        "a >offset=<int -4 to 7>",
+    ] {
+        assert!(
+            defined_integer_intervals(text, "offset").is_empty(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn competing_original_templates_do_not_collapse_to_one_bound_pair() {
+    assert_eq!(
+        defined_integer_intervals("offset=<int -4 to 7>offset=<int -1 to 5>", "offset"),
+        [(-4, 7), (-1, 5)].into()
+    );
 }

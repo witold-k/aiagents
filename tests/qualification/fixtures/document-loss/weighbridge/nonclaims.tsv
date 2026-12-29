@@ -1,0 +1,3 @@
+READ|service|gross|inapplicable|2472..2515|The service response explicitly excludes gross mass.
+READ|service|mandatory observation|inapplicable|2422..2470|The service response allows an empty observation set.
+READ|ticket|binding|inapplicable|1954..2021|The paper ticket belongs to a maintenance instruction.

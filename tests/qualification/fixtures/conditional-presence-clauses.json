@@ -1,0 +1,20 @@
+{
+  "purpose": "A literal documented conditional inclusion clause. Each item measures the sender premise, the printed field and the clause independently. A returned condition is original text. It never binds an executable selector or fills the inactive branch.",
+  "cases": [
+    {"id":"dispatch-active","field":"seal","declaration":"Clerk sends this to archive.","note":"The seal field is required when the crate changes custody.","sender":"Clerk","condition":"the crate changes custody"},
+    {"id":"sensor-active","field":"sample age","declaration":"The sensor transmits this record to the collector.","note":"The sample age parameter is mandatory if polling is enabled.","sender":"The sensor","condition":"polling is enabled"},
+    {"id":"paired-recommendation","field":"seal","declaration":"Clerk sends this to archive.","note":"The seal field is recommended when the crate changes custody.","sender":null,"condition":null},
+    {"id":"paired-receiver","field":"seal","declaration":"Clerk accepts this from archive.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"wrong-owner","field":"seal","declaration":"Clerk sends a different record to archive.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"other-field","field":"seal","declaration":"Clerk sends this to archive.","note":"The flour field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"quoted-example","field":"seal","declaration":"Clerk sends this to archive.","note":"Example: The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"later-example","field":"seal","declaration":"Clerk sends this to archive.","note":"Consider the following example. The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"consequence","field":"seal","declaration":"Clerk sends this to archive.","note":"If the seal is absent, a change in custody cannot be recorded.","sender":null,"condition":null},
+    {"id":"different-referent","field":"seal","declaration":"Clerk sends this to archive.","note":"The next sentence describes a different record. The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"competing-actors","field":"seal","declaration":"Clerk sends this to archive. Auditor sends this to clerk.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"bounded-advice","field":"seal","declaration":"Clerk sends this to archive.","note":"If the clerk cannot locate the seal, the seal field should be set to 0.The seal field is required when the crate changes custody.","sender":"Clerk","condition":"the crate changes custody"},
+    {"id":"conflicting-clause","field":"seal","declaration":"Clerk sends this to archive.","note":"The seal field is required when the crate changes custody. The seal field must be omitted when the crate changes custody.","sender":null,"condition":null},
+    {"id":"ambiguous-actor","field":"seal","declaration":"If necessary the clerk sends this to archive.","note":"The seal field is required when the crate changes custody.","sender":null,"condition":null},
+    {"id":"unknown-language","field":"cote","declaration":"Le déposant transmet une Remise.","note":"Pendant le contrôle, la cote est obligatoire.","sender":null,"condition":null}
+  ]
+}

@@ -1,0 +1,1859 @@
+{
+  "failures": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      {
+        "M/component": "Rev F source oracle failed: message_semantic:entity:77189:muteTime"
+      },
+      {}
+    ]
+  },
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "owners": {
+    "A": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "A 0",
+            "A 17"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67498:67659"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "seconds",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:67506:interval"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::a_entity_67506_text_frame_codec",
+            "source": "src/messages/a_entity_67506_text_frame_codec.rs",
+            "test": "tests/scopes/a_entity_67506_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        },
+        {
+          "accepted_frame_cases": [
+            "A 0",
+            "A 17"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67498:67659"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "seconds",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:67506:alive_interval"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::a_entity_67506_text_frame_codec",
+            "source": "src/messages/a_entity_67506_text_frame_codec.rs",
+            "test": "tests/scopes/a_entity_67506_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        }
+      ]
+    },
+    "B": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        null,
+        {
+          "accepted_frame_cases": [
+            "B 18000.5 28000.5",
+            "B 18000.5 28000.5 rx2=18200 tx307=28000.625",
+            "B 18000.5 28000.5 tx9=28000.625"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:67924:67986",
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:67924:67986",
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67924:67986"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:position:0"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67924:67986"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:tx"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::b_entity_67679_text_frame_codec",
+            "source": "src/messages/b_entity_67679_text_frame_codec.rs",
+            "test": "tests/scopes/b_entity_67679_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "1",
+            "1 2 rx1=3",
+            "1 2 tx2=H",
+            "18000.5 tx9=28000.625"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 10
+        },
+        {
+          "accepted_frame_cases": [
+            "B 18000.5 28000.5",
+            "B 18000.5 28000.5 rx2=18200 tx307=28000.625",
+            "B 18000.5 28000.5 tx9=28000.625"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67659:67996"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:rx"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67659:67996"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:tx"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::b_entity_67679_text_frame_codec",
+            "source": "src/messages/b_entity_67679_text_frame_codec.rs",
+            "test": "tests/scopes/b_entity_67679_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "1",
+            "1 2 rx1=3",
+            "1 2 tx2=H",
+            "18000.5 tx9=28000.625"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 10
+        },
+        {
+          "accepted_frame_cases": [
+            "B 18000.5 28000.5",
+            "B 18000.5 28000.5 rx2=18200 tx307=28000.625",
+            "B 18000.5 28000.5 tx9=28000.625"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:67924:67986",
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:67924:67986",
+                "evidence:68016:68614",
+                "evidence:68623:68717",
+                "evidence:68747:68985"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67924:67986"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:position:0"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:67924:67986"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:67679:indexed_layout:position:1"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::b_entity_67679_text_frame_codec",
+            "source": "src/messages/b_entity_67679_text_frame_codec.rs",
+            "test": "tests/scopes/b_entity_67679_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "1",
+            "1 2 rx1=3",
+            "1 2 tx2=H",
+            "18000.5 tx9=28000.625"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 10
+        }
+      ]
+    },
+    "E": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "E -12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:69905:70204"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "dBm",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:69913:expected_power"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::e_entity_69913_text_frame_codec",
+            "source": "src/messages/e_entity_69913_text_frame_codec.rs",
+            "test": "tests/scopes/e_entity_69913_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 2
+        },
+        {
+          "accepted_frame_cases": [
+            "E -12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:69905:70204"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "dBm",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:69913:powerMaximum"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::e_entity_69913_text_frame_codec",
+            "source": "src/messages/e_entity_69913_text_frame_codec.rs",
+            "test": "tests/scopes/e_entity_69913_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 2
+        },
+        {
+          "accepted_frame_cases": [
+            "E -12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:69905:70204"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "dBm",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:69913:max_power"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::e_entity_69913_text_frame_codec",
+            "source": "src/messages/e_entity_69913_text_frame_codec.rs",
+            "test": "tests/scopes/e_entity_69913_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 2
+        }
+      ]
+    },
+    "F": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "F",
+            "F time=12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:70204:70764"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "GPS seconds",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:70212:time"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::f_entity_70212_text_frame_codec",
+            "source": "src/messages/f_entity_70212_text_frame_codec.rs",
+            "test": "tests/scopes/f_entity_70212_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 2
+        },
+        null
+      ]
+    },
+    "G": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        null,
+        {
+          "accepted_frame_cases": [
+            "G",
+            "G cacheStartBeam=1",
+            "G time=12.5",
+            "G cacheStartBeam=1 time=12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "kind": "key",
+                "name": "cacheStartBeam",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:71995:72080",
+                "evidence:72080:72341"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "integer_enumeration",
+              "record": "message_semantic:entity:70784:cacheStartBeam"
+            },
+            {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:71453:71547",
+                "evidence:71547:71909",
+                "evidence:71909:71995"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "GPS seconds",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:70784:time"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::g_entity_70784_text_frame_codec",
+            "source": "src/messages/g_entity_70784_text_frame_codec.rs",
+            "test": "tests/scopes/g_entity_70784_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "cacheStartBeam=0",
+            "time=late"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 6
+        },
+        {
+          "accepted_frame_cases": [
+            "G",
+            "G cacheStartBeam=1",
+            "G time=12.5",
+            "G cacheStartBeam=1 time=12.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "kind": "key",
+                "name": "cacheStartBeam",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:71377:71415",
+                "evidence:72054:72070",
+                "evidence:72088:72313"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "integer_enumeration",
+              "record": "message_semantic:entity:70784:cacheStartBeam"
+            },
+            {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:71377:71415",
+                "evidence:71453:71547",
+                "evidence:71461:71482",
+                "evidence:71500:71537",
+                "evidence:71909:71995",
+                "evidence:71917:71967"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "GPS seconds",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:70784:time"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::g_entity_70784_text_frame_codec",
+            "source": "src/messages/g_entity_70784_text_frame_codec.rs",
+            "test": "tests/scopes/g_entity_70784_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "cacheStartBeam=0",
+            "time=late"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 6
+        }
+      ]
+    },
+    "K": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "K 12",
+            "K 12 -3.5"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:75833:76098"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:75841:max_skew"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:75833:76098"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:75841:min_skew"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::k_entity_75841_text_frame_codec",
+            "source": "src/messages/k_entity_75841_text_frame_codec.rs",
+            "test": "tests/scopes/k_entity_75841_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        }
+      ]
+    },
+    "M": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "M txMuteState=0",
+            "M txMuteState=1",
+            "M muteTime=12.5 txMuteState=1"
+          ],
+          "component_passed": false,
+          "consumer_case": true,
+          "fields_checked_in_component": [],
+          "qualified_scope": {
+            "module": "messages::m_entity_77189_text_frame_codec",
+            "source": "src/messages/m_entity_77189_text_frame_codec.rs",
+            "test": "tests/scopes/m_entity_77189_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "",
+            "muteTime=12.5",
+            "txMuteState=2",
+            "txMuteState=1 muteTime=later"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 8
+        },
+        null,
+        {
+          "accepted_frame_cases": [
+            "M txMuteState=0",
+            "M txMuteState=1",
+            "M muteTime=12.5 txMuteState=1"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "kind": "key",
+                "name": "muteTime",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:77181:77861"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "GPS seconds",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:77189:muteTime"
+            },
+            {
+              "binding": {
+                "kind": "key",
+                "name": "txMuteState",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:77181:77861",
+                "evidence:77199:77740",
+                "evidence:77768:77851"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "integer_enumeration",
+              "record": "message_semantic:entity:77189:txMuteState"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::m_entity_77189_text_frame_codec",
+            "source": "src/messages/m_entity_77189_text_frame_codec.rs",
+            "test": "tests/scopes/m_entity_77189_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "",
+            "muteTime=12.5",
+            "txMuteState=2",
+            "txMuteState=1 muteTime=later"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 8
+        }
+      ]
+    },
+    "P": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "variants": [
+        null,
+        {
+          "accepted_frame_cases": [
+            "P L R",
+            "P V H rx2=R tx307=L",
+            "P L R tx9=V"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:position:0"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:position:1"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::p_entity_80403_text_frame_codec",
+            "source": "src/messages/p_entity_80403_text_frame_codec.rs",
+            "test": "tests/scopes/p_entity_80403_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "L",
+            "L Z",
+            "L R rx1=H",
+            "L R tx2=Z",
+            "L tx9=V"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 11
+        },
+        {
+          "accepted_frame_cases": [
+            "P L R",
+            "P V H rx2=R tx307=L",
+            "P L R tx9=V"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:position:1"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:tx_polarization"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::p_entity_80403_text_frame_codec",
+            "source": "src/messages/p_entity_80403_text_frame_codec.rs",
+            "test": "tests/scopes/p_entity_80403_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "L",
+            "L Z",
+            "L R rx1=H",
+            "L R tx2=Z",
+            "L tx9=V"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 11
+        },
+        {
+          "accepted_frame_cases": [
+            "P L R",
+            "P V H rx2=R tx307=L",
+            "P L R tx9=V"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:rx"
+            },
+            {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:80704:80803",
+                "evidence:80821:81014",
+                "evidence:81266:81344",
+                "evidence:81380:81458"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:key:tx"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:indexed_layout:position:0"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:80483:80677",
+                "evidence:80704:80803"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "enum",
+              "record": "message_semantic:entity:80403:tx_polarization"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::p_entity_80403_text_frame_codec",
+            "source": "src/messages/p_entity_80403_text_frame_codec.rs",
+            "test": "tests/scopes/p_entity_80403_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "L",
+            "L Z",
+            "L R rx1=H",
+            "L R tx2=Z",
+            "L tx9=V"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 11
+        }
+      ]
+    },
+    "S": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "S 12.5 1 -3",
+            "S 12.5 1 -3 name=GEO7"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83544:84039"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:latitude_variance"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83544:84039"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:longitude"
+            },
+            {
+              "binding": {
+                "kind": "key",
+                "name": "name",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:84039:84137"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "logical_text",
+              "record": "message_semantic:entity:83564:name"
+            },
+            {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83544:84039"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:polarization_skew"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::s_entity_83564_text_frame_codec",
+            "source": "src/messages/s_entity_83564_text_frame_codec.rs",
+            "test": "tests/scopes/s_entity_83564_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "12 1",
+            "12 1 name=GEO7"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 5
+        },
+        {
+          "accepted_frame_cases": [
+            "S 12.5 1 -3",
+            "S 12.5 1 -3 name=GEO7"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83845:83855",
+                "evidence:83864:84029"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:latitude_variance"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83544:84039"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:longitude"
+            },
+            {
+              "binding": {
+                "kind": "key",
+                "name": "name",
+                "separator": "="
+              },
+              "evidence": [
+                "evidence:83574:83836",
+                "evidence:84047:84104",
+                "evidence:84122:84127"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "",
+              "expected_value_kind": "logical_text",
+              "record": "message_semantic:entity:83564:name"
+            },
+            {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:83845:83855",
+                "evidence:83864:84029"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "degrees",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:83564:polarization_skew"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::s_entity_83564_text_frame_codec",
+            "source": "src/messages/s_entity_83564_text_frame_codec.rs",
+            "test": "tests/scopes/s_entity_83564_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "12 1",
+            "12 1 name=GEO7"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 5
+        },
+        null
+      ]
+    },
+    "a": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "a 0",
+            "a 13"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91523:91708"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "seconds",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:91531:alive_interval"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::a_entity_91531_text_frame_codec",
+            "source": "src/messages/a_entity_91531_text_frame_codec.rs",
+            "test": "tests/scopes/a_entity_91531_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        }
+      ]
+    },
+    "c": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "variants": [
+        {
+          "accepted_frame_cases": [
+            "c 1.5 2.5 3.5 4.5",
+            "c 1.5 2.5 3.5 4.5 12"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:91792:92135",
+                "evidence:92166:92314"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:azimuth_negative"
+            },
+            {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:91792:92135",
+                "evidence:92166:92314"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:azimuth_positive"
+            },
+            {
+              "binding": {
+                "index": 3,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:91792:92135",
+                "evidence:92166:92314"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:elevation_negative"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:91792:92135",
+                "evidence:92166:92314"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:elevation_positive"
+            },
+            {
+              "binding": {
+                "index": 4,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "Hertz",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:91782:reporting_rate"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::c_entity_91782_text_frame_codec",
+            "source": "src/messages/c_entity_91782_text_frame_codec.rs",
+            "test": "tests/scopes/c_entity_91782_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        },
+        {
+          "accepted_frame_cases": [
+            "c 1.5 2.5 3.5 4.5",
+            "c 1.5 2.5 3.5 4.5 12"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:field_1"
+            },
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:field_2"
+            },
+            {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:field_3"
+            },
+            {
+              "binding": {
+                "index": 3,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "logical_decimal",
+              "record": "message_semantic:entity:91782:field_4"
+            },
+            {
+              "binding": {
+                "index": 4,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:91762:92324",
+                "evidence:92324:106432"
+              ],
+              "expected_presence": "optional",
+              "expected_unit": "Hertz",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:91782:field_5"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::c_entity_91782_text_frame_codec",
+            "source": "src/messages/c_entity_91782_text_frame_codec.rs",
+            "test": "tests/scopes/c_entity_91782_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [],
+          "standalone_passed": true,
+          "wire_assertions": 3
+        }
+      ]
+    },
+    "r": {
+      "history_variant": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "variants": [
+        null,
+        {
+          "accepted_frame_cases": [
+            "r 0 B",
+            "r 10 B",
+            "r 10 T",
+            "r 10 R"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:114755:114774",
+                "evidence:114802:114833",
+                "evidence:114894:114921"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "reference_target",
+              "record": "message_semantic:entity:114705:Reference_Used_By"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:114703:114777"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:114705:r"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::r_entity_114705_text_frame_codec",
+            "source": "src/messages/r_entity_114705_text_frame_codec.rs",
+            "test": "tests/scopes/r_entity_114705_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "0",
+            "10 Z"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 9
+        },
+        {
+          "accepted_frame_cases": [
+            "r 0 B",
+            "r 10 B",
+            "r 10 T",
+            "r 10 R"
+          ],
+          "component_passed": true,
+          "consumer_case": true,
+          "fields_checked_in_component": [
+            {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:114755:114774",
+                "evidence:114802:114833",
+                "evidence:114894:114921"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "",
+              "expected_value_kind": "reference_target",
+              "record": "message_semantic:entity:114705:Reference_Used_By"
+            },
+            {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "evidence": [
+                "evidence:114703:114777"
+              ],
+              "expected_presence": "required",
+              "expected_unit": "MHz",
+              "expected_value_kind": "logical_integer",
+              "record": "message_semantic:entity:114705:reference_frequency"
+            }
+          ],
+          "qualified_scope": {
+            "module": "messages::r_entity_114705_text_frame_codec",
+            "source": "src/messages/r_entity_114705_text_frame_codec.rs",
+            "test": "tests/scopes/r_entity_114705_text_frame_codec.rs"
+          },
+          "rejected_sender_fields": [
+            "0",
+            "10 Z"
+          ],
+          "standalone_passed": true,
+          "wire_assertions": 9
+        }
+      ]
+    }
+  },
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

@@ -9,6 +9,8 @@ use super::*;
 mod defaults;
 #[path = "message_catalogue/field_context.rs"]
 pub(super) mod field_context;
+#[path = "message_catalogue/field_properties.rs"]
+pub(super) mod field_properties;
 #[path = "message_catalogue/fragmented.rs"]
 pub(super) mod fragmented;
 #[path = "message_catalogue/keyed_domains.rs"]
@@ -30,6 +32,7 @@ struct Cell<'a> {
 }
 
 struct Row<'a> {
+    evidence: Option<&'a str>,
     grid_row: usize,
     table: &'a str,
     logical: &'a str,
@@ -177,6 +180,20 @@ impl<'a> Catalogue<'a> {
             .filter(|edge| edge.relation == EdgeKind::Contains)
             .map(|edge| (edge.to.as_str(), edge.from.as_str()))
             .collect();
+        let row_evidence: BTreeMap<_, _> = graph
+            .edges
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.relation,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::TableRow,
+                        ..
+                    }
+                )
+            })
+            .map(|e| (e.from.as_str(), e.to.as_str()))
+            .collect();
         let mut physical = BTreeMap::<&str, Row<'_>>::new();
         for edge in &graph.edges {
             if !matches!(
@@ -213,6 +230,7 @@ impl<'a> Catalogue<'a> {
                 continue;
             };
             let row = physical.entry(row_id).or_insert_with(|| Row {
+                evidence: row_evidence.get(row_id).copied(),
                 grid_row: *grid_row,
                 table,
                 logical,
@@ -722,6 +740,16 @@ impl<'a> Catalogue<'a> {
             return DeclarationRole::Illustrative;
         }
         let locations = self.locations(declaration);
+        if let [(index, cell)] = locations.as_slice()
+            && let Some(NodeData::Declaration { alternatives, .. }) = self.nodes.get(declaration)
+            && !alternatives.is_empty()
+            && alternatives.iter().all(|alternative| {
+                !alternative.origin.is_reviewed_catalogue()
+                    && self.joined_frame_example(*index, cell, alternative)
+            })
+        {
+            return DeclarationRole::Illustrative;
+        }
         if locations.is_empty() && let Some(NodeData::Declaration {alternatives,..})=self.nodes.get(declaration)
             && !alternatives.is_empty() && alternatives.iter().all(|a| !a.origin.is_reviewed_catalogue() &&
                 matches!(self.nodes.get(a.name_evidence.as_str()),Some(NodeData::Evidence{span,..})
@@ -2271,6 +2299,53 @@ impl<'a> Catalogue<'a> {
         joined_entry(pairs)
     }
 
+    fn joined_frame_example(
+        &self,
+        index: usize,
+        cell: &Cell<'_>,
+        alternative: &DeclarationAlternative,
+    ) -> bool {
+        let Some(NodeData::Evidence { span, .. }) =
+            self.nodes.get(alternative.name_evidence.as_str())
+        else {
+            return false;
+        };
+        let Some((before, after)) = span
+            .start
+            .checked_sub(cell.span.start)
+            .filter(|_| span.end <= cell.span.end)
+            .and_then(|offset| cell.quote.split_at_checked(offset))
+        else {
+            return false;
+        };
+        let Some(cue) = before.strip_suffix('"') else {
+            return false;
+        };
+        let Some((frame, _)) = after.split_once('"') else {
+            return false;
+        };
+        if !cue
+            .trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'))
+            .split(|c: char| !c.is_alphabetic())
+            .next_back()
+            .is_some_and(|word| word.eq_ignore_ascii_case("example"))
+            || frame.split_whitespace().next() != Some(alternative.name.as_str())
+        {
+            return false;
+        }
+        self.rows[..index]
+            .iter()
+            .enumerate()
+            .rev()
+            .take_while(|(_, row)| row.table == self.rows[index].table)
+            .filter_map(|(start, _)| self.joined_at(start))
+            .any(|entry| {
+                entry.selector == alternative.name
+                    && entry.frame == frame
+                    && entry.cells.iter().any(|part| part.span == *cell.span)
+            })
+    }
+
     /// The original cell and declaration name must agree at the same offset.
     /// No declaration can acquire this evidence by spelling alone.
     pub(super) fn reviewed_fragments(
@@ -2560,6 +2635,123 @@ impl<'a> Catalogue<'a> {
         groups
     }
 
+    pub(super) fn named_epoch_unit(
+        &self,
+        message: &MessageProjection,
+        key: &str,
+    ) -> Option<(&'a str, BTreeSet<String>)> {
+        let bindings = self.named_witnesses(message);
+        let wires = bindings.get(key)?;
+        let mut unit = None;
+        let mut evidence = BTreeSet::new();
+        for row in self.payload_rows(message) {
+            for cell in &row.cells {
+                let Some(measurement) =
+                    message_payload_quality::named_epoch_measurement(cell.quote, key)
+                else {
+                    continue;
+                };
+                let mut operands = row.cells.iter().filter(|operand| {
+                    operand.column != cell.column
+                        && wires.contains(&operand.span)
+                        && message_payload_quality::has_named_epoch_operand(
+                            operand.quote,
+                            key,
+                            measurement,
+                        )
+                });
+                let operand = operands.next().filter(|_| operands.next().is_none())?;
+                if unit.is_some_and(|unit| unit != measurement) {
+                    return None;
+                }
+                unit = Some(measurement);
+                evidence.extend([cell.span, operand.span].map(message_formalization::evidence_id));
+            }
+        }
+        self.supports_named_binding(message, key, &evidence)
+            .then_some((unit?, evidence))
+    }
+
+    fn integer_intervals(
+        &self,
+        projection: &MessageProjection,
+        subject: &str,
+        records: &BTreeMap<String, Record>,
+    ) -> BTreeMap<String, Record> {
+        use crate::workflows::message_semantics::{Binding, Fact, Finding, ValueType};
+        let mut fields = BTreeMap::<_, Option<_>>::new();
+        for (parameter, record) in records {
+            let Some(Fact::Parameter {
+                message,
+                binding: Binding::Key { name, .. },
+                value,
+                ..
+            }) = record.finding.supported_fact()
+            else {
+                continue;
+            };
+            if message != subject {
+                continue;
+            }
+            let integer = matches!(
+                value,
+                ValueType::LogicalInteger {}
+                    | ValueType::IntegerEnumeration { .. }
+                    | ValueType::Integer { .. }
+            );
+            fields
+                .entry(name)
+                .and_modify(|previous| *previous = None)
+                .or_insert(integer.then_some((parameter, record)));
+        }
+        let mut intervals = BTreeMap::new();
+        for (name, field) in fields {
+            let Some((parameter, record)) = field else {
+                continue;
+            };
+            let mut observed = BTreeMap::<_, BTreeSet<_>>::new();
+            let mut field_cites_definition = false;
+            for row in self.payload_rows(projection) {
+                for cell in &row.cells {
+                    for bounds in
+                        message_payload_quality::defined_integer_intervals(cell.quote, name)
+                    {
+                        let id = message_formalization::evidence_id(cell.span);
+                        field_cites_definition |= record.evidence.contains(&id)
+                            || row.evidence.is_some_and(|r| record.evidence.contains(r));
+                        observed.entry(bounds).or_default().insert(id);
+                    }
+                }
+            }
+            if observed.len() != 1 || !field_cites_definition {
+                continue;
+            }
+            let Some(((minimum, maximum), evidence)) = observed.into_iter().next() else {
+                continue;
+            };
+            intervals.insert(
+                format!("{subject}:source_integer_interval:{name}"),
+                Record {
+                    evidence,
+                    requires: [
+                        subject.to_owned(),
+                        format!("{subject}:operative"),
+                        parameter.clone(),
+                    ]
+                    .into(),
+                    finding: Finding::Structural {
+                        fact: Fact::DocumentedIntegerInterval {
+                            parameter: parameter.clone(),
+                            minimum,
+                            maximum,
+                        },
+                    },
+                },
+            );
+        }
+        intervals
+    }
+
     pub(super) fn named_source_records(
         &self,
         message: &MessageProjection,
@@ -2761,8 +2953,47 @@ impl<'a> Catalogue<'a> {
                 );
             }
         }
+        let partial_epoch_units = (!records.contains_key(&format!("{subject}:payload_contract"))
+            && !records.contains_key(&format!("{subject}:payload_alternatives")))
+        .then(|| {
+            records.iter().filter_map(|(id, field)| {
+                use crate::workflows::message_semantics::{Binding, ValueType};
+                let Fact::Parameter {
+                    message: owner,
+                    binding: Binding::Key { name, .. },
+                    value: ValueType::LogicalDecimal {} | ValueType::LogicalInteger {},
+                    unit: None,
+                    ..
+                } = field.finding.supported_fact()?
+                else {
+                    return None;
+                };
+                (owner == subject).then_some((id, name))
+            })
+        })
+        .into_iter()
+        .flatten()
+        .filter_map(|(id, key)| {
+            let (unit, evidence) = self.named_epoch_unit(message, key)?;
+            Some((
+                format!("{subject}:source_named_unit:{key}"),
+                Record {
+                    evidence,
+                    requires: [subject.to_owned(), operative.clone(), id.clone()].into(),
+                    finding: Finding::Structural {
+                        fact: Fact::DocumentedFieldUnit {
+                            message: subject.into(),
+                            label: key.clone(),
+                            unit: unit.into(),
+                        },
+                    },
+                },
+            ))
+        });
         defaults
+            .chain(self.integer_intervals(message, subject, records))
             .chain(domains)
+            .chain(partial_epoch_units)
             .chain(time_units)
             .chain(column_units)
             .chain(self.named_presence_groups(message, subject))

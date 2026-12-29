@@ -1,0 +1,4 @@
+0..306|framing prose|Message and token framing, including line feed, remains separately interpretable.
+306..933|console catalogue|The source defines outgoing console declarations.
+933..2305|scale catalogue|The source includes scale declarations, conditional fields, an editorial row and a reservation.
+2305..2516|response behavior|The load and service forms distinguish their payload obligations.

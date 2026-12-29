@@ -1,0 +1,3336 @@
+{
+  "baseline_revision": "25d958d",
+  "candidate_source_checkpoint": "a649dda",
+  "clean_required": false,
+  "histories": [
+    {
+      "history": "D9",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "438c3213d1e60e1c488d7dd5607c93cdaac480b631399524f8e2573f208a96f8",
+      "inventory_sha256": "0636a1825f3b10431602c423689ef054628e5a5deff68a5dad12270ef745e818",
+      "checkpoint_schema": 36,
+      "original": {
+        "verified": [
+          {
+            "owner": "entity:67506",
+            "names": [
+              "A"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:69913",
+            "names": [
+              "E"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:70212",
+            "names": [
+              "F"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:70784",
+            "names": [
+              "G"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:75841",
+            "names": [
+              "K"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:80403",
+            "names": [
+              "P"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:83564",
+            "names": [
+              "S"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:91531",
+            "names": [
+              "a"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:91782",
+            "names": [
+              "c"
+            ],
+            "scope": "text_frame_codec"
+          }
+        ],
+        "counts": {
+          "complete_directional_payload_contracts": 11,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 0,
+          "conflicting_findings": 1,
+          "derived_configuration_relationships": 1,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 1,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 9,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 9
+          },
+          "generation_ready_message_scopes": 9,
+          "independently_verified_scopes": 9,
+          "indexed_parameter_families": 2,
+          "prepared_message_scopes": 9,
+          "ready_generated_message_scopes": 9,
+          "source_ready_message_scopes": 9,
+          "typed_parameter_records": 52,
+          "typed_semantic_records": 247,
+          "typed_wire_discriminators": 28,
+          "unresolved_findings": 52,
+          "unresolved_source_indexed_families": 2,
+          "unsupported_open_key_extension_contracts": 4,
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "catalogue": {
+          "projected_entries": 41,
+          "operative_entries": 27,
+          "distinct_typed_selectors": 28,
+          "canonical_wire_identities": 26
+        },
+        "shared_receive": {
+          "comment_body": "printable_ascii",
+          "complete": true,
+          "shared_syntax_attempt": {
+            "fingerprint": "d6da6d5535309f32",
+            "issues": [],
+            "outcome": {
+              "binding": "db5b340ffb9e2d48",
+              "status": "admitted"
+            }
+          },
+          "short_message": "continue_without_value",
+          "syntax_evidence": [
+            "evidence:150470:151231",
+            "evidence:151232:152022",
+            "evidence:64164:65920",
+            "evidence:65920:67318"
+          ],
+          "trailing_fields": "ignore"
+        },
+        "operative_requirements": {
+          "resolved": 98,
+          "unresolved": 30
+        },
+        "disposition": "focused_strategies_at_fixed_point",
+        "formalization": {
+          "cache_hits": 70,
+          "calls": 341,
+          "elapsed_ms": 598716,
+          "evidence_review_calls": 198,
+          "exhausted": null,
+          "interpretation_calls": 143,
+          "usage": {
+            "completion_tokens": 27514,
+            "prompt_tokens": 501721,
+            "responses_with_usage": 341
+          }
+        },
+        "calls_by_stage": {
+          "authority_refinement:entity:114705": 1,
+          "authority_refinement:entity:119221": 1,
+          "authority_refinement:entity:120709": 6,
+          "authority_refinement:entity:123964": 4,
+          "authority_refinement:entity:74373": 6,
+          "bound_named_field_value:entity:72362:rof": 1,
+          "catalogue_allocation_crosscheck:entity:88658": 1,
+          "discriminators": 22,
+          "disputed_selector_authority:entity:88658": 1,
+          "document": 5,
+          "entity:106731": 4,
+          "entity:110123": 3,
+          "entity:111839": 0,
+          "entity:114705": 0,
+          "entity:114913": 1,
+          "entity:115089": 0,
+          "entity:119221": 1,
+          "entity:120709": 1,
+          "entity:123964": 1,
+          "entity:67506": 5,
+          "entity:67679": 13,
+          "entity:69003": 9,
+          "entity:69913": 6,
+          "entity:70212": 5,
+          "entity:70784": 8,
+          "entity:72362": 9,
+          "entity:74373": 1,
+          "entity:75841": 6,
+          "entity:76106": 9,
+          "entity:77189": 5,
+          "entity:77881": 3,
+          "entity:79423": 5,
+          "entity:80403": 8,
+          "entity:81733": 3,
+          "entity:83564": 8,
+          "entity:84157": 7,
+          "entity:84904": 12,
+          "entity:86518": 3,
+          "entity:88658": 3,
+          "entity:89212": 4,
+          "entity:91531": 5,
+          "entity:91782": 10,
+          "indexed_binding:entity:67679:rx": 1,
+          "indexed_binding:entity:67679:tx": 1,
+          "indexed_payload_review:entity:67679": 10,
+          "indexed_payload_review:entity:80403": 3,
+          "indexed_source_domain:entity:67679:rx": 1,
+          "indexed_source_domain:entity:67679:tx": 1,
+          "indexed_value:entity:67679:rx": 2,
+          "indexed_value:entity:67679:tx": 2,
+          "named_enumeration_review:entity:120709:leapNotify": 1,
+          "named_parameter_refinement:entity:106731:blockTime": 2,
+          "named_parameter_refinement:entity:106731:statusCode": 2,
+          "named_parameter_refinement:entity:110123:antennaSerialNo": 1,
+          "named_parameter_refinement:entity:110123:antennaSwRev": 1,
+          "named_parameter_refinement:entity:123964:replyTo": 2,
+          "named_parameter_refinement:entity:72362:rof": 2,
+          "named_parameter_refinement:entity:74373:modemSerialNo": 1,
+          "named_parameter_refinement:entity:74373:modemSwRev": 1,
+          "named_parameter_refinement:entity:77189:txMuteState": 2,
+          "named_parameter_refinement:entity:84157:txDevice": 1,
+          "payload_composition:entity:83564": 1,
+          "payload_composition:entity:84904": 1,
+          "payload_composition:entity:91782": 1,
+          "payload_composition_domains:entity:84904": 1,
+          "payload_composition_layout:entity:84904": 1,
+          "positional_field:entity:110123:0": 0,
+          "positional_field:entity:110123:1": 0,
+          "positional_field:entity:120709:1": 1,
+          "positional_field:entity:120709:2": 1,
+          "positional_field:entity:120709:3": 1,
+          "positional_field:entity:69003:3": 1,
+          "positional_field:entity:69003:4": 1,
+          "positional_field:entity:74373:0": 0,
+          "positional_field:entity:74373:1": 0,
+          "positional_field:entity:76106:0": 1,
+          "positional_field:entity:76106:1": 1,
+          "positional_field:entity:77189:0": 1,
+          "positional_field:entity:86518:0": 1,
+          "positional_field_audit:entity:110123:0": 1,
+          "positional_field_audit:entity:110123:1": 1,
+          "positional_field_audit:entity:74373:0": 1,
+          "positional_field_audit:entity:74373:1": 1,
+          "positional_field_audit:entity:76106:1": 1,
+          "positional_field_audit:entity:77189:0": 1,
+          "positional_field_audit:entity:86518:0": 1,
+          "refinement:entity:106731": 2,
+          "refinement:entity:110123": 8,
+          "refinement:entity:115089": 0,
+          "refinement:entity:120709": 0,
+          "refinement:entity:123964": 0,
+          "refinement:entity:69003": 1,
+          "refinement:entity:70784": 6,
+          "refinement:entity:72362": 7,
+          "refinement:entity:74373": 0,
+          "refinement:entity:76106": 5,
+          "refinement:entity:77189": 5,
+          "refinement:entity:77881": 2,
+          "refinement:entity:81733": 3,
+          "refinement:entity:83564": 6,
+          "refinement:entity:84157": 3,
+          "refinement:entity:84904": 3,
+          "refinement:entity:86518": 1,
+          "refinement:entity:88658": 5,
+          "source_cardinality_audit:entity:77189": 1,
+          "source_cardinality_review:entity:106731": 1,
+          "source_cardinality_review:entity:110123": 1,
+          "source_cardinality_review:entity:123964": 1,
+          "source_cardinality_review:entity:72362": 1,
+          "source_cardinality_review:entity:76106": 1,
+          "source_cardinality_review:entity:77189": 2,
+          "source_epoch_unit_review:entity:91782": 1,
+          "source_unit_review:entity:91782": 1,
+          "variant_review:entity:123964": 1,
+          "variant_review:entity:89212": 1,
+          "wire:codec:entity:106731": 0,
+          "wire:codec:entity:110123": 0,
+          "wire:codec:entity:120709": 0,
+          "wire:codec:entity:123964": 0,
+          "wire:codec:entity:67506": 0,
+          "wire:codec:entity:67679": 0,
+          "wire:codec:entity:69003": 0,
+          "wire:codec:entity:69913": 0,
+          "wire:codec:entity:70212": 0,
+          "wire:codec:entity:70784": 0,
+          "wire:codec:entity:72362": 0,
+          "wire:codec:entity:74373": 0,
+          "wire:codec:entity:75841": 0,
+          "wire:codec:entity:76106": 0,
+          "wire:codec:entity:77189": 0,
+          "wire:codec:entity:77881": 0,
+          "wire:codec:entity:79423": 1,
+          "wire:codec:entity:80403": 0,
+          "wire:codec:entity:81733": 0,
+          "wire:codec:entity:83564": 0,
+          "wire:codec:entity:84157": 0,
+          "wire:codec:entity:84904": 0,
+          "wire:codec:entity:86518": 0,
+          "wire:codec:entity:88658": 0,
+          "wire:codec:entity:89212": 0,
+          "wire:codec:entity:91531": 0,
+          "wire:codec:entity:91782": 0,
+          "wire:document": 4,
+          "wire:entity:67506": 1,
+          "wire:entity:91531": 1,
+          "wire:packet:document": 1
+        }
+      },
+      "original_blockers": [
+        {
+          "owner": "entity:106731",
+          "names": [
+            "g"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:110123",
+          "names": [
+            "i"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:111839",
+          "names": [
+            "q"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:114705",
+          "names": [
+            "r"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:114913",
+          "names": [
+            "r"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:115089",
+          "names": [
+            "s"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:119221",
+          "names": [
+            "v"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:120709",
+          "names": [
+            "w"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:123964",
+          "names": [
+            "y"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:67679",
+          "names": [
+            "B"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:69003",
+          "names": [
+            "C"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:72362",
+          "names": [
+            "H"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:74373",
+          "names": [
+            "I"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:76106",
+          "names": [
+            "L"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:77189",
+          "names": [
+            "M"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:77881",
+          "names": [
+            "N"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:81733",
+          "names": [
+            "R"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:84157",
+          "names": [
+            "T"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:84904",
+          "names": [
+            "V"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:86518",
+          "names": [
+            "W"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:89212",
+          "names": [
+            "Y"
+          ],
+          "blocker": "payload_contract"
+        }
+      ],
+      "frozen": {
+        "baseline": {
+          "original_files": 193,
+          "source_unchanged": true,
+          "binary_sha256": {
+            "aifix": "ac888f03927004753d2e3e80e01b41d6b1cdaa55b4a820f8cfec53abc563fb24",
+            "aifix_message_context": "91ca20345578f412b017dc2b35878b3c26334c77563e7615f6ad015780ce853c"
+          },
+          "failed_modes": [],
+          "offline_provider_requests": 0,
+          "repeat_identical": true,
+          "modes": [
+            {
+              "mode": "saved_master",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "b6b21618a5ce5998b946f32f72f8ff333ac524bfbf74bdfb202e91be8e0a6e3f"
+              }
+            },
+            {
+              "mode": "saved_ir",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": [
+                    "message_semantic:entity:77189:source_named_unit:muteTime"
+                  ]
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [
+                  "README.md",
+                  "generation.json"
+                ],
+                "master_files": 45,
+                "master_manifest_sha256": "6dd873829a6cbebead1eef98f77d2859a4f1372ee7ccbb6a7237a7b12526a6f8"
+              }
+            },
+            {
+              "mode": "offline",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": [
+                    "message_semantic:entity:77189:source_named_unit:muteTime"
+                  ]
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [
+                  "README.md",
+                  "generation.json"
+                ],
+                "master_files": 45,
+                "master_manifest_sha256": "6dd873829a6cbebead1eef98f77d2859a4f1372ee7ccbb6a7237a7b12526a6f8"
+              }
+            }
+          ]
+        },
+        "candidate": {
+          "original_files": 193,
+          "source_unchanged": true,
+          "binary_sha256": {
+            "aifix": "45e1886a6d043328d2fc18dec5f00d89b2e2deb5b8b99a8e67d5ec219d6e98fb",
+            "aifix_message_context": "0797b59e5986c92408fae93f44b5833fb1b94c78aab0124b50cf19345f27db4c"
+          },
+          "failed_modes": [],
+          "offline_provider_requests": 0,
+          "repeat_identical": true,
+          "modes": [
+            {
+              "mode": "saved_master",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "b6b21618a5ce5998b946f32f72f8ff333ac524bfbf74bdfb202e91be8e0a6e3f"
+              }
+            },
+            {
+              "mode": "saved_ir",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": [
+                    "message_semantic:entity:77189:source_named_unit:muteTime"
+                  ]
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [
+                  "README.md",
+                  "generation.json"
+                ],
+                "master_files": 45,
+                "master_manifest_sha256": "6dd873829a6cbebead1eef98f77d2859a4f1372ee7ccbb6a7237a7b12526a6f8"
+              }
+            },
+            {
+              "mode": "offline",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": [
+                    "message_semantic:entity:77189:source_named_unit:muteTime"
+                  ]
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [
+                  "README.md",
+                  "generation.json"
+                ],
+                "master_files": 45,
+                "master_manifest_sha256": "6dd873829a6cbebead1eef98f77d2859a4f1372ee7ccbb6a7237a7b12526a6f8"
+              }
+            }
+          ]
+        }
+      },
+      "scripted": {
+        "baseline": {
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ],
+          "counts": {
+            "complete_directional_payload_contracts": 13,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 1,
+            "derived_configuration_relationships": 1,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 1,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 11,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 11
+            },
+            "generation_ready_message_scopes": 11,
+            "independently_verified_scopes": 11,
+            "indexed_parameter_families": 2,
+            "prepared_message_scopes": 11,
+            "ready_generated_message_scopes": 11,
+            "source_ready_message_scopes": 11,
+            "typed_parameter_records": 54,
+            "typed_semantic_records": 256,
+            "typed_wire_discriminators": 29,
+            "unresolved_findings": 51,
+            "unresolved_source_indexed_families": 2,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "catalogue": {
+            "projected_entries": 41,
+            "operative_entries": 28,
+            "distinct_typed_selectors": 29,
+            "canonical_wire_identities": 27
+          },
+          "shared_receive": {
+            "comment_body": "printable_ascii",
+            "complete": true,
+            "shared_syntax_attempt": {
+              "fingerprint": "d6da6d5535309f32",
+              "issues": [],
+              "outcome": {
+                "binding": "db5b340ffb9e2d48",
+                "status": "admitted"
+              }
+            },
+            "short_message": "continue_without_value",
+            "syntax_evidence": [
+              "evidence:150470:151231",
+              "evidence:151232:152022",
+              "evidence:64164:65920",
+              "evidence:65920:67318"
+            ],
+            "trailing_fields": "ignore"
+          },
+          "operative_requirements": {
+            "resolved": 101,
+            "unresolved": 23
+          },
+          "disposition": "pass_budget_exhausted",
+          "formalization": {
+            "cache_hits": 0,
+            "calls": 63,
+            "elapsed_ms": 18177,
+            "evidence_review_calls": 40,
+            "exhausted": null,
+            "interpretation_calls": 23,
+            "usage": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0,
+              "responses_with_usage": 0
+            }
+          },
+          "calls_by_stage": {
+            "authority_refinement:entity:119221": 1,
+            "discriminators": 1,
+            "entity:114705": 7,
+            "indexed_payload_review:entity:67679": 9,
+            "indexed_source_domain:entity:67679:rx": 2,
+            "indexed_source_domain:entity:67679:tx": 2,
+            "indexed_value:entity:67679:rx": 1,
+            "indexed_value:entity:67679:tx": 1,
+            "named_enumeration_review:entity:120709:leapNotify": 1,
+            "named_integer_enumeration_review:message_semantic:entity:77189:txMuteState": 1,
+            "named_parameter_refinement:entity:106731:statusCode": 1,
+            "named_parameter_refinement:entity:110123:antennaSerialNo": 1,
+            "named_parameter_refinement:entity:110123:antennaSwRev": 1,
+            "named_parameter_refinement:entity:72362:rof": 1,
+            "named_parameter_refinement:entity:74373:modemSerialNo": 1,
+            "named_parameter_refinement:entity:74373:modemSwRev": 1,
+            "named_parameter_refinement:entity:84157:txDevice": 1,
+            "payload_composition:entity:77189": 1,
+            "payload_composition:entity:84904": 1,
+            "payload_composition_domains:entity:84904": 1,
+            "refinement:entity:106731": 1,
+            "refinement:entity:110123": 1,
+            "refinement:entity:115089": 0,
+            "refinement:entity:120709": 1,
+            "refinement:entity:123964": 1,
+            "refinement:entity:69003": 1,
+            "refinement:entity:72362": 1,
+            "refinement:entity:74373": 1,
+            "refinement:entity:76106": 1,
+            "refinement:entity:77881": 1,
+            "refinement:entity:81733": 1,
+            "refinement:entity:84157": 1,
+            "refinement:entity:84904": 1,
+            "refinement:entity:86518": 1,
+            "source_cardinality_audit:entity:77189": 1,
+            "source_cardinality_review:entity:106731": 1,
+            "source_cardinality_review:entity:110123": 1,
+            "source_cardinality_review:entity:123964": 1,
+            "source_cardinality_review:entity:72362": 1,
+            "source_cardinality_review:entity:76106": 1,
+            "source_cardinality_review:entity:77189": 1,
+            "source_named_epoch_unit:message_semantic:entity:77189:muteTime": 1,
+            "source_presence_marker_scope:entity:77189": 1,
+            "variant_review:entity:123964": 1,
+            "wire:codec:entity:114705": 0,
+            "wire:codec:entity:79423": 1,
+            "wire:entity:67506": 1,
+            "wire:entity:91531": 1,
+            "wire:packet:document": 1
+          },
+          "replies": 133,
+          "request_bytes": 608688
+        },
+        "candidate": {
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67679",
+              "names": [
+                "B"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ],
+          "counts": {
+            "complete_directional_payload_contracts": 14,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 1,
+            "derived_configuration_relationships": 1,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 1,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 12,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 12
+            },
+            "generation_ready_message_scopes": 12,
+            "independently_verified_scopes": 12,
+            "indexed_parameter_families": 4,
+            "prepared_message_scopes": 12,
+            "ready_generated_message_scopes": 12,
+            "source_ready_message_scopes": 12,
+            "typed_parameter_records": 50,
+            "typed_semantic_records": 251,
+            "typed_wire_discriminators": 29,
+            "unresolved_findings": 50,
+            "unresolved_source_indexed_families": 0,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "catalogue": {
+            "projected_entries": 41,
+            "operative_entries": 28,
+            "distinct_typed_selectors": 29,
+            "canonical_wire_identities": 27
+          },
+          "shared_receive": {
+            "comment_body": "printable_ascii",
+            "complete": true,
+            "shared_syntax_attempt": {
+              "fingerprint": "d6da6d5535309f32",
+              "issues": [],
+              "outcome": {
+                "binding": "db5b340ffb9e2d48",
+                "status": "admitted"
+              }
+            },
+            "short_message": "continue_without_value",
+            "syntax_evidence": [
+              "evidence:150470:151231",
+              "evidence:151232:152022",
+              "evidence:64164:65920",
+              "evidence:65920:67318"
+            ],
+            "trailing_fields": "ignore"
+          },
+          "operative_requirements": {
+            "resolved": 102,
+            "unresolved": 22
+          },
+          "disposition": "pass_budget_exhausted",
+          "formalization": {
+            "cache_hits": 5,
+            "calls": 75,
+            "elapsed_ms": 17596,
+            "evidence_review_calls": 52,
+            "exhausted": null,
+            "interpretation_calls": 23,
+            "usage": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0,
+              "responses_with_usage": 0
+            }
+          },
+          "calls_by_stage": {
+            "authority_refinement:entity:119221": 1,
+            "discriminators": 1,
+            "entity:114705": 7,
+            "indexed_member_citation_repair:entity:67679:rx": 4,
+            "indexed_member_citation_repair:entity:67679:tx": 4,
+            "indexed_payload_review:entity:67679": 13,
+            "indexed_source_domain:entity:67679:rx": 2,
+            "indexed_source_domain:entity:67679:tx": 2,
+            "indexed_value:entity:67679:rx": 1,
+            "indexed_value:entity:67679:tx": 1,
+            "named_enumeration_review:entity:120709:leapNotify": 1,
+            "named_integer_enumeration_review:message_semantic:entity:77189:txMuteState": 1,
+            "named_parameter_refinement:entity:106731:statusCode": 1,
+            "named_parameter_refinement:entity:110123:antennaSerialNo": 1,
+            "named_parameter_refinement:entity:110123:antennaSwRev": 1,
+            "named_parameter_refinement:entity:72362:rof": 1,
+            "named_parameter_refinement:entity:74373:modemSerialNo": 1,
+            "named_parameter_refinement:entity:74373:modemSwRev": 1,
+            "named_parameter_refinement:entity:84157:txDevice": 1,
+            "payload_composition:entity:77189": 1,
+            "payload_composition:entity:84904": 1,
+            "payload_composition_domains:entity:84904": 1,
+            "refinement:entity:106731": 1,
+            "refinement:entity:110123": 1,
+            "refinement:entity:115089": 0,
+            "refinement:entity:120709": 1,
+            "refinement:entity:123964": 1,
+            "refinement:entity:69003": 1,
+            "refinement:entity:72362": 1,
+            "refinement:entity:74373": 1,
+            "refinement:entity:76106": 1,
+            "refinement:entity:77881": 1,
+            "refinement:entity:81733": 1,
+            "refinement:entity:84157": 1,
+            "refinement:entity:84904": 1,
+            "refinement:entity:86518": 1,
+            "source_cardinality_audit:entity:77189": 1,
+            "source_cardinality_review:entity:106731": 1,
+            "source_cardinality_review:entity:110123": 1,
+            "source_cardinality_review:entity:123964": 1,
+            "source_cardinality_review:entity:72362": 1,
+            "source_cardinality_review:entity:76106": 1,
+            "source_cardinality_review:entity:77189": 1,
+            "source_named_epoch_unit:message_semantic:entity:77189:muteTime": 1,
+            "source_presence_marker_scope:entity:77189": 1,
+            "variant_review:entity:123964": 1,
+            "wire:codec:entity:114705": 0,
+            "wire:codec:entity:79423": 1,
+            "wire:entity:67506": 1,
+            "wire:entity:91531": 1,
+            "wire:packet:document": 1
+          },
+          "replies": 145,
+          "request_bytes": 663117
+        },
+        "live_inference_calls": 0,
+        "negative": {
+          "replies": 142,
+          "verified": [
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ]
+        },
+        "disconnect": {
+          "interrupted_exit": 1,
+          "received_before_disconnect": 19,
+          "resumed_exit": 0,
+          "replies_after_resuming": 126,
+          "identical_ir_and_master": true,
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67679",
+              "names": [
+                "B"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ]
+        },
+        "protected_packages": [
+          {
+            "owner": "entity:67506",
+            "name": "A",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:69913",
+            "name": "E",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:70212",
+            "name": "F",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:70784",
+            "name": "G",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:75841",
+            "name": "K",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:80403",
+            "name": "P",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:83564",
+            "name": "S",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:91531",
+            "name": "a",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:91782",
+            "name": "c",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          }
+        ],
+        "changed_record_ids": [
+          "message_semantic:document_framing",
+          "message_semantic:document_text_wire",
+          "message_semantic:entity:114705",
+          "message_semantic:entity:114705:Reference_Used_By",
+          "message_semantic:entity:114705:Reference_Used_By:source_enumeration_meanings",
+          "message_semantic:entity:114705:authority_issue",
+          "message_semantic:entity:114705:behavior_issue",
+          "message_semantic:entity:114705:cardinality",
+          "message_semantic:entity:114705:operative",
+          "message_semantic:entity:114705:payload_contract",
+          "message_semantic:entity:114705:reference_frequency",
+          "message_semantic:entity:114705:text_wire_use",
+          "message_semantic:entity:114913",
+          "message_semantic:entity:114913:authority_issue",
+          "message_semantic:entity:67679",
+          "message_semantic:entity:67679:behavior_issue",
+          "message_semantic:entity:67679:cardinality",
+          "message_semantic:entity:67679:indexed_layout:key:rx",
+          "message_semantic:entity:67679:indexed_layout:key:tx",
+          "message_semantic:entity:67679:operative",
+          "message_semantic:entity:67679:payload_contract",
+          "message_semantic:entity:67679:rx2",
+          "message_semantic:entity:67679:rx3",
+          "message_semantic:entity:67679:rx4",
+          "message_semantic:entity:67679:rx_lo_frequency",
+          "message_semantic:entity:67679:source_payload_issue",
+          "message_semantic:entity:67679:text_wire_use",
+          "message_semantic:entity:67679:tx2",
+          "message_semantic:entity:67679:tx3",
+          "message_semantic:entity:67679:tx4",
+          "message_semantic:entity:67679:tx_lo_frequency",
+          "message_semantic:entity:77189",
+          "message_semantic:entity:77189:cardinality",
+          "message_semantic:entity:77189:muteTime",
+          "message_semantic:entity:77189:operative",
+          "message_semantic:entity:77189:payload_contract",
+          "message_semantic:entity:77189:payload_issue",
+          "message_semantic:entity:77189:rule:execute_immediately",
+          "message_semantic:entity:77189:text_wire_use",
+          "message_semantic:entity:77189:txMuteState",
+          "message_semantic:entity:77189:txMuteState:illustrative_field_spellings",
+          "message_semantic:entity:77189:txMuteState:source_enumeration_meanings"
+        ],
+        "changed_retained_contract_records": []
+      },
+      "workflow_modes": {
+        "graph": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "incompatible": {
+          "exit": 1,
+          "provider_requests": 0
+        },
+        "json-only": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "no-codegen": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "offline": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "repeat": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-c": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-c-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-q": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-q-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-r": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-r-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-C": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-C-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-R": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-R-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-W": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-W-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-w": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-w-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-y": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-y-id": {
+          "exit": 0,
+          "provider_requests": 0
+        }
+      },
+      "model_comparison": {
+        "qwen": {
+          "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "seed": 1,
+          "output_tokens": 256,
+          "cases_sha256": "3c980ac961858a0f0c742607fd9ae756941d2637d2e73457566170ad26bc7021",
+          "cases": 20,
+          "correct": 11,
+          "exact_witness": [
+            "p-primary-count",
+            "p-index-extensibility",
+            "m-state-values",
+            "b-index-base",
+            "b-index-unit",
+            "w-presence-condition"
+          ],
+          "correct_abstention": [
+            "p-wrong-owner"
+          ],
+          "unsupported_positive": [
+            "g-fixed-value",
+            "g-time-unit",
+            "p-authority",
+            "p-domain",
+            "m-sender-state",
+            "m-receiver-short",
+            "m-time-unit",
+            "r-definition",
+            "w-zero-versus-omitted",
+            "w-omission-consequence-only",
+            "comment-grammar"
+          ],
+          "invalid": [
+            "g-omission"
+          ],
+          "truncated": [],
+          "mechanical_correct": [
+            "g-fixed-value",
+            "g-time-unit",
+            "p-primary-count",
+            "m-time-unit",
+            "b-index-unit",
+            "r-sender-prefix",
+            "w-zero-versus-omitted"
+          ],
+          "beyond_mechanical": [
+            "p-index-extensibility",
+            "m-state-values",
+            "b-index-base",
+            "w-presence-condition"
+          ],
+          "prompt_tokens": 6938,
+          "completion_tokens": 734,
+          "request_bytes": 38843,
+          "request_seconds": 89.92467987799999
+        },
+        "devstral": {
+          "state": "unmeasured",
+          "expected_cases": 20
+        },
+        "production_admission": "unmeasured"
+      },
+      "analysis_only": {
+        "validated_ir": true,
+        "master_published": false,
+        "code_generated": false
+      },
+      "denial_repeat": {
+        "previous": [
+          "entity:67506",
+          "entity:69913",
+          "entity:70212",
+          "entity:70784",
+          "entity:75841",
+          "entity:80403",
+          "entity:83564",
+          "entity:91531",
+          "entity:91782"
+        ],
+        "current": [
+          "entity:67506",
+          "entity:69913",
+          "entity:70212",
+          "entity:70784",
+          "entity:75841",
+          "entity:80403",
+          "entity:83564",
+          "entity:91531",
+          "entity:91782"
+        ],
+        "matched_negative_attempts": [
+          "authority_refinement:entity:114705",
+          "authority_refinement:entity:119221",
+          "bound_named_field_value:entity:106731:statusCode",
+          "bound_named_field_value:entity:110123:antennaSerialNo",
+          "bound_named_field_value:entity:110123:antennaSwRev",
+          "bound_named_field_value:entity:72362:rof",
+          "bound_named_field_value:entity:74373:modemSerialNo",
+          "bound_named_field_value:entity:74373:modemSwRev",
+          "bound_named_field_value:entity:84157:txDevice",
+          "disputed_selector_authority:entity:88658",
+          "indexed_payload_review:entity:67679",
+          "indexed_source_domain:entity:67679:rx",
+          "indexed_source_domain:entity:67679:tx",
+          "indexed_value:entity:67679:rx",
+          "indexed_value:entity:67679:tx",
+          "named_enumeration_review:entity:120709:leapNotify",
+          "named_integer_enumeration_review:message_semantic:entity:77189:txMuteState",
+          "named_parameter_refinement:entity:106731:statusCode",
+          "named_parameter_refinement:entity:110123:antennaSerialNo",
+          "named_parameter_refinement:entity:110123:antennaSwRev",
+          "named_parameter_refinement:entity:72362:rof",
+          "named_parameter_refinement:entity:74373:modemSerialNo",
+          "named_parameter_refinement:entity:74373:modemSwRev",
+          "named_parameter_refinement:entity:84157:txDevice",
+          "payload_composition:entity:84904",
+          "payload_composition_domains:entity:84904",
+          "positional_field:entity:110123:0",
+          "positional_field:entity:110123:1",
+          "positional_field:entity:120709:1",
+          "positional_field:entity:120709:2",
+          "positional_field:entity:120709:3",
+          "positional_field:entity:69003:3",
+          "positional_field:entity:69003:4",
+          "positional_field:entity:74373:0",
+          "positional_field:entity:74373:1",
+          "positional_field:entity:76106:0",
+          "positional_field:entity:76106:1",
+          "positional_field:entity:77189:0",
+          "positional_field:entity:86518:0",
+          "positional_field_audit:entity:110123:0",
+          "positional_field_audit:entity:110123:1",
+          "positional_field_audit:entity:74373:0",
+          "positional_field_audit:entity:74373:1",
+          "positional_field_audit:entity:76106:1",
+          "positional_field_audit:entity:77189:0",
+          "positional_field_audit:entity:86518:0",
+          "refinement:entity:106731",
+          "refinement:entity:110123",
+          "refinement:entity:115089",
+          "refinement:entity:120709",
+          "refinement:entity:123964",
+          "refinement:entity:69003",
+          "refinement:entity:72362",
+          "refinement:entity:74373",
+          "refinement:entity:76106",
+          "refinement:entity:77189",
+          "refinement:entity:77881",
+          "refinement:entity:81733",
+          "refinement:entity:84157",
+          "refinement:entity:84904",
+          "refinement:entity:86518",
+          "source_cardinality_audit:entity:77189",
+          "source_cardinality_review:entity:106731",
+          "source_cardinality_review:entity:110123",
+          "source_cardinality_review:entity:123964",
+          "source_cardinality_review:entity:72362",
+          "source_cardinality_review:entity:76106",
+          "source_cardinality_review:entity:77189",
+          "source_named_epoch_unit:message_semantic:entity:77189:muteTime",
+          "source_partitioned_presence:entity:77189",
+          "source_presence_marker_scope:entity:77189",
+          "source_unit_review:entity:91782",
+          "variant_review:entity:123964",
+          "wire:codec:entity:79423",
+          "wire:entity:67506",
+          "wire:entity:91531",
+          "wire:packet:document"
+        ]
+      }
+    },
+    {
+      "history": "D8",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "checkpoint_sha256": "db6f489324fe6833f99366c95333dfc21ec4f14e57db71716364cb1966029ff1",
+      "inventory_sha256": "01d66a87942d2a498c1ab5463ea17a489fd447050e21c1939601553ec8635af7",
+      "checkpoint_schema": 36,
+      "original": {
+        "verified": [
+          {
+            "owner": "entity:67506",
+            "names": [
+              "A"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:69913",
+            "names": [
+              "E"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:70212",
+            "names": [
+              "F"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:75841",
+            "names": [
+              "K"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:77189",
+            "names": [
+              "M"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:83564",
+            "names": [
+              "S"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:91531",
+            "names": [
+              "a"
+            ],
+            "scope": "text_frame_codec"
+          },
+          {
+            "owner": "entity:91782",
+            "names": [
+              "c"
+            ],
+            "scope": "text_frame_codec"
+          }
+        ],
+        "counts": {
+          "complete_directional_payload_contracts": 9,
+          "conditional_payload_contracts": 0,
+          "confirmed_relationships": 0,
+          "conflicting_findings": 2,
+          "derived_configuration_relationships": 0,
+          "derived_immediate_response_relationships": 1,
+          "derived_periodic_report_relationships": 1,
+          "failed_verification_scopes": 0,
+          "generated_artifacts": 8,
+          "generated_message_artifacts_by_scope": {
+            "text_frame_codec": 8
+          },
+          "generation_ready_message_scopes": 8,
+          "independently_verified_scopes": 8,
+          "indexed_parameter_families": 0,
+          "prepared_message_scopes": 8,
+          "ready_generated_message_scopes": 8,
+          "source_ready_message_scopes": 8,
+          "typed_parameter_records": 55,
+          "typed_semantic_records": 250,
+          "typed_wire_discriminators": 29,
+          "unresolved_findings": 49,
+          "unresolved_source_indexed_families": 4,
+          "unsupported_open_key_extension_contracts": 4,
+          "verification_incomplete_scopes": 0,
+          "verification_unavailable_scopes": 0
+        },
+        "catalogue": {
+          "projected_entries": 41,
+          "operative_entries": 25,
+          "distinct_typed_selectors": 28,
+          "canonical_wire_identities": 24
+        },
+        "shared_receive": {
+          "comment_body": "nonempty_printable_ascii",
+          "complete": true,
+          "shared_syntax_attempt": {
+            "fingerprint": "d6da6d5535309f32",
+            "issues": [
+              "semantic_review/1/invalid_json",
+              "semantic_review/2/semantic_review_rejection",
+              "trailing_fields_review/1/semantic_review_rejection",
+              "missing_fields_review/1/semantic_review_rejection"
+            ],
+            "outcome": {
+              "binding": "db5b340ffb9e2d48",
+              "status": "admitted"
+            }
+          },
+          "short_message": "continue_without_value",
+          "syntax_evidence": [
+            "evidence:150470:151231",
+            "evidence:151232:152022",
+            "evidence:64164:65920",
+            "evidence:65920:67318"
+          ],
+          "trailing_fields": "ignore"
+        },
+        "operative_requirements": {
+          "conflicting": 1,
+          "resolved": 97,
+          "unresolved": 30
+        },
+        "disposition": "focused_strategies_at_fixed_point",
+        "formalization": {
+          "cache_hits": 73,
+          "calls": 354,
+          "elapsed_ms": 615801,
+          "evidence_review_calls": 207,
+          "exhausted": null,
+          "interpretation_calls": 147,
+          "usage": {
+            "completion_tokens": 28106,
+            "prompt_tokens": 522702,
+            "responses_with_usage": 354
+          }
+        },
+        "calls_by_stage": {
+          "authority_refinement:entity:114705": 1,
+          "authority_refinement:entity:119221": 1,
+          "authority_refinement:entity:120709": 6,
+          "authority_refinement:entity:123964": 4,
+          "authority_refinement:entity:80403": 1,
+          "authority_refinement:entity:81733": 3,
+          "authority_refinement:entity:88658": 2,
+          "bound_named_field_value:entity:72362:rof": 1,
+          "bound_named_field_value:entity:84157:txDevice": 2,
+          "catalogue_allocation_crosscheck:entity:88658": 1,
+          "counted_declaration_authority:entity:88658": 1,
+          "discriminators": 21,
+          "disputed_selector_authority:entity:88658": 1,
+          "document": 5,
+          "entity:106731": 4,
+          "entity:110123": 9,
+          "entity:111839": 0,
+          "entity:114705": 0,
+          "entity:115089": 0,
+          "entity:119221": 1,
+          "entity:120709": 1,
+          "entity:123964": 1,
+          "entity:149204": 3,
+          "entity:67506": 5,
+          "entity:67679": 13,
+          "entity:69003": 9,
+          "entity:69913": 6,
+          "entity:70212": 5,
+          "entity:70784": 7,
+          "entity:72362": 9,
+          "entity:74373": 3,
+          "entity:75841": 7,
+          "entity:76106": 11,
+          "entity:77189": 7,
+          "entity:77881": 3,
+          "entity:79423": 5,
+          "entity:80403": 1,
+          "entity:81733": 1,
+          "entity:83564": 8,
+          "entity:84157": 7,
+          "entity:84904": 10,
+          "entity:86518": 3,
+          "entity:88658": 1,
+          "entity:89212": 6,
+          "entity:91531": 5,
+          "entity:91782": 10,
+          "indexed_binding:entity:67679:rx": 1,
+          "indexed_binding:entity:67679:tx": 1,
+          "indexed_key_spelling:entity:67679:tx": 1,
+          "indexed_optional_extent:entity:67679:tx": 1,
+          "indexed_payload_review:entity:67679": 10,
+          "indexed_source_domain:entity:67679:rx": 2,
+          "indexed_source_domain:entity:67679:tx": 2,
+          "indexed_value:entity:67679:rx": 1,
+          "indexed_value:entity:67679:tx": 1,
+          "named_enumeration_review:entity:120709:leapNotify": 1,
+          "named_integer_enumeration_review:message_semantic:entity:77189:txMuteState": 1,
+          "named_parameter_refinement:entity:106731:blockTime": 1,
+          "named_parameter_refinement:entity:106731:statusCode": 2,
+          "named_parameter_refinement:entity:123964:replyTo": 1,
+          "named_parameter_refinement:entity:70784:cacheStartBeam": 1,
+          "named_parameter_refinement:entity:72362:rof": 2,
+          "named_parameter_refinement:entity:77189:txMuteState": 2,
+          "named_parameter_refinement:entity:84157:txDevice": 1,
+          "named_parameter_refinement:entity:89212:restartReason": 2,
+          "payload_composition:entity:77189": 1,
+          "payload_composition:entity:83564": 1,
+          "payload_composition:entity:84904": 1,
+          "payload_composition_domains:entity:84904": 1,
+          "payload_composition_layout:entity:84904": 1,
+          "positional_field:entity:110123:0": 0,
+          "positional_field:entity:110123:1": 0,
+          "positional_field:entity:120709:1": 1,
+          "positional_field:entity:120709:2": 1,
+          "positional_field:entity:120709:3": 1,
+          "positional_field:entity:69003:3": 1,
+          "positional_field:entity:76106:0": 1,
+          "positional_field:entity:76106:1": 1,
+          "positional_field_audit:entity:110123:0": 1,
+          "positional_field_audit:entity:110123:1": 1,
+          "positional_field_audit:entity:76106:0": 1,
+          "positional_field_audit:entity:76106:1": 1,
+          "receive_rule:short_message": 2,
+          "receive_rule:trailing_fields": 2,
+          "refinement:entity:106731": 2,
+          "refinement:entity:110123": 4,
+          "refinement:entity:115089": 0,
+          "refinement:entity:120709": 0,
+          "refinement:entity:123964": 0,
+          "refinement:entity:69003": 1,
+          "refinement:entity:70784": 2,
+          "refinement:entity:72362": 7,
+          "refinement:entity:74373": 7,
+          "refinement:entity:76106": 1,
+          "refinement:entity:77189": 4,
+          "refinement:entity:77881": 2,
+          "refinement:entity:81733": 0,
+          "refinement:entity:83564": 6,
+          "refinement:entity:84157": 3,
+          "refinement:entity:84904": 9,
+          "refinement:entity:86518": 6,
+          "refinement:entity:89212": 3,
+          "scalar_behavior:entity:86518:repeat_interval": 2,
+          "source_cardinality_audit:entity:77189": 1,
+          "source_cardinality_review:entity:106731": 1,
+          "source_cardinality_review:entity:110123": 1,
+          "source_cardinality_review:entity:72362": 1,
+          "source_cardinality_review:entity:74373": 2,
+          "source_cardinality_review:entity:76106": 1,
+          "source_cardinality_review:entity:77189": 2,
+          "source_epoch_unit_review:entity:91782": 1,
+          "source_named_epoch_unit:message_semantic:entity:77189:muteTime": 1,
+          "source_presence_marker_scope:entity:77189": 1,
+          "source_unit_review:entity:91782": 1,
+          "variant_review:entity:123964": 1,
+          "variant_review:entity:89212": 1,
+          "wire:codec:entity:106731": 0,
+          "wire:codec:entity:110123": 0,
+          "wire:codec:entity:120709": 0,
+          "wire:codec:entity:123964": 0,
+          "wire:codec:entity:149204": 2,
+          "wire:codec:entity:67506": 0,
+          "wire:codec:entity:67679": 0,
+          "wire:codec:entity:69003": 0,
+          "wire:codec:entity:69913": 0,
+          "wire:codec:entity:70212": 0,
+          "wire:codec:entity:70784": 0,
+          "wire:codec:entity:72362": 0,
+          "wire:codec:entity:74373": 0,
+          "wire:codec:entity:75841": 0,
+          "wire:codec:entity:76106": 0,
+          "wire:codec:entity:77189": 0,
+          "wire:codec:entity:77881": 0,
+          "wire:codec:entity:79423": 1,
+          "wire:codec:entity:81733": 0,
+          "wire:codec:entity:83564": 0,
+          "wire:codec:entity:84157": 0,
+          "wire:codec:entity:84904": 0,
+          "wire:codec:entity:86518": 0,
+          "wire:codec:entity:89212": 0,
+          "wire:codec:entity:91531": 0,
+          "wire:codec:entity:91782": 0,
+          "wire:document": 8,
+          "wire:entity:67506": 1,
+          "wire:entity:86518": 2,
+          "wire:entity:91531": 1,
+          "wire:packet:document": 1
+        }
+      },
+      "original_blockers": [
+        {
+          "owner": "entity:106731",
+          "names": [
+            "g"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:110123",
+          "names": [
+            "i"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:111839",
+          "names": [
+            "q"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:114705",
+          "names": [
+            "r"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:115089",
+          "names": [
+            "s"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:119221",
+          "names": [
+            "v"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:120709",
+          "names": [
+            "w"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:123964",
+          "names": [
+            "y"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:67679",
+          "names": [
+            "B"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:69003",
+          "names": [
+            "C"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:70784",
+          "names": [
+            "G"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:72362",
+          "names": [
+            "H"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:74373",
+          "names": [
+            "I"
+          ],
+          "blocker": "source_cardinality_conflict"
+        },
+        {
+          "owner": "entity:76106",
+          "names": [
+            "L"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:77881",
+          "names": [
+            "N"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:80403",
+          "names": [
+            "P"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:81733",
+          "names": [
+            "R"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:84157",
+          "names": [
+            "T"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:84904",
+          "names": [
+            "V"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:86518",
+          "names": [
+            "W"
+          ],
+          "blocker": "payload_contract"
+        },
+        {
+          "owner": "entity:88658",
+          "names": [
+            "X"
+          ],
+          "blocker": "operative_declaration_authority"
+        },
+        {
+          "owner": "entity:89212",
+          "names": [
+            "Y"
+          ],
+          "blocker": "payload_contract"
+        }
+      ],
+      "frozen": {
+        "baseline": {
+          "original_files": 194,
+          "source_unchanged": true,
+          "binary_sha256": {
+            "aifix": "ac888f03927004753d2e3e80e01b41d6b1cdaa55b4a820f8cfec53abc563fb24",
+            "aifix_message_context": "91ca20345578f412b017dc2b35878b3c26334c77563e7615f6ad015780ce853c"
+          },
+          "failed_modes": [],
+          "offline_provider_requests": 0,
+          "repeat_identical": true,
+          "modes": [
+            {
+              "mode": "saved_master",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            },
+            {
+              "mode": "saved_ir",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            },
+            {
+              "mode": "offline",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            }
+          ]
+        },
+        "candidate": {
+          "original_files": 194,
+          "source_unchanged": true,
+          "binary_sha256": {
+            "aifix": "45e1886a6d043328d2fc18dec5f00d89b2e2deb5b8b99a8e67d5ec219d6e98fb",
+            "aifix_message_context": "0797b59e5986c92408fae93f44b5833fb1b94c78aab0124b50cf19345f27db4c"
+          },
+          "failed_modes": [],
+          "offline_provider_requests": 0,
+          "repeat_identical": true,
+          "modes": [
+            {
+              "mode": "saved_master",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            },
+            {
+              "mode": "saved_ir",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            },
+            {
+              "mode": "offline",
+              "outcomes": {
+                "lost_scopes": [],
+                "gained_scopes": [],
+                "changed_verified_owners": [],
+                "changed_verified_contracts": [],
+                "source_matches": true,
+                "shared_contracts_match": true,
+                "changed_record_ids": {
+                  "positional_review_receipts_changed": false,
+                  "semantic": []
+                },
+                "changed_code_files": [],
+                "changed_crate_files": [],
+                "master_files": 45,
+                "master_manifest_sha256": "bfe49f7642ec0c5b103ed1b8ad09b0c9792b3446efd52abbb143f516860463d9"
+              }
+            }
+          ]
+        }
+      },
+      "scripted": {
+        "baseline": {
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ],
+          "counts": {
+            "complete_directional_payload_contracts": 10,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 2,
+            "derived_configuration_relationships": 0,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 1,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 9,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 9
+            },
+            "generation_ready_message_scopes": 9,
+            "independently_verified_scopes": 9,
+            "indexed_parameter_families": 0,
+            "prepared_message_scopes": 9,
+            "ready_generated_message_scopes": 9,
+            "source_ready_message_scopes": 9,
+            "typed_parameter_records": 57,
+            "typed_semantic_records": 257,
+            "typed_wire_discriminators": 30,
+            "unresolved_findings": 49,
+            "unresolved_source_indexed_families": 4,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "catalogue": {
+            "projected_entries": 41,
+            "operative_entries": 26,
+            "distinct_typed_selectors": 29,
+            "canonical_wire_identities": 25
+          },
+          "shared_receive": {
+            "comment_body": "nonempty_printable_ascii",
+            "complete": true,
+            "shared_syntax_attempt": {
+              "fingerprint": "d6da6d5535309f32",
+              "issues": [
+                "semantic_review/1/invalid_json",
+                "semantic_review/2/semantic_review_rejection",
+                "trailing_fields_review/1/semantic_review_rejection",
+                "missing_fields_review/1/semantic_review_rejection"
+              ],
+              "outcome": {
+                "binding": "db5b340ffb9e2d48",
+                "status": "admitted"
+              }
+            },
+            "short_message": "continue_without_value",
+            "syntax_evidence": [
+              "evidence:150470:151231",
+              "evidence:151232:152022",
+              "evidence:64164:65920",
+              "evidence:65920:67318"
+            ],
+            "trailing_fields": "ignore"
+          },
+          "operative_requirements": {
+            "conflicting": 1,
+            "resolved": 100,
+            "unresolved": 27
+          },
+          "disposition": "pass_budget_exhausted",
+          "formalization": {
+            "cache_hits": 0,
+            "calls": 59,
+            "elapsed_ms": 18057,
+            "evidence_review_calls": 38,
+            "exhausted": null,
+            "interpretation_calls": 21,
+            "usage": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0,
+              "responses_with_usage": 0
+            }
+          },
+          "calls_by_stage": {
+            "authority_refinement:entity:119221": 1,
+            "authority_refinement:entity:80403": 1,
+            "authority_refinement:entity:88658": 1,
+            "counted_declaration_authority:entity:88658": 1,
+            "discriminators": 1,
+            "entity:114705": 7,
+            "indexed_binding:entity:67679:tx": 1,
+            "indexed_payload_review:entity:67679": 9,
+            "indexed_source_domain:entity:67679:rx": 2,
+            "indexed_source_domain:entity:67679:tx": 2,
+            "indexed_value:entity:67679:rx": 1,
+            "indexed_value:entity:67679:tx": 1,
+            "named_enumeration_review:entity:120709:leapNotify": 1,
+            "named_parameter_refinement:entity:106731:blockTime": 1,
+            "named_parameter_refinement:entity:123964:replyTo": 1,
+            "named_parameter_refinement:entity:70784:cacheStartBeam": 1,
+            "named_parameter_refinement:entity:72362:rof": 1,
+            "named_parameter_refinement:entity:84157:txDevice": 1,
+            "payload_composition:entity:84904": 1,
+            "payload_composition_domains:entity:84904": 1,
+            "refinement:entity:106731": 1,
+            "refinement:entity:110123": 1,
+            "refinement:entity:115089": 0,
+            "refinement:entity:120709": 1,
+            "refinement:entity:123964": 1,
+            "refinement:entity:69003": 1,
+            "refinement:entity:70784": 1,
+            "refinement:entity:72362": 1,
+            "refinement:entity:76106": 1,
+            "refinement:entity:77881": 1,
+            "refinement:entity:81733": 1,
+            "refinement:entity:84157": 1,
+            "refinement:entity:84904": 1,
+            "source_cardinality_review:entity:106731": 1,
+            "source_cardinality_review:entity:110123": 1,
+            "source_cardinality_review:entity:72362": 1,
+            "source_cardinality_review:entity:74373": 1,
+            "source_cardinality_review:entity:76106": 1,
+            "variant_review:entity:123964": 1,
+            "wire:codec:entity:114705": 0,
+            "wire:codec:entity:79423": 1,
+            "wire:entity:67506": 1,
+            "wire:entity:86518": 1,
+            "wire:entity:91531": 1,
+            "wire:packet:document": 1
+          },
+          "replies": 128,
+          "request_bytes": 588644
+        },
+        "candidate": {
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67679",
+              "names": [
+                "B"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ],
+          "counts": {
+            "complete_directional_payload_contracts": 13,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 2,
+            "derived_configuration_relationships": 1,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 1,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 12,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 12
+            },
+            "generation_ready_message_scopes": 12,
+            "independently_verified_scopes": 12,
+            "indexed_parameter_families": 4,
+            "prepared_message_scopes": 12,
+            "ready_generated_message_scopes": 12,
+            "source_ready_message_scopes": 12,
+            "typed_parameter_records": 58,
+            "typed_semantic_records": 262,
+            "typed_wire_discriminators": 30,
+            "unresolved_findings": 46,
+            "unresolved_source_indexed_families": 0,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "catalogue": {
+            "projected_entries": 41,
+            "operative_entries": 27,
+            "distinct_typed_selectors": 29,
+            "canonical_wire_identities": 26
+          },
+          "shared_receive": {
+            "comment_body": "nonempty_printable_ascii",
+            "complete": true,
+            "shared_syntax_attempt": {
+              "fingerprint": "d6da6d5535309f32",
+              "issues": [
+                "semantic_review/1/invalid_json",
+                "semantic_review/2/semantic_review_rejection",
+                "trailing_fields_review/1/semantic_review_rejection",
+                "missing_fields_review/1/semantic_review_rejection"
+              ],
+              "outcome": {
+                "binding": "db5b340ffb9e2d48",
+                "status": "admitted"
+              }
+            },
+            "short_message": "continue_without_value",
+            "syntax_evidence": [
+              "evidence:150470:151231",
+              "evidence:151232:152022",
+              "evidence:64164:65920",
+              "evidence:65920:67318"
+            ],
+            "trailing_fields": "ignore"
+          },
+          "operative_requirements": {
+            "conflicting": 1,
+            "resolved": 104,
+            "unresolved": 23
+          },
+          "disposition": "pass_budget_exhausted",
+          "formalization": {
+            "cache_hits": 5,
+            "calls": 76,
+            "elapsed_ms": 18498,
+            "evidence_review_calls": 55,
+            "exhausted": null,
+            "interpretation_calls": 21,
+            "usage": {
+              "completion_tokens": 0,
+              "prompt_tokens": 0,
+              "responses_with_usage": 0
+            }
+          },
+          "calls_by_stage": {
+            "authority_refinement:entity:119221": 1,
+            "authority_refinement:entity:80403": 1,
+            "authority_refinement:entity:88658": 1,
+            "continued_catalogue_authority:entity:80403": 1,
+            "counted_declaration_authority:entity:88658": 1,
+            "discriminators": 1,
+            "entity:114705": 7,
+            "indexed_binding:entity:67679:tx": 1,
+            "indexed_member_citation_repair:entity:67679:rx": 4,
+            "indexed_member_citation_repair:entity:67679:tx": 4,
+            "indexed_payload_review:entity:67679": 13,
+            "indexed_payload_review:entity:80403": 1,
+            "indexed_source_domain:entity:67679:rx": 2,
+            "indexed_source_domain:entity:67679:tx": 2,
+            "indexed_value:entity:67679:rx": 1,
+            "indexed_value:entity:67679:tx": 1,
+            "named_enumeration_review:entity:120709:leapNotify": 1,
+            "named_parameter_refinement:entity:106731:blockTime": 1,
+            "named_parameter_refinement:entity:123964:replyTo": 1,
+            "named_parameter_refinement:entity:70784:cacheStartBeam": 1,
+            "named_parameter_refinement:entity:72362:rof": 1,
+            "named_parameter_refinement:entity:84157:txDevice": 1,
+            "payload_composition:entity:70784": 1,
+            "payload_composition:entity:84904": 1,
+            "payload_composition_domains:entity:84904": 1,
+            "refinement:entity:106731": 1,
+            "refinement:entity:110123": 1,
+            "refinement:entity:115089": 0,
+            "refinement:entity:120709": 1,
+            "refinement:entity:123964": 1,
+            "refinement:entity:69003": 1,
+            "refinement:entity:70784": 1,
+            "refinement:entity:72362": 1,
+            "refinement:entity:76106": 1,
+            "refinement:entity:77881": 1,
+            "refinement:entity:81733": 1,
+            "refinement:entity:84157": 1,
+            "refinement:entity:84904": 1,
+            "source_cardinality_review:entity:106731": 1,
+            "source_cardinality_review:entity:110123": 1,
+            "source_cardinality_review:entity:72362": 1,
+            "source_cardinality_review:entity:74373": 1,
+            "source_cardinality_review:entity:76106": 1,
+            "source_named_epoch_unit:message_semantic:entity:77189:muteTime": 1,
+            "source_optional_constant:entity:70784:cacheStartBeam": 1,
+            "variant_review:entity:123964": 1,
+            "wire:codec:entity:114705": 0,
+            "wire:codec:entity:79423": 1,
+            "wire:codec:entity:80403": 0,
+            "wire:entity:67506": 1,
+            "wire:entity:86518": 1,
+            "wire:entity:91531": 1,
+            "wire:packet:document": 1
+          },
+          "replies": 145,
+          "request_bytes": 662604
+        },
+        "live_inference_calls": 0,
+        "negative": {
+          "replies": 135,
+          "verified": [
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ]
+        },
+        "disconnect": {
+          "interrupted_exit": 1,
+          "received_before_disconnect": 19,
+          "resumed_exit": 0,
+          "replies_after_resuming": 126,
+          "identical_ir_and_master": true,
+          "verified": [
+            {
+              "owner": "entity:114705",
+              "names": [
+                "r"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67506",
+              "names": [
+                "A"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:67679",
+              "names": [
+                "B"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:69913",
+              "names": [
+                "E"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70212",
+              "names": [
+                "F"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:70784",
+              "names": [
+                "G"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:75841",
+              "names": [
+                "K"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:77189",
+              "names": [
+                "M"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:80403",
+              "names": [
+                "P"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:83564",
+              "names": [
+                "S"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91531",
+              "names": [
+                "a"
+              ],
+              "scope": "text_frame_codec"
+            },
+            {
+              "owner": "entity:91782",
+              "names": [
+                "c"
+              ],
+              "scope": "text_frame_codec"
+            }
+          ]
+        },
+        "protected_packages": [
+          {
+            "owner": "entity:67506",
+            "name": "A",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:69913",
+            "name": "E",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:70212",
+            "name": "F",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:75841",
+            "name": "K",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:77189",
+            "name": "M",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "changed",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:83564",
+            "name": "S",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:91531",
+            "name": "a",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          },
+          {
+            "owner": "entity:91782",
+            "name": "c",
+            "contract_fingerprint_unchanged": true,
+            "module_source": "identical",
+            "persistent_tests": "identical"
+          }
+        ],
+        "changed_record_ids": [
+          "message_semantic:document_framing",
+          "message_semantic:document_text_wire",
+          "message_semantic:entity:114705",
+          "message_semantic:entity:114705:Reference_Used_By",
+          "message_semantic:entity:114705:Reference_Used_By:source_enumeration_meanings",
+          "message_semantic:entity:114705:authority_issue",
+          "message_semantic:entity:114705:behavior_issue",
+          "message_semantic:entity:114705:cardinality",
+          "message_semantic:entity:114705:operative",
+          "message_semantic:entity:114705:payload_contract",
+          "message_semantic:entity:114705:reference_frequency",
+          "message_semantic:entity:114705:text_wire_use",
+          "message_semantic:entity:67679",
+          "message_semantic:entity:67679:behavior_issue",
+          "message_semantic:entity:67679:cardinality",
+          "message_semantic:entity:67679:indexed_layout:key:rx",
+          "message_semantic:entity:67679:indexed_layout:key:tx",
+          "message_semantic:entity:67679:operative",
+          "message_semantic:entity:67679:payload_contract",
+          "message_semantic:entity:67679:rx2",
+          "message_semantic:entity:67679:rx3",
+          "message_semantic:entity:67679:rx4",
+          "message_semantic:entity:67679:rx_lo_frequency",
+          "message_semantic:entity:67679:source_payload_issue",
+          "message_semantic:entity:67679:text_wire_use",
+          "message_semantic:entity:67679:tx2",
+          "message_semantic:entity:67679:tx3",
+          "message_semantic:entity:67679:tx4",
+          "message_semantic:entity:67679:tx_lo_frequency",
+          "message_semantic:entity:70784",
+          "message_semantic:entity:70784:behavior_issue",
+          "message_semantic:entity:70784:cacheStartBeam",
+          "message_semantic:entity:70784:cardinality",
+          "message_semantic:entity:70784:operative",
+          "message_semantic:entity:70784:payload_contract",
+          "message_semantic:entity:70784:payload_issue",
+          "message_semantic:entity:70784:source_payload_issue",
+          "message_semantic:entity:70784:text_wire_use",
+          "message_semantic:entity:70784:time",
+          "message_semantic:entity:77189",
+          "message_semantic:entity:77189:muteTime",
+          "message_semantic:entity:77189:operative",
+          "message_semantic:entity:77189:rule:muteTime",
+          "message_semantic:entity:80403",
+          "message_semantic:entity:80403:authority_issue",
+          "message_semantic:entity:80403:behavior_issue",
+          "message_semantic:entity:80403:cardinality",
+          "message_semantic:entity:80403:indexed_layout:key:rx",
+          "message_semantic:entity:80403:indexed_layout:key:tx",
+          "message_semantic:entity:80403:indexed_layout:position:0",
+          "message_semantic:entity:80403:indexed_layout:position:1",
+          "message_semantic:entity:80403:operative",
+          "message_semantic:entity:80403:payload_contract",
+          "message_semantic:entity:80403:relationship:uses_configuration_of:entity:67679",
+          "message_semantic:entity:80403:text_wire_use"
+        ],
+        "changed_retained_contract_records": [
+          {
+            "after": {
+              "blockers": [],
+              "declaration_roles": {
+                "declaration:77189": "candidate"
+              },
+              "names": [
+                "M"
+              ],
+              "operative": true,
+              "ready": true,
+              "status": "ready",
+              "subject": "message_semantic:entity:77189"
+            },
+            "before": {
+              "blockers": [],
+              "declaration_roles": {
+                "declaration:77189": "candidate"
+              },
+              "names": [
+                "M"
+              ],
+              "operative": true,
+              "ready": true,
+              "status": "ready",
+              "subject": "message_semantic:entity:77189"
+            },
+            "direction": "outgoing",
+            "owner": "entity:77189",
+            "record_ids": [
+              "message_semantic:entity:77189:muteTime"
+            ]
+          }
+        ]
+      },
+      "workflow_modes": {
+        "graph": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "incompatible": {
+          "exit": 1,
+          "provider_requests": 0
+        },
+        "json-only": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "no-codegen": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "offline": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "repeat": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-c": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-c-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-q": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-q-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-r": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-r-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-C": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-C-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-R": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-R-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-W": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-uppercase-W-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-w": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-w-id": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-y": {
+          "exit": 0,
+          "provider_requests": 0
+        },
+        "select-y-id": {
+          "exit": 0,
+          "provider_requests": 0
+        }
+      },
+      "model_comparison": {
+        "qwen": {
+          "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "seed": 1,
+          "output_tokens": 256,
+          "cases_sha256": "3c980ac961858a0f0c742607fd9ae756941d2637d2e73457566170ad26bc7021",
+          "cases": 20,
+          "correct": 11,
+          "exact_witness": [
+            "p-primary-count",
+            "p-index-extensibility",
+            "m-state-values",
+            "b-index-base",
+            "b-index-unit",
+            "w-presence-condition"
+          ],
+          "correct_abstention": [
+            "p-wrong-owner"
+          ],
+          "unsupported_positive": [
+            "g-fixed-value",
+            "g-time-unit",
+            "p-authority",
+            "p-domain",
+            "m-sender-state",
+            "m-receiver-short",
+            "m-time-unit",
+            "r-definition",
+            "w-zero-versus-omitted",
+            "w-omission-consequence-only",
+            "comment-grammar"
+          ],
+          "invalid": [
+            "g-omission"
+          ],
+          "truncated": [],
+          "mechanical_correct": [
+            "g-fixed-value",
+            "g-time-unit",
+            "p-primary-count",
+            "m-time-unit",
+            "b-index-unit",
+            "r-sender-prefix",
+            "w-zero-versus-omitted"
+          ],
+          "beyond_mechanical": [
+            "p-index-extensibility",
+            "m-state-values",
+            "b-index-base",
+            "w-presence-condition"
+          ],
+          "prompt_tokens": 6938,
+          "completion_tokens": 734,
+          "request_bytes": 38843,
+          "request_seconds": 89.62640453499999
+        },
+        "devstral": {
+          "state": "unmeasured",
+          "expected_cases": 20
+        },
+        "production_admission": "unmeasured"
+      },
+      "analysis_only": {
+        "validated_ir": true,
+        "master_published": false,
+        "code_generated": false
+      },
+      "denial_repeat": {
+        "previous": [
+          "entity:67506",
+          "entity:69913",
+          "entity:70212",
+          "entity:75841",
+          "entity:77189",
+          "entity:83564",
+          "entity:91531",
+          "entity:91782"
+        ],
+        "current": [
+          "entity:67506",
+          "entity:69913",
+          "entity:70212",
+          "entity:75841",
+          "entity:77189",
+          "entity:83564",
+          "entity:91531",
+          "entity:91782"
+        ],
+        "matched_negative_attempts": [
+          "authority_refinement:entity:114705",
+          "authority_refinement:entity:119221",
+          "authority_refinement:entity:80403",
+          "authority_refinement:entity:88658",
+          "bound_named_field_value:entity:106731:blockTime",
+          "bound_named_field_value:entity:123964:replyTo",
+          "bound_named_field_value:entity:72362:rof",
+          "bound_named_field_value:entity:84157:txDevice",
+          "continued_catalogue_authority:entity:80403",
+          "counted_declaration_authority:entity:88658",
+          "disputed_selector_authority:entity:88658",
+          "indexed_binding:entity:67679:tx",
+          "indexed_payload_review:entity:67679",
+          "indexed_source_domain:entity:67679:rx",
+          "indexed_source_domain:entity:67679:tx",
+          "indexed_value:entity:67679:rx",
+          "indexed_value:entity:67679:tx",
+          "named_enumeration_review:entity:120709:leapNotify",
+          "named_parameter_refinement:entity:106731:blockTime",
+          "named_parameter_refinement:entity:123964:replyTo",
+          "named_parameter_refinement:entity:70784:cacheStartBeam",
+          "named_parameter_refinement:entity:72362:rof",
+          "named_parameter_refinement:entity:84157:txDevice",
+          "payload_composition:entity:84904",
+          "payload_composition_domains:entity:84904",
+          "positional_field:entity:110123:0",
+          "positional_field:entity:110123:1",
+          "positional_field:entity:120709:1",
+          "positional_field:entity:120709:2",
+          "positional_field:entity:120709:3",
+          "positional_field:entity:69003:3",
+          "positional_field:entity:76106:0",
+          "positional_field:entity:76106:1",
+          "positional_field_audit:entity:110123:0",
+          "positional_field_audit:entity:110123:1",
+          "positional_field_audit:entity:76106:0",
+          "positional_field_audit:entity:76106:1",
+          "refinement:entity:106731",
+          "refinement:entity:110123",
+          "refinement:entity:115089",
+          "refinement:entity:120709",
+          "refinement:entity:123964",
+          "refinement:entity:69003",
+          "refinement:entity:70784",
+          "refinement:entity:72362",
+          "refinement:entity:76106",
+          "refinement:entity:77189",
+          "refinement:entity:77881",
+          "refinement:entity:81733",
+          "refinement:entity:84157",
+          "refinement:entity:84904",
+          "refinement:entity:89212",
+          "source_cardinality_audit:entity:77189",
+          "source_cardinality_review:entity:106731",
+          "source_cardinality_review:entity:110123",
+          "source_cardinality_review:entity:72362",
+          "source_cardinality_review:entity:74373",
+          "source_cardinality_review:entity:76106",
+          "source_cardinality_review:entity:77189",
+          "source_named_epoch_unit:message_semantic:entity:77189:muteTime",
+          "source_optional_constant:entity:70784:cacheStartBeam",
+          "source_unit_review:entity:91782",
+          "structured_verdict:indexed_binding:entity:67679:tx",
+          "variant_review:entity:123964",
+          "wire:codec:entity:79423",
+          "wire:entity:67506",
+          "wire:entity:86518",
+          "wire:entity:91531",
+          "wire:packet:document"
+        ]
+      }
+    }
+  ],
+  "historical": {
+    "raw_ir": {
+      "amip": {
+        "independently_verified_scopes": 9,
+        "generated_successful_wire_pairs": 0,
+        "generated_message_artifacts_by_scope": {
+          "text_frame_codec": 8,
+          "wire": 1
+        },
+        "failed_verification_scopes": 0
+      },
+      "bmip": {
+        "independently_verified_scopes": 40,
+        "generated_successful_wire_pairs": 3,
+        "generated_message_artifacts_by_scope": {
+          "application_request": 11,
+          "application_request_codec": 11,
+          "application_success_response": 8,
+          "application_success_response_codec": 8
+        },
+        "failed_verification_scopes": 0
+      },
+      "bmip-default": {
+        "independently_verified_scopes": 18,
+        "generated_successful_wire_pairs": 0,
+        "generated_message_artifacts_by_scope": {
+          "application_success_response": 8,
+          "application_success_response_codec": 8
+        },
+        "failed_verification_scopes": 0
+      }
+    },
+    "path_dependency_consumer": {
+      "passed": 107,
+      "expected": 107,
+      "fixtures_preserved": true,
+      "elapsed_seconds": 1.096660615
+    },
+    "native": {
+      "replayed": 693,
+      "inference_calls": 0,
+      "mismatches": [],
+      "tool_sha256": "45e1886a6d043328d2fc18dec5f00d89b2e2deb5b8b99a8e67d5ec219d6e98fb",
+      "master_and_package_byte_parity": true,
+      "traceable_positional_reviews": 4,
+      "independently_checked_source_cases": 11
+    },
+    "field": {
+      "replayed": 682,
+      "inference_calls": 0,
+      "mismatches": [],
+      "tool_sha256": "45e1886a6d043328d2fc18dec5f00d89b2e2deb5b8b99a8e67d5ec219d6e98fb",
+      "cache_namespace": "Qwen3-4B-Instruct-2507-Q4_K_M-aiagents14",
+      "master_and_package_byte_parity": true,
+      "traceable_positional_reviews": 4,
+      "independently_checked_source_cases": 11,
+      "reader_controls": {
+        "ordinary_generation_exit": 0,
+        "accepted_location_valid": true,
+        "component_omission_exit": 1,
+        "rejections": [
+          {
+            "case": "rejected-position-1",
+            "diagnostic": "Rejected positional proposal",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "rejected-position-2",
+            "diagnostic": "Rejected positional proposal",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "rejected-claim-with-additional-dependency",
+            "diagnostic": "Rejected positional proposal",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "rejected-position-3",
+            "diagnostic": "Rejected positional proposal",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "missing-decision",
+            "diagnostic": "Invalid positional review set",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "wrong-verdict",
+            "diagnostic": "Invalid positional review",
+            "generation_exit": 1,
+            "publication_exit": 1
+          },
+          {
+            "case": "wrong-occurrence",
+            "diagnostic": "Invalid positional review",
+            "generation_exit": 1,
+            "publication_exit": 1
+          }
+        ]
+      }
+    },
+    "accepted_saved_masters": 38,
+    "expected_rejected_saved_masters": 2,
+    "compatible_checkpoints": 19,
+    "original_m_unit_counterexample": {
+      "codec_scopes": 7,
+      "source_oracle": "expected_failure",
+      "corrected_control_passed": 7
+    }
+  },
+  "hosted_ci": "unmeasured_on_candidate",
+  "original_devstral_endpoint": "unavailable",
+  "qualification_tool_sha256": "aa9ab202429fb5ba91b1f088293c85919c0ac8d9628dc726afb55842845a0d57",
+  "software": {
+    "baseline": {
+      "tests_per_profile": 1068,
+      "lines_covered": 55363,
+      "lines_instrumented": 78002,
+      "line_percent": 70.98
+    },
+    "candidate": {
+      "debug_tests": 1073,
+      "release_tests": 1073,
+      "forced_color_lcov_tests": 1073,
+      "lines_covered": 55542,
+      "lines_instrumented": 78483,
+      "line_percent": 70.77,
+      "rustfmt": "pass",
+      "strict_all_target_all_feature_clippy": "pass",
+      "release_build": "pass",
+      "rust_interpreter_guard": "pass",
+      "plain_and_colored_source_context": "pass",
+      "matched_small_large_requests": 8
+    },
+    "scripted_packages": {
+      "tests_per_history_per_profile": 34,
+      "independent_source_cases_per_history": 11,
+      "independent_lowercase_r_cases_per_history": 3
+    },
+    "actual_resumed_elapsed_minutes_approx": 18,
+    "active_minutes_approx": 11,
+    "consolidation_minutes_approx": 7
+  },
+  "same_count_identity_swap": {
+    "source_unchanged": true,
+    "failed_modes": [
+      "saved_master",
+      "saved_ir",
+      "offline"
+    ],
+    "modes": [
+      {
+        "mode": "saved_master",
+        "missing": [
+          [
+            "entity:70784",
+            "text_frame_codec"
+          ]
+        ],
+        "unexpected": [
+          [
+            "entity:77189",
+            "text_frame_codec"
+          ]
+        ]
+      },
+      {
+        "mode": "saved_ir",
+        "missing": [
+          [
+            "entity:70784",
+            "text_frame_codec"
+          ]
+        ],
+        "unexpected": [
+          [
+            "entity:77189",
+            "text_frame_codec"
+          ]
+        ]
+      },
+      {
+        "mode": "offline",
+        "missing": [
+          [
+            "entity:70784",
+            "text_frame_codec"
+          ]
+        ],
+        "unexpected": [
+          [
+            "entity:77189",
+            "text_frame_codec"
+          ]
+        ]
+      }
+    ]
+  }
+}

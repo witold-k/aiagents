@@ -6,9 +6,15 @@ work after a pause.
 
 ## Qualification tooling
 
+- [x] Publish the source-derived Revision F message and field census, per-history loss traces and independent wire counterexamples. [Results](docs/reviews/revision_f_document_loss.md)
+- [x] Qualify property-specific retention across all 138 Revision F field bindings and independent neutral sources. Keep whole-field denials and incomplete contracts visible. [Results](docs/reviews/field_property_verification.md)
+- [ ] Qualify the exact table-role and declaration boundary for payload dictionaries, including a field that shares a spelling with a genuine message. Preserve the cold and matched owner inventories. [Deferred experiment](BACKLOG_AGENT_TASK.md)
+
 - [x] Run build and qualification through Rust, preserve the original regression
   oracles, and enforce the interpreter dependency guard in CI. See the
   [qualification review](docs/reviews/rust_qualification.md).
+- [ ] Finish disposition of remaining private qualification helpers and
+  archive-specific reports. [Rust-only cleanup](docs/reviews/rust_only_cleanup.md)
 
 ## Agent source context
 
@@ -22,6 +28,9 @@ work after a pause.
 
 ## Source-driven extraction
 
+- [x] Verify the receiver comment-body minimum against its cited source grammar and exercise both original parser histories. [Wire correction](docs/reviews/live_qwen_production_recovery.md#production-wire-correction)
+- [x] Reject the two demonstrated unsupported revisions to an explicitly denied field in saved IR and saved masters. Preserve independent occurrences and separately affirmed reassessments. [Reader and sender controls](docs/reviews/live_qwen_production_recovery.md#directional-field-evidence-and-public-readers)\n- [x] Pin lowercase y registration, its minimum selector, conflicting findings and exact witnesses separately for the 682-response field, 693-response native and 697-request fresh histories. [Owner snapshots](tests/qualification/fixtures/response-owner)\n- [ ] Qualify ordinary numeric presence on independently varied conditional and unconditional sources. The control published an unconditional mass for damp and dry seed. The private reviewer also suppressed mass on the explicitly unconditional transfer. [Live experiments](docs/reviews/live_qwen_production_recovery.md)
+
 - [x] Qualify the source-first diagnostic against frozen Revision F, OpenBMIP and synthetic references. The live layout comparison staged zero exact reference properties on both original documents. The [qualification review](docs/reviews/source_first_atomic_extraction.md) records the controlled gain and the citation and response-shape losses.
 - [x] Recover exact live diagnostic witnesses and qualify one independently reviewed named default through typed IR and JSON publication. The [response recovery review](docs/reviews/source_first_response_recovery.md) records the source anchors, scoped proposal counts and unchanged publication for the live default.
 - [x] Measure a matched two-stage interpretation and binding experiment. Raw correctness improved by four properties, with zero grounded properties after review and zero master additions. [Two-stage qualification](docs/reviews/source_first_two_stage_extraction.md)
@@ -29,7 +38,8 @@ work after a pause.
 - [ ] Qualify a source-first proposal that contributes an independently checked new ordinary record. Broader promotion also requires matched gains across owners and preservation of unaffected APIs and scopes.
 - [x] Preserve the evidenced named selector in the archived minimum reply and publish the conflicting maximum and selector lists. The untouched field master gained three records and retained 13 verified scopes. [Structural binding qualification](docs/reviews/research_guided_structural_binding.md)
 - [x] Preserve the normalized wide positional claim, original occurrences and scoped review through ordinary publication, saved IR and self-contained master generation. [Qualification](docs/reviews/partial_field_review_binding.md)
-- [ ] Bind the original antenna sender and explicit lowercase w mandate to a partial presence requirement. The implementation predicate and inactive policy remain unresolved. [Active assignment](NEXT_AGENT_TASK.md)
+- [ ] Bind the original antenna sender and explicit lowercase w mandate to a partial presence requirement. The implementation predicate and inactive policy remain unresolved. [Deferred assignment](BACKLOG_AGENT_TASK.md#deferred-conditional-timestamp-qualification-after-production-codec-recovery)
+- [ ] Qualify ordinary continuation of both frozen Revision F clean histories on the original Devstral profile. The paired scripted controls exercise the source-bound authority, optional constant, indexed citation and epoch-unit repairs. [Paired production qualification](docs/reviews/paired_production_codec_recovery.md)
 - [ ] Distinguish a conditional obligation from both unconditional optional and required presence in the ordinary open-field review. The register supplies a matched history for each incorrect outcome. [Controlled results](docs/reviews/partial_field_register_results.json)
 - [x] Qualify the conditional-field reader on 40 saved masters, 19 checkpoints and matched native and field workflows. The original unconditional timestamp proposal remains indistinguishable by its two cited spans alone. [Regression results](docs/reviews/conditional_regression_qualification.md)
 - [x] Preserve the two co-scoped timestamp continuation cells in the ordinary w component. The typed trial confused the recommended zero with mandatory inclusion. Independent r consumer checks now exercise a missing initial operand, a supplied zero and a short receive. [Trial and source reference](docs/reviews/conditional_obligations.md)

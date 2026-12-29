@@ -55,6 +55,8 @@ pub(super) fn write_message_completion(
 pub(super) mod message_identifier;
 use crate::runtimetools::llmcall::{LlmCall, LlmCallResult};
 pub(super) mod atomic_omission;
+mod field_property_report;
+mod message_comment_grammar;
 #[path = "message_formalization.rs"]
 pub(super) mod message_formalization;
 #[path = "message_framing.rs"]
@@ -119,6 +121,9 @@ const CONDITIONAL_RESPONSE_SCHEMA_VERSION: u32 = 18;
 const DOCUMENTED_FRAME_SELECTOR_SCHEMA_VERSION: u32 = 19;
 const PARTIAL_FIELD_CONTEXT_SCHEMA_VERSION: u32 = 20;
 const POSITION_REVIEW_SCHEMA_VERSION: u32 = 21;
+const COMMENT_MINIMUM_SCHEMA_VERSION: u32 = 22;
+const DOCUMENTED_INTEGER_INTERVAL_SCHEMA_VERSION: u32 = 23;
+const DOCUMENTED_FIELD_PROPERTY_SCHEMA_VERSION: u32 = 24;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2364,6 +2369,32 @@ impl SemanticIr {
 
     fn expected_schema(&self) -> u32 {
         use crate::workflows::message_semantics::{Fact, Finding};
+        if self.message_semantics.values().any(|r| {
+            matches!(
+                r.finding,
+                Finding::Structural {
+                    fact: Fact::DocumentedFieldProperty { .. }
+                }
+            )
+        }) {
+            return DOCUMENTED_FIELD_PROPERTY_SCHEMA_VERSION;
+        }
+        if self.message_semantics.values().any(|r| {
+            matches!(
+                r.finding,
+                Finding::Structural {
+                    fact: Fact::DocumentedIntegerInterval { .. }
+                }
+            )
+        }) {
+            return DOCUMENTED_INTEGER_INTERVAL_SCHEMA_VERSION;
+        }
+        if self
+            .message_semantics
+            .contains_key(message_comment_grammar::RECORD)
+        {
+            return COMMENT_MINIMUM_SCHEMA_VERSION;
+        }
         match (
             self.message_index.is_some(),
             self.message_semantics.is_empty(),
@@ -2655,6 +2686,8 @@ impl SemanticIr {
                     || id.ends_with(":source_enumeration_meanings")
                     || id.contains(":source_named_domain:")
                     || id.contains(":source_named_meanings:")
+                    || id.contains(":source_integer_interval:")
+                    || id.contains(message_catalogue::field_properties::MARKER)
                     || id.contains(":source_named_default:")
                     || id.contains(":source_named_unit:")
                     || id.contains(":source_field_unit:")
@@ -2668,9 +2701,39 @@ impl SemanticIr {
             })
             .then(|| message_catalogue::Catalogue::from_graph(&self.graph));
         let mut supplemental_records = None;
+        let mut field_properties = BTreeMap::new();
         let mut example_observations = None;
         let mut source_relationships = None;
         for (id, record) in &self.message_semantics {
+            if id.contains(message_catalogue::field_properties::MARKER)
+                || matches!(
+                    record.finding,
+                    Finding::Structural {
+                        fact: Fact::DocumentedFieldProperty { .. }
+                    }
+                )
+            {
+                let expected = id
+                    .rsplit_once(message_catalogue::field_properties::MARKER)
+                    .and_then(|(subject, _)| {
+                        let entity = subject.strip_prefix("message_semantic:")?;
+                        let entry = index.get(entity)?;
+                        let catalogue = source_obligations.as_ref()?;
+                        Some(field_properties.entry(subject).or_insert_with(|| {
+                            catalogue
+                                .field_properties(entry, subject, &self.message_semantics)
+                                .map(|witness| witness.records)
+                                .unwrap_or_default()
+                        }))
+                    })
+                    .and_then(|records| records.get(id));
+                if expected != Some(record) {
+                    return Err(format!(
+                        "Invalid field property or original evidence for {id}"
+                    ));
+                }
+                continue;
+            }
             if id.contains(":supplemental:")
                 || !id.contains(":source_named_unit:")
                     && !id.contains(":source_field_unit:")
@@ -2701,6 +2764,7 @@ impl SemanticIr {
                     record.finding.supported_fact(),
                     Some(Fact::NamedValueDomain { .. } | Fact::NamedValueMeanings { .. })
                 )
+                || id.contains(":source_integer_interval:")
                 || id.contains(":source_named_default:")
                 || id.contains(":source_named_unit:")
                 || id.contains(":source_field_unit:")
@@ -2709,6 +2773,7 @@ impl SemanticIr {
                     record.finding,
                     Finding::Structural {
                         fact: Fact::NamedOmissionDefault { .. }
+                            | Fact::DocumentedIntegerInterval { .. }
                             | Fact::NamedPresenceGroup { .. }
                             | Fact::NamedValueDomain { .. }
                             | Fact::NamedValueMeanings { .. }
@@ -2717,6 +2782,7 @@ impl SemanticIr {
             {
                 let expected = id
                     .rsplit_once(":source_named_default:")
+                    .or_else(|| id.rsplit_once(":source_integer_interval:"))
                     .or_else(|| id.rsplit_once(":source_named_unit:"))
                     .or_else(|| id.rsplit_once(":source_field_unit:"))
                     .or_else(|| id.rsplit_once(":source_named_domain:"))
@@ -3010,6 +3076,25 @@ impl SemanticIr {
                     return Err(format!(
                         "Invalid incoming stream envelope witnesses for {id}"
                     ));
+                }
+                continue;
+            }
+            if id == message_comment_grammar::RECORD
+                || matches!(
+                    &record.finding,
+                    Finding::Reviewed {
+                        fact: Fact::TextCommentMinimum { .. }
+                    } | Finding::ModelSupported {
+                        fact: Fact::TextCommentMinimum { .. }
+                    } | Finding::Structural {
+                        fact: Fact::TextCommentMinimum { .. }
+                    }
+                )
+            {
+                if id != message_comment_grammar::RECORD
+                    || message_comment_grammar::derive(self).as_ref() != Some(record)
+                {
+                    return Err(format!("Invalid source comment minimum for {id}"));
                 }
                 continue;
             }
@@ -3729,6 +3814,7 @@ impl SemanticIr {
                 .insert(message_wire::DECIMAL_RECORD.into(), decimal);
             self.schema_version = self.expected_schema();
         }
+        self.derive_comment_minimum();
         Ok(())
     }
 
@@ -3756,7 +3842,22 @@ impl SemanticIr {
         }
     }
 
+    fn derive_comment_minimum(&mut self) {
+        if let Some(record) = message_comment_grammar::derive(self) {
+            self.message_semantics
+                .insert(message_comment_grammar::RECORD.into(), record);
+            self.schema_version = self.expected_schema();
+        } else if self
+            .message_semantics
+            .remove(message_comment_grammar::RECORD)
+            .is_some()
+        {
+            self.schema_version = self.expected_schema();
+        }
+    }
+
     pub(super) fn materialize_batch_facts(&mut self, source: &str) -> Result<(), String> {
+        self.derive_comment_minimum();
         let source_codecs = message_wire::source_codec_reviews(self, source);
         if !source_codecs.is_empty() {
             self.apply_formalization(&source_codecs, source)?;
@@ -3931,6 +4032,29 @@ impl SemanticIr {
             }
         }
         self.message_semantics.extend(supplemental);
+        let mut partials = BTreeMap::new();
+        for (entity, entry) in self.message_index.iter().flatten() {
+            let subject = message_formalization::subject(entity);
+            if let Some(admission) =
+                catalogue.field_properties(entry, &subject, &self.message_semantics)
+            {
+                for (start, end) in admission.evidence {
+                    let span = start..end;
+                    let id = message_formalization::evidence_id(&span);
+                    original.entry(id.clone()).or_insert_with(|| Node {
+                        id,
+                        data: NodeData::Evidence {
+                            quote: source[span.clone()].to_owned(),
+                            span,
+                        },
+                    });
+                }
+                partials.extend(admission.records);
+            }
+        }
+        self.message_semantics
+            .retain(|id, _| !id.contains(message_catalogue::field_properties::MARKER));
+        self.message_semantics.extend(partials);
         self.add_formalization_evidence(original);
         self.schema_version = self.expected_schema();
         self.validate_graph(source, None)
@@ -4077,6 +4201,7 @@ impl SemanticIr {
         let bytes = publish().inspect_err(|_| {
             let _ = fs::remove_file(&temporary);
         })?;
+        field_property_report::write(self, audit_path)?;
         println!(
             "## [CHUNKED] SEMANTIC IR VALIDATED: nodes={} edges={} construction_ms={construction_ms} bytes={bytes} output={destination}",
             self.graph.nodes.len(),

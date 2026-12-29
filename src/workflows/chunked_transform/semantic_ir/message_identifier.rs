@@ -1022,9 +1022,10 @@ impl<'a> Offer<'a> {
                 let rejected = evidence.as_deref();
                 rejected.is_some_and(|id| {
                     id != proposal.evidence
-                        && !self.row_cells.iter().any(|(row, cells)| {
-                            (*row == id || cells.contains(&id))
-                                && cells.contains(&proposal.evidence.as_str())
+                        && self.row_cells.iter().all(|(row, cells)| {
+                            !cells.contains(&proposal.evidence.as_str())
+                                || (*row != id
+                                    && (!cells.contains(&id) || self.fragmented_selector.is_some()))
                         })
                 })
             }

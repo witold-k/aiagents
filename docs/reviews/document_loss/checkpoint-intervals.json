@@ -1,0 +1,1115 @@
+{
+  "cases": {
+    "060f44b5a46aacfc5d7b6c21c1804e9f43831e73f28ea76709b5309ed968c89a": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 21,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "12464ea9c5b782084f7d2eebc6b4de2e17cea299d6cc3d1d0cd31a071049126b": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [],
+      "identical_rust_members": 0,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 18,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": []
+    },
+    "1269ecd154af00d1b7378712c3622000e3fe7a3c7f51be73ca6dfacd86e6af18": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 25,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "2902d3ec3add5f73eaeb20acd12808823945dd302934c6e21e38e01299bd7180": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 23,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "2e6cdbfb5606e1ec10b481c9d1c5495d9ed6fc58c58648b68c3ee6df0acd64c7": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 29,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "3562c44f1fff27e3b0076b6551eb0e44ba6fc291358ef572da9619da1190bf98": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 27,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "372af07586e5fa20c210cf41afcb4cc67999b6012e96918732010247f1f40a52": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 27,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "48c4ab73cc5929928cd48a6d78d4005173430ea9bd7f7195b161905a440f1396": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 23,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "51fb123f727009bb58ffeb09de20b745061daabe61c39368d8b3cd3e24779123": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 23,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:77189",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "5ce0d7411e29e9f544fd64e2c3b8e5a765e366c74d9db047fccf5031f1a4b5a4": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 27,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "5e77673261fe51e5ef4919204ff48f1002bf3a6df89e7352a3445e1c6cb01eda": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 29,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "635d4dc4c547767cad581074297f787286e3bd89d8553affefa52eb9e1d077cf": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 25,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "75414eda9c2423d4ee30ad19ffb0e8c13ee1e1a32d47febc6f156fe69444dee1": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 21,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "7d708aaeccdc1a41a470cf489d66293aaa73af203f345d449183047ace9e0013": {
+      "added": {},
+      "changed_package_metadata": [],
+      "identical_rust_members": 21,
+      "matching_input_sidecars": 3,
+      "new_schema": 19,
+      "old_schema": 19,
+      "strict_comparison": "identical",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "c3f02d6e9c3f9034250b54cc9650b9c5bdb039dd4f180237c533901d59fae906": {
+      "added": {},
+      "changed_package_metadata": [],
+      "identical_rust_members": 25,
+      "matching_input_sidecars": 3,
+      "new_schema": 19,
+      "old_schema": 19,
+      "strict_comparison": "identical",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "c66d9f2c5638023d8af34e32a2b1957b2a4060e7762dca4356a96b0493842851": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [],
+      "identical_rust_members": 0,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 18,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": []
+    },
+    "cc46764ca53dcc8f64d5642867beb765b79a273a4f2dc6d2e3618fc54e105b4a": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 29,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "d748438b037c57a0582b88304e4f6249554a8b7ee126fb7ddcf21381d5201550": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 27,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 20,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:69913",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    },
+    "f85d0747ca06bdf0f41f6346e680cfe5c50562e173bade8d8db680248557eef3": {
+      "added": {
+        "message_semantic:entity:106731:source_integer_interval:statusCode": {
+          "evidence": [
+            "evidence:109430:110038"
+          ],
+          "fact": {
+            "kind": "documented_integer_interval",
+            "maximum": 65535,
+            "minimum": 0,
+            "parameter": "message_semantic:entity:106731:statusCode"
+          },
+          "reference_property": 308,
+          "requires": [
+            "message_semantic:entity:106731",
+            "message_semantic:entity:106731:operative",
+            "message_semantic:entity:106731:statusCode"
+          ]
+        }
+      },
+      "changed_package_metadata": [
+        "README.md",
+        "generation.json"
+      ],
+      "identical_rust_members": 27,
+      "matching_input_sidecars": 3,
+      "new_schema": 23,
+      "old_schema": 19,
+      "strict_comparison": "Checkpoint IR, JSON master or verified publication files differed",
+      "verified_scopes": [
+        [
+          "entity:67506",
+          "text_frame_codec"
+        ],
+        [
+          "entity:67679",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70212",
+          "text_frame_codec"
+        ],
+        [
+          "entity:70784",
+          "text_frame_codec"
+        ],
+        [
+          "entity:75841",
+          "text_frame_codec"
+        ],
+        [
+          "entity:80403",
+          "text_frame_codec"
+        ],
+        [
+          "entity:83564",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91531",
+          "text_frame_codec"
+        ],
+        [
+          "entity:91782",
+          "text_frame_codec"
+        ]
+      ]
+    }
+  },
+  "errors": {}
+}

@@ -1,0 +1,407 @@
+{
+  "direct_plan_overlap": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "directly_citing_records": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "enclosing_verified_original_nodes": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "evidence:87375:87467": [
+          87375,
+          87467
+        ]
+      }
+    ]
+  },
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "including_continuations": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "variants": [
+      null,
+      []
+    ]
+  },
+  "independent_properties": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      2,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "variants": [
+      [
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 234,
+          "outcome": "unobservable acquisition to typed IR",
+          "owner": "W",
+          "property": "binding",
+          "supported": []
+        },
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 235,
+          "outcome": "retained in typed master",
+          "owner": "W",
+          "property": "unit",
+          "supported": [
+            "message_semantic:entity:86518:source_named_unit:time"
+          ]
+        }
+      ],
+      [
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              149,
+              150
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 234,
+          "outcome": "source to typed IR unresolved",
+          "owner": "W",
+          "property": "binding",
+          "supported": []
+        },
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [
+              8,
+              9,
+              26,
+              27
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [
+              149,
+              150
+            ],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 235,
+          "outcome": "retained in typed master",
+          "owner": "W",
+          "property": "unit",
+          "supported": [
+            "message_semantic:entity:86518:source_named_unit:time"
+          ]
+        }
+      ],
+      [
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 234,
+          "outcome": "source to typed IR unresolved",
+          "owner": "W",
+          "property": "binding",
+          "supported": []
+        },
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [
+              7,
+              8,
+              27,
+              28
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 235,
+          "outcome": "retained in typed master",
+          "owner": "W",
+          "property": "unit",
+          "supported": [
+            "message_semantic:entity:86518:source_named_unit:time"
+          ]
+        }
+      ],
+      [
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 234,
+          "outcome": "source to typed IR unresolved",
+          "owner": "W",
+          "property": "binding",
+          "supported": []
+        },
+        {
+          "binding": "time",
+          "delivery": {
+            "broad": [
+              7,
+              8,
+              26,
+              27
+            ],
+            "catalogue": [],
+            "matching_binding_proposed": [],
+            "matching_binding_reviewed": {},
+            "other": [],
+            "proposal": [],
+            "proposed_facet": {},
+            "review": [],
+            "reviewed_facet": {}
+          },
+          "id": 235,
+          "outcome": "retained in typed master",
+          "owner": "W",
+          "property": "unit",
+          "supported": [
+            "message_semantic:entity:86518:source_named_unit:time"
+          ]
+        }
+      ]
+    ]
+  },
+  "interval": [
+    87375,
+    87467
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "transitive_dependents_only": {
+    "history_variant": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "declaration": [
+    69003,
+    69004
+  ],
+  "history": "revision-final",
+  "limit": "Both review formats return only a verdict. They do not identify which part of the submitted field caused a denial.",
+  "observations": [
+    {
+      "evaluated_facets": [
+        {
+          "binding": "#0",
+          "expected": "present",
+          "facet": "binding",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69330,
+              69360
+            ]
+          ],
+          "property": 28,
+          "reviewed_value": "present",
+          "value_matches": true
+        },
+        {
+          "binding": "#0",
+          "expected": "decimal",
+          "facet": "type",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69307,
+              69349
+            ]
+          ],
+          "property": 30,
+          "reviewed_value": "enumeration",
+          "value_matches": false
+        },
+        {
+          "binding": "#0",
+          "expected": "dB",
+          "facet": "unit",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69307,
+              69349
+            ]
+          ],
+          "property": 31,
+          "reviewed_value": "messages_per_second",
+          "value_matches": false
+        }
+      ],
+      "proposed_field": {
+        "at": 0,
+        "evidence": [
+          2
+        ],
+        "id": "c_rate",
+        "optional": false,
+        "type": "integer",
+        "unit": "messages_per_second",
+        "values": [
+          0
+        ]
+      },
+      "reply_file_sha256": "58e98cdbdd1cf1b28e768722bc177ce7141f211ada3ec2d21dd4dc13fd6b689b",
+      "request_sha256": "adc1d023eabf96c4aa2c49f2e5c77e6c5127d7d2d4157189a4ff51a0ad64fa8a",
+      "turn": 521,
+      "whole_field_verdict": "2"
+    },
+    {
+      "evaluated_facets": [
+        {
+          "binding": "#0",
+          "expected": "present",
+          "facet": "binding",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69330,
+              69360
+            ]
+          ],
+          "property": 28,
+          "reviewed_value": "present",
+          "value_matches": true
+        },
+        {
+          "binding": "#0",
+          "expected": "decimal",
+          "facet": "type",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69307,
+              69349
+            ]
+          ],
+          "property": 30,
+          "reviewed_value": "decimal",
+          "value_matches": true
+        },
+        {
+          "binding": "#0",
+          "expected": "dB",
+          "facet": "unit",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69307,
+              69349
+            ]
+          ],
+          "property": 31,
+          "reviewed_value": "dB",
+          "value_matches": true
+        }
+      ],
+      "proposed_field": {
+        "at": 0,
+        "condition": null,
+        "default": null,
+        "evidence": [
+          5,
+          6
+        ],
+        "id": "position_1",
+        "optional": false,
+        "type": "decimal",
+        "unit": "dB",
+        "values": []
+      },
+      "reply_file_sha256": "0a342849fc639c810034ea1498bebafd5a08b9596c60df66e6fa8832e4323a4c",
+      "request_sha256": "985a14dbdf8c76d178d310cfd2a3376d93b6ea5d51c7980f2e0e3c5be4ea465b",
+      "turn": 631,
+      "whole_field_verdict": "{\"entailed\":false}"
+    },
+    {
+      "evaluated_facets": [
+        {
+          "binding": "#1",
+          "expected": "present",
+          "facet": "binding",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69384,
+              69400
+            ]
+          ],
+          "property": 32,
+          "reviewed_value": "present",
+          "value_matches": true
+        },
+        {
+          "binding": "#1",
+          "expected": "decimal",
+          "facet": "type",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69361,
+              69400
+            ]
+          ],
+          "property": 34,
+          "reviewed_value": "decimal",
+          "value_matches": true
+        },
+        {
+          "binding": "#1",
+          "expected": "dB",
+          "facet": "unit",
+          "master_outcome": "matching facet in denied field; review to typed IR",
+          "printed_witnesses": [
+            [
+              69361,
+              69400
+            ]
+          ],
+          "property": 35,
+          "reviewed_value": "dB",
+          "value_matches": true
+        }
+      ],
+      "proposed_field": {
+        "at": 1,
+        "condition": null,
+        "default": null,
+        "evidence": [
+          5,
+          6
+        ],
+        "id": "position_2",
+        "optional": false,
+        "type": "decimal",
+        "unit": "dB",
+        "values": []
+      },
+      "reply_file_sha256": "80a44d446199633a3749e2dcf9abb2c39da91af18cd80bd59cd7b87822a10a50",
+      "request_sha256": "cb1b1f27f9faedfcc10606d748336ec1d39914ffd2802eff8803f121ba216a67",
+      "turn": 651,
+      "whole_field_verdict": "{\"entailed\":false}"
+    }
+  ],
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}

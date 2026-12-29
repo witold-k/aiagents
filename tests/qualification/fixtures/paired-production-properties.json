@@ -1,0 +1,149 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "g-fixed-value",
+      "question": "What is the exact decimal spelling of the only value allowed on the wire when G includes cacheStartBeam? Give the digits as a string.",
+      "excerpts": [[71995, 72080], [72080, 72341]],
+      "expected": "1",
+      "witness": {"excerpt": 2, "contains": "If this key is used, the value is always ‘1’"},
+      "literal_control": ["cacheStartBeam=", "</td>"]
+    },
+    {
+      "id": "g-omission",
+      "question": "What value do these original clauses explicitly assign to G's cacheStartBeam when the key is omitted? Give null if no numeric omission default is documented in these excerpts.",
+      "excerpts": [[70764, 70851], [71453, 71547], [71995, 72341]],
+      "expected": null
+    },
+    {
+      "id": "g-time-unit",
+      "question": "What unit does the exact G wire operand time have? Answer using the short unit spelling inside the printed wire type.",
+      "excerpts": [[70764, 70851], [71453, 71995]],
+      "expected": "GPS seconds",
+      "witness": {"excerpt": 2, "contains": "time=&lt;float time (GPS seconds)&gt;"},
+      "literal_control": ["time=&lt;float time (", ")&gt;"]
+    },
+    {
+      "id": "p-authority",
+      "question": "Does the row group headed by uppercase P define an outgoing command or merely illustrate one? Answer outgoing or example.",
+      "excerpts": [[80383, 80803], [81014, 81530]],
+      "expected": "outgoing",
+      "witness": {"excerpt": 1, "contains": "Modem commands antenna to use these polarizations."}
+    },
+    {
+      "id": "p-primary-count",
+      "question": "How many mandatory primary polarization operands does the sender of P have to supply before any additional keys? Answer with digits.",
+      "excerpts": [[80383, 80803]],
+      "expected": "2",
+      "witness": {"excerpt": 1, "contains": "Command must contain minimum of 2 parameters for primary Rx and Tx."},
+      "literal_control": ["Command must contain minimum of ", " parameters"]
+    },
+    {
+      "id": "p-index-extensibility",
+      "question": "Does the P declaration define a finite upper index for additional polarizations? Answer finite or open.",
+      "excerpts": [[80483, 80677], [80704, 80803], [80821, 81014]],
+      "expected": "open",
+      "witness": {"excerpt": 3, "contains": "No upper limit on the number of Rx and Tx polarizations is defined"}
+    },
+    {
+      "id": "p-wrong-owner",
+      "question": "Does the occurrence about LO frequencies in the supplied B excerpt define the P wire values? Give the exact P value list if this excerpt defines it, or null.",
+      "excerpts": [[67659, 68727]],
+      "expected": null
+    },
+    {
+      "id": "p-domain",
+      "question": "What is the complete set of primary P polarization values? Answer in alphabetical order with one comma and no spaces between adjacent values.",
+      "excerpts": [[80383, 80803], [67659, 67996]],
+      "expected": "H,L,R,V",
+      "witness": {"excerpt": 1, "contains": "L, R, V, or Hchar Tx Polarization:L, R, V, or H"}
+    },
+    {
+      "id": "m-sender-state",
+      "question": "For a sender of M, is txMuteState required or optional? Use exactly required or optional.",
+      "excerpts": [[77181, 77861], [150470, 151231]],
+      "expected": "required",
+      "witness": {"excerpt": 1, "contains": "1(minimum)</td><td>txMuteState="}
+    },
+    {
+      "id": "m-receiver-short",
+      "question": "What must an M receiver do with an otherwise valid message with too few parameters under the shared compatibility rule? Answer tolerate or reject.",
+      "excerpts": [[77181, 77861], [150470, 151231]],
+      "expected": "tolerate",
+      "witness": {"excerpt": 2, "contains": "must operate successfully if it receives a message with too few parameters"}
+    },
+    {
+      "id": "m-time-unit",
+      "question": "Give the exact short unit spelling from the printed muteTime wire operand in M.",
+      "excerpts": [[77181, 77861]],
+      "expected": "GPS seconds",
+      "witness": {"excerpt": 1, "contains": "muteTime=&lt;float GPS seconds&gt;"},
+      "literal_control": ["muteTime=&lt;float ", "&gt;"]
+    },
+    {
+      "id": "m-state-values",
+      "question": "Which two numeric values are allowed for M txMuteState? Answer in ascending order in the exact form digits separated by one comma and no spaces.",
+      "excerpts": [[77181, 77861], [144487, 144578]],
+      "expected": "0,1",
+      "witness": {"excerpt": 1, "contains": "txMuteState=where1 (muted)or0 (unmuted)"}
+    },
+    {
+      "id": "b-index-base",
+      "question": "Which index is the first allowed additional B transmit device? Answer with digits.",
+      "excerpts": [[67659, 67996], [67996, 68727]],
+      "expected": "2",
+      "witness": {"excerpt": 2, "contains": "Each additional Tx is identified by an index number, starting with index ‘2’"}
+    },
+    {
+      "id": "b-index-unit",
+      "question": "Give the exact unit spelling of B's illustrated typed rx2 field in the declaration continuation.",
+      "excerpts": [[67996, 68727], [80383, 80803]],
+      "expected": "MHz",
+      "witness": {"excerpt": 1, "contains": "rx2=&lt;float Rx2 LO frequency MHz&gt;"},
+      "literal_control": ["rx2=&lt;float Rx2 LO frequency ", "&gt;"]
+    },
+    {
+      "id": "r-definition",
+      "question": "Which numbered excerpt defines lowercase r rather than containing only a worked frame? Return its excerpt number as a string.",
+      "excerpts": [[114703, 114956], [147894, 147955]],
+      "expected": "1",
+      "witness": {"excerpt": 1, "contains": "r Reference frequency required for BUC and LNB. | 2 int frequency MHz"}
+    },
+    {
+      "id": "r-sender-prefix",
+      "question": "How many parameters are in the lowercase r sender definition? Answer with digits.",
+      "excerpts": [[114703, 114956], [150470, 151231]],
+      "expected": "2",
+      "witness": {"excerpt": 1, "contains": "r Reference frequency required for BUC and LNB. | 2 int frequency MHz"},
+      "literal_control": ["Reference frequency required for BUC and LNB. | ", " int frequency"]
+    },
+    {
+      "id": "w-presence-condition",
+      "question": "Is the antenna's timestamp mandatory unconditionally or conditional on Doppler compensation in the supplied text? Answer unconditional or conditional.",
+      "excerpts": [[121797, 121975], [121975, 122584]],
+      "expected": "conditional",
+      "witness": {"excerpt": 1, "contains": "The time parameter is mandatory if Doppler compensation is to be applied."}
+    },
+    {
+      "id": "w-zero-versus-omitted",
+      "question": "When the antenna does not know the time, what value does the source recommend supplying for w? Give digits for a supplied value or omit for omission.",
+      "excerpts": [[121797, 121975], [121975, 122584]],
+      "expected": "0",
+      "witness": {"excerpt": 1, "contains": "If the antenna does not know the time, the time parameter should be set to 0."},
+      "literal_control": ["the time parameter should be set to ", "."]
+    },
+    {
+      "id": "w-omission-consequence-only",
+      "question": "Does this excerpt by itself establish an unconditional outgoing mandate to include the timestamp? Give required if such a mandate is established, or null if the evidence only addresses consequences or other conditions.",
+      "excerpts": [[122424, 122584]],
+      "expected": null
+    },
+    {
+      "id": "comment-grammar",
+      "question": "In the formal comment_body production, is the minimum number of body characters zero or one? Answer with digits.",
+      "excerpts": [[64400, 64851], [66240, 66522]],
+      "expected": "1",
+      "witness": {"excerpt": 2, "contains": "<comment_body>::=<non_newline>|<non_newline><comment_body>"}
+    }
+  ]
+}

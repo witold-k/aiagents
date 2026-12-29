@@ -150,7 +150,7 @@ fn repository_guard_reports_active_interpreters_and_accepts_historical_mentions(
     fs::create_dir(fixture.0.join("docs")).unwrap();
     fs::write(
         fixture.0.join("docs/review.md"),
-        "Historical command: python3 oracle.py",
+        "Historical command: python3 oracle.py\n\n```text\npython3 oracle.py\n```\n",
     )
     .unwrap();
     fs::write(
@@ -204,6 +204,120 @@ fn repository_guard_reports_active_interpreters_and_accepts_historical_mentions(
         report["interpreter_dependencies"].as_array().unwrap().len(),
         4
     );
+}
+
+#[test]
+fn interpreter_guard_scans_untracked_and_explicit_ignored_helpers() {
+    let fixture = Fixture::new();
+    assert!(
+        Command::new("git")
+            .current_dir(&fixture.0)
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    fs::create_dir(fixture.0.join("scratch")).unwrap();
+    fs::write(fixture.0.join(".gitignore"), "scratch/\n").unwrap();
+    fs::write(
+        fixture.0.join("scratch/launcher"),
+        "#!/usr/bin/env -S python3 -I\npass\n",
+    )
+    .unwrap();
+    fs::write(fixture.0.join("scratch/notebook.ipynb"), "{}").unwrap();
+    fs::write(
+        fixture.0.join("wrapper.sh"),
+        "#!/bin/sh\nexec env python3 -c 'pass'\n",
+    )
+    .unwrap();
+    fs::write(
+        fixture.0.join("recipe.md"),
+        "~~~bash\nexec env python3 - <<'DATA'\npass\nDATA\n~~~\n",
+    )
+    .unwrap();
+    fs::write(
+        fixture.0.join("launch.rs"),
+        "let engine = \"/usr/bin/python3\";\nCommand::new(engine).status();\n",
+    )
+    .unwrap();
+    let guard = |scope: Option<&PathBuf>| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_aifix_qualify"));
+        command.arg("guard").arg(&fixture.0);
+        if let Some(scope) = scope {
+            command.arg("--scope").arg(scope);
+        }
+        let output = command.output().unwrap();
+        assert!(!output.status.success());
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let ordinary = guard(None);
+    assert_eq!(ordinary["interpreter_sources"], json!([]));
+    let findings = ordinary["interpreter_dependencies"].as_array().unwrap();
+    assert_eq!(
+        findings
+            .iter()
+            .map(|row| row["path"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["launch.rs", "recipe.md", "wrapper.sh"]
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|row| row["discovered_by"] == "untracked")
+    );
+    assert_eq!(findings[0]["line"], 2);
+    let scoped = guard(Some(&fixture.0.join("scratch")));
+    assert_eq!(
+        scoped["interpreter_sources"],
+        json!(["scratch/notebook.ipynb"])
+    );
+    assert!(
+        scoped["interpreter_dependencies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["path"] == "scratch/launcher"
+                && entry["discovered_by"] == "explicit_scope")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn timing_proxy_preserves_child_arguments_status_and_jsonl_rows() {
+    let fixture = Fixture::new();
+    let log = fixture.0.join("timing.jsonl");
+    let proxy = |tool: &str, program: &str, extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_aifix_qualify"))
+            .args(["time-tool", tool])
+            .args(extra)
+            .env("QUAL_REAL_PATH", "/usr/bin:/bin")
+            .env("QUAL_TOOL_LOG", &log)
+            .env(format!("QUAL_REAL_{}", tool.to_uppercase()), program)
+            .output()
+            .unwrap()
+    };
+    let first = proxy(
+        "cargo",
+        "/bin/sh",
+        &["-c", "printf '%s' \"$1\"; exit 7", "_", "one value"],
+    );
+    assert_eq!(first.status.code(), Some(7));
+    assert_eq!(first.stdout, b"one value");
+    assert!(proxy("rustfmt", "/bin/true", &[]).status.success());
+    assert!(!proxy("other", "/bin/true", &[]).status.success());
+    assert!(!proxy("cargo", "/bin/true", &[]).status.success());
+    let rows: Vec<Value> = fs::read_to_string(log)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["tool"], "cargo");
+    assert_eq!(rows[0]["operation"], "-c");
+    assert_eq!(rows[0]["exit"], 7);
+    assert!(rows[0]["seconds"].as_f64().unwrap() >= 0.0);
+    assert_eq!(rows[1]["operation"], "rustfmt");
+    assert_eq!(rows[1]["exit"], 0);
 }
 
 const ANCHOR: &str = "<gap>::=<unit>|<gap><unit>";
@@ -411,4 +525,135 @@ fn field_publication_counts_absent_and_populated_record_maps() {
         assert_eq!(report["verified_scopes"], 0);
         assert_eq!(report["gains"], json!([]));
     }
+}
+
+#[test]
+fn live_trace_comparison_locates_the_first_changed_acquisition_boundary() {
+    let fixture = Fixture::new();
+    let source = b"abc";
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    for (arm, messages) in [
+        (
+            "control",
+            vec![("Question A", "one"), ("Question B", "two")],
+        ),
+        (
+            "candidate",
+            vec![
+                ("Question A", "different"),
+                ("Question C", "two"),
+                ("Question D", "three"),
+            ],
+        ),
+    ] {
+        let run = fixture.0.join(arm);
+        fs::create_dir_all(run.join("receipts")).unwrap();
+        fs::create_dir(run.join("document")).unwrap();
+        fs::write(run.join("document/leaf.md"), source).unwrap();
+        fixture.put(&format!("{arm}/results.json"),json!({"child_exit":0,"http_failures":0,"source_copy_equal":true,
+            "source_sha256":digest,"mode":"fresh_native","model":"Local","cache_identity":"Local-seed1",
+            "binary_sha256":arm,"requests":messages.len()}));
+        for (index, (input, answer)) in messages.iter().enumerate() {
+            let turn = index + 1;
+            fixture.put(
+                &format!("{arm}/receipts/{turn:05}.request.json"),
+                json!({"model":"Local","messages":[{"role":"user","content":input}]}),
+            );
+            fixture.put(&format!("{arm}/receipts/{turn:05}.reply.json"),json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":answer}}]}));
+        }
+    }
+    let request = fixture.0.join("candidate/receipts/00001.request.json");
+    let mut raw = fs::read(&request).unwrap();
+    raw.push(b' ');
+    fs::write(request, raw).unwrap();
+    let run = |out: &str| {
+        Command::new(env!("CARGO_BIN_EXE_aifix_qualify"))
+            .current_dir(&fixture.0)
+            .args(["compare-recordings", "control", "candidate", out])
+            .output()
+            .unwrap()
+    };
+    let valid = run("compared");
+    assert!(
+        valid.status.success(),
+        "{}",
+        String::from_utf8_lossy(&valid.stderr)
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(fixture.0.join("compared/results.json")).unwrap())
+            .unwrap();
+    assert_eq!(report["common_ordinals"], 2);
+    assert_eq!(report["identical_requests"], 1);
+    assert_eq!(report["identical_request_bytes"], 0);
+    assert_eq!(report["identical_choices"], 1);
+    assert_eq!(report["identical_full_choice_arrays"], 1);
+    assert_eq!(
+        report["candidate_request_temperatures"]["server_default"],
+        2
+    );
+    assert_eq!(report["changed_choices_on_identical_requests"], 1);
+    assert_eq!(report["first_changed_choice"]["turn"], 1);
+    assert_eq!(report["first_changed_request"]["turn"], 2);
+
+    let result = fixture.0.join("candidate/results.json");
+    let mut profile: Value = serde_json::from_slice(&fs::read(result).unwrap()).unwrap();
+    profile["cache_identity"] = json!("unrelated");
+    fixture.put("candidate/results.json", profile);
+    let mismatch = run("different-profile");
+    assert!(!mismatch.status.success());
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("cache_identity"));
+    fs::remove_file(fixture.0.join("candidate/receipts/00002.request.json")).unwrap();
+    let missing = run("missing-request");
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("missing expected requests"));
+    assert!(!fixture.0.join("missing-request").exists());
+}
+
+#[test]
+fn neutral_source_audit_keeps_reservations_out_of_operative_properties() {
+    let fixture = Fixture::new();
+    let inputs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/qualification/fixtures/document-loss");
+    let source = inputs.join("weighbridge.md");
+    let guide = inputs.join("weighbridge");
+    let reference = fixture.0.join("reference.json");
+    let coverage = fixture.0.join("coverage.json");
+    let qualifier = env!("CARGO_BIN_EXE_aifix_qualify");
+    let generated = Command::new(qualifier)
+        .arg("loss-reference")
+        .args([&source, &guide, &reference])
+        .output()
+        .unwrap();
+    assert!(generated.status.success(), "{:?}", generated.stderr);
+    let parsed: Value = serde_json::from_slice(&fs::read(&reference).unwrap()).unwrap();
+    let candidates = parsed["candidates"].as_array().unwrap();
+    let spare = candidates.iter().find(|c| c["token"] == "SPARE").unwrap();
+    assert_eq!(spare["role"], "reserved");
+    let properties = parsed["properties"].as_array().unwrap();
+    assert!(!properties.iter().any(|p| p["owner"] == "SPARE"));
+    assert!(properties.iter().any(|p| p["owner"] == "CHECK"
+        && p["binding"] == "offset"
+        && p["property"] == "range"
+        && p["expected"] == "-4..7"));
+    let graded = Command::new(qualifier)
+        .arg("loss-coverage")
+        .args([&source, &reference, &guide, &coverage])
+        .output()
+        .unwrap();
+    assert!(graded.status.success(), "{:?}", graded.stderr);
+    let ledger: Value = serde_json::from_slice(&fs::read(coverage).unwrap()).unwrap();
+    let total: u64 = ledger["disjoint_byte_counts"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|n| n.as_u64().unwrap())
+        .sum();
+    assert_eq!(total, fs::metadata(&source).unwrap().len());
+    assert!(
+        ledger["nonclaims"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["owner"] == "READ" && p["scope"] == "service" && p["property"] == "gross")
+    );
 }

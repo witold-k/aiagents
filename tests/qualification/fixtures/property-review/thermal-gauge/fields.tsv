@@ -1,0 +1,5 @@
+TRIM|-|#0|584|float input reference in volts|binding=present;type=decimal;unit=volts
+TRIM|-|#1|584|float reference load in amps|binding=present;type=decimal;unit=amps
+VALUE|-|#0|1529|float current draw in amps|binding=present;type=decimal;unit=amps
+VALUE|-|#1|1529|float input potential in volts|binding=present;type=decimal;unit=volts
+SET|-|offset|821|*|binding=present;type=integer;range=-4..7

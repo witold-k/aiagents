@@ -1,0 +1,14 @@
+# owner | field | property | expected | independent source witness
+TRIM|#0|type|decimal|float input reference in volts
+TRIM|#0|unit|volts|float input reference in volts
+TRIM|#1|type|decimal|float reference load in amps
+TRIM|#1|unit|amps|float reference load in amps
+TRIM|#2|type|unresolved|signed calibration state with product specific interpretation
+VALUE|#0|type|decimal|float current draw in amps
+VALUE|#0|unit|amps|float current draw in amps
+VALUE|#1|type|decimal|float input potential in volts
+VALUE|#1|unit|volts|float input potential in volts
+VALUE|#2|type|unresolved|equipment status with product specific interpretation
+SET|offset|range|-4..7|offset=&lt;integer -4 to 7&gt;
+NOTE|offset|binding|inapplicable|Example: NOTE offset=6
+MODE|depth|unconditional presence|inapplicable|if mode=fast and a high-resolution probe is fitted

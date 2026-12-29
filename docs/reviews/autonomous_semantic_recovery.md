@@ -142,6 +142,11 @@ For the OpenBMIP JSON publication add
 ```sh
 aifix_message_context --batch-json "$source" "$ir" "$master"
 aifix_message_context --generate-from-json "$master/manifest.json" --output "$output"
+```
+
+The original comparison used the archived oracle below. The [Rust qualification guide](rust_qualification.md) gives the current saved-master matrix and consumer checks.
+
+```text
 python3 ../aiagents12-evaluation/aiagents13-offline.tGHn4R5H/verify-current-artifacts.py \
   "$results" ../aiagents12-evaluation/continuation-saved-qualification
 ```

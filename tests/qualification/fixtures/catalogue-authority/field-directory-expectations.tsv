@@ -1,0 +1,7 @@
+table	identifier	source_role	effect
+1	READ	operative_console_message	separately_transmitted
+1	STATE	operative_console_message	separately_transmitted
+1	SPARE	reserved	has_no_payload_or_codec
+2	STATE	payload_field	separate_occurrence_from_table_1
+2	ALARM	payload_field	has_no_independent_message_scope
+3	REPORT	operative_counter_response	separately_transmitted

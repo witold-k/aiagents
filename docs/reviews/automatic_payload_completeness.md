@@ -84,9 +84,9 @@ aifix_message_context --batch-json "$source" "$snapshot" "$master"
 aifix_message_context --generate-from-json "$master/manifest.json" --output "$output"
 ```
 
-OpenBMIP republication uses `--request-status-policy 0 'The worked command uses zero for the reply-status bits.'`. To exercise the saved-master path, point generation at the original saved manifest. Run the archived oracle from a separate comparison directory with `amip` and `bmip-matched` as the Rust output directory names.
+OpenBMIP republication uses `--request-status-policy 0 'The worked command uses zero for the reply-status bits.'`. To exercise the saved-master path, point generation at the original saved manifest. For current offline checks use the saved-master matrix and consumer commands in the [Rust qualification guide](rust_qualification.md). The original run used `amip` and `bmip-matched` as the Rust output directory names and recorded this historical oracle invocation.
 
-```sh
+```text
 python3 "$archive/aiagents13-offline.tGHn4R5H/verify-current-artifacts.py" \
   "$results" "$archive/continuation-saved-qualification"
 ```

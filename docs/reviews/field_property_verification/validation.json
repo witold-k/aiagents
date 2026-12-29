@@ -1,0 +1,447 @@
+{
+  "repository_checks": {
+    "profiles": {
+      "debug": 1119,
+      "release": 1119,
+      "forced_color_coverage": 1119
+    },
+    "failed": 0,
+    "ignored": 0,
+    "format": "passed",
+    "strict_clippy_all_features": "passed",
+    "locked_offline_release_build": "passed",
+    "interpreter_guard": "passed",
+    "line_coverage": {
+      "baseline": {
+        "covered": 57537,
+        "total": 83098
+      },
+      "candidate": {
+        "covered": 59003,
+        "total": 84854
+      }
+    },
+    "just_rbuild": "recipe unavailable; locked offline Cargo release build passed"
+  },
+  "generated_cargo": {
+    "revision_f": {
+      "tests_per_profile": 37
+    },
+    "d8": {
+      "tests_per_profile": 22
+    },
+    "d9": {
+      "tests_per_profile": 25
+    },
+    "open_bmip": {
+      "tests_per_profile": 74
+    },
+    "checks": [
+      "format",
+      "check all-targets",
+      "strict clippy",
+      "debug tests",
+      "release tests"
+    ]
+  },
+  "historical_saved_ir": {
+    "amip": {
+      "input_source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "input_ir_sha256": "13d4a4c08a86118346c0b6ca636ab49b3f880f3120a7483406a0ca96f579ac2e",
+      "verified_scopes": 9,
+      "verified_identities": 8,
+      "verified_wire_pairs": 0
+    },
+    "bmip": {
+      "input_source_sha256": "39ce8c614b134e61ca25621f64ef517ff9773f7aafbf247a52133ffb04479fc8",
+      "input_ir_sha256": "a74ad3124da358ffac44d975693985d3b2ead3d206f459cdcdcfb1f41bab049c",
+      "verified_scopes": 40,
+      "verified_identities": 16,
+      "verified_wire_pairs": 3
+    },
+    "controlled-seven": {
+      "input_source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "input_ir_sha256": "9823063791bf1045ac360f1f798d5cd3411ef48e593c5808629fc9464a2f94ef",
+      "verified_scopes": 7,
+      "verified_identities": 7,
+      "verified_wire_pairs": 0
+    },
+    "matched-archived": {
+      "input_source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "input_ir_sha256": "7b92fb04ac59898abe94b08105d8b6b0d5883938026d4e2521b33e7c2230bce0",
+      "verified_scopes": 10,
+      "verified_identities": 10,
+      "verified_wire_pairs": 0,
+      "gross_uncontested_gains": 23,
+      "identical_rust_source_and_test_files": 39
+    }
+  },
+  "historical_consumer_cases": 107,
+  "standalone_modes": {
+    "from-checkpoint": {
+      "exit": 0,
+      "provider_requests": 0,
+      "verified_scopes": 13
+    },
+    "from-ir": {
+      "exit": 0,
+      "provider_requests": 0,
+      "verified_scopes": 13
+    },
+    "from-master": {
+      "exit": 0,
+      "provider_requests": 0,
+      "verified_scopes": 13
+    },
+    "publish-ir": {
+      "exit": 0,
+      "provider_requests": 0,
+      "verified_scopes": null
+    }
+  },
+  "checkpoint_restart": {
+    "interrupted_replayed": 495,
+    "recovery_replayed": 236,
+    "mismatches": [],
+    "provider_requests": 0
+  },
+  "protected_destination": {
+    "status": "qualification_failed",
+    "preserved_user_files": [
+      "Cargo.toml",
+      "src/lib.rs",
+      "notes.txt"
+    ]
+  },
+  "historical_boundary_oracles": {
+    "d8": {
+      "wire_cases_passed": 8,
+      "complete_parameter_failure": "M.muteTime unit",
+      "documented_unit": "seconds since the GPS epoch"
+    },
+    "d9": {
+      "wire_cases_passed": 9
+    }
+  },
+  "saved_master_matrix": {
+    "successful": 38,
+    "expected_rejections": 2,
+    "strict_byte_comparisons_passed": 40
+  },
+  "interval_readers": {
+    "revision_f": {
+      "definition": [
+        [
+          110005,
+          110038
+        ]
+      ],
+      "forgeries_rejected": {
+        "missing_dependency": 1,
+        "neighboring_evidence": 1,
+        "wrong_maximum": 1,
+        "wrong_minimum": 1,
+        "wrong_parameter": 1
+      },
+      "key": "statusCode",
+      "mirrored_master_forgeries_rejected": {
+        "missing_dependency": 1,
+        "neighboring_evidence": 1,
+        "wrong_maximum": 1,
+        "wrong_minimum": 1,
+        "wrong_parameter": 1
+      },
+      "owner": "g",
+      "parameter": "message_semantic:entity:106731:statusCode",
+      "parameter_domain": {
+        "kind": "integer_enumeration",
+        "values": [
+          0,
+          65535
+        ]
+      },
+      "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+      "readers": {
+        "republished": {
+          "counts": {
+            "complete_directional_payload_contracts": 12,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 2,
+            "conflicting_findings": 4,
+            "derived_configuration_relationships": 1,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 4,
+            "epoch_time_parameters_without_unit": 4,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 13,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 12,
+              "wire": 1
+            },
+            "generated_message_identities": 12,
+            "generated_successful_wire_pairs": 0,
+            "generation_ready_message_scopes": 13,
+            "independently_reviewed_facts": 0,
+            "independently_verified_message_identities": 12,
+            "independently_verified_scopes": 13,
+            "indexed_parameter_families": 4,
+            "llm_code_generation_calls": 0,
+            "model_supported_facts": 150,
+            "prepared_message_scopes": 13,
+            "ready_generated_message_scopes": 13,
+            "source_cardinality_conflicts": 1,
+            "source_named_omission_defaults": 3,
+            "source_ready_message_scopes": 13,
+            "source_time_quantities": 4,
+            "structural_facts": 82,
+            "typed_parameter_records": 50,
+            "typed_semantic_records": 290,
+            "typed_wire_discriminators": 30,
+            "unresolved_findings": 54,
+            "unresolved_source_fixed_values": 0,
+            "unresolved_source_indexed_families": 0,
+            "unresolved_source_named_defaults": 2,
+            "unresolved_source_named_enumerations": 1,
+            "unresolved_source_named_presence": 2,
+            "unresolved_source_named_slots": 17,
+            "unresolved_source_numeric_positions": 0,
+            "unresolved_source_optional_positions": 5,
+            "unresolved_source_positional_defaults": 0,
+            "unresolved_source_units": 0,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_by_status": {
+              "verified": 13
+            },
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "sha256": "1c30f2f85ab8dc60b71e177b306fe7204121113250bb156e19d4f17d2fe38901"
+        },
+        "saved": {
+          "counts": {
+            "complete_directional_payload_contracts": 12,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 2,
+            "conflicting_findings": 4,
+            "derived_configuration_relationships": 1,
+            "derived_immediate_response_relationships": 1,
+            "derived_periodic_report_relationships": 4,
+            "epoch_time_parameters_without_unit": 4,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 13,
+            "generated_message_artifacts_by_scope": {
+              "text_frame_codec": 12,
+              "wire": 1
+            },
+            "generated_message_identities": 12,
+            "generated_successful_wire_pairs": 0,
+            "generation_ready_message_scopes": 13,
+            "independently_reviewed_facts": 0,
+            "independently_verified_message_identities": 12,
+            "independently_verified_scopes": 13,
+            "indexed_parameter_families": 4,
+            "llm_code_generation_calls": 0,
+            "model_supported_facts": 150,
+            "prepared_message_scopes": 13,
+            "ready_generated_message_scopes": 13,
+            "source_cardinality_conflicts": 1,
+            "source_named_omission_defaults": 3,
+            "source_ready_message_scopes": 13,
+            "source_time_quantities": 4,
+            "structural_facts": 82,
+            "typed_parameter_records": 50,
+            "typed_semantic_records": 290,
+            "typed_wire_discriminators": 30,
+            "unresolved_findings": 54,
+            "unresolved_source_fixed_values": 0,
+            "unresolved_source_indexed_families": 0,
+            "unresolved_source_named_defaults": 2,
+            "unresolved_source_named_enumerations": 1,
+            "unresolved_source_named_presence": 2,
+            "unresolved_source_named_slots": 17,
+            "unresolved_source_numeric_positions": 0,
+            "unresolved_source_optional_positions": 5,
+            "unresolved_source_positional_defaults": 0,
+            "unresolved_source_units": 0,
+            "unsupported_open_key_extension_contracts": 4,
+            "verification_by_status": {
+              "verified": 13
+            },
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "sha256": "1c30f2f85ab8dc60b71e177b306fe7204121113250bb156e19d4f17d2fe38901"
+        }
+      },
+      "record": "message_semantic:entity:106731:source_integer_interval:statusCode",
+      "record_evidence": [
+        "evidence:109430:110038"
+      ],
+      "requires": [
+        "message_semantic:entity:106731",
+        "message_semantic:entity:106731:operative",
+        "message_semantic:entity:106731:statusCode"
+      ],
+      "schema": 24,
+      "source_interval": [
+        0,
+        65535
+      ],
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+    },
+    "weighbridge": {
+      "definition": [
+        [
+          2180,
+          2210
+        ]
+      ],
+      "forgeries_rejected": {
+        "missing_dependency": 1,
+        "neighboring_evidence": 1,
+        "wrong_maximum": 1,
+        "wrong_minimum": 1,
+        "wrong_parameter": 1
+      },
+      "key": "offset",
+      "mirrored_master_forgeries_rejected": {
+        "missing_dependency": 1,
+        "neighboring_evidence": 1,
+        "wrong_maximum": 1,
+        "wrong_minimum": 1,
+        "wrong_parameter": 1
+      },
+      "owner": "CHECK",
+      "parameter": "message_semantic:entity:2072:offset",
+      "parameter_domain": {
+        "kind": "logical_integer"
+      },
+      "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+      "readers": {
+        "republished": {
+          "counts": {
+            "complete_directional_payload_contracts": 4,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 0,
+            "derived_configuration_relationships": 0,
+            "derived_immediate_response_relationships": 0,
+            "derived_periodic_report_relationships": 0,
+            "epoch_time_parameters_without_unit": 0,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 0,
+            "generated_message_artifacts_by_scope": {},
+            "generated_message_identities": 0,
+            "generated_successful_wire_pairs": 0,
+            "generation_ready_message_scopes": 0,
+            "independently_reviewed_facts": 0,
+            "independently_verified_message_identities": 0,
+            "independently_verified_scopes": 0,
+            "indexed_parameter_families": 0,
+            "llm_code_generation_calls": 0,
+            "model_supported_facts": 23,
+            "prepared_message_scopes": 0,
+            "ready_generated_message_scopes": 0,
+            "source_cardinality_conflicts": 0,
+            "source_named_omission_defaults": 0,
+            "source_ready_message_scopes": 0,
+            "source_time_quantities": 0,
+            "structural_facts": 7,
+            "typed_parameter_records": 3,
+            "typed_semantic_records": 38,
+            "typed_wire_discriminators": 0,
+            "unresolved_findings": 8,
+            "unresolved_source_fixed_values": 0,
+            "unresolved_source_indexed_families": 0,
+            "unresolved_source_named_defaults": 0,
+            "unresolved_source_named_enumerations": 0,
+            "unresolved_source_named_presence": 0,
+            "unresolved_source_named_slots": 2,
+            "unresolved_source_numeric_positions": 0,
+            "unresolved_source_optional_positions": 0,
+            "unresolved_source_positional_defaults": 0,
+            "unresolved_source_units": 0,
+            "unsupported_open_key_extension_contracts": 0,
+            "verification_by_status": {},
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "sha256": "127c299312f0d633fc12555ac1b6ffb3fa1c4750cc7ee6ba0c22916ad35d80b9"
+        },
+        "saved": {
+          "counts": {
+            "complete_directional_payload_contracts": 4,
+            "conditional_payload_contracts": 0,
+            "confirmed_relationships": 0,
+            "conflicting_findings": 0,
+            "derived_configuration_relationships": 0,
+            "derived_immediate_response_relationships": 0,
+            "derived_periodic_report_relationships": 0,
+            "epoch_time_parameters_without_unit": 0,
+            "failed_verification_scopes": 0,
+            "generated_artifacts": 0,
+            "generated_message_artifacts_by_scope": {},
+            "generated_message_identities": 0,
+            "generated_successful_wire_pairs": 0,
+            "generation_ready_message_scopes": 0,
+            "independently_reviewed_facts": 0,
+            "independently_verified_message_identities": 0,
+            "independently_verified_scopes": 0,
+            "indexed_parameter_families": 0,
+            "llm_code_generation_calls": 0,
+            "model_supported_facts": 23,
+            "prepared_message_scopes": 0,
+            "ready_generated_message_scopes": 0,
+            "source_cardinality_conflicts": 0,
+            "source_named_omission_defaults": 0,
+            "source_ready_message_scopes": 0,
+            "source_time_quantities": 0,
+            "structural_facts": 7,
+            "typed_parameter_records": 3,
+            "typed_semantic_records": 38,
+            "typed_wire_discriminators": 0,
+            "unresolved_findings": 8,
+            "unresolved_source_fixed_values": 0,
+            "unresolved_source_indexed_families": 0,
+            "unresolved_source_named_defaults": 0,
+            "unresolved_source_named_enumerations": 0,
+            "unresolved_source_named_presence": 0,
+            "unresolved_source_named_slots": 2,
+            "unresolved_source_numeric_positions": 0,
+            "unresolved_source_optional_positions": 0,
+            "unresolved_source_positional_defaults": 0,
+            "unresolved_source_units": 0,
+            "unsupported_open_key_extension_contracts": 0,
+            "verification_by_status": {},
+            "verification_incomplete_scopes": 0,
+            "verification_unavailable_scopes": 0
+          },
+          "sha256": "127c299312f0d633fc12555ac1b6ffb3fa1c4750cc7ee6ba0c22916ad35d80b9"
+        }
+      },
+      "record": "message_semantic:entity:2072:source_integer_interval:offset",
+      "record_evidence": [
+        "evidence:2180:2210"
+      ],
+      "requires": [
+        "message_semantic:entity:2072",
+        "message_semantic:entity:2072:offset",
+        "message_semantic:entity:2072:operative"
+      ],
+      "schema": 23,
+      "source_interval": [
+        -4,
+        7
+      ],
+      "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+    }
+  },
+  "assessed_scopes": {
+    "C": "blocked",
+    "A": "ready",
+    "B": "ready",
+    "P": "ready",
+    "y": "blocked",
+    "outputs_byte_identical_between_control_and_candidate": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {"id":"merged-definition","turn":148,"row":[114703,114777],"proposed":"r","operative":true},
+    {"id":"capability-definition","turn":151,"row":[119201,119555],"proposed":"v","operative":true},
+    {"id":"periodic-definition","turn":153,"row":[120689,121799],"proposed":"w","operative":true},
+    {"id":"reserved-before-response","turn":155,"row":[123890,123944],"proposed":"x","operative":false},
+    {"id":"response-definition","turn":157,"row":[123944,124748],"proposed":"y","operative":true},
+    {"id":"reserved-after-response","turn":159,"row":[129476,129530],"proposed":"z","operative":false}
+  ]
+}

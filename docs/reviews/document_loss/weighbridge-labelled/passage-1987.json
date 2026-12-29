@@ -1,0 +1,74 @@
+{
+  "direct_plan_overlap": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "directly_citing_records": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "enclosing_verified_original_nodes": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      {
+        "evidence:1970:2096": [
+          1970,
+          2096
+        ],
+        "evidence:1987:2054": [
+          1987,
+          2054
+        ]
+      }
+    ]
+  },
+  "history_order": [
+    "branch",
+    "control"
+  ],
+  "including_continuations": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "independent_properties": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  },
+  "interval": [
+    1987,
+    2054
+  ],
+  "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c",
+  "transitive_dependents_only": {
+    "history_variant": [
+      0,
+      0
+    ],
+    "variants": [
+      []
+    ]
+  }
+}

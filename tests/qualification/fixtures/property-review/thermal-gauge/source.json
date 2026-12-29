@@ -1,0 +1,9 @@
+{
+  "source_sha256": "934e3ec0bda0f3a22d4d3bea729f37928ca99e735d0082cf8506a771f74e427d",
+  "declaration_tables": [[289,"controller to gauge"],[1177,"gauge to controller"]],
+  "branch_keys": ["mode"],
+  "disputed": [],
+  "other_occurrences": [],
+  "dictionary_tables": [],
+  "sections": [[0,"frame syntax"],[289,"commands"],[1177,"readings"]]
+}

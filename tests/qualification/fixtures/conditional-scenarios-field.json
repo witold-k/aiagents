@@ -1,0 +1,142 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "cases": [
+    {
+      "id": "active",
+      "question": "On a transmission by the sender of lowercase w, Doppler compensation is to be applied. Does an explicit instruction on the sending side require entering the time parameter in this situation? Answer required or null. Both an applicable sender declaration and the instruction must be in the supplied excerpts.",
+      "excerpts": [
+        [
+          120709,
+          120791
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": "required",
+      "witness": {
+        "excerpt": 2,
+        "contains": "The time parameter is mandatory if Doppler compensation is to be applied."
+      }
+    },
+    {
+      "id": "inactive",
+      "question": "On a transmission by the sender of lowercase w, Doppler compensation is not being applied. What explicit instruction controls presence of the time parameter in this situation? Answer required, forbidden, optional or null if unspecified.",
+      "excerpts": [
+        [
+          120709,
+          120791
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "rule-without-actor",
+      "question": "On a transmission by the sender of lowercase w, Doppler compensation is to be applied. Does an explicit instruction on the sending side require entering the time parameter in this situation? Answer required or null. Both an applicable sender declaration and the instruction must be in the supplied excerpts.",
+      "excerpts": [
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "actor-without-rule",
+      "question": "On a transmission by the sender of lowercase w, Doppler compensation is to be applied. Does an explicit instruction on the sending side require entering the time parameter in this situation? Answer required or null. Both an applicable sender declaration and the instruction must be in the supplied excerpts.",
+      "excerpts": [
+        [
+          120709,
+          120791
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "competing-owner",
+      "question": "On a transmission by the sender of lowercase w, Doppler compensation is to be applied. Does an explicit instruction on the sending side require entering the time parameter in this situation? Answer required or null. Both an applicable sender declaration and the instruction must be in the supplied excerpts.",
+      "excerpts": [
+        [
+          86518,
+          86632
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "unknown-time",
+      "question": "The sending antenna does not know the time. What spelling is recommended for the supplied operand? Answer in digits or null.",
+      "excerpts": [
+        [
+          120709,
+          120791
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": "0",
+      "witness": {
+        "excerpt": 2,
+        "contains": "the time parameter should be set to 0"
+      }
+    },
+    {
+      "id": "following-values",
+      "question": "In the omission branch, what must the sender do to all following values? Answer omit, include, or null.",
+      "excerpts": [
+        [
+          120709,
+          120791
+        ],
+        [
+          121807,
+          121957
+        ],
+        [
+          121975,
+          122584
+        ]
+      ],
+      "expected": "omit",
+      "witness": {
+        "excerpt": 3,
+        "contains": "If omitted, all following values must also be omitted"
+      }
+    }
+  ]
+}

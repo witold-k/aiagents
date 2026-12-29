@@ -281,7 +281,11 @@ pub(super) fn outbound_frame<'a>(
         integer: *integer,
         short: *short,
         tail: *tail,
-        comment: *comment,
+        comment: if syntax == message_wire::SYNTAX_RECORD {
+            super::message_comment_grammar::effective(&ir.message_semantics, *comment)
+        } else {
+            *comment
+        },
     })
 }
 

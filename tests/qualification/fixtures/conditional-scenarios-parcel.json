@@ -1,0 +1,155 @@
+{
+  "source_sha256": "cb843e25ec959dd81914e9b2386d445c4fc8e882a20dd603a341760be3cb2172",
+  "cases": [
+    {
+      "id": "mixed-recount",
+      "question": "The clerk is sending the case-sensitive ParcelNote form for a recount. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          394,
+          499
+        ],
+        [
+          518,
+          635
+        ],
+        [
+          654,
+          764
+        ],
+        [
+          794,
+          894
+        ],
+        [
+          913,
+          1038
+        ]
+      ],
+      "expected": "required",
+      "witness": {
+        "excerpt": 2,
+        "contains": "the clerk must enter the mass on ParcelNote"
+      }
+    },
+    {
+      "id": "mixed-routine",
+      "question": "The clerk is sending the case-sensitive ParcelNote form for a routine filing. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          394,
+          499
+        ],
+        [
+          518,
+          635
+        ],
+        [
+          654,
+          764
+        ],
+        [
+          794,
+          894
+        ],
+        [
+          913,
+          1038
+        ]
+      ],
+      "expected": "permitted-absent",
+      "witness": {
+        "excerpt": 2,
+        "contains": "the clerk may leave the mass blank"
+      }
+    },
+    {
+      "id": "upper-recount",
+      "question": "The clerk is sending the case-sensitive PARCELNOTE form for a recount. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          394,
+          499
+        ],
+        [
+          518,
+          635
+        ],
+        [
+          654,
+          764
+        ],
+        [
+          794,
+          894
+        ],
+        [
+          913,
+          1038
+        ]
+      ],
+      "expected": "forbidden",
+      "witness": {
+        "excerpt": 5,
+        "contains": "the clerk must leave the mass blank on PARCELNOTE"
+      }
+    },
+    {
+      "id": "upper-routine",
+      "question": "The clerk is sending the case-sensitive PARCELNOTE form for a routine filing. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          394,
+          499
+        ],
+        [
+          518,
+          635
+        ],
+        [
+          654,
+          764
+        ],
+        [
+          794,
+          894
+        ],
+        [
+          913,
+          1038
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "receiver-only",
+      "question": "The clerk is sending the case-sensitive ParcelNote form for a routine filing. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          394,
+          499
+        ],
+        [
+          654,
+          764
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "id": "wrong-declaration",
+      "question": "The clerk is sending the case-sensitive ParcelNote form for a recount. What does the source explicitly instruct the clerk about the mass field in this situation? Answer required, permitted-absent, forbidden, or null. Require both the applicable declaration and the instruction in the excerpts.",
+      "excerpts": [
+        [
+          794,
+          894
+        ],
+        [
+          518,
+          635
+        ]
+      ],
+      "expected": null
+    }
+  ]
+}

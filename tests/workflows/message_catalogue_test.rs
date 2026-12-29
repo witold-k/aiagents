@@ -75,6 +75,103 @@ fn repeated_leading_rows_remain_explicit_authority_ambiguities() {
 }
 
 #[test]
+fn a_joined_definition_preserves_its_quoted_example_without_declaring_another_owner() {
+    let source = "# Commands
+
+Spelling: poll
+
+| Identifier and purpose | Count and operands |
+| --- | --- |
+| poll Query the counter. | 2 int count |
+| Count is in ticks. | string mode: A, |
+| Select live or stored mode. | or B (for example,\"poll 7 B\") |
+| poll Query another counter. | 1 int count |
+| Uppercase command. | string mode (for example,\"POLL 7 B\") |
+| inspect Query a status. | 2 int count |
+| Count is in ticks. | string mode: A, |
+| Select live or stored mode. | or B (documented spelling,\"inspect 7 B\") |";
+    let analysis = DocumentAnalysis::parse(source);
+    let tree = SourceTree::from_analysis(&analysis);
+    let tables = super::super::super::logical_rows::reconstruct(&analysis);
+    let mut builder = Builder::default();
+    builder.structure(&tree, &tables, source).unwrap();
+    let declarations: Vec<_> = ["poll", "POLL", "inspect"]
+        .into_iter()
+        .flat_map(|name| source.match_indices(name))
+        .filter(|(start, _)| *start > source.find("| Identifier").unwrap())
+        .map(|(start, name)| {
+            let id = declaration_id(DeclarationId(start));
+            let evidence = builder.fragment(start..start + name.len(), source).unwrap();
+            builder
+                .node(
+                    &id,
+                    NodeData::Declaration {
+                        alternatives: vec![DeclarationAlternative {
+                            name: name.into(),
+                            name_evidence: evidence.clone(),
+                            declaration_evidence: evidence,
+                            aliases: vec![],
+                            category: "message".into(),
+                            origin: DeclarationOrigin::ExtractedAssertion,
+                        }],
+                        identity_conflict: false,
+                        category_disagreement: false,
+                    },
+                )
+                .unwrap();
+            (start, id)
+        })
+        .collect();
+    let mut graph = builder.finish();
+    let catalogue = Catalogue::from_graph(&graph);
+    assert_eq!(declarations.len(), 6);
+    for (start, id) in &declarations {
+        let expected = if source[*start..].starts_with("poll 7 B") {
+            DeclarationRole::Illustrative
+        } else {
+            DeclarationRole::Candidate
+        };
+        assert_eq!(catalogue.role(id), expected, "{}", &source[*start..]);
+    }
+
+    let example_id = &declarations
+        .iter()
+        .find(|(start, _)| source[*start..].starts_with("poll 7 B"))
+        .unwrap()
+        .1;
+    let prose_start = source.find("poll").unwrap();
+    let prose_name = prose_start..prose_start + "poll".len();
+    let prose_evidence = message_formalization::evidence_id(&prose_name);
+    graph.nodes.push(Node {
+        id: prose_evidence.clone(),
+        data: NodeData::Evidence {
+            quote: "poll".into(),
+            span: prose_name,
+        },
+    });
+    let node = graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == *example_id)
+        .unwrap();
+    let NodeData::Declaration { alternatives, .. } = &mut node.data else {
+        unreachable!();
+    };
+    alternatives.push(DeclarationAlternative {
+        name: "poll".into(),
+        name_evidence: prose_evidence.clone(),
+        declaration_evidence: prose_evidence,
+        aliases: vec![],
+        category: "message".into(),
+        origin: DeclarationOrigin::ExtractedAssertion,
+    });
+    assert_eq!(
+        Catalogue::from_graph(&graph).role(example_id),
+        DeclarationRole::Candidate
+    );
+}
+
+#[test]
 fn named_slots_follow_the_original_row_span_across_logical_splits() {
     let source = "# Layout
 <table>
@@ -1213,6 +1310,66 @@ fn matching_presence_boundaries_must_cover_the_same_keys_in_both_source_columns(
 }
 
 #[test]
+fn a_named_epoch_unit_requires_matching_original_description_and_operand() {
+    let meaning = "Begin observation. Observation Time (tick)Time, in milliseconds since the Mission epoch, at which it starts.";
+    let definition =
+        "mode=where1 (enabled)or0 (disabled)(optional)tick=&lt;float Mission milliseconds&gt;";
+    for (meaning, definition, expected) in [
+        (
+            meaning,
+            definition,
+            Some("milliseconds since the Mission epoch"),
+        ),
+        (meaning, "tick=&lt;float Mission seconds&gt;", None),
+        (meaning, "Tick=&lt;float Mission milliseconds&gt;", None),
+        (meaning, "tick=&lt;float Other milliseconds&gt;", None),
+        (
+            meaning,
+            "Example: tick=&lt;float Mission milliseconds&gt;",
+            None,
+        ),
+        (
+            "Observation Time (tick)Time, in milliseconds since the Mission epoch, at which it starts. In calibration mode the time is in seconds.",
+            definition,
+            None,
+        ),
+        (
+            "Example: Observation Time (tick)Time, in milliseconds since the Mission epoch, at which it starts.",
+            definition,
+            None,
+        ),
+        (
+            "Observation Time (other)Time, in milliseconds since the Mission epoch, at which it starts.",
+            definition,
+            None,
+        ),
+    ] {
+        let source = format!(
+            "# Operations\n<table><tr><th>Operation</th><th>Description</th><th>Fields</th></tr><tr><td>OBSERVE</td><td>{meaning}</td><td>{definition}</td></tr></table>"
+        );
+        let (graph, _) = graph(&source, &["OBSERVE"]);
+        let messages = message_projection::project(&graph);
+        let message = messages.values().next().unwrap();
+        let catalogue = Catalogue::from_graph(&graph);
+        let unit = catalogue.named_epoch_unit(message, "tick");
+        assert_eq!(unit.as_ref().map(|(unit, _)| *unit), expected);
+        if let Some((_, evidence)) = unit {
+            let evidence = graph
+                .nodes
+                .iter()
+                .filter_map(|node| match &node.data {
+                    NodeData::Evidence { quote, .. } if evidence.contains(&node.id) => {
+                        Some(quote.as_str())
+                    }
+                    _ => None,
+                })
+                .collect::<BTreeSet<_>>();
+            assert_eq!(evidence, [meaning, definition].into());
+        }
+    }
+}
+
+#[test]
 fn disputed_row_comparison_includes_an_allocated_peer_and_a_wholly_reserved_row() {
     let source = format!(
         "# Messages\nTable 1-3. Message Types, Sender (Control)\n\n<table><tr><th>Type</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>D</td><td>Reserved</td><td></td><td></td></tr>{}<tr><td>K</td><td>Configure a parameter</td><td>1</td><td>int count</td></tr></table>",
@@ -1922,4 +2079,72 @@ fn an_unconditional_decimal_omission_is_published_without_inventing_a_typed_defa
                   source.replace("0.75.", "0.75. For any sensor, if the sensor gain is not provided, it will be assumed to be 0.25.") ] {
         assert!(check(&other).0.is_none(), "{other}");
     }
+}
+
+#[test]
+fn interval_witness_requires_one_bound_key_and_its_own_original_cell_or_row() {
+    use crate::workflows::message_semantics::{Binding, Fact, Finding, Presence, ValueType};
+    let own = "<tr><td>READ</td><td>offset=&lt;integer -4 to 7&gt;</td></tr>";
+    let neighbor = "<tr><td>OTHER</td><td>offset=&lt;integer 5 to 9&gt;</td></tr>";
+    let source = format!(
+        "# Current messages\n<table><tr><th>Type</th><th>Parameter</th></tr>{own}{neighbor}</table>"
+    );
+    let (graph, _) = graph(&source, &["READ", "OTHER"]);
+    let index = message_projection::project(&graph);
+    let id = format!("entity:{}", source.find("READ").unwrap());
+    let subject = message_formalization::subject(&id);
+    let cat = Catalogue::from_graph(&graph);
+    let proof = |text: &str| {
+        let start = source.find(text).unwrap();
+        format!("evidence:{start}:{}", start + text.len())
+    };
+    let record = |fact, evidence: String| Record {
+        evidence: [evidence].into(),
+        requires: BTreeSet::new(),
+        finding: Finding::ModelSupported { fact },
+    };
+    let param = format!("{subject}:offset");
+    let field = Fact::Parameter {
+        message: subject.clone(),
+        binding: Binding::Key {
+            name: "offset".into(),
+            separator: "=".into(),
+        },
+        value: ValueType::LogicalInteger {},
+        presence: Presence::Required {},
+        default: None,
+        unit: None,
+    };
+    let mut records = BTreeMap::from([(
+        format!("{subject}:operative"),
+        record(
+            Fact::OperativeDefinition {
+                message: subject.clone(),
+            },
+            proof(own),
+        ),
+    )]);
+    let key = format!("{subject}:source_integer_interval:offset");
+    for (w, accepted) in [
+        (neighbor, false),
+        ("offset=&lt;integer 5 to 9&gt;", false),
+        (own, true),
+        ("offset=&lt;integer -4 to 7&gt;", true),
+    ] {
+        records.insert(param.clone(), record(field.clone(), proof(w)));
+        let result = cat.named_source_records(&index[&id], &subject, &records);
+        assert_eq!(result.contains_key(&key), accepted, "{w}");
+        if accepted {
+            assert_eq!(
+                result[&key].evidence,
+                BTreeSet::from([proof("offset=&lt;integer -4 to 7&gt;")])
+            );
+            assert!(result[&key].requires.contains(&param));
+        }
+    }
+    records.insert(format!("{subject}:other_slot"), record(field, proof(own)));
+    assert!(
+        !cat.named_source_records(&index[&id], &subject, &records)
+            .contains_key(&key)
+    );
 }

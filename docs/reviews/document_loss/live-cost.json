@@ -1,0 +1,1901 @@
+{
+  "loom-branch": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 3159,
+        "calls": 16,
+        "completion": 1407,
+        "prompt": 11674,
+        "reply_file_bytes": 16693,
+        "request_file_bytes": 54406,
+        "usage_receipts": 16
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1837,
+        "prompt": 2101,
+        "reply_file_bytes": 9615,
+        "request_file_bytes": 10901,
+        "usage_receipts": 2
+      },
+      "other": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 40,
+        "prompt": 322,
+        "reply_file_bytes": 1445,
+        "request_file_bytes": 3676,
+        "usage_receipts": 2
+      },
+      "proposal": {
+        "cached_prompt": 6310,
+        "calls": 14,
+        "completion": 4646,
+        "prompt": 12321,
+        "reply_file_bytes": 28909,
+        "request_file_bytes": 62698,
+        "usage_receipts": 14
+      },
+      "review": {
+        "cached_prompt": 153,
+        "calls": 2,
+        "completion": 14,
+        "prompt": 334,
+        "reply_file_bytes": 1338,
+        "request_file_bytes": 2214,
+        "usage_receipts": 2
+      },
+      "table assessment": {
+        "cached_prompt": 218,
+        "calls": 2,
+        "completion": 12,
+        "prompt": 1159,
+        "reply_file_bytes": 1322,
+        "request_file_bytes": 5442,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 15,
+      "160": 2,
+      "30000": 2,
+      "512": 19
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "stop": 38
+    },
+    "live": 38,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 38.652069183,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 38,
+      "source_copy_equal": true,
+      "source_sha256": "986cb16280d64412cf45d134827ac03a981583dca0e74e40d220b00aadc3181c",
+      "starting_input_hashes": {
+        "loom.md": "986cb16280d64412cf45d134827ac03a981583dca0e74e40d220b00aadc3181c"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 10027,
+      "calls": 38,
+      "completion": 7956,
+      "prompt": 27911,
+      "reply_file_bytes": 59322,
+      "request_file_bytes": 139337,
+      "usage_receipts": 38
+    }
+  },
+  "loom-control": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 3159,
+        "calls": 16,
+        "completion": 1407,
+        "prompt": 11674,
+        "reply_file_bytes": 16697,
+        "request_file_bytes": 54406,
+        "usage_receipts": 16
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1837,
+        "prompt": 2101,
+        "reply_file_bytes": 9616,
+        "request_file_bytes": 10901,
+        "usage_receipts": 2
+      },
+      "other": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 40,
+        "prompt": 322,
+        "reply_file_bytes": 1433,
+        "request_file_bytes": 3676,
+        "usage_receipts": 2
+      },
+      "proposal": {
+        "cached_prompt": 6310,
+        "calls": 14,
+        "completion": 4646,
+        "prompt": 12321,
+        "reply_file_bytes": 28894,
+        "request_file_bytes": 62698,
+        "usage_receipts": 14
+      },
+      "review": {
+        "cached_prompt": 153,
+        "calls": 2,
+        "completion": 14,
+        "prompt": 334,
+        "reply_file_bytes": 1340,
+        "request_file_bytes": 2214,
+        "usage_receipts": 2
+      },
+      "table assessment": {
+        "cached_prompt": 218,
+        "calls": 2,
+        "completion": 12,
+        "prompt": 1159,
+        "reply_file_bytes": 1333,
+        "request_file_bytes": 5442,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 15,
+      "160": 2,
+      "30000": 2,
+      "512": 19
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "stop": 38
+    },
+    "live": 38,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 38.780047895,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 38,
+      "source_copy_equal": true,
+      "source_sha256": "986cb16280d64412cf45d134827ac03a981583dca0e74e40d220b00aadc3181c",
+      "starting_input_hashes": {
+        "loom.md": "986cb16280d64412cf45d134827ac03a981583dca0e74e40d220b00aadc3181c"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 10027,
+      "calls": 38,
+      "completion": 7956,
+      "prompt": 27911,
+      "reply_file_bytes": 59313,
+      "request_file_bytes": 139337,
+      "usage_receipts": 38
+    }
+  },
+  "revision-branch": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 62601,
+        "calls": 153,
+        "completion": 17562,
+        "prompt": 164583,
+        "reply_file_bytes": 177099,
+        "request_file_bytes": 732104,
+        "usage_receipts": 153
+      },
+      "broad extraction": {
+        "cached_prompt": 18595,
+        "calls": 35,
+        "completion": 71608,
+        "prompt": 123971,
+        "reply_file_bytes": 333596,
+        "request_file_bytes": 519065,
+        "usage_receipts": 35
+      },
+      "catalogue assessment": {
+        "cached_prompt": 6845,
+        "calls": 60,
+        "completion": 181,
+        "prompt": 58170,
+        "reply_file_bytes": 38764,
+        "request_file_bytes": 225744,
+        "usage_receipts": 60
+      },
+      "catalogue proposal": {
+        "cached_prompt": 169,
+        "calls": 7,
+        "completion": 71,
+        "prompt": 13952,
+        "reply_file_bytes": 4834,
+        "request_file_bytes": 56565,
+        "usage_receipts": 7
+      },
+      "other": {
+        "cached_prompt": 29357,
+        "calls": 104,
+        "completion": 17799,
+        "prompt": 140959,
+        "reply_file_bytes": 123361,
+        "request_file_bytes": 569177,
+        "usage_receipts": 104
+      },
+      "proposal": {
+        "cached_prompt": 44388,
+        "calls": 127,
+        "completion": 22508,
+        "prompt": 128883,
+        "reply_file_bytes": 170363,
+        "request_file_bytes": 593207,
+        "usage_receipts": 127
+      },
+      "review": {
+        "cached_prompt": 31295,
+        "calls": 164,
+        "completion": 958,
+        "prompt": 120338,
+        "reply_file_bytes": 108066,
+        "request_file_bytes": 503031,
+        "usage_receipts": 164
+      },
+      "table assessment": {
+        "cached_prompt": 21670,
+        "calls": 47,
+        "completion": 17827,
+        "prompt": 45330,
+        "reply_file_bytes": 94812,
+        "request_file_bytes": 198382,
+        "usage_receipts": 47
+      }
+    },
+    "cap_histogram": {
+      "1024": 173,
+      "120": 87,
+      "1200": 3,
+      "160": 47,
+      "1600": 68,
+      "256": 12,
+      "280": 15,
+      "30000": 38,
+      "384": 29,
+      "420": 4,
+      "512": 80,
+      "64": 3,
+      "8": 125,
+      "900": 7,
+      "96": 6
+    },
+    "exact_repeated_request_bodies": 17,
+    "finish_reasons": {
+      "length": 12,
+      "stop": 685
+    },
+    "live": 697,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 879.987655381,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 697,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 214920,
+      "calls": 697,
+      "completion": 148514,
+      "prompt": 796186,
+      "reply_file_bytes": 1050895,
+      "request_file_bytes": 3397275,
+      "usage_receipts": 697
+    }
+  },
+  "revision-branch-prelude": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 2703,
+        "calls": 12,
+        "completion": 1952,
+        "prompt": 14617,
+        "reply_file_bytes": 16648,
+        "request_file_bytes": 63171,
+        "usage_receipts": 12
+      },
+      "catalogue assessment": {
+        "cached_prompt": 5,
+        "calls": 1,
+        "completion": 6,
+        "prompt": 2257,
+        "reply_file_bytes": 660,
+        "request_file_bytes": 7864,
+        "usage_receipts": 1
+      },
+      "catalogue proposal": {
+        "cached_prompt": 3,
+        "calls": 1,
+        "completion": 11,
+        "prompt": 2288,
+        "reply_file_bytes": 690,
+        "request_file_bytes": 8018,
+        "usage_receipts": 1
+      },
+      "proposal": {
+        "cached_prompt": 6302,
+        "calls": 12,
+        "completion": 6490,
+        "prompt": 12986,
+        "reply_file_bytes": 36679,
+        "request_file_bytes": 62887,
+        "usage_receipts": 12
+      }
+    },
+    "cap_histogram": {
+      "1024": 12,
+      "160": 2,
+      "512": 12
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "length": 2,
+      "stop": 24
+    },
+    "live": 26,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 59.62788877,
+      "http_failures": 0,
+      "mode": "checkpoint_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 26,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-232a22eae7faedde.json": "285c7d06cbe9412359982a29cde49bfadddb98c0de2b341f60fe7b1e05f67fd8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4bb5c0bc801e37f8.json": "a71eebbd2d6e0235bccff1a473fb987900121986dbe8255a0bdfa6d19f91a2f4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4f9279e22ae76436.json": "6afcd6e4e33a88decbc7bb0e830e262a6aec4a729833e5b5ae0abd7acbcd2ea2",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-558b46d82012eafd.json": "31a6b27c759f553c15e16329f41913e696a9499ed31cd7b0a68ceddaa82c09bf",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-6f3182141776c508.json": "fa1076d11bfe3382c62169b13634553842a00e30a8fa1f741e77e8a5aeca109d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-81dd9a8e806fc744.json": "900c74ca84ce549d9066535144200593fefed3f35b44a198f7932a95e2581446",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-99d07cbe33b48c16.json": "40c6274514e749a901caa0aaf02d152eccf49c5687e74e4777ece22ab73aa413",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ab9686d78faccaee.json": "b45792f0a385c0976886c099f68d22a9243e3a0da39fa60b28132824db0a97ca",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-bb33e549230ec0c6.json": "66270d5d9d2d8bc3546f2b925d66bca0ac6ff9cd9707f05cf10501681af73dc1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-d72412fc1df45e45.json": "a5c19d80a50c5eef5743bb258003738e1de7bf4bc3ffddd6ee95f9575f2f38bd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ee4dec5db6010e41.json": "41467c9153aca72b8160e8cab113b2734b05111bde1146e918ba9730bd0ba29e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-f8b76ec4afb78156.json": "d0617c6bc12c9b5617a44b511243675c174923be3be8d5b746bb1428b92bc931",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-16be161ed1e59fdb.json": "40f495a418cdda20a2d57f1b1b0b42b91b8abe3922a22df25e28ea38746282eb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-2a489e17dcaa1fd5.json": "a1c6699741c5286b95a5139aeb4005883d3a7a8be285f8ddcddfb456921c52d8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-336b30e7f6e31492.json": "907d6b2eaf5dffe7412dceda049d3c90b54aee98abcaf742cfdc7179ed341a4d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-3a2511e857d311e6.json": "a68242bffde797362b174d8efb6c65314da394647b3dc087cd0faa5ab06d7e0d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-571da703b7fbf9ca.json": "b45bd402bb703a0bfb25e68a17ccb50cc361a3d20bd8131be4fcf138834b1933",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-7cbd0b9e73a10bf3.json": "0f69ab152a30472e3cc22a9a576bb6fae95d58890ed9810e9232b9bbf5e9232b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-8ab1a1e26c6d064b.json": "fb69bfe6dac1620923c15d5bcdae52911cabb5724a70c005032e7344702cf57a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ac5e45010b0021e6.json": "9a84b3495f0214938cabcda603166e3b6fb6a5b60402fd4d2c040e987fde4005",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-bcc59986572af3c2.json": "ac1e318a487bf85ea66e96439307000aab213a822e35095daffc6b7d86a0f93e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-c56310fcb62a07ea.json": "745f106ef212ec785187e6120fcf535ffb1db0a5456e8cf1cb1dc59c4f4128bc",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ed25e2db2d0ee013.json": "bb4a129c0196e0d7413a64b33b73654aa76c646fa802341fbdf2612f73512849",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-f0d505faab988611.json": "97678f8632fcf20c2620802facf0c254a8ba27390a1b654039b14fd7c0055b04",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-0.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-1.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-2.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-17.json": "340bf81d1224d7c6e2bf535756144b832ede940d2ec5f85c031335c565f832ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-19.json": "597abe535a953e54bf469d851317bb7b3541dc87f388500410fe64231f38cdfd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-23.json": "a68d9e2ff437d0c116e67a4839bebd3ca93858d7fe857ced40e7026d7adc042e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-25.json": "7cb2bc6a7649bb0c49946aac80a71cef2f46d79fdeb3f72b8478898f59126090",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-27.json": "1154942bb714a055056acb9c059efaa62b1be320ad67e3de34c9afbebfd575e4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-29.json": "6312835188cb6f60235e4f25540201412ef20c6191e9f3f50ada41424ca60b53",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-31.json": "fd3422f47ae4804aa370704b6ef844a42131e33f9972714ff9ce84d53ff08d13",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-57.json": "5625c82c3e19c8f59bbde973fb01641db341212fa79fdd98e52a098f54a32fa0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-38.json": "ee71ff31b73ebd155ef8a53ace6db21a38c8137351e136ac17d9ce22434eb1d1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-62.json": "b83b530cbbe411e27ed3795b81329a193a0bbb2c8af728fc3cdf9f46d72a6afb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-63.json": "4b4b7ba146e7e2ff7c3e69758c598b33e4adcff79106c8e216edbf444ac95016",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-6-15.json": "67c8d6b196f46f3d1ff95e4f010e186f68a9471ffd96087db2a5f65c32023460",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-0.json": "984190862c1b8a85d79c781d4063c3abf710fbc09eaa35bab06c96e2a252cb30",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-1.json": "971d791d04f18315cf1fcb4de31e308c463af1c1b689f3c3a950e1a7b7dab1b8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-0.json": "264b4eda7d6267c66db2b78a57f76f9b76642d727a7b453fb929fb680976c24b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-1.json": "6c1e6fd2eab32183478c6619d269a2b185eb6ac4368f1be9f656e515cd647626",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-0.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-1.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-0.json": "c59f6d9388c25b9328235c138b5134e307a931f64b3b0be36e1f3b10e415bcd6",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-1.json": "98d1a55ae0e59a0100993c74f103ddf9b558fb4f11a1ef046979962d75051feb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-0.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-1.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-0.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-1.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-0.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-1.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-0.json": "25f2867ccdce8f85fdc2c18ed5fadddcc64fd28c5a936b2208768c66ce68013a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-1.json": "f314f34f1580b91bb0bd70e5de17ce6316da2f5d85d8797ac1cb5edb2b181d7b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-0.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-1.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-0.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-1.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-0.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-1.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-0.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-1.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-0.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-1.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-0.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-1.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-0.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-1.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "9a99996d2c14f64fc676ca8580b6d06ff3a276b0e57167551f22967d6b7eb659",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "8f505f8a7afb647a8466eef573ecd1c42109e78e2a4a652f1f12bf5335c2476a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 9013,
+      "calls": 26,
+      "completion": 8459,
+      "prompt": 32148,
+      "reply_file_bytes": 54677,
+      "request_file_bytes": 141940,
+      "usage_receipts": 26
+    }
+  },
+  "revision-control": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 62601,
+        "calls": 153,
+        "completion": 17562,
+        "prompt": 164583,
+        "reply_file_bytes": 177121,
+        "request_file_bytes": 732104,
+        "usage_receipts": 153
+      },
+      "broad extraction": {
+        "cached_prompt": 18595,
+        "calls": 35,
+        "completion": 71608,
+        "prompt": 123971,
+        "reply_file_bytes": 333604,
+        "request_file_bytes": 519065,
+        "usage_receipts": 35
+      },
+      "catalogue assessment": {
+        "cached_prompt": 6845,
+        "calls": 60,
+        "completion": 181,
+        "prompt": 57427,
+        "reply_file_bytes": 38754,
+        "request_file_bytes": 223133,
+        "usage_receipts": 60
+      },
+      "catalogue proposal": {
+        "cached_prompt": 169,
+        "calls": 7,
+        "completion": 71,
+        "prompt": 13952,
+        "reply_file_bytes": 4853,
+        "request_file_bytes": 56565,
+        "usage_receipts": 7
+      },
+      "other": {
+        "cached_prompt": 29360,
+        "calls": 105,
+        "completion": 17721,
+        "prompt": 141203,
+        "reply_file_bytes": 123670,
+        "request_file_bytes": 571217,
+        "usage_receipts": 105
+      },
+      "proposal": {
+        "cached_prompt": 45205,
+        "calls": 127,
+        "completion": 22222,
+        "prompt": 125398,
+        "reply_file_bytes": 169208,
+        "request_file_bytes": 581760,
+        "usage_receipts": 127
+      },
+      "review": {
+        "cached_prompt": 30419,
+        "calls": 163,
+        "completion": 951,
+        "prompt": 116509,
+        "reply_file_bytes": 107465,
+        "request_file_bytes": 489411,
+        "usage_receipts": 163
+      },
+      "table assessment": {
+        "cached_prompt": 21670,
+        "calls": 47,
+        "completion": 17827,
+        "prompt": 45330,
+        "reply_file_bytes": 94803,
+        "request_file_bytes": 198382,
+        "usage_receipts": 47
+      }
+    },
+    "cap_histogram": {
+      "1024": 173,
+      "120": 86,
+      "1200": 3,
+      "160": 47,
+      "1600": 68,
+      "256": 12,
+      "280": 15,
+      "30000": 38,
+      "384": 30,
+      "420": 4,
+      "512": 80,
+      "64": 3,
+      "8": 125,
+      "900": 7,
+      "96": 6
+    },
+    "exact_repeated_request_bodies": 17,
+    "finish_reasons": {
+      "length": 12,
+      "stop": 685
+    },
+    "live": 697,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 875.077562655,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 697,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 214864,
+      "calls": 697,
+      "completion": 148143,
+      "prompt": 788373,
+      "reply_file_bytes": 1049478,
+      "request_file_bytes": 3371637,
+      "usage_receipts": 697
+    }
+  },
+  "revision-control-prelude": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 2703,
+        "calls": 12,
+        "completion": 1952,
+        "prompt": 14617,
+        "reply_file_bytes": 16644,
+        "request_file_bytes": 63171,
+        "usage_receipts": 12
+      },
+      "proposal": {
+        "cached_prompt": 6302,
+        "calls": 12,
+        "completion": 6490,
+        "prompt": 12986,
+        "reply_file_bytes": 36683,
+        "request_file_bytes": 62887,
+        "usage_receipts": 12
+      }
+    },
+    "cap_histogram": {
+      "1024": 12,
+      "512": 12
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "length": 2,
+      "stop": 22
+    },
+    "live": 24,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 54.363525773,
+      "http_failures": 0,
+      "mode": "checkpoint_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 24,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-232a22eae7faedde.json": "285c7d06cbe9412359982a29cde49bfadddb98c0de2b341f60fe7b1e05f67fd8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4bb5c0bc801e37f8.json": "a71eebbd2d6e0235bccff1a473fb987900121986dbe8255a0bdfa6d19f91a2f4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4f9279e22ae76436.json": "6afcd6e4e33a88decbc7bb0e830e262a6aec4a729833e5b5ae0abd7acbcd2ea2",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-558b46d82012eafd.json": "31a6b27c759f553c15e16329f41913e696a9499ed31cd7b0a68ceddaa82c09bf",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-6f3182141776c508.json": "fa1076d11bfe3382c62169b13634553842a00e30a8fa1f741e77e8a5aeca109d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-81dd9a8e806fc744.json": "900c74ca84ce549d9066535144200593fefed3f35b44a198f7932a95e2581446",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-99d07cbe33b48c16.json": "40c6274514e749a901caa0aaf02d152eccf49c5687e74e4777ece22ab73aa413",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ab9686d78faccaee.json": "b45792f0a385c0976886c099f68d22a9243e3a0da39fa60b28132824db0a97ca",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-bb33e549230ec0c6.json": "66270d5d9d2d8bc3546f2b925d66bca0ac6ff9cd9707f05cf10501681af73dc1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-d72412fc1df45e45.json": "a5c19d80a50c5eef5743bb258003738e1de7bf4bc3ffddd6ee95f9575f2f38bd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ee4dec5db6010e41.json": "41467c9153aca72b8160e8cab113b2734b05111bde1146e918ba9730bd0ba29e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-f8b76ec4afb78156.json": "d0617c6bc12c9b5617a44b511243675c174923be3be8d5b746bb1428b92bc931",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-16be161ed1e59fdb.json": "40f495a418cdda20a2d57f1b1b0b42b91b8abe3922a22df25e28ea38746282eb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-2a489e17dcaa1fd5.json": "a1c6699741c5286b95a5139aeb4005883d3a7a8be285f8ddcddfb456921c52d8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-336b30e7f6e31492.json": "907d6b2eaf5dffe7412dceda049d3c90b54aee98abcaf742cfdc7179ed341a4d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-3a2511e857d311e6.json": "a68242bffde797362b174d8efb6c65314da394647b3dc087cd0faa5ab06d7e0d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-571da703b7fbf9ca.json": "b45bd402bb703a0bfb25e68a17ccb50cc361a3d20bd8131be4fcf138834b1933",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-7cbd0b9e73a10bf3.json": "0f69ab152a30472e3cc22a9a576bb6fae95d58890ed9810e9232b9bbf5e9232b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-8ab1a1e26c6d064b.json": "fb69bfe6dac1620923c15d5bcdae52911cabb5724a70c005032e7344702cf57a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ac5e45010b0021e6.json": "9a84b3495f0214938cabcda603166e3b6fb6a5b60402fd4d2c040e987fde4005",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-bcc59986572af3c2.json": "ac1e318a487bf85ea66e96439307000aab213a822e35095daffc6b7d86a0f93e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-c56310fcb62a07ea.json": "745f106ef212ec785187e6120fcf535ffb1db0a5456e8cf1cb1dc59c4f4128bc",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ed25e2db2d0ee013.json": "bb4a129c0196e0d7413a64b33b73654aa76c646fa802341fbdf2612f73512849",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-f0d505faab988611.json": "97678f8632fcf20c2620802facf0c254a8ba27390a1b654039b14fd7c0055b04",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-0.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-1.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-2.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-17.json": "340bf81d1224d7c6e2bf535756144b832ede940d2ec5f85c031335c565f832ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-19.json": "597abe535a953e54bf469d851317bb7b3541dc87f388500410fe64231f38cdfd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-23.json": "a68d9e2ff437d0c116e67a4839bebd3ca93858d7fe857ced40e7026d7adc042e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-25.json": "7cb2bc6a7649bb0c49946aac80a71cef2f46d79fdeb3f72b8478898f59126090",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-27.json": "1154942bb714a055056acb9c059efaa62b1be320ad67e3de34c9afbebfd575e4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-29.json": "6312835188cb6f60235e4f25540201412ef20c6191e9f3f50ada41424ca60b53",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-31.json": "fd3422f47ae4804aa370704b6ef844a42131e33f9972714ff9ce84d53ff08d13",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-57.json": "5625c82c3e19c8f59bbde973fb01641db341212fa79fdd98e52a098f54a32fa0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-38.json": "ee71ff31b73ebd155ef8a53ace6db21a38c8137351e136ac17d9ce22434eb1d1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-62.json": "b83b530cbbe411e27ed3795b81329a193a0bbb2c8af728fc3cdf9f46d72a6afb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-63.json": "4b4b7ba146e7e2ff7c3e69758c598b33e4adcff79106c8e216edbf444ac95016",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-6-15.json": "67c8d6b196f46f3d1ff95e4f010e186f68a9471ffd96087db2a5f65c32023460",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-0.json": "984190862c1b8a85d79c781d4063c3abf710fbc09eaa35bab06c96e2a252cb30",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-1.json": "971d791d04f18315cf1fcb4de31e308c463af1c1b689f3c3a950e1a7b7dab1b8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-0.json": "264b4eda7d6267c66db2b78a57f76f9b76642d727a7b453fb929fb680976c24b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-1.json": "6c1e6fd2eab32183478c6619d269a2b185eb6ac4368f1be9f656e515cd647626",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-0.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-1.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-0.json": "c59f6d9388c25b9328235c138b5134e307a931f64b3b0be36e1f3b10e415bcd6",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-1.json": "98d1a55ae0e59a0100993c74f103ddf9b558fb4f11a1ef046979962d75051feb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-0.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-1.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-0.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-1.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-0.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-1.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-0.json": "25f2867ccdce8f85fdc2c18ed5fadddcc64fd28c5a936b2208768c66ce68013a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-1.json": "f314f34f1580b91bb0bd70e5de17ce6316da2f5d85d8797ac1cb5edb2b181d7b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-0.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-1.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-0.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-1.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-0.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-1.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-0.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-1.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-0.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-1.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-0.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-1.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-0.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-1.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "9a99996d2c14f64fc676ca8580b6d06ff3a276b0e57167551f22967d6b7eb659",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "8f505f8a7afb647a8466eef573ecd1c42109e78e2a4a652f1f12bf5335c2476a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 9005,
+      "calls": 24,
+      "completion": 8442,
+      "prompt": 27603,
+      "reply_file_bytes": 53327,
+      "request_file_bytes": 126058,
+      "usage_receipts": 24
+    }
+  },
+  "revision-final": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 62601,
+        "calls": 153,
+        "completion": 17562,
+        "prompt": 164583,
+        "reply_file_bytes": 177184,
+        "request_file_bytes": 732104,
+        "usage_receipts": 153
+      },
+      "broad extraction": {
+        "cached_prompt": 18595,
+        "calls": 35,
+        "completion": 71608,
+        "prompt": 123971,
+        "reply_file_bytes": 333608,
+        "request_file_bytes": 519065,
+        "usage_receipts": 35
+      },
+      "catalogue assessment": {
+        "cached_prompt": 6845,
+        "calls": 60,
+        "completion": 181,
+        "prompt": 57427,
+        "reply_file_bytes": 38749,
+        "request_file_bytes": 223133,
+        "usage_receipts": 60
+      },
+      "catalogue proposal": {
+        "cached_prompt": 169,
+        "calls": 7,
+        "completion": 71,
+        "prompt": 13952,
+        "reply_file_bytes": 4839,
+        "request_file_bytes": 56565,
+        "usage_receipts": 7
+      },
+      "other": {
+        "cached_prompt": 29360,
+        "calls": 105,
+        "completion": 17721,
+        "prompt": 141203,
+        "reply_file_bytes": 123622,
+        "request_file_bytes": 571217,
+        "usage_receipts": 105
+      },
+      "proposal": {
+        "cached_prompt": 45205,
+        "calls": 127,
+        "completion": 22222,
+        "prompt": 125398,
+        "reply_file_bytes": 169255,
+        "request_file_bytes": 581760,
+        "usage_receipts": 127
+      },
+      "review": {
+        "cached_prompt": 30419,
+        "calls": 163,
+        "completion": 951,
+        "prompt": 116509,
+        "reply_file_bytes": 107412,
+        "request_file_bytes": 489411,
+        "usage_receipts": 163
+      },
+      "table assessment": {
+        "cached_prompt": 21670,
+        "calls": 47,
+        "completion": 17827,
+        "prompt": 45330,
+        "reply_file_bytes": 94827,
+        "request_file_bytes": 198382,
+        "usage_receipts": 47
+      }
+    },
+    "cap_histogram": {
+      "1024": 173,
+      "120": 86,
+      "1200": 3,
+      "160": 47,
+      "1600": 68,
+      "256": 12,
+      "280": 15,
+      "30000": 38,
+      "384": 30,
+      "420": 4,
+      "512": 80,
+      "64": 3,
+      "8": 125,
+      "900": 7,
+      "96": 6
+    },
+    "exact_repeated_request_bodies": 17,
+    "finish_reasons": {
+      "length": 12,
+      "stop": 685
+    },
+    "live": 697,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "58cb11adadb4b4dbe4ebcd8f97df609415e20f2ec8e83197d6bafca070bb6089",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 886.42251002,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 697,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 214864,
+      "calls": 697,
+      "completion": 148143,
+      "prompt": 788373,
+      "reply_file_bytes": 1049496,
+      "request_file_bytes": 3371637,
+      "usage_receipts": 697
+    }
+  },
+  "revision-final-prelude": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 2703,
+        "calls": 12,
+        "completion": 1952,
+        "prompt": 14617,
+        "reply_file_bytes": 16652,
+        "request_file_bytes": 63171,
+        "usage_receipts": 12
+      },
+      "proposal": {
+        "cached_prompt": 6302,
+        "calls": 12,
+        "completion": 6490,
+        "prompt": 12986,
+        "reply_file_bytes": 36666,
+        "request_file_bytes": 62887,
+        "usage_receipts": 12
+      }
+    },
+    "cap_histogram": {
+      "1024": 12,
+      "512": 12
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "length": 2,
+      "stop": 22
+    },
+    "live": 24,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "58cb11adadb4b4dbe4ebcd8f97df609415e20f2ec8e83197d6bafca070bb6089",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 55.826638806,
+      "http_failures": 0,
+      "mode": "checkpoint_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 24,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-232a22eae7faedde.json": "285c7d06cbe9412359982a29cde49bfadddb98c0de2b341f60fe7b1e05f67fd8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4bb5c0bc801e37f8.json": "a71eebbd2d6e0235bccff1a473fb987900121986dbe8255a0bdfa6d19f91a2f4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4f9279e22ae76436.json": "6afcd6e4e33a88decbc7bb0e830e262a6aec4a729833e5b5ae0abd7acbcd2ea2",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-558b46d82012eafd.json": "31a6b27c759f553c15e16329f41913e696a9499ed31cd7b0a68ceddaa82c09bf",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-6f3182141776c508.json": "fa1076d11bfe3382c62169b13634553842a00e30a8fa1f741e77e8a5aeca109d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-81dd9a8e806fc744.json": "900c74ca84ce549d9066535144200593fefed3f35b44a198f7932a95e2581446",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-99d07cbe33b48c16.json": "40c6274514e749a901caa0aaf02d152eccf49c5687e74e4777ece22ab73aa413",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ab9686d78faccaee.json": "b45792f0a385c0976886c099f68d22a9243e3a0da39fa60b28132824db0a97ca",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-bb33e549230ec0c6.json": "66270d5d9d2d8bc3546f2b925d66bca0ac6ff9cd9707f05cf10501681af73dc1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-d72412fc1df45e45.json": "a5c19d80a50c5eef5743bb258003738e1de7bf4bc3ffddd6ee95f9575f2f38bd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ee4dec5db6010e41.json": "41467c9153aca72b8160e8cab113b2734b05111bde1146e918ba9730bd0ba29e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-f8b76ec4afb78156.json": "d0617c6bc12c9b5617a44b511243675c174923be3be8d5b746bb1428b92bc931",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-16be161ed1e59fdb.json": "40f495a418cdda20a2d57f1b1b0b42b91b8abe3922a22df25e28ea38746282eb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-2a489e17dcaa1fd5.json": "a1c6699741c5286b95a5139aeb4005883d3a7a8be285f8ddcddfb456921c52d8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-336b30e7f6e31492.json": "907d6b2eaf5dffe7412dceda049d3c90b54aee98abcaf742cfdc7179ed341a4d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-3a2511e857d311e6.json": "a68242bffde797362b174d8efb6c65314da394647b3dc087cd0faa5ab06d7e0d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-571da703b7fbf9ca.json": "b45bd402bb703a0bfb25e68a17ccb50cc361a3d20bd8131be4fcf138834b1933",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-7cbd0b9e73a10bf3.json": "0f69ab152a30472e3cc22a9a576bb6fae95d58890ed9810e9232b9bbf5e9232b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-8ab1a1e26c6d064b.json": "fb69bfe6dac1620923c15d5bcdae52911cabb5724a70c005032e7344702cf57a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ac5e45010b0021e6.json": "9a84b3495f0214938cabcda603166e3b6fb6a5b60402fd4d2c040e987fde4005",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-bcc59986572af3c2.json": "ac1e318a487bf85ea66e96439307000aab213a822e35095daffc6b7d86a0f93e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-c56310fcb62a07ea.json": "745f106ef212ec785187e6120fcf535ffb1db0a5456e8cf1cb1dc59c4f4128bc",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ed25e2db2d0ee013.json": "bb4a129c0196e0d7413a64b33b73654aa76c646fa802341fbdf2612f73512849",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-f0d505faab988611.json": "97678f8632fcf20c2620802facf0c254a8ba27390a1b654039b14fd7c0055b04",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-0.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-1.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-2.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-17.json": "340bf81d1224d7c6e2bf535756144b832ede940d2ec5f85c031335c565f832ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-19.json": "597abe535a953e54bf469d851317bb7b3541dc87f388500410fe64231f38cdfd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-23.json": "a68d9e2ff437d0c116e67a4839bebd3ca93858d7fe857ced40e7026d7adc042e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-25.json": "7cb2bc6a7649bb0c49946aac80a71cef2f46d79fdeb3f72b8478898f59126090",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-27.json": "1154942bb714a055056acb9c059efaa62b1be320ad67e3de34c9afbebfd575e4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-29.json": "6312835188cb6f60235e4f25540201412ef20c6191e9f3f50ada41424ca60b53",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-31.json": "fd3422f47ae4804aa370704b6ef844a42131e33f9972714ff9ce84d53ff08d13",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-57.json": "5625c82c3e19c8f59bbde973fb01641db341212fa79fdd98e52a098f54a32fa0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-38.json": "ee71ff31b73ebd155ef8a53ace6db21a38c8137351e136ac17d9ce22434eb1d1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-62.json": "b83b530cbbe411e27ed3795b81329a193a0bbb2c8af728fc3cdf9f46d72a6afb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-63.json": "4b4b7ba146e7e2ff7c3e69758c598b33e4adcff79106c8e216edbf444ac95016",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-6-15.json": "67c8d6b196f46f3d1ff95e4f010e186f68a9471ffd96087db2a5f65c32023460",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-0.json": "984190862c1b8a85d79c781d4063c3abf710fbc09eaa35bab06c96e2a252cb30",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-1.json": "971d791d04f18315cf1fcb4de31e308c463af1c1b689f3c3a950e1a7b7dab1b8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-0.json": "264b4eda7d6267c66db2b78a57f76f9b76642d727a7b453fb929fb680976c24b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-1.json": "6c1e6fd2eab32183478c6619d269a2b185eb6ac4368f1be9f656e515cd647626",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-0.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-1.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-0.json": "c59f6d9388c25b9328235c138b5134e307a931f64b3b0be36e1f3b10e415bcd6",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-1.json": "98d1a55ae0e59a0100993c74f103ddf9b558fb4f11a1ef046979962d75051feb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-0.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-1.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-0.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-1.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-0.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-1.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-0.json": "25f2867ccdce8f85fdc2c18ed5fadddcc64fd28c5a936b2208768c66ce68013a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-1.json": "f314f34f1580b91bb0bd70e5de17ce6316da2f5d85d8797ac1cb5edb2b181d7b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-0.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-1.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-0.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-1.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-0.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-1.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-0.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-1.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-0.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-1.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-0.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-1.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-0.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-1.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "9a99996d2c14f64fc676ca8580b6d06ff3a276b0e57167551f22967d6b7eb659",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "8f505f8a7afb647a8466eef573ecd1c42109e78e2a4a652f1f12bf5335c2476a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 9005,
+      "calls": 24,
+      "completion": 8442,
+      "prompt": 27603,
+      "reply_file_bytes": 53318,
+      "request_file_bytes": 126058,
+      "usage_receipts": 24
+    }
+  },
+  "revision-interval": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 62601,
+        "calls": 153,
+        "completion": 17562,
+        "prompt": 164583,
+        "reply_file_bytes": 177167,
+        "request_file_bytes": 732104,
+        "usage_receipts": 153
+      },
+      "broad extraction": {
+        "cached_prompt": 18595,
+        "calls": 35,
+        "completion": 71608,
+        "prompt": 123971,
+        "reply_file_bytes": 333607,
+        "request_file_bytes": 519065,
+        "usage_receipts": 35
+      },
+      "catalogue assessment": {
+        "cached_prompt": 6845,
+        "calls": 60,
+        "completion": 181,
+        "prompt": 57427,
+        "reply_file_bytes": 38767,
+        "request_file_bytes": 223133,
+        "usage_receipts": 60
+      },
+      "catalogue proposal": {
+        "cached_prompt": 169,
+        "calls": 7,
+        "completion": 71,
+        "prompt": 13952,
+        "reply_file_bytes": 4818,
+        "request_file_bytes": 56565,
+        "usage_receipts": 7
+      },
+      "other": {
+        "cached_prompt": 29360,
+        "calls": 105,
+        "completion": 17721,
+        "prompt": 141203,
+        "reply_file_bytes": 123686,
+        "request_file_bytes": 571217,
+        "usage_receipts": 105
+      },
+      "proposal": {
+        "cached_prompt": 45205,
+        "calls": 127,
+        "completion": 22222,
+        "prompt": 125398,
+        "reply_file_bytes": 169244,
+        "request_file_bytes": 581760,
+        "usage_receipts": 127
+      },
+      "review": {
+        "cached_prompt": 30419,
+        "calls": 163,
+        "completion": 951,
+        "prompt": 116509,
+        "reply_file_bytes": 107432,
+        "request_file_bytes": 489411,
+        "usage_receipts": 163
+      },
+      "table assessment": {
+        "cached_prompt": 21670,
+        "calls": 47,
+        "completion": 17827,
+        "prompt": 45330,
+        "reply_file_bytes": 94791,
+        "request_file_bytes": 198382,
+        "usage_receipts": 47
+      }
+    },
+    "cap_histogram": {
+      "1024": 173,
+      "120": 86,
+      "1200": 3,
+      "160": 47,
+      "1600": 68,
+      "256": 12,
+      "280": 15,
+      "30000": 38,
+      "384": 30,
+      "420": 4,
+      "512": 80,
+      "64": 3,
+      "8": 125,
+      "900": 7,
+      "96": 6
+    },
+    "exact_repeated_request_bodies": 17,
+    "finish_reasons": {
+      "length": 12,
+      "stop": 685
+    },
+    "live": 697,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "9e8f254e2516ceaab8e35e6a5cff9f53eb3f87fcead5b2e26bfca5f3e6bf554a",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 879.57000192,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 697,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 214864,
+      "calls": 697,
+      "completion": 148143,
+      "prompt": 788373,
+      "reply_file_bytes": 1049512,
+      "request_file_bytes": 3371637,
+      "usage_receipts": 697
+    }
+  },
+  "revision-interval-prelude": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 2703,
+        "calls": 12,
+        "completion": 1952,
+        "prompt": 14617,
+        "reply_file_bytes": 16644,
+        "request_file_bytes": 63171,
+        "usage_receipts": 12
+      },
+      "proposal": {
+        "cached_prompt": 6302,
+        "calls": 12,
+        "completion": 6490,
+        "prompt": 12986,
+        "reply_file_bytes": 36687,
+        "request_file_bytes": 62887,
+        "usage_receipts": 12
+      }
+    },
+    "cap_histogram": {
+      "1024": 12,
+      "512": 12
+    },
+    "exact_repeated_request_bodies": 0,
+    "finish_reasons": {
+      "length": 2,
+      "stop": 22
+    },
+    "live": 24,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "9e8f254e2516ceaab8e35e6a5cff9f53eb3f87fcead5b2e26bfca5f3e6bf554a",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 55.09039043,
+      "http_failures": 0,
+      "mode": "checkpoint_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 24,
+      "source_copy_equal": true,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "starting_input_hashes": {
+        "OpenAMIP-Standard-Version-1-17-Revision-F.md": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-232a22eae7faedde.json": "285c7d06cbe9412359982a29cde49bfadddb98c0de2b341f60fe7b1e05f67fd8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4bb5c0bc801e37f8.json": "a71eebbd2d6e0235bccff1a473fb987900121986dbe8255a0bdfa6d19f91a2f4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-4f9279e22ae76436.json": "6afcd6e4e33a88decbc7bb0e830e262a6aec4a729833e5b5ae0abd7acbcd2ea2",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-558b46d82012eafd.json": "31a6b27c759f553c15e16329f41913e696a9499ed31cd7b0a68ceddaa82c09bf",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-6f3182141776c508.json": "fa1076d11bfe3382c62169b13634553842a00e30a8fa1f741e77e8a5aeca109d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-81dd9a8e806fc744.json": "900c74ca84ce549d9066535144200593fefed3f35b44a198f7932a95e2581446",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-99d07cbe33b48c16.json": "40c6274514e749a901caa0aaf02d152eccf49c5687e74e4777ece22ab73aa413",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ab9686d78faccaee.json": "b45792f0a385c0976886c099f68d22a9243e3a0da39fa60b28132824db0a97ca",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-bb33e549230ec0c6.json": "66270d5d9d2d8bc3546f2b925d66bca0ac6ff9cd9707f05cf10501681af73dc1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-d72412fc1df45e45.json": "a5c19d80a50c5eef5743bb258003738e1de7bf4bc3ffddd6ee95f9575f2f38bd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-ee4dec5db6010e41.json": "41467c9153aca72b8160e8cab113b2734b05111bde1146e918ba9730bd0ba29e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/assertion-f8b76ec4afb78156.json": "d0617c6bc12c9b5617a44b511243675c174923be3be8d5b746bb1428b92bc931",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-16be161ed1e59fdb.json": "40f495a418cdda20a2d57f1b1b0b42b91b8abe3922a22df25e28ea38746282eb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-2a489e17dcaa1fd5.json": "a1c6699741c5286b95a5139aeb4005883d3a7a8be285f8ddcddfb456921c52d8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-336b30e7f6e31492.json": "907d6b2eaf5dffe7412dceda049d3c90b54aee98abcaf742cfdc7179ed341a4d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-3a2511e857d311e6.json": "a68242bffde797362b174d8efb6c65314da394647b3dc087cd0faa5ab06d7e0d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-571da703b7fbf9ca.json": "b45bd402bb703a0bfb25e68a17ccb50cc361a3d20bd8131be4fcf138834b1933",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-7cbd0b9e73a10bf3.json": "0f69ab152a30472e3cc22a9a576bb6fae95d58890ed9810e9232b9bbf5e9232b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-8ab1a1e26c6d064b.json": "fb69bfe6dac1620923c15d5bcdae52911cabb5724a70c005032e7344702cf57a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ac5e45010b0021e6.json": "9a84b3495f0214938cabcda603166e3b6fb6a5b60402fd4d2c040e987fde4005",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-bcc59986572af3c2.json": "ac1e318a487bf85ea66e96439307000aab213a822e35095daffc6b7d86a0f93e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-c56310fcb62a07ea.json": "745f106ef212ec785187e6120fcf535ffb1db0a5456e8cf1cb1dc59c4f4128bc",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-ed25e2db2d0ee013.json": "bb4a129c0196e0d7413a64b33b73654aa76c646fa802341fbdf2612f73512849",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/relation-f0d505faab988611.json": "97678f8632fcf20c2620802facf0c254a8ba27390a1b654039b14fd7c0055b04",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-0.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-1.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/row-structure-2.json": "4f20699929ba043c2c9d4dd2814186648f9cc9a6fd20a087c61c5a962835da6e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-17.json": "340bf81d1224d7c6e2bf535756144b832ede940d2ec5f85c031335c565f832ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-19.json": "597abe535a953e54bf469d851317bb7b3541dc87f388500410fe64231f38cdfd",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-23.json": "a68d9e2ff437d0c116e67a4839bebd3ca93858d7fe857ced40e7026d7adc042e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-25.json": "7cb2bc6a7649bb0c49946aac80a71cef2f46d79fdeb3f72b8478898f59126090",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-27.json": "1154942bb714a055056acb9c059efaa62b1be320ad67e3de34c9afbebfd575e4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-29.json": "6312835188cb6f60235e4f25540201412ef20c6191e9f3f50ada41424ca60b53",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-31.json": "fd3422f47ae4804aa370704b6ef844a42131e33f9972714ff9ce84d53ff08d13",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-21-57.json": "5625c82c3e19c8f59bbde973fb01641db341212fa79fdd98e52a098f54a32fa0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-38.json": "ee71ff31b73ebd155ef8a53ace6db21a38c8137351e136ac17d9ce22434eb1d1",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-62.json": "b83b530cbbe411e27ed3795b81329a193a0bbb2c8af728fc3cdf9f46d72a6afb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-22-63.json": "4b4b7ba146e7e2ff7c3e69758c598b33e4adcff79106c8e216edbf444ac95016",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/semantic-6-15.json": "67c8d6b196f46f3d1ff95e4f010e186f68a9471ffd96087db2a5f65c32023460",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-0.json": "984190862c1b8a85d79c781d4063c3abf710fbc09eaa35bab06c96e2a252cb30",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-107874-1.json": "971d791d04f18315cf1fcb4de31e308c463af1c1b689f3c3a950e1a7b7dab1b8",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-0.json": "264b4eda7d6267c66db2b78a57f76f9b76642d727a7b453fb929fb680976c24b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-110268-1.json": "6c1e6fd2eab32183478c6619d269a2b185eb6ac4368f1be9f656e515cd647626",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-0.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-111124-1.json": "67cb843280bc81596d88393d6aedd5cc524f0be02fa231eabc782f9f161983ce",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-0.json": "c59f6d9388c25b9328235c138b5134e307a931f64b3b0be36e1f3b10e415bcd6",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-114005-1.json": "98d1a55ae0e59a0100993c74f103ddf9b558fb4f11a1ef046979962d75051feb",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-0.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-124624-1.json": "71020c9c5e771a505c756ceb857e062c1e67ad18572922afdc61e9c809d74f07",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-0.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-126821-1.json": "282bfd25e40757c52c62a98dd9ad8747f2b3af76629e7f14a39fdf3a6df8b81a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-0.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-151653-1.json": "e0353b6f609dfc7cb54a561f8172829e6e965fec2a5bfc2075496df30d5b792d",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-0.json": "25f2867ccdce8f85fdc2c18ed5fadddcc64fd28c5a936b2208768c66ce68013a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152053-1.json": "f314f34f1580b91bb0bd70e5de17ce6316da2f5d85d8797ac1cb5edb2b181d7b",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-0.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-152866-1.json": "8727747112387bd2a7dd7a497c6cb4a0a7bb36f9cadf9b5f56523a66e6602a41",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-0.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-153918-1.json": "8f2ccd1d1dbcb2717474f04eddf96577c7ab6024f1aae03321cf2de2dce5be47",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-0.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-154533-1.json": "1a40ed043d5c763be788aef446cd6eb53aaa94dde60e237aea44a79e84a18348",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-0.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-155808-1.json": "5c6ad79c8de379434c82c81654aaa3e3a0c8c82def4c35cc02526baee0b724a4",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-0.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-156743-1.json": "ba4977e8169dcbfb3846978b8ea391e022c34823712bcd835c517c1b0c76bba0",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-0.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-158500-1.json": "48ae378ab31651e3b0f5721e4155b6760a79bcca10e37f917e3bbf6e8c9e9b42",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-0.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.diagnostic-receipts/table-50400-1.json": "053a2a903eeaf7dc002ba6129bc2ea1f7956732b2d164d934d21980244b0515e",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.grounding.json": "9a99996d2c14f64fc676ca8580b6d06ff3a276b0e57167551f22967d6b7eb659",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.json": "8f505f8a7afb647a8466eef573ecd1c42109e78e2a4a652f1f12bf5335c2476a",
+        "OpenAMIP-Standard-Version-1-17-Revision-F_messages.v10.checkpoint.regions.json": "3936470fbc85c37c5d686800d9b0af31af7455e68be84a64054c1cea2a69802f"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 9005,
+      "calls": 24,
+      "completion": 8442,
+      "prompt": 27603,
+      "reply_file_bytes": 53331,
+      "request_file_bytes": 126058,
+      "usage_receipts": 24
+    }
+  },
+  "weigh-branch": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5956,
+        "calls": 24,
+        "completion": 2081,
+        "prompt": 19227,
+        "reply_file_bytes": 25306,
+        "request_file_bytes": 90052,
+        "usage_receipts": 24
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1728,
+        "prompt": 2631,
+        "reply_file_bytes": 9201,
+        "request_file_bytes": 13628,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4700,
+        "reply_file_bytes": 3830,
+        "request_file_bytes": 20872,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 1393,
+        "calls": 17,
+        "completion": 189,
+        "prompt": 11572,
+        "reply_file_bytes": 11580,
+        "request_file_bytes": 50744,
+        "usage_receipts": 17
+      },
+      "proposal": {
+        "cached_prompt": 13688,
+        "calls": 32,
+        "completion": 6313,
+        "prompt": 31561,
+        "reply_file_bytes": 47302,
+        "request_file_bytes": 144059,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2676,
+        "calls": 20,
+        "completion": 110,
+        "prompt": 8314,
+        "reply_file_bytes": 13218,
+        "request_file_bytes": 37570,
+        "usage_receipts": 20
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2694,
+        "reply_file_bytes": 1410,
+        "request_file_bytes": 11568,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 20,
+      "120": 13,
+      "160": 4,
+      "1600": 19,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 18
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 103
+    },
+    "live": 103,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 57.001783562,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 103,
+      "source_copy_equal": true,
+      "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5",
+      "starting_input_hashes": {
+        "weighbridge.md": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 24536,
+      "calls": 103,
+      "completion": 10457,
+      "prompt": 80699,
+      "reply_file_bytes": 111847,
+      "request_file_bytes": 368493,
+      "usage_receipts": 103
+    }
+  },
+  "weigh-control": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5956,
+        "calls": 24,
+        "completion": 2081,
+        "prompt": 19227,
+        "reply_file_bytes": 25294,
+        "request_file_bytes": 90052,
+        "usage_receipts": 24
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1728,
+        "prompt": 2631,
+        "reply_file_bytes": 9202,
+        "request_file_bytes": 13628,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4700,
+        "reply_file_bytes": 3833,
+        "request_file_bytes": 20872,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 1393,
+        "calls": 17,
+        "completion": 189,
+        "prompt": 11572,
+        "reply_file_bytes": 11558,
+        "request_file_bytes": 50744,
+        "usage_receipts": 17
+      },
+      "proposal": {
+        "cached_prompt": 13688,
+        "calls": 32,
+        "completion": 6313,
+        "prompt": 31561,
+        "reply_file_bytes": 47304,
+        "request_file_bytes": 144059,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2676,
+        "calls": 20,
+        "completion": 110,
+        "prompt": 8314,
+        "reply_file_bytes": 13164,
+        "request_file_bytes": 37570,
+        "usage_receipts": 20
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2694,
+        "reply_file_bytes": 1408,
+        "request_file_bytes": 11568,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 20,
+      "120": 13,
+      "160": 4,
+      "1600": 19,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 18
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 103
+    },
+    "live": 103,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 56.84808523,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 103,
+      "source_copy_equal": true,
+      "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5",
+      "starting_input_hashes": {
+        "weighbridge.md": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 24536,
+      "calls": 103,
+      "completion": 10457,
+      "prompt": 80699,
+      "reply_file_bytes": 111763,
+      "request_file_bytes": 368493,
+      "usage_receipts": 103
+    }
+  },
+  "weigh-final": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5956,
+        "calls": 24,
+        "completion": 2081,
+        "prompt": 19227,
+        "reply_file_bytes": 25295,
+        "request_file_bytes": 90052,
+        "usage_receipts": 24
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1728,
+        "prompt": 2631,
+        "reply_file_bytes": 9197,
+        "request_file_bytes": 13628,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4700,
+        "reply_file_bytes": 3838,
+        "request_file_bytes": 20872,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 1393,
+        "calls": 17,
+        "completion": 189,
+        "prompt": 11572,
+        "reply_file_bytes": 11572,
+        "request_file_bytes": 50744,
+        "usage_receipts": 17
+      },
+      "proposal": {
+        "cached_prompt": 13688,
+        "calls": 32,
+        "completion": 6313,
+        "prompt": 31561,
+        "reply_file_bytes": 47298,
+        "request_file_bytes": 144059,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2676,
+        "calls": 20,
+        "completion": 110,
+        "prompt": 8314,
+        "reply_file_bytes": 13161,
+        "request_file_bytes": 37570,
+        "usage_receipts": 20
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2694,
+        "reply_file_bytes": 1409,
+        "request_file_bytes": 11568,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 20,
+      "120": 13,
+      "160": 4,
+      "1600": 19,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 18
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 103
+    },
+    "live": 103,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "58cb11adadb4b4dbe4ebcd8f97df609415e20f2ec8e83197d6bafca070bb6089",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 59.589081188,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 103,
+      "source_copy_equal": true,
+      "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5",
+      "starting_input_hashes": {
+        "weighbridge.md": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 24536,
+      "calls": 103,
+      "completion": 10457,
+      "prompt": 80699,
+      "reply_file_bytes": 111770,
+      "request_file_bytes": 368493,
+      "usage_receipts": 103
+    }
+  },
+  "weigh-interval": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5956,
+        "calls": 24,
+        "completion": 2081,
+        "prompt": 19227,
+        "reply_file_bytes": 25283,
+        "request_file_bytes": 90052,
+        "usage_receipts": 24
+      },
+      "broad extraction": {
+        "cached_prompt": 181,
+        "calls": 2,
+        "completion": 1728,
+        "prompt": 2631,
+        "reply_file_bytes": 9201,
+        "request_file_bytes": 13628,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4700,
+        "reply_file_bytes": 3837,
+        "request_file_bytes": 20872,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 1393,
+        "calls": 17,
+        "completion": 189,
+        "prompt": 11572,
+        "reply_file_bytes": 11578,
+        "request_file_bytes": 50744,
+        "usage_receipts": 17
+      },
+      "proposal": {
+        "cached_prompt": 13688,
+        "calls": 32,
+        "completion": 6313,
+        "prompt": 31561,
+        "reply_file_bytes": 47297,
+        "request_file_bytes": 144059,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2676,
+        "calls": 20,
+        "completion": 110,
+        "prompt": 8314,
+        "reply_file_bytes": 13166,
+        "request_file_bytes": 37570,
+        "usage_receipts": 20
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2694,
+        "reply_file_bytes": 1408,
+        "request_file_bytes": 11568,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 20,
+      "120": 13,
+      "160": 4,
+      "1600": 19,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 18
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 103
+    },
+    "live": 103,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "9e8f254e2516ceaab8e35e6a5cff9f53eb3f87fcead5b2e26bfca5f3e6bf554a",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 56.287031855,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 103,
+      "source_copy_equal": true,
+      "source_sha256": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5",
+      "starting_input_hashes": {
+        "weighbridge.md": "38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 24536,
+      "calls": 103,
+      "completion": 10457,
+      "prompt": 80699,
+      "reply_file_bytes": 111770,
+      "request_file_bytes": 368493,
+      "usage_receipts": 103
+    }
+  },
+  "weigh-labelled-branch": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5511,
+        "calls": 23,
+        "completion": 1921,
+        "prompt": 18181,
+        "reply_file_bytes": 23890,
+        "request_file_bytes": 85317,
+        "usage_receipts": 23
+      },
+      "broad extraction": {
+        "cached_prompt": 3,
+        "calls": 2,
+        "completion": 1981,
+        "prompt": 2664,
+        "reply_file_bytes": 10420,
+        "request_file_bytes": 13780,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4717,
+        "reply_file_bytes": 3841,
+        "request_file_bytes": 20971,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 691,
+        "calls": 18,
+        "completion": 158,
+        "prompt": 12406,
+        "reply_file_bytes": 12147,
+        "request_file_bytes": 54699,
+        "usage_receipts": 18
+      },
+      "proposal": {
+        "cached_prompt": 12370,
+        "calls": 32,
+        "completion": 5430,
+        "prompt": 32085,
+        "reply_file_bytes": 43745,
+        "request_file_bytes": 146364,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2557,
+        "calls": 21,
+        "completion": 122,
+        "prompt": 10537,
+        "reply_file_bytes": 13872,
+        "request_file_bytes": 45756,
+        "usage_receipts": 21
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2676,
+        "reply_file_bytes": 1406,
+        "request_file_bytes": 11501,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 19,
+      "120": 14,
+      "1200": 1,
+      "160": 5,
+      "1600": 17,
+      "256": 1,
+      "280": 1,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 17
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 104
+    },
+    "live": 104,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "1988a127fa48d5c2612b1bf9c39cdaf33551c2786e8bfebb4f205ceb492c11e2",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 56.906743715,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 104,
+      "source_copy_equal": true,
+      "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c",
+      "starting_input_hashes": {
+        "weighbridge.md": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 21774,
+      "calls": 104,
+      "completion": 9648,
+      "prompt": 83266,
+      "reply_file_bytes": 109321,
+      "request_file_bytes": 378388,
+      "usage_receipts": 104
+    }
+  },
+  "weigh-labelled-control": {
+    "application_retries": null,
+    "by_stage": {
+      "assertion assessment": {
+        "cached_prompt": 5511,
+        "calls": 23,
+        "completion": 1921,
+        "prompt": 18181,
+        "reply_file_bytes": 23892,
+        "request_file_bytes": 85317,
+        "usage_receipts": 23
+      },
+      "broad extraction": {
+        "cached_prompt": 3,
+        "calls": 2,
+        "completion": 1981,
+        "prompt": 2664,
+        "reply_file_bytes": 10407,
+        "request_file_bytes": 13780,
+        "usage_receipts": 2
+      },
+      "catalogue assessment": {
+        "cached_prompt": 636,
+        "calls": 6,
+        "completion": 12,
+        "prompt": 4717,
+        "reply_file_bytes": 3837,
+        "request_file_bytes": 20971,
+        "usage_receipts": 6
+      },
+      "other": {
+        "cached_prompt": 691,
+        "calls": 18,
+        "completion": 158,
+        "prompt": 12406,
+        "reply_file_bytes": 12139,
+        "request_file_bytes": 54699,
+        "usage_receipts": 18
+      },
+      "proposal": {
+        "cached_prompt": 12370,
+        "calls": 32,
+        "completion": 5430,
+        "prompt": 32085,
+        "reply_file_bytes": 43763,
+        "request_file_bytes": 146364,
+        "usage_receipts": 32
+      },
+      "review": {
+        "cached_prompt": 2557,
+        "calls": 21,
+        "completion": 122,
+        "prompt": 10537,
+        "reply_file_bytes": 13876,
+        "request_file_bytes": 45756,
+        "usage_receipts": 21
+      },
+      "table assessment": {
+        "cached_prompt": 6,
+        "calls": 2,
+        "completion": 24,
+        "prompt": 2676,
+        "reply_file_bytes": 1406,
+        "request_file_bytes": 11501,
+        "usage_receipts": 2
+      }
+    },
+    "cap_histogram": {
+      "1024": 19,
+      "120": 14,
+      "1200": 1,
+      "160": 5,
+      "1600": 17,
+      "256": 1,
+      "280": 1,
+      "30000": 2,
+      "384": 1,
+      "512": 26,
+      "8": 17
+    },
+    "exact_repeated_request_bodies": 1,
+    "finish_reasons": {
+      "stop": 104
+    },
+    "live": 104,
+    "monetary_cost": null,
+    "recorder": {
+      "binary_sha256": "f7b891d08efe66f1e21016f48fb52089b4645afec00e71511b50bcbea70b42b7",
+      "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+      "child_exit": 0,
+      "elapsed_seconds": 56.639519533,
+      "http_failures": 0,
+      "mode": "fresh_native",
+      "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "requests": 104,
+      "source_copy_equal": true,
+      "source_sha256": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c",
+      "starting_input_hashes": {
+        "weighbridge.md": "b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c"
+      }
+    },
+    "replayed": 0,
+    "totals": {
+      "cached_prompt": 21774,
+      "calls": 104,
+      "completion": 9648,
+      "prompt": 83266,
+      "reply_file_bytes": 109320,
+      "request_file_bytes": 378388,
+      "usage_receipts": 104
+    }
+  }
+}

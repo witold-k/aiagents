@@ -1,0 +1,292 @@
+# owner | branch (- for ordinary) | binding (# is zero-based, * is a family) | source cell or passage start | literal anchor (* for entire occurrence) | independently expected facets
+A|-|#0|67628|*|binding=present;type=integer;unit=seconds
+A|-|#0|67516|0 means never|zero=no periodic status
+B|-|#0|67924|float Rx LO frequency, MHz|binding=present;type=decimal;unit=MHz
+B|-|#1|67924|float Tx LO frequency, MHz|binding=present;type=decimal;unit=MHz
+B|-|rx*|68623|rx2=|binding=present
+B|-|rx*|68623|float Rx2 LO frequency MHz|type=decimal;unit=MHz
+B|-|tx*|68623|tx2=|binding=present
+B|-|rx*|68016|There is no maximum number of receivers specified|upper_index=unbounded
+B|-|tx*|68016|There is no maximum number of transmitters specified|upper_index=unbounded
+B|-|rx*|68016|rx2, rx3, rx4|lower_index=2
+B|-|tx*|68016|tx2, tx3, tx4|lower_index=2
+C|-|#0|69307|measured on headers and pilots|binding=present;measurement=header and pilot CNR
+C|-|#1|69307|measured on data|binding=present;measurement=data CNR
+C|-|#0|69307|float CNR (SNR) in dB, measured on headers|type=decimal;unit=dB
+C|-|#1|69307|float CNR (SNR) in dB, measured on data|type=decimal;unit=dB
+C|-|#2|69307|float time in seconds|binding=present;type=decimal;unit=seconds
+C|-|#3|69307|received carrier lock state|binding=present
+C|-|#3|69307|0 means invalid|meaning.0=invalid
+C|-|#3|69307|1 means not locked|meaning.1=not locked
+C|-|#3|69307|7 means fully locked|meaning.7=fully locked
+C|-|#4|69307|float composite power, dBm|binding=present;type=decimal;unit=dBm
+E|-|#0|70179|float max power|binding=present;type=decimal
+E|-|#0|69923|in dBm|unit=dBm
+F|-|time|70707|float time (GPS seconds)|binding=present;type=decimal;unit=GPS seconds
+F|-|time|70707|(Optional)|presence=optional
+G|-|time|71500|float time (GPS seconds)|binding=present;type=decimal;unit=GPS seconds
+G|-|cacheStartBeam|72054|cacheStartBeam=1|binding=present;fixed=1
+H|-|#0|72503|float frequency|binding=present;type=decimal
+H|-|#0|72372|Hunt frequency in MHz|unit=MHz
+H|-|#1|72503|float bandwidth|binding=present;type=decimal
+H|-|#1|72552|Bandwidth in MHz|unit=MHz
+H|-|#1|72552|1 Hz resolution|resolution=1 Hz
+H|-|rof|73327|rof=|binding=present
+H|-|rof|72907|1.05, 1.1, 1.15, 1.20, 1.25, 1.30, or 1.35|choices=1.05,1.1,1.15,1.20,1.25,1.30,1.35
+H|-|carrierType|73543|carrierType=|binding=present
+H|-|carrierType|73543|service, signaling|choices=service,signaling
+H|-|rxDevice|73829|rxDevice=|binding=present
+H|-|rxDevice|73596|it is assumed to be ‘1’|default=1
+H|-|specInv|74133|specInv=|binding=present
+H|-|specInv|74133|1 = spectrally inverted|meaning.1=inverted
+H|-|specInv|74133|0 = no spectral inversion|meaning.0=normal
+I|identification|#0|74442|string: modem manufacturer|binding=present;type=text
+I|identification|#1|74442|string: modem model|binding=present;type=text
+I|solicitation|@|74705|without any parameters|payload=empty;response=i
+I|-|modemSerialNo|75173|modemSerialNo=|binding=present
+I|-|modemSwRev|75248|modemSwRev=|binding=present
+I|-|vendor:*|75371|vendor specific keys|binding=present;family=vendor extension
+K|-|#0|76060|float max skew|binding=present;type=decimal
+K|-|#1|76060|float min skew|binding=present;type=decimal
+K|-|#1|75851|Minimum skew defaults to zero if absent|default=0
+L|-|#0|77021|RX Lock State|binding=present
+L|-|#0|77021|1 (locked)|meaning.1=locked
+L|-|#0|77021|0 (unlocked)|meaning.0=unlocked
+L|-|#1|77021|TX Enable|binding=present
+L|-|#1|77021|1 (Tx on)|meaning.1=Tx on
+L|-|#1|77021|0 (Tx off)|meaning.0=Tx off
+L|-|networkStatus|77021|networkStatus={online, offline}|binding=present;choices=online,offline
+L|-|faultStatus|77021|faultStatus={fault, ready}|binding=present;choices=fault,ready
+M|-|txMuteState|77768|txMuteState=|binding=present
+M|-|txMuteState|77768|1 (muted)|meaning.1=muted
+M|-|txMuteState|77768|0 (unmuted)|meaning.0=unmuted
+M|-|muteTime|77768|float GPS seconds|binding=present;type=decimal;unit=GPS seconds
+M|-|muteTime|77199|executed immediately|omission=execute immediately
+N|-|#0|78859|int antenna number|binding=present;type=integer;presence=optional
+N|-|#0|78507|[0 - n]|range=0..connected antenna count
+N|-|antennaTestMode|79198|antennaTestMode=|binding=present
+N|-|antennaTestMode|79198|reserved, stop, park,stow|choices=reserved,stop,park,stow
+0|-|#0|79482|TLE string (139 characters)|binding=present;length=139
+0|-|#0|80153|TLE string (164 characters)|alternate_length=164
+P|-|#0|80444|char Rx Polarization|binding=present
+P|-|#0|80704|L, R, V, or Hchar Tx|choices=L,R,V,H
+P|-|#1|80704|char Tx Polarization:L, R, V, or H|binding=present;choices=L,R,V,H
+P|-|rx*|80704|rx2=|binding=present
+P|-|tx*|80704|tx2=|binding=present
+P|-|@|80483|minimum of 2 parameters for primary Rx and Tx|minimum=2
+R|-|regulatoryRegime|82578|regulatoryRegime=|binding=present
+R|-|regulatoryRegime|82279|not considered to be an exhaustive list|open_enum=true
+R|-|reportingInterval|82826|reportingInterval=|binding=present
+R|-|reportingInterval|82862|Interval (in seconds)|unit=seconds
+R|-|reportingInterval|82862|respond only once|omission=single response
+R|-|offset*|83195|offset1=offset2=offset3=offset4=offset5=|binding=present;lower_index=1;upper_index=5
+S|-|#0|83864|float longitude (degrees)|binding=present;type=decimal;unit=degrees
+S|-|#1|83864|float latitude variance (degrees)|binding=present;type=decimal;unit=degrees
+S|-|#2|83864|float polarization skew (degrees)|binding=present;type=decimal;unit=degrees
+S|-|name|84122|name=|binding=present
+S|-|name|84047|String defining the name|type=text
+T|-|#0|84497|float Tx frequency, MHz|binding=present;type=decimal;unit=MHz
+T|-|#1|84497|float Tx bandwidth, MHz|binding=present;type=decimal;unit=MHz
+T|-|txDevice|84811|txDevice=|binding=present
+T|-|txDevice|84576|it is assumed to be ‘1’|default=1
+V|announcement|#0|85180|char command|binding=present;type=character
+V|announcement|#1|85180|int parameters supported|binding=present;type=integer
+V|announcement|supportedKey*|85747|all values will be 1|binding=present;fixed=1
+V|end|end|86153|end=1|binding=present;fixed=1
+W|-|#0|86707|int repeat interval, seconds|binding=present;unit=seconds
+W|-|#0|86842|unless the antenna is known to support it|condition=fractional interval requires receiver support
+W|-|time|87452|time=|binding=present
+W|-|time|87383|Time in seconds since the GPS epoch|unit=GPS seconds
+W|-|utcOffset|87595|utcOffset=|binding=present
+W|-|utcOffset|87475|in seconds|unit=seconds
+W|-|leapNotify|87735|leapNotify=|binding=present
+W|-|leapNotify|87976|noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync|choices=noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync
+W|-|clockStratum|88627|clockStratum=|binding=present
+W|-|clockStratum|88343|Acceptable range is 1-16|range=1..16
+X|-|#0|89176|string|binding=present;type=text
+Y|-|vendor:*|89222|Vendor specific commands|binding=present;family=vendor extension
+Y|-|extCmd|90643|extCmd=|binding=present
+Y|-|extCmd|90643|getConfigB,getConfigP,getExtAntStatus,getExtTransceiverStatus|choices=getConfigB,getConfigP,getExtAntStatus,getExtTransceiverStatus
+Y|-|extCmdRepeatInterval|90643|extCmdRepeatInterval=|binding=present
+Y|-|extCmdRepeatInterval|89222|it is assumed to be ‘0’|default=0
+Y|-|restartReason|91124|restartReason=|binding=present
+Y|-|restartReason|91124|mdoemReboot|printed_spelling=mdoemReboot
+Y|-|maxOutageDuration|91124|maxOutageDuration=|binding=present
+a|-|#0|91670|int repeat interval, seconds|binding=present;type=integer;unit=seconds
+a|-|#0|91541|0 means|zero=no periodic lock status
+c|-|#0|92166|float1 -AZ|binding=present;type=decimal;excursion=negative azimuth
+c|-|#1|92166|float2 +EL|binding=present;type=decimal;excursion=positive elevation
+c|-|#2|92166|float3 +AZ|binding=present;type=decimal;excursion=positive azimuth
+c|-|#3|92166|float4 -EL|binding=present;type=decimal;excursion=negative elevation
+c|-|@|91792|times (UTC or GPS epochal)|quantity=first four are times
+c|-|#4|92166|int reporting rate in Hertz|binding=present;type=integer;unit=Hz
+c|-|#4|92332|message is disabled|omission=disable periodic reporting
+g|-|#0|107198|binary Antenna Functional|binding=present;choices=0,1
+g|-|#1|109430|binary Modem May Transmit|binding=present;choices=0,1
+g|-|#2|109430|int Search Count 0(Always set to 0)|binding=present;type=integer;fixed=0
+g|-|#3|109430|binary Tx Disabled|binding=present;choices=0,1
+g|-|#4|109430|int antenna_status 0 to 65535|binding=present;type=integer;range=0..65535
+g|-|#5|109430|int RF_chains|binding=present;type=integer
+g|-|#6|109430|int active_RF_chain_index|binding=present;type=integer
+g|-|blockTime|109430|int sec|binding=present;type=integer;unit=seconds
+g|-|statusCode|109430|statusCode=|binding=present
+i|identification|#0|110183|string: manufacturer|binding=present;type=text
+i|identification|#1|110183|string: model|binding=present;type=text
+i|solicitation|@|110432|without any parameters|payload=empty;response=I
+i|-|rfTermType|110742|rfTermType=|binding=present
+i|-|antennaSerialNo|110984|antennaSerialNo=|binding=present
+i|-|antennaSwRev|111065|antennaSwRev=|binding=present
+i|-|vendor:*|111212|Vendor specific key|binding=present;family=vendor extension
+q|-|esdMax|113912|float dBW/bandUnits|binding=present;type=decimal;unit=dBW/bandUnits
+q|-|gt|113912|float dB/K|binding=present;type=decimal;unit=dB/K
+q|-|eirp|113912|float dBW>|binding=present;type=decimal;unit=dBW
+q|-|bandUnits|113912|int kHz|binding=present;type=integer;unit=kHz
+q|-|bandUnits|111843|assumed to be 1Mhz|default=1 MHz
+q|-|skewAngle|113912|skewAngle=|binding=present
+q|-|transceiverTemperature|113912|transceiverTemperature=|binding=present
+q|-|transceiverPower|114311|transceiverPower=|binding=present
+q|-|transceiverPower|114342|in dB|unit=dB
+q|-|antennaAz|114488|float degrees|binding=present;type=decimal;unit=degrees
+q|-|antennaEl|114653|float degrees|binding=present;type=decimal;unit=degrees
+r|-|#0|114755|int frequency MHz|binding=present;type=integer;unit=MHz
+r|-|#1|114802|string Reference Used By|binding=present
+r|-|#1|114838|Rx (R), Tx (T)|meaning.R=receive~Rx;meaning.T=transmit~Tx
+r|-|#1|114926|both (B)|meaning.B=both
+s|-|#0|117246|binary Antenna Functional|binding=present;choices=0,1
+s|-|#1|117246|Binary Modem May Transmit|binding=present;choices=0,1
+s|-|#2|117246|Int Search Count|binding=present;type=integer
+s|-|#3|117246|binary Tx Disabled|binding=present;choices=0,1
+s|-|#4|117246|int antenna_status 0 to 65535|binding=present;type=integer;range=0..65535
+s|-|#5|117246|int RF_chain|binding=present;type=integer
+s|-|#6|118073|int active_RF_chain_index|binding=present;type=integer
+s|-|#6|118239|[0 - n]|range=0..connected antenna count
+s|-|blockTime|118476|int sec|binding=present;type=integer;unit=seconds
+s|-|blockTime|118503|accompany status message 18|condition=impending blockage status
+s|-|statusCode|118744|int 0 to 65535|binding=present;type=integer;range=0..65535
+s|-|statusCode|118974|individual key-value pair|repetition=one per additional status
+v|announcement|#0|119509|char command|binding=present;type=character
+v|announcement|#1|119509|int parameters supported|binding=present;type=integer
+v|announcement|supportedKey*|119958|all values will be 1|binding=present;fixed=1
+v|end|end|120458|end=1|binding=present;fixed=1
+w|-|#0|121243|binary Location Valid|binding=present;choices=0,1
+w|-|#1|121243|float latitude (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#2|121243|float longitude (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#3|121243|float time (GPS seconds)|binding=present;type=decimal;unit=GPS seconds
+w|-|#3|121807|time parameter should be set to 0|unknown_value=0
+w|-|#3|121807|mandatory if Doppler compensation is to be applied|condition=required for Doppler compensation
+w|-|#4|121243|float altitude (meters)|binding=present;type=decimal;unit=meters
+w|-|#4|122602|it is set to zero|unknown_value=0
+w|-|#5|121243|float heading referenced to true north (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#6|121243|float GPS computed speed (m/s)|binding=present;type=decimal;unit=m/s
+w|-|#7|121243|float pitch angle (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#8|121243|float roll angle (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#9|121243|float yaw angle (degrees)|binding=present;type=decimal;unit=degrees
+w|-|#10|122712|float skew angle (degrees)|binding=present;type=decimal;unit=degrees
+w|-|clockStratum|123224|clockStratum=|binding=present
+w|-|clockStratum|122845|Acceptable range is 1-16|range=1..16
+w|-|utcOffset|123224|utcOffset=|binding=present
+w|-|utcOffset|122845|in seconds|unit=seconds
+w|-|leapNotify|123428|leapNotify=|binding=present
+w|-|leapNotify|123428|noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync|choices=noLeapSecond,lastMinOfDay61Sec,lastMinOfDay59Sec,notInSync
+y|-|replyTo|124636|replyTo=|binding=present
+y|-|replyTo|124636|getConfigB, getConfigP, getExtAntStatus, getExtTransceiverStatus|choices=getConfigB,getConfigP,getExtAntStatus,getExtTransceiverStatus
+y|-|replyTo|125780|getConfigA|conflicting_choice=getConfigA
+y|getConfigB|@|126180|Response format with minimum set of parameters|minimum_template=Rx and Tx LO/start/stop
+y|getConfigB|rx*Band*LO|124768|float LO frequency MHz|binding=present;type=decimal;unit=MHz
+y|getConfigB|rx*Band*Start|124768|Band Start frequency MHz|binding=present;unit=MHz
+y|getConfigB|rx*Band*Stop|124768|Band Stop frequency Mhz|binding=present;unit=MHz
+y|getConfigB|rx*Band*Inv|124768|binary, Spectral Inversion flag|binding=present;choices=0,1
+y|getConfigB|rx*Band*Active|126048|rx(N)Band(M)Active|binding=present
+y|getConfigB|rx*Band*Active|126048|1 = band is active|meaning.1=in use
+y|getConfigB|rx*Band*Active|126048|0 = band is inactive|meaning.0=inactive
+y|getConfigB|tx*Band*LO|126180|tx1Band1LO=|binding=present
+y|getConfigB|tx*Band*Start|126180|tx1Band1Start=|binding=present
+y|getConfigB|tx*Band*Stop|126180|tx1Band1Stop=|binding=present
+y|getConfigP|@|126667|will respond with a string indicating the supported polarization settings|response=report supported Tx and Rx polarizations
+y|getConfigP|rx*PolOpts|127158|rx1PolOpts=|binding=present
+y|getConfigP|tx*PolOpts|127158|tx1PolOpts=|binding=present
+y|getConfigP|rx*PolActive|127849|rx1PolActive=|binding=present
+y|getConfigP|tx*PolActive|127849|tx1PolActive=|binding=present
+y|getConfigP|@|126667|Rx and Tx must be opposite polarities|meaning.X=cross polarization only
+y|getConfigP|@|126667|Rx and Tx must be the same polarity|meaning.C=co-polarization only
+y|getConfigP|@|126667|mutually exclusive|constraint=X excludes C
+y|getConfigP|@|127982|For Example|example=worked exchange
+y|getExtAntStatus|@|128270|‘Y extCmd=getExtAntStatus’|response=may report vendor status
+y|getExtTransceiverStatus|@|128270|extCmd=getExtTransceiverStatus|response=may report vendor status
+y|extended status|vendor:*|128624|metrics are left to the antenna vendor|binding=present;family=vendor-selected metrics
+y|extended status|@|128624|the modem is not expected to act|receiver=logging
+y|getExtAntStatus|@|128942|For Example|example=worked exchange
+shared|-|@|65070|no mandatory parameters may be omitted from the beginning or the middle|sender=retain required positional prefix
+shared|-|@|65070|optional unnamed parameters or key-value parameters may be omitted|omission=optional unnamed and keyed parameters
+shared|-|@|65643|distinguish parameters from each other by their sequence|order=unnamed fields positional
+shared|-|@|65643|may be selectively excluded|omission.keyed=selective
+shared|TCP|@|133612|A single packet may contain a fragment of a message, a complete message, or multiple messages|framing=stream
+shared|UDP|@|134300|any given message must be fully contained within one packet|framing=whole messages
+shared|serial|@|135286|beyond the scope|status=out of scope
+F|-|@|136790|within 10 milliseconds|response_deadline=10 ms
+W|-|@|138108|immediately responds|response=w immediately
+w|-|#1|138496|-90.0 to 90.0|range=-90..90
+w|-|#2|138496|-360.0 to 360.0|range=-360..360
+shared|-|@|150389|to the end of an existing message type|evolution=append parameters
+y|extended status|@|155599|proposes names and descriptions|dictionary=suggested metrics
+shared|-|@|64185|ASCII characters|encoding=ASCII
+shared|-|@|64185|space-separated variable-length fields|separator=space
+shared|-|@|64185|**&lt;lf&gt;** character or by the **&lt;cr&gt;&lt;lf&gt;** sequence|terminators=LF,CRLF
+shared|-|@|64497|a comment that begins with a #|comment_prefix=#
+shared|-|@|66350|*|comment_minimum=1
+shared|-|@|65070|mandatory and optional legacy parameters are not named|legacy=unnamed
+shared|-|@|65070|more recently defined parameters are in keyvalue pair format|newer=keyed
+shared|-|@|66139|lower camel case|key_style=lower camel case
+shared|-|@|67029|*|string_exclusions=equals,hash,space,newline
+shared|-|@|150470|ignore any unexpected message type|receive_unknown=ignore
+shared|-|@|150470|ignore any unexpected parameters at the end|receive_extra=ignore trailing
+shared|-|@|150470|must operate successfully if it receives a message with too few parameters|receive_short=tolerate
+shared|-|@|151232|meanings of parameters never change|evolution.meaning=stable
+shared|extension|@|152049|followed by a colon|selector_form=vendor:type
+shared|TCP|@|132557|sets its keep-alive timers to infinity|disconnect=disable keepalive
+shared|TCP|@|133332|obliged to accept more than one TCP connection|concurrency=multiple permitted
+C|UDP|@|134727|UDP stream for the "C" message|transport=optional secondary UDP stream
+shared|startup|@|136502|The timers are all set to infinite|timers=disabled
+L|-|@|137867|restarts its keepalive timer|on_send=restart timer
+w|-|#2|138777|receiver must be able to handle the full -360 to 360|receiver_range=-360..360
+K|-|@|140215|this parameter may be ignored|exception=radially symmetric beam
+G|-|cacheStartBeam|72088|value is always ‘1’|fixed=1
+H|-|rof|72907|represented as a float|type=decimal
+H|-|rof|72907|assumed to be 1.2|default=1.2
+H|-|carrierType|73349|assumed to be ‘service’|default=service
+P|-|rx*|80821|No upper limit on the number of Rx and Tx polarizations is defined|upper_index=unbounded
+P|-|tx*|80821|No upper limit on the number of Rx and Tx polarizations is defined|upper_index=unbounded
+P|-|@|80821|should match the number of Rx and Tx configured in ‘B’|dependency=match B device counts
+G|-|@|71377|Optional key-value format parameters|presence.keyed=optional
+M|-|txMuteState|77749|1(minimum)|presence=required
+M|-|txMuteState|77768|1 (muted)or0 (unmuted)|choices=0,1
+M|-|muteTime|77199|Time, in seconds since the GPS epoch|unit=GPS seconds
+M|-|muteTime|77768|(optional)|presence=optional
+N|-|#0|78507|or not present|omission=infer single antenna
+I|-|@|74510|without being solicited|on_connection=spontaneous identification
+i|-|@|110239|without being solicited|on_connection=spontaneous identification
+i|-|rfTermType|110771|Range 1 to 32767|range=1..32767
+W|-|leapNotify|87764|No leap second upcoming|meaning.noLeapSecond=no upcoming leap second
+W|-|leapNotify|87854|Last minute of day will have 61 seconds|meaning.lastMinOfDay61Sec=61-second final minute~Last minute of day will have 61 seconds (represented in UTC as 23:59:60)
+W|-|leapNotify|88082|Last minute of day will have 59 seconds|meaning.lastMinOfDay59Sec=59-second final minute~Last minute of day will have 59 seconds (UTC goes from 23:59:58 to 00:00:00)
+W|-|leapNotify|88205|notinSync|conflicting_spelling=notinSync
+w|-|leapNotify|123545|Last minute of day will have 61 seconds|meaning.lastMinOfDay61Sec=61-second final minute~Last minute of day will have 61 seconds (represented in UTC as 23:59:60)
+w|-|leapNotify|123655|Last minute of day will have 59 seconds|meaning.lastMinOfDay59Sec=59-second final minute~Last minute of day will have 59 seconds (UTC goes from 23:59:58 to 00:00:00)
+w|-|leapNotify|123769|conversion to UTC is not possible|meaning.notInSync=cannot convert to UTC~Not in sync, indicates receiver did not get leap second info yet, conversion to UTC is not possible
+Y|-|restartReason|90788|modemReboot|competing_spelling=modemReboot
+Y|-|maxOutageDuration|90788|specified in seconds|unit=seconds
+V|solicitation|@|119715|after receiving an empty V command|payload=empty
+v|solicitation|@|85404|empty v|payload=empty
+F|-|@|70688|0(minimum)|minimum=0
+G|-|@|70822|0(minimum)|minimum=0
+N|-|@|78113|0(minimum)|minimum=0
+y|getConfigP|@|127982|For Example|count_status=no minimum established by example
+y|getExtAntStatus|@|128270|antenna may respond|presence=optional
+y|getExtTransceiverStatus|@|128270|antenna may respond|presence=optional
+g|-|statusCode|109430|statusCode=&lt;int 0 to 65535&gt;|range=0..65535;type=integer
+g|-|#3|107290|If omitted, this parameter is assumed to be 0|default=0
+q|-|skewAngle|113912|skewAngle=&lt;float degrees>|type=decimal;unit=degrees
+q|-|transceiverTemperature|113912|transceiverTemperature=&lt;float degrees>|type=decimal;unit=degrees
+G|-|@|70794|Check the satellite|operative=true
+shared|-|@|65070|most parameters, and the ability to use the parameters, is optional|common_presence=subject to individual declaration
+shared|-|@|65070|any unsupported parameter may result in an unsupported result|unsupported=basic operation should function

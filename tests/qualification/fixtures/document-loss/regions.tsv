@@ -1,0 +1,22 @@
+# original range | review disposition outside independent property witnesses | basis
+0..47560|excluded cover|Embedded cover image
+47560..50171|excluded publisher information|Title, publication details and contacts
+50171..52085|historical only|Revision history is evidence of change rather than a current declaration
+52085..53360|navigation|Contents and page numbers
+53360..63002|scope and administrative prose|Purpose, disclaimer, certification and audience are distinct from the wire grammar
+63002..63844|context requiring interpretation|General protocol scope
+63844..64164|navigation|Chapter introduction and section list
+64164..67318|ungraded normative text|Syntax, malformed grammar and compatibility rules
+67318..91327|ungraded declaration material|Modem direction, parameters, notes, conditions and exceptions
+91327..91343|displaced reservation|Range printed immediately before a different sender heading
+91343..92566|ungraded declaration material|Antenna direction, parameters and conditions
+92566..106422|unexamined diagram|Embedded scan geometry illustration
+106422..129540|ungraded declaration material|Antenna definitions, broken continuations, branch choices, examples and reserved rows
+129540..132140|status registry|Separate status-code dictionary
+132140..135506|ungraded transport text|TCP, UDP and serial clauses
+135506..142400|ungraded behavior text|State, timing and inter-message relationships
+142400..149977|illustration and surrounding prose|Examples can corroborate an earlier definition
+149977..154558|ungraded compatibility text|Versioning, tolerance and vendor extensions
+154558..156554|ungraded response policy and examples|Vendor discretion, logging and response declarations
+156554..164965|advisory dictionary|Suggested entries with example data types
+164965..165101|excluded publisher information|Footer and contact details

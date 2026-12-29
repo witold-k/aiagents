@@ -36,6 +36,7 @@ const NAMED_FIELD_PROPOSAL: &str = r#"Extract only the supplied exact case-sensi
 const FIELD_CITATION_REPAIR: &str = r#"The proposed field cites an unavailable excerpt. Identify the original numbered excerpts in this exact request that establish its binding and all proposed qualifications. Return only {"evidence":[1]} with the actual excerpt numbers. Return null if any qualification lacks an original witness. Do not change any field property."#;
 const NAMED_FIELD_JSON_REPAIR: &str = "Reissue the field as one valid JSON object, or null when source evidence is insufficient. Use the original evidence numbers, value domain, unit, optionality and omission rules. Follow the same field schema.";
 const NAMED_FIELD_AUDIT: &str = r#"Independently verify the proposed single named field. Check that the exact key is on the wire and belongs to this outgoing message, its type, complete value domain, units of the actual value, optionality, and effective value when omitted. Reject any missing condition, default or qualifier. Ignore similarly named examples and other messages. Return exactly {"entailed":true} or {"entailed":false}."#;
+const OPTIONAL_CONSTANT_AUDIT: &str = r#"Check the proposed optional constant against the original declaration and the exact local key witnesses. Confirm the optional group applies to this key and that when supplied its wire value always equals the proposed literal. Separately check what is stated for omission. A value required when supplied does not become an omitted operand's default. A description of the command's effect does not establish a default wire value. Reject the proposal if another value, required presence, an omission default or a conditional policy applies. Reply exactly {"entailed":true} or {"entailed":false}."#;
 const BOUND_FIELD_VALUE: &str = r#"The exact on-wire name and equals separator are already bound to the marked original cell. Extract only that field's outgoing value properties. Use integer, decimal, text or enumeration, with all exact enumeration values or an empty array, the documented unit or null, whether this particular key is optional, the omission default or null and original excerpt numbers. A later optional marker need not apply to a preceding mandatory key. A default is not an enumeration. Check the original count, grouping and alternatives. Return null if a material property, conditional presence or alternative cannot be represented."#;
 const BOUND_FIELD_GRAMMAR: &str = r#"
 root ::= ws ("null" | "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"values\"" ws ":" ws "[" ws (scalar (ws "," ws scalar)*)? ws "]" ws "," ws "\"unit\"" ws ":" ws (string | "null") ws "," ws "\"optional\"" ws ":" ws boolean ws "," ws "\"default\"" ws ":" ws (scalar | "null") ws "," ws "\"evidence\"" ws ":" ws "[" ws number (ws "," ws number)* ws "]" ws "}") ws
@@ -52,6 +53,7 @@ pub(super) enum NamedFieldStrategy {
     Focused,
     BoundValue,
     SourceText,
+    SourceConstant,
 }
 
 pub(super) struct NamedFieldTask {
@@ -133,6 +135,8 @@ pub(super) struct AuthorityRow {
     reviewed_catalogue_cell: bool,
     row_context: String,
     column: usize,
+    #[serde(skip)]
+    pub(super) continued_catalogue_context: Option<String>,
 }
 
 impl AuthorityRow {
@@ -2877,7 +2881,7 @@ impl<'a> Offer<'a> {
                             physical.grid_row < row.grid_row
                                 && row.grid_row < physical.grid_row + selected.rowspan
                         })
-                        .take(3)
+                        .take(13)
                         .map(|row| row.source.quote)
                         .collect::<Vec<_>>();
                     (selected.grid_column, continuation)
@@ -2924,7 +2928,7 @@ impl<'a> Offer<'a> {
                 });
                 if !continuation.is_empty() {
                     row_context["source_rows_covered_by_selected_cell"] =
-                        serde_json::json!(continuation);
+                        serde_json::json!(continuation.iter().take(3).collect::<Vec<_>>());
                 }
                 let caption = message_wire::table_caption(self.source, table.span.start);
                 if let Some(span) = &caption {
@@ -2939,6 +2943,15 @@ impl<'a> Offer<'a> {
                     && (self.names.contains(cell.text.trim())
                         || self.fragment_contexts.contains_key(anchor))
                     && caption.is_some();
+                let continued_catalogue_context = (self.catalogue_proof.contains(anchor)
+                    && self.names.contains(cell.text.trim())
+                    && (4..=12).contains(&continuation.len()))
+                .then(|| {
+                    let mut full = row_context.clone();
+                    full["source_rows_covered_by_selected_cell"] = serde_json::json!(continuation);
+                    crate::utils::stringutils::compact_embedded_data_uris(&full.to_string())
+                })
+                .filter(|context| context.len() <= 9_000);
                 // For an authority contradiction require an exact catalogue
                 // witness before presenting the narrower context for adjudication.
                 if !reviewed_catalogue_cell
@@ -2980,6 +2993,7 @@ impl<'a> Offer<'a> {
                             table_context,
                             row_context,
                             column,
+                            continued_catalogue_context,
                         },
                     )
                 })
@@ -2989,7 +3003,7 @@ impl<'a> Offer<'a> {
 
     /// Reopen only an unresolved declaration. Conflicting authority and
     /// rejected anchors require their original contradiction review.
-    pub(super) fn counted_declaration(
+    pub(super) fn unresolved_declaration(
         &self,
         prior: &Review,
         rows: &BTreeMap<String, AuthorityRow>,
@@ -3007,10 +3021,12 @@ impl<'a> Offer<'a> {
                     .finding,
                 Finding::Unknown { .. }
             )
-            || prior
-                .records
-                .values()
-                .any(|r| r.finding.supported_fact().is_some())
+            || prior.records.values().any(|r| {
+                r.finding.supported_fact().is_some_and(|fact| {
+                    !matches!(fact, Fact::Subject { entity, direction }
+                        if entity == self.entity && direction == &self.direction)
+                })
+            })
         {
             return None;
         }
@@ -3874,6 +3890,36 @@ impl<'a> Offer<'a> {
         ))
     }
 
+    pub(super) fn optional_constant_context(
+        &self,
+        key: &str,
+        selected: &BTreeSet<String>,
+        context: &str,
+    ) -> Option<(String, String)> {
+        let proposal = self.optional_constant_field(key, selected)?;
+        let ordered = self.ordered();
+        let witnesses: Vec<_> = proposal
+            .evidence
+            .iter()
+            .map(|number| {
+                let span = ordered[number - 1].1;
+                serde_json::json!({"number":number,"original":&self.source[span.clone()]})
+            })
+            .collect();
+        let context = format!(
+            "{context}\nOptional-group and supplied-value witnesses: {}",
+            serde_json::json!(witnesses)
+        );
+        let fingerprint = extraction_fingerprint(
+            &context,
+            &[
+                OPTIONAL_CONSTANT_AUDIT,
+                &serde_json::json!(proposal).to_string(),
+            ],
+        );
+        Some((context, fingerprint))
+    }
+
     /// The binding and the value type occur in different cells. A type word
     /// adjacent to the field's label is evidence for a candidate, while the
     /// independent field audit still checks for constraints in all owned rows.
@@ -4232,12 +4278,23 @@ impl<'a> Offer<'a> {
         }
         field.normalize_closed_domain();
         let review_input = format!("{context}\nProposed field: {}", serde_json::json!(field));
-        let answer = blank_as_empty(llm.run_semantic_text_step(
-            NAMED_FIELD_AUDIT,
-            &review_input,
-            llm.max_tokens().min(120),
-            true,
-        ))?;
+        let answer = if task.strategy == NamedFieldStrategy::SourceConstant {
+            blank_as_empty(llm.evidence_review(|| {
+                llm.run_text_grammar_step(
+                    OPTIONAL_CONSTANT_AUDIT,
+                    &review_input,
+                    llm.max_tokens().min(120),
+                    message_framing::REVIEW_JSON,
+                )
+            }))?
+        } else {
+            blank_as_empty(llm.run_semantic_text_step(
+                NAMED_FIELD_AUDIT,
+                &review_input,
+                llm.max_tokens().min(120),
+                true,
+            ))?
+        };
         match serde_json::from_str::<Entailment>(&strip_code_fences(&answer)) {
             Ok(Entailment { entailed: true }) => {}
             Ok(Entailment { entailed: false }) => {

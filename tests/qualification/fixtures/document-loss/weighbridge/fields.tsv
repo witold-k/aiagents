@@ -1,0 +1,8 @@
+POLL|-|mode|712|*|binding=present;choices=load,service
+READ|-|kind|1511|*|binding=present;choices=load,service
+READ|load|gross|1564|must report gross mass in kilograms|presence=required;unit=kilograms
+READ|load|gross|1664|gross=decimal|binding=present;type=decimal
+READ|load|gross|1705|147.5|worked_example=147.5
+READ|service|@|1794|may report service observations|presence=optional
+READ|service|@|1794|technician chooses the keys|key_policy=technician-defined
+CHECK|-|offset|2180|*|binding=present;type=integer;range=-4..7

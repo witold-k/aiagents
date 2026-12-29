@@ -1,0 +1,534 @@
+{
+  "atoms": 1178,
+  "history_order": [
+    "D8-integrated-offline",
+    "D8-integrated-saved-ir",
+    "D8-offline",
+    "D8-original",
+    "D8-saved-ir",
+    "D8-saved-master",
+    "D9-offline",
+    "D9-original",
+    "D9-saved-ir",
+    "D9-saved-master",
+    "field",
+    "field-integrated-replay",
+    "fresh-gpu-base",
+    "fresh-gpu-candidate",
+    "fresh-gpu-numeric-control",
+    "fresh-gpu-numeric-review",
+    "fresh-gpu-position",
+    "native",
+    "native-integrated-replay",
+    "revision-branch",
+    "revision-control",
+    "revision-final",
+    "revision-interval"
+  ],
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "whole_atom_stage_counts": {
+    "D8-integrated-offline": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D8-integrated-saved-ir": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D8-offline": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D8-original": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D8-saved-ir": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D8-saved-master": {
+      "graph encloses whole atom": {
+        "atoms": 827,
+        "unique_bytes": 87584
+      }
+    },
+    "D9-offline": {
+      "graph encloses whole atom": {
+        "atoms": 834,
+        "unique_bytes": 88981
+      }
+    },
+    "D9-original": {
+      "graph encloses whole atom": {
+        "atoms": 834,
+        "unique_bytes": 88981
+      }
+    },
+    "D9-saved-ir": {
+      "graph encloses whole atom": {
+        "atoms": 834,
+        "unique_bytes": 88981
+      }
+    },
+    "D9-saved-master": {
+      "graph encloses whole atom": {
+        "atoms": 834,
+        "unique_bytes": 88981
+      }
+    },
+    "field": {
+      "assertion assessment": {
+        "atoms": 247,
+        "unique_bytes": 16470
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 107,
+        "unique_bytes": 20429
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 805,
+        "unique_bytes": 78248
+      },
+      "other": {
+        "atoms": 262,
+        "unique_bytes": 28252
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 243,
+        "unique_bytes": 48381
+      }
+    },
+    "field-integrated-replay": {
+      "assertion assessment": {
+        "atoms": 247,
+        "unique_bytes": 16470
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 107,
+        "unique_bytes": 20429
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 805,
+        "unique_bytes": 78248
+      },
+      "other": {
+        "atoms": 262,
+        "unique_bytes": 28252
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 243,
+        "unique_bytes": 48381
+      }
+    },
+    "fresh-gpu-base": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    },
+    "fresh-gpu-candidate": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    },
+    "fresh-gpu-numeric-control": {
+      "assertion assessment": {
+        "atoms": 274,
+        "unique_bytes": 23534
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 129,
+        "unique_bytes": 19696
+      },
+      "catalogue proposal": {
+        "atoms": 25,
+        "unique_bytes": 760
+      },
+      "graph encloses whole atom": {
+        "atoms": 809,
+        "unique_bytes": 80808
+      },
+      "other": {
+        "atoms": 249,
+        "unique_bytes": 28776
+      },
+      "proposal": {
+        "atoms": 267,
+        "unique_bytes": 30942
+      },
+      "review": {
+        "atoms": 244,
+        "unique_bytes": 44736
+      }
+    },
+    "fresh-gpu-numeric-review": {
+      "assertion assessment": {
+        "atoms": 274,
+        "unique_bytes": 23534
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 129,
+        "unique_bytes": 19696
+      },
+      "catalogue proposal": {
+        "atoms": 25,
+        "unique_bytes": 760
+      },
+      "graph encloses whole atom": {
+        "atoms": 809,
+        "unique_bytes": 80808
+      },
+      "other": {
+        "atoms": 246,
+        "unique_bytes": 26191
+      },
+      "proposal": {
+        "atoms": 267,
+        "unique_bytes": 30942
+      },
+      "review": {
+        "atoms": 234,
+        "unique_bytes": 44221
+      }
+    },
+    "fresh-gpu-position": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    },
+    "native": {
+      "assertion assessment": {
+        "atoms": 274,
+        "unique_bytes": 23534
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 129,
+        "unique_bytes": 19696
+      },
+      "catalogue proposal": {
+        "atoms": 25,
+        "unique_bytes": 760
+      },
+      "graph encloses whole atom": {
+        "atoms": 809,
+        "unique_bytes": 80808
+      },
+      "other": {
+        "atoms": 249,
+        "unique_bytes": 28776
+      },
+      "proposal": {
+        "atoms": 267,
+        "unique_bytes": 30942
+      },
+      "review": {
+        "atoms": 244,
+        "unique_bytes": 44736
+      }
+    },
+    "native-integrated-replay": {
+      "assertion assessment": {
+        "atoms": 274,
+        "unique_bytes": 23534
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 129,
+        "unique_bytes": 19696
+      },
+      "catalogue proposal": {
+        "atoms": 25,
+        "unique_bytes": 760
+      },
+      "graph encloses whole atom": {
+        "atoms": 809,
+        "unique_bytes": 80808
+      },
+      "other": {
+        "atoms": 249,
+        "unique_bytes": 28776
+      },
+      "proposal": {
+        "atoms": 267,
+        "unique_bytes": 30942
+      },
+      "review": {
+        "atoms": 244,
+        "unique_bytes": 44736
+      }
+    },
+    "revision-branch": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 274,
+        "unique_bytes": 33734
+      },
+      "proposal": {
+        "atoms": 284,
+        "unique_bytes": 36312
+      },
+      "review": {
+        "atoms": 253,
+        "unique_bytes": 50038
+      }
+    },
+    "revision-control": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    },
+    "revision-final": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    },
+    "revision-interval": {
+      "assertion assessment": {
+        "atoms": 278,
+        "unique_bytes": 22907
+      },
+      "broad extraction": {
+        "atoms": 657,
+        "unique_bytes": 44874
+      },
+      "catalogue assessment": {
+        "atoms": 116,
+        "unique_bytes": 22246
+      },
+      "catalogue proposal": {
+        "atoms": 64,
+        "unique_bytes": 3895
+      },
+      "graph encloses whole atom": {
+        "atoms": 810,
+        "unique_bytes": 81583
+      },
+      "other": {
+        "atoms": 267,
+        "unique_bytes": 31914
+      },
+      "proposal": {
+        "atoms": 276,
+        "unique_bytes": 34390
+      },
+      "review": {
+        "atoms": 245,
+        "unique_bytes": 48116
+      }
+    }
+  }
+}

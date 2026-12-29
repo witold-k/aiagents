@@ -1,0 +1,35 @@
+# Original UTF-8 bytes | selector | occurrence form | disposition
+68756..68828|B|table|joined tokens
+73904..73923|H|table|complete
+74003..74061|H|table|joined tokens
+75285..75335|I|table|complete
+75719..75751|I|table|complete
+81388..81409|P|table|joined tokens
+83472..83516|R|table|joined tokens
+86242..86243|V|table|complete
+86324..86329|V|table|complete
+86337..86354|V|table|complete
+86462..86469|V|table|complete
+89650..89686|Y|table|joined tokens
+109373..109402|g|table|complete
+111600..111634|i|table|complete
+114913..114919|r|quoted table text|complete
+120539..120547|v|table|joined tokens
+120589..120601|v|table|joined tokens
+120672..120679|v|table|complete
+126227..126324|y|table|placeholder
+126385..126404|Y|table|complete
+126414..126622|y|table|joined tokens
+128002..128021|Y|table|complete
+128031..128172|y|table|joined tokens
+128962..128986|Y|table|complete
+128996..129072|y|table|joined tokens
+149535..149847|y|unfenced paragraph|complete
+152673..152690|Yoyodyne:NID|extension example|complete
+152726..152740|iDirect:stow|extension example|complete
+154771..154795|Y|inline exchange|complete
+154811..154879|y|inline exchange|placeholder
+154898..154930|Y|inline exchange|complete
+154946..155022|y|inline exchange|placeholder
+155885..156345|y|fenced continuation|wrapped
+156418..156548|y|fenced continuation|wrapped

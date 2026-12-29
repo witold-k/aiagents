@@ -1,0 +1,4 @@
+TRIM|#2|type|unestablished|684..745|Product-specific representation has no explicit logical type.
+VALUE|#2|type|unestablished|1627..1680|The status has no printed logical type.
+NOTE|offset|binding|inapplicable|1740..1762|The explanatory example is not an authoritative key declaration.
+MODE|depth|unconditional presence|inapplicable|995..1091|The key depends on a mode selector and a fitted probe.

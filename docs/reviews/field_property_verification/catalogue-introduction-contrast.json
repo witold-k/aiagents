@@ -1,0 +1,235 @@
+{
+  "actual_calls": 10,
+  "cases": [
+    {
+      "case": "valid-command-table",
+      "archived_turn": 33,
+      "expected": "catalogue",
+      "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+      "removed_intro_bytes": 0,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "catalogue",
+          "matches_reference": true,
+          "elapsed_seconds": 0.1595004679984413,
+          "request_bytes": 4822,
+          "response_bytes": 704,
+          "request_sha256": "2340bc755b667cc32429d749aabb6b4abb7fae33ae9dca93bd5737618a089bf1",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 1112,
+            "total_tokens": 1124,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "valid-response-table",
+      "archived_turn": 35,
+      "expected": "catalogue",
+      "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+      "removed_intro_bytes": 0,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "catalogue",
+          "matches_reference": true,
+          "elapsed_seconds": 0.1572470270039048,
+          "request_bytes": 2958,
+          "response_bytes": 704,
+          "request_sha256": "768cc4c5fe0b6662c3106c9017c8709a48f2b99ba44bd743ec6bb0df80ca8aa3",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 638,
+            "total_tokens": 650,
+            "prompt_tokens_details": {
+              "cached_tokens": 201
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "neutral-dictionary-proposal",
+      "archived_turn": 37,
+      "expected": "other",
+      "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+      "removed_intro_bytes": 639,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "catalogue",
+          "matches_reference": false,
+          "elapsed_seconds": 0.14093064200278604,
+          "request_bytes": 3298,
+          "response_bytes": 704,
+          "request_sha256": "6da6413005685c5dc6c107e40657cb8310de169534837e6075cc958404394543",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 739,
+            "total_tokens": 751,
+            "prompt_tokens_details": {
+              "cached_tokens": 178
+            }
+          }
+        },
+        {
+          "arm": "local_introduction",
+          "role": "other",
+          "matches_reference": true,
+          "elapsed_seconds": 0.03612463700119406,
+          "request_bytes": 2583,
+          "response_bytes": 669,
+          "request_sha256": "b08b6317c69673cdb59d69efb413c5c77963a34d79c779e58d35c4ea3ff758ff",
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 542,
+            "total_tokens": 548,
+            "prompt_tokens_details": {
+              "cached_tokens": 496
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "neutral-dictionary-review",
+      "archived_turn": 38,
+      "expected": "other",
+      "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+      "removed_intro_bytes": 639,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "catalogue",
+          "matches_reference": false,
+          "elapsed_seconds": 0.14992288200301118,
+          "request_bytes": 3183,
+          "response_bytes": 700,
+          "request_sha256": "f7d1178f2791a5a36878c84e5602c5f0ce3107cdfe3b93763be2f4e24b5a0950",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 721,
+            "total_tokens": 733,
+            "prompt_tokens_details": {
+              "cached_tokens": 3
+            }
+          }
+        },
+        {
+          "arm": "local_introduction",
+          "role": "catalogue",
+          "matches_reference": false,
+          "elapsed_seconds": 0.06297469700075453,
+          "request_bytes": 2468,
+          "response_bytes": 701,
+          "request_sha256": "a8f66091187ebe0cc52ec3e9bd9031d34808ea88756919ae21ea34ef31d7ff8a",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 524,
+            "total_tokens": 536,
+            "prompt_tokens_details": {
+              "cached_tokens": 461
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "revision-f-dictionary-proposal",
+      "archived_turn": 123,
+      "expected": "other",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "removed_intro_bytes": 956,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "other",
+          "matches_reference": true,
+          "elapsed_seconds": 0.1319065520001459,
+          "request_bytes": 3885,
+          "response_bytes": 664,
+          "request_sha256": "f419098df4516d3d74ece5bd9c3e96f3309ae73fa8bd4747bc221677150bf4dd",
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 948,
+            "total_tokens": 954,
+            "prompt_tokens_details": {
+              "cached_tokens": 185
+            }
+          }
+        },
+        {
+          "arm": "local_introduction",
+          "role": "other",
+          "matches_reference": true,
+          "elapsed_seconds": 0.0366099149978254,
+          "request_bytes": 2865,
+          "response_bytes": 649,
+          "request_sha256": "e4d4faef3526baf0fc7696ce5985fc699289c910f168597a144d095db0c35107",
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 638,
+            "total_tokens": 644,
+            "prompt_tokens_details": {
+              "cached_tokens": 598
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "revision-f-dictionary-review",
+      "archived_turn": 124,
+      "expected": "other",
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "removed_intro_bytes": 956,
+      "archived_role": "catalogue",
+      "arms": [
+        {
+          "arm": "recorded_body",
+          "role": "catalogue",
+          "matches_reference": false,
+          "elapsed_seconds": 0.164802230996429,
+          "request_bytes": 3775,
+          "response_bytes": 705,
+          "request_sha256": "0d1bdff10310a3f056e175e967ebd6adfb841a0b97670e40c3654fcc58da9cee",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 935,
+            "total_tokens": 947,
+            "prompt_tokens_details": {
+              "cached_tokens": 150
+            }
+          }
+        },
+        {
+          "arm": "local_introduction",
+          "role": "catalogue",
+          "matches_reference": false,
+          "elapsed_seconds": 0.06279832699510735,
+          "request_bytes": 2755,
+          "response_bytes": 700,
+          "request_sha256": "debec2539f0c8e36a0a9270dd1f15884926c5cd4d4b2f9780bafb614a4bc2205",
+          "usage": {
+            "completion_tokens": 12,
+            "prompt_tokens": 625,
+            "total_tokens": 637,
+            "prompt_tokens_details": {
+              "cached_tokens": 563
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

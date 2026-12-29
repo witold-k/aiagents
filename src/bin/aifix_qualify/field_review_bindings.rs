@@ -181,6 +181,24 @@ pub(super) fn qualify(
         let id = format!("{SUBJECT}:{}", text(&field["id"])?);
         changed["message_semantics"][&id] = record;
         if position == 3 {
+            let consequence = json!("evidence:121975:122584");
+            let mut extended = changed.clone();
+            extended["message_semantics"][&id]["evidence"]
+                .as_array_mut()
+                .ok_or("Missing original proposal citations")?
+                .push(consequence.clone());
+            cases.push((
+                "extended-citations".into(),
+                extended,
+                "Extended positional citations have no affirmative review",
+            ));
+            let mut isolated = changed.clone();
+            isolated["message_semantics"][&id]["evidence"] = json!([consequence]);
+            cases.push((
+                "consequence-only".into(),
+                isolated,
+                "Revised positional citations lack a unit witness",
+            ));
             let mut dependency = changed.clone();
             dependency["message_semantics"][&id]["requires"]
                 .as_array_mut()
@@ -220,6 +238,7 @@ pub(super) fn qualify(
         "Invalid positional review",
     ));
     let mut rejected = Vec::new();
+    let mut changed_citations = Vec::new();
     for (label, changed, reason) in cases {
         write(&original_ir, &changed)?;
         let dest = out.join(format!("{label}-publication"));
@@ -244,7 +263,12 @@ pub(super) fn qualify(
                 && !generated.exists(),
             &format!("{label}: both public readers must reject the claim before publishing"),
         )?;
-        rejected.push(json!({"case":label,"publication_exit":publication,"generation_exit":generation,"diagnostic":reason}));
+        let result = json!({"case":label,"publication_exit":publication,"generation_exit":generation,"diagnostic":reason});
+        if matches!(label.as_str(), "extended-citations" | "consequence-only") {
+            changed_citations.push(result);
+        } else {
+            rejected.push(result);
+        }
     }
     check(
         original_files == inventory(master)?,
@@ -253,7 +277,7 @@ pub(super) fn qualify(
     write(
         &out.join("results.json"),
         &json!({"source_sha256":SOURCE,"manifest_sha256":sha(&master.join("manifest.json"))?,
-        "original_exchanges":exchanges,"accepted_location_valid":true,"ordinary_generation_exit":0,"rejections":rejected,"component_omission_exit":component_exit,"original_master_files":original_files.len()}),
+        "original_exchanges":exchanges,"accepted_location_valid":true,"ordinary_generation_exit":0,"rejections":rejected,"changed_citations":changed_citations,"component_omission_exit":component_exit,"original_master_files":original_files.len()}),
     )
 }
 

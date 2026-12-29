@@ -1,0 +1,182 @@
+{
+  "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+  "recording": {
+    "binary_sha256": "ad368102e6e83b20d589f092b49e41d1c161cae9ce4c238398d5f6240e097ef5",
+    "cache_identity": "Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1",
+    "child_exit": 0,
+    "elapsed_seconds": 41.165363335,
+    "http_failures": 0,
+    "mode": "fresh_native",
+    "model": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "requests": 87,
+    "source_copy_equal": true,
+    "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+    "starting_input_hashes": {
+      "field-directory.md": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1"
+    }
+  },
+  "expected_and_observed": [
+    {
+      "source": {
+        "direction": "console to counter",
+        "physical_rows": [
+          427,
+          517
+        ],
+        "role": "declaration",
+        "span": [
+          435,
+          439
+        ],
+        "token": "READ"
+      },
+      "published": [
+        {
+          "owner": "entity:435",
+          "names": [
+            "READ"
+          ],
+          "operative": {
+            "outgoing": true,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    },
+    {
+      "source": {
+        "direction": "console to counter",
+        "physical_rows": [
+          518,
+          620
+        ],
+        "role": "declaration",
+        "span": [
+          526,
+          531
+        ],
+        "token": "STATE"
+      },
+      "published": [
+        {
+          "owner": "entity:526",
+          "names": [
+            "STATE"
+          ],
+          "operative": {
+            "outgoing": true,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    },
+    {
+      "source": {
+        "direction": "console to counter",
+        "physical_rows": [
+          621,
+          679
+        ],
+        "role": "reserved",
+        "span": [
+          629,
+          634
+        ],
+        "token": "SPARE"
+      },
+      "published": [
+        {
+          "owner": "entity:629",
+          "names": [
+            "SPARE"
+          ],
+          "operative": {
+            "outgoing": false,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    },
+    {
+      "source": {
+        "direction": "counter to console",
+        "physical_rows": null,
+        "role": "payload dictionary field",
+        "span": [
+          965,
+          970
+        ],
+        "token": "STATE"
+      },
+      "published": [
+        {
+          "owner": "entity:965",
+          "names": [
+            "STATE"
+          ],
+          "operative": {
+            "outgoing": true,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    },
+    {
+      "source": {
+        "direction": "counter to console",
+        "physical_rows": null,
+        "role": "payload dictionary field",
+        "span": [
+          1067,
+          1072
+        ],
+        "token": "ALARM"
+      },
+      "published": [
+        {
+          "owner": "entity:1067",
+          "names": [
+            "ALARM"
+          ],
+          "operative": {
+            "outgoing": true,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    },
+    {
+      "source": {
+        "direction": "counter to console",
+        "physical_rows": [
+          1453,
+          1574
+        ],
+        "role": "declaration",
+        "span": [
+          1461,
+          1467
+        ],
+        "token": "REPORT"
+      },
+      "published": [
+        {
+          "owner": "entity:1461",
+          "names": [
+            "REPORT"
+          ],
+          "operative": {
+            "outgoing": true,
+            "response": false
+          },
+          "verified_scopes": []
+        }
+      ]
+    }
+  ]
+}

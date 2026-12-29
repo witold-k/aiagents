@@ -1,0 +1,12 @@
+{
+  "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+  "declaration_tables": [[277, "console to counter"], [1302, "counter to console"]],
+  "branch_keys": [],
+  "disputed": [],
+  "other_occurrences": [
+    [965, 970, "STATE", "payload dictionary field", "counter to console"],
+    [1067, 1072, "ALARM", "payload dictionary field", "counter to console"]
+  ],
+  "dictionary_tables": [],
+  "sections": [[0, "title"], [30, "console messages"], [690, "field directory"], [1161, "counter messages"]]
+}

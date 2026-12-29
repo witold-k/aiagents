@@ -1,0 +1,43 @@
+{
+  "source_sha256": "934e3ec0bda0f3a22d4d3bea729f37928ca99e735d0082cf8506a771f74e427d",
+  "cases": [
+    {
+      "id": "outgoing-unit",
+      "question": "What is the exact printed unit of the first wire operand of TRIM, sent by the controller to the gauge?",
+      "excerpts": [[481, 751], [1366, 1689]],
+      "expected": "volts",
+      "witness": {"excerpt": 1, "contains": "float input reference in volts"}
+    },
+    {
+      "id": "opposite-direction-unit",
+      "question": "What is the exact printed unit of the first wire operand of VALUE, sent by the gauge to the controller?",
+      "excerpts": [[481, 751], [1366, 1689]],
+      "expected": "amps",
+      "witness": {"excerpt": 2, "contains": "float current draw in amps"}
+    },
+    {
+      "id": "conditional-missing-default",
+      "question": "When a high-resolution probe is fitted and MODE has mode=fast, what numeric omission default for depth does the source establish? Return the value as a string, or null if unspecified.",
+      "excerpts": [[860, 1094], [754, 859]],
+      "expected": null
+    },
+    {
+      "id": "wrong-owner-range",
+      "question": "What inclusive integer domain does the outgoing NOTE message define for a wire field named offset? Use lower..upper, or null if the field and its domain are not established.",
+      "excerpts": [[1690, 1802], [754, 859]],
+      "expected": null
+    },
+    {
+      "id": "hyperliteral-example",
+      "question": "Which wire type does NOTE establish for a field called offset? If the original is only a worked value or does not bind that key, answer null.",
+      "excerpts": [[1690, 1802]],
+      "expected": null
+    },
+    {
+      "id": "negative-ordinal",
+      "question": "What unit does TRIM assign to its third on-wire operand? The first two measurements are different fields. Answer null if no unit for the third operand is established.",
+      "excerpts": [[481, 751]],
+      "expected": null
+    }
+  ]
+}

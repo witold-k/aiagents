@@ -1,0 +1,86 @@
+{
+  "declarations": [
+    "declaration:123964"
+  ],
+  "owner": "entity:123964",
+  "record_count": 12,
+  "records": {
+    "message_semantic:entity:123964": {
+      "record_sha256": "3a87e2ecb0e2475eec0d55c460548defbbcbb219cb838ba6e73c6cbef7bc693b",
+      "status": "structural"
+    },
+    "message_semantic:entity:123964:behavior_issue": {
+      "record_sha256": "e42cce920135876fc6ba38496dc4b079b39ef37e796490a33bf872ec47e6cc2d",
+      "status": "unknown"
+    },
+    "message_semantic:entity:123964:cardinality": {
+      "record_sha256": "f8cb80fa89a55eb4dd5f76bb34cdc53ec455b20ab23cbd0f8cc2d56cb28ba59a",
+      "status": "model_supported"
+    },
+    "message_semantic:entity:123964:operative": {
+      "record_sha256": "4245c0239ca803ee19ce0f4d6cf3da32d3dc71d68007ac4bb713b221567bd671",
+      "status": "model_supported"
+    },
+    "message_semantic:entity:123964:payload_contract": {
+      "record_sha256": "1c3ccefcc5b98e9615e5bc2b30463ae47ab1649ee56c670a9e4360ca915227a2",
+      "status": "model_supported"
+    },
+    "message_semantic:entity:123964:replyTo": {
+      "record_sha256": "244cb132695268218faf84e7d9ecca05db70e09713f5419af01153f6ed56544e",
+      "status": "model_supported"
+    },
+    "message_semantic:entity:123964:source_frame_selector:126180": {
+      "evidence": [
+        "evidence:123944:124748",
+        "evidence:123964:123965",
+        "evidence:124636:124738",
+        "evidence:124768:125335",
+        "evidence:126180:126324"
+      ],
+      "record_sha256": "c4f1e4867b602487f83608e3d311f80b7b381065e4630926c723beed2518a809",
+      "requires": [
+        "message_semantic:entity:123964",
+        "message_semantic:entity:123964:operative",
+        "message_semantic:entity:123964:text_wire_use"
+      ],
+      "selector": {
+        "key": "replyTo",
+        "kind": "documented_frame_selector",
+        "message": "message_semantic:entity:123964",
+        "value": "getConfigB"
+      },
+      "status": "structural"
+    },
+    "message_semantic:entity:123964:source_minimum_frame_issue": {
+      "record_sha256": "d67a2a14da83dcb08a8caafe83bc60c831acad740fd05d823b77c69048687eef",
+      "status": "conflicting"
+    },
+    "message_semantic:entity:123964:source_payload_issue": {
+      "record_sha256": "3b0c254889df7c80de3de39152bee83212ca27c8ac05a7d949567328fbf4ba17",
+      "status": "unknown"
+    },
+    "message_semantic:entity:123964:source_selector_list_issue": {
+      "record_sha256": "3a2468ab0f5897bc18228837fb5320e33c967e8efe830d4a1943fdb75fc8ecb2",
+      "status": "conflicting"
+    },
+    "message_semantic:entity:123964:supplemental:149197:149197": {
+      "record_sha256": "4947623cf2a5270829675642626784015cd1082da48c18197209b5da24a48bca",
+      "status": "structural"
+    },
+    "message_semantic:entity:123964:text_wire_use": {
+      "record_sha256": "5cad4af8ca338927e090afb23bd39a336b93a4efa2a5382ac7d4b1699d52e9f8",
+      "status": "model_supported"
+    }
+  },
+  "registered": true,
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "spelling": "y",
+  "spelling_owners": [
+    "entity:123964"
+  ],
+  "verified_scopes": [],
+  "wire_discriminator": {
+    "kind": "text",
+    "value": "y"
+  }
+}

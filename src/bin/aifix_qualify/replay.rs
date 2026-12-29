@@ -395,11 +395,14 @@ pub fn execute(args: &[String]) -> Result<()> {
     }
 }
 
-/// Capture ordinary fresh extraction through the same provider used for
-/// receipt comparisons. An empty lookup means every answer is native.
+/// Capture ordinary extraction through the same provider used for receipt
+/// comparisons. An empty lookup means every server answer is newly inferred.
 pub(super) fn record_extraction(args: &[String]) -> Result<()> {
-    let [tool, source, output, port, model, cache_model] = args else {
-        return Err("Usage: record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL".into());
+    let [tool, source, output, port, model, cache_model, options @ ..] = args else {
+        return Err(
+            "Usage: record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL [--resume-run RUN]"
+                .into(),
+        );
     };
     let tool = Path::new(tool).canonicalize()?;
     let source = Path::new(source).canonicalize()?;
@@ -407,6 +410,22 @@ pub(super) fn record_extraction(args: &[String]) -> Result<()> {
     if port == 0 {
         return Err("Expected a nonzero model server port".into());
     }
+    let previous = match options {
+        [] => None,
+        [flag, run] if flag == "--resume-run" => {
+            let run = Path::new(run).canonicalize()?;
+            let pin = read(&run.join("results.json"))?;
+            if pin["model"] != model.as_str()
+                || pin["cache_identity"] != cache_model.as_str()
+                || pin["source_sha256"] != sha(&source)?
+                || source.parent() != Some(run.join("document").as_path())
+            {
+                return Err("Source, model or cache identity differs from the recorded run".into());
+            }
+            Some(run)
+        }
+        _ => return Err("Expected optional --resume-run RUN".into()),
+    };
     let output = output_directory(Path::new(output))?;
     fs::create_dir(output.join("receipts"))?;
     let state = Arc::new(Mutex::new(Comparison {
@@ -433,7 +452,26 @@ pub(super) fn record_extraction(args: &[String]) -> Result<()> {
         })?
     };
     let document_dir = output.join("document");
-    copy_input(&source, &document_dir, false, false)?;
+    copy_input(
+        &source,
+        &document_dir,
+        previous.is_some(),
+        previous.is_some(),
+    )?;
+    let starting_inputs = inventory(&document_dir)?;
+    if let Some(run) = &previous {
+        for item in fs::read_dir(run)? {
+            let item = item?;
+            if item.file_type()?.is_file()
+                && item
+                    .file_name()
+                    .to_str()
+                    .is_some_and(|name| name == "audit.json" || name.starts_with("audit.json."))
+            {
+                fs::copy(item.path(), output.join(item.file_name()))?;
+            }
+        }
+    }
     let document = document_dir.join(source.file_name().ok_or("Missing source name")?);
     let config_dir = output.join("config");
     fs::create_dir(&config_dir)?;
@@ -473,7 +511,8 @@ pub(super) fn record_extraction(args: &[String]) -> Result<()> {
         &output.join("results.json"),
         &json!({
             "binary_sha256":sha(&tool)?, "source_sha256":sha(&source)?, "source_copy_equal":sha(&source)? == sha(&document)?,
-            "mode":"fresh_native", "model":model, "cache_identity":cache_model, "requests":calls,
+            "mode":if previous.is_some() {"checkpoint_native"} else {"fresh_native"}, "starting_input_hashes": starting_inputs,
+            "model":model, "cache_identity":cache_model, "requests":calls,
             "http_failures":failed, "child_exit":exit, "elapsed_seconds":start.elapsed().as_secs_f64(),
         }),
     )?;

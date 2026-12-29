@@ -9,7 +9,7 @@ use super::{
         DeclarationId, EntityLocator, EntityRegistry, ReferenceHypothesis, TableDeclaration,
     },
     logical_rows::{LogicalTable, PhysicalCell, PhysicalRow, RowStatus},
-    semantic_ir::message_identifier::equivalent_integer_cell,
+    semantic_ir::message_identifier::{IdentifierReview, equivalent_integer_cell},
 };
 use crate::{
     runtimetools::llmcall::{LlmCall, LlmCallResult, TextBudgetStatus},
@@ -819,19 +819,24 @@ fn ask_catalogue(
 /// Reuse the discovery call budget and persisted review receipts.
 fn reconcile_inventory<E>(
     plan: &inventory::Inventory<'_>,
-    source: &str,
+    analysis: &DocumentAnalysis<'_>,
     registry: &EntityRegistry,
     established: &BTreeSet<(usize, String)>,
+    previous_authority: &BTreeMap<String, IdentifierReview>,
     admitted: &mut Vec<TableDeclaration>,
     mut review: impl FnMut(&str, &str) -> Result<Authority, E>,
 ) -> Result<(), E> {
     for occurrence in plan.occurrences.iter().filter(|o| o.actionable()) {
         let id = DeclarationId(occurrence.span.start);
+        let adverse = previous_authority
+            .get(&format!("entity:{}", id.0))
+            .and_then(|review| occurrence.misplaced_authority_witness(analysis, review));
         if registry.conflicting_declarations.contains(&id)
             || registry.declarations.get(&id).is_some_and(|prior| {
-                prior
-                    .iter()
-                    .any(|d| d.name != occurrence.token || message_category(&d.category))
+                prior.iter().any(|d| {
+                    d.name != occurrence.token
+                        || (message_category(&d.category) && adverse.is_none())
+                })
             })
             || established.contains(&(id.0, occurrence.token.to_owned()))
             || admitted
@@ -840,7 +845,7 @@ fn reconcile_inventory<E>(
         {
             continue;
         }
-        let Some(context) = occurrence.context(source) else {
+        let Some(context) = occurrence.review_context(analysis.source, adverse) else {
             continue;
         };
         if let Authority::OperativeRow { name } = review(REVIEW_MISSING_OCCURRENCE, &context)?
@@ -909,11 +914,13 @@ pub(super) fn discover(
                     .chain(&checkpoint.supplemental_message_declarations)
                     .map(|d| (d.name.offset, d.name.name.clone()))
                     .collect();
+                let previous_authority = checkpoint.message_identifier_reviews.clone();
                 reconcile_inventory(
                     plan,
-                    analysis.source,
+                    analysis,
                     registry,
                     &established,
+                    &previous_authority,
                     &mut admitted,
                     |prompt, context| {
                         ask_catalogue(llm, checkpoint, checkpoint_file, prompt, context)

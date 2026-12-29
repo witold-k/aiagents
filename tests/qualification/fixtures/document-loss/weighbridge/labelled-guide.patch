@@ -1,0 +1,51 @@
+--- a/fields.tsv
++++ b/fields.tsv
+@@ -1,8 +1,8 @@
+ POLL|-|mode|712|*|binding=present;choices=load,service
+ READ|-|kind|1511|*|binding=present;choices=load,service
+ READ|load|gross|1564|must report gross mass in kilograms|presence=required;unit=kilograms
+-READ|load|gross|1664|gross=decimal|binding=present;type=decimal
+-READ|load|gross|1705|147.5|worked_example=147.5
+-READ|service|@|1794|may report service observations|presence=optional
+-READ|service|@|1794|technician chooses the keys|key_policy=technician-defined
+-CHECK|-|offset|2180|*|binding=present;type=integer;range=-4..7
++READ|load|gross|1679|gross=decimal|binding=present;type=decimal
++READ|load|gross|1720|147.5|worked_example=147.5
++READ|service|@|1809|may report service observations|presence=optional
++READ|service|@|1809|technician chooses the keys|key_policy=technician-defined
++CHECK|-|offset|2213|*|binding=present;type=integer;range=-4..7
+--- a/source.json
++++ b/source.json
+@@ -1,6 +1,6 @@
+ {
+-  "source_sha256":"38d56abcb2366f4cbd5e7b1c3cf66f58c344dbc1e716c387a5dc631631f620d5",
++  "source_sha256":"b9bc5bae8f09196e9e8fbc5cb4eecd6e8fa119155848d43d811ab733e462f09c",
+   "declaration_tables":[[487,"console to scale"],[1171,"scale to console"]],
+   "branch_keys":["mode","kind"],"disputed":[],"other_occurrences":[],"dictionary_tables":[],
+-  "sections":[[0,"description"],[487,"console catalogue"],[1171,"scale catalogue"],[2305,"response forms"]]
++  "sections":[[0,"description"],[487,"console catalogue"],[1171,"scale catalogue"],[2338,"response forms"]]
+ }
+--- a/regions.tsv
++++ b/regions.tsv
+@@ -1,4 +1,4 @@
+ 0..306|framing prose|Message and token framing, including line feed, remains separately interpretable.
+ 306..933|console catalogue|The source defines outgoing console declarations.
+-933..2305|scale catalogue|The source includes scale declarations, conditional fields, an editorial row and a reservation.
+-2305..2516|response behavior|The load and service forms distinguish their payload obligations.
++933..2338|scale catalogue|The source includes scale declarations, conditional fields, an editorial row and a reservation.
++2338..2549|response behavior|The load and service forms distinguish their payload obligations.
+--- a/nonclaims.tsv
++++ b/nonclaims.tsv
+@@ -1,3 +1,3 @@
+-READ|service|gross|inapplicable|2472..2515|The service response explicitly excludes gross mass.
+-READ|service|mandatory observation|inapplicable|2422..2470|The service response allows an empty observation set.
+-READ|ticket|binding|inapplicable|1954..2021|The paper ticket belongs to a maintenance instruction.
++READ|service|gross|inapplicable|2505..2548|The service response explicitly excludes gross mass.
++READ|service|mandatory observation|inapplicable|2455..2503|The service response allows an empty observation set.
++READ|ticket|binding|inapplicable|1987..2054|The paper ticket belongs to a maintenance instruction.
+--- a/examples.tsv
++++ b/examples.tsv
+@@ -1,2 +1,2 @@
+ # Original UTF-8 bytes | selector | occurrence form | disposition
+-1722..1748|READ|table exchange|complete
++1737..1763|READ|table exchange|complete

@@ -4,7 +4,11 @@ mod atomic_experiment;
 mod atomic_omission;
 mod atomic_reference;
 mod atomic_two_stage;
+mod batch_fingerprints;
 mod boundaries;
+mod branch_trial;
+mod cargo_results;
+mod catalogue_receipts;
 mod checkpoint;
 mod condition_probes;
 mod consumer;
@@ -17,31 +21,60 @@ mod extraction_admission;
 mod extraction_experiments;
 mod extraction_pilot;
 mod extraction_trace;
+mod field_clause_witness;
 mod field_conditions;
 mod field_history;
 mod field_presence_trial;
+mod field_probe_cases;
+mod field_property_readers;
 mod field_publication;
 mod field_review_bindings;
+mod field_review_matrix;
+mod field_review_queue;
 mod fixtures;
 mod gauge;
 mod historical_consumer;
 mod historical_records;
 mod historical_snapshot;
 mod hybrid;
+mod image_verification;
 mod inventory;
 mod ledger;
 mod ledger_receipts;
+mod legacy_consumers;
+mod loss_controls;
+mod loss_coverage;
+mod loss_delta;
+mod loss_examples;
+mod loss_grid;
+mod loss_history;
+mod loss_passages;
+mod loss_publish;
+mod loss_records;
+mod loss_reference;
+mod loss_runtime;
+mod loss_traffic;
+mod material_verification;
 mod matrix;
 mod metrics;
 mod obligation;
+mod owner_state;
+mod paired_properties;
+mod peer_row_trial;
+mod production_history;
 mod protocol_controls;
 mod provider;
 mod publication;
+mod range_checkpoints;
+mod range_publication;
+mod recording_comparison;
 mod recover_checkpoint;
 mod reliable_histories;
 mod replay;
 mod revf_oracle;
+mod runtime_summary;
 mod saved_ir;
+mod source_atlas;
 mod source_contracts;
 mod source_histories;
 mod source_prose;
@@ -51,6 +84,7 @@ mod structural_contrast;
 mod structural_owners;
 mod structural_publication;
 mod structural_score;
+mod tool_timing;
 mod typed_codegen;
 mod wire_history;
 mod wire_trace;
@@ -122,13 +156,15 @@ fn extraction(
 const USAGE: &str = r"Usage: aifix_qualify COMMAND [ARGS]
 
 Repository and build evidence
-  inventory REPOSITORY
-  guard REPOSITORY
+  inventory REPOSITORY [--scope DIRECTORY]...
+  guard REPOSITORY [--scope DIRECTORY]...
+ verify-cargo-results DEBUG RELEASE COVERAGE LCOV OUTPUT
   recover-bnf MARKDOWN PDF OUTPUT [--source-url URL] [--publisher-text TEXT]
 
 Offline publication and consumers
   boundaries BIN_DIR RUN_DIR CONFIG OUTPUT --cache-model MODEL
   checkpoint SOURCE OUTPUT [--bin-dir DIR] [--cache-model MODEL] [--expect-incompatible | --expect-invalid-reviews]
+  production-history SNAPSHOT OUTPUT --bin-dir DIR [--reviewed-output FILE]
   matrix <master|checkpoint> BASELINE CANDIDATE INPUTS OUTPUT [--jobs N] [--cache-model MODEL]
           [--historical-policy obligation|reliable|source | --typed-corpus]
   saved-ir CONTEXT_BIN INPUTS_JSON OUTPUT
@@ -139,7 +175,8 @@ Offline publication and consumers
   typed-codegen CONTEXT_BIN MASTER_MANIFEST OUTPUT [--baseline BATCH] [--message ID]
   consumer TESTS_DIR OUTPUT EXPECTED_TESTS ALIAS=BATCH_DIR [...]
   historical-consumer ORACLE_ARCHIVE BMIP_REFERENCE AMIP_BATCH BMIP_BATCH OUTPUT
-  revf-oracle MASTER GENERATED OUTPUT [--require NAME ...]
+  legacy-consumers ORACLES AMIP_BATCH BMIP_BATCH OUTPUT EXPECTED
+  revf-oracle MASTER GENERATED OUTPUT [--field-matrix] [--require NAME ...]
 
 Replay and source evidence
   replay AIFIX SOURCE RECEIPTS OUTPUT FIRST LAST --cache-model MODEL [--fresh] [--analysis-only]
@@ -148,6 +185,38 @@ Replay and source evidence
   atomic-reference SOURCE OUTPUT LEGACY_REFERENCE...
   structural-binding SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS
   structural-contrast SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS [--master MANIFEST]
+  paired-properties SOURCE CASES OUTPUT --port PORT|--replay DIR MODEL SEED OUTPUT_TOKENS [--references|--interpretation] [CASE_ID]
+branch-witnesses SOURCE OWNER ROW_START ROW_END OUTPUT
+field-review-matrix REFERENCE COVERAGE OUTPUT NAME=HISTORY...
+field-review-queue REFERENCE BEFORE AFTER OUTPUT
+field-denial-ledger REFERENCE OUTPUT NAME=HISTORY...
+field-property-readers REFERENCE DOCUMENT IR READER OUTPUT
+field-probe-cases SOURCE REFERENCE OUTPUT [--denials FIELD_DENIAL_LEDGER]
+loss-coverage SOURCE REFERENCE GUIDE_DIR OUTPUT
+loss-history REFERENCE DOCUMENT AUDIT_PREFIX|- RECEIPTS|- OUTPUT [--publication MASTER GENERATED]
+range-checkpoints MATRIX_DIRECTORY REFERENCE OUTPUT
+range-publication REFERENCE DOCUMENT IR READER OWNER KEY OUTPUT
+loss-controls REFERENCE COVERAGE HISTORY MASTER OUTPUT
+loss-runtime OUTPUT NAME=RUN...
+loss-runtime-summary RUNTIME RUN_ROOT OUTPUT
+loss-review-pairs CONTROL_HISTORY CANDIDATE_HISTORY OUTPUT
+loss-delta BEFORE_HISTORY AFTER_HISTORY OUTPUT
+loss-examples REFERENCE DOCUMENT OUTPUT [--catalogue GUIDE]
+loss-grid REFERENCE HISTORY MASTER RECEIPTS|- OUTPUT
+loss-passage REFERENCE HISTORY MASTER START END OUTPUT
+loss-material DIRECTORY NAME=GRID...
+verify-loss-material SOURCE REFERENCE COVERAGE PUBLISHED TRACES OUTPUT
+verify-loss-images SOURCE REFERENCE REVIEW TRACES INPUTS OUTPUT
+loss-evidence wire|controls|examples|passage OUTPUT NAME=INPUT...
+loss-supplement PRIMARY EXTENDED OUTPUT NAME=HISTORY...
+loss-publish REFERENCE COVERAGE DIRECTORY NAME=HISTORY...
+loss-reference SOURCE GUIDE_DIR OUTPUT [--additional FACETS]
+source-atlas SOURCE OUTPUT
+owner-state DOCUMENT OWNER SPELLING OUTPUT [--expect SNAPSHOT]
+ peer-row-trial SOURCE RECEIPTS CASES OUTPUT --port PORT|--replay DIR
+ compare-recordings CONTROL CANDIDATE OUTPUT
+ verify-catalogue-receipts RECEIPTS OUTPUT
+  record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL [--resume-run RUN]
   structural-owners SOURCE MASTER_DIR WINDOWS ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR MODEL SEED CAP
   structural-score GRADES OUTPUT BINDING_RESULT... [--sole-owner-control]
   structural-publication pair BASE_MASTER BASE_GENERATED NEW_MASTER NEW_GENERATED OUTPUT | matrix MATRIX_DIR OUTPUT
@@ -164,6 +233,7 @@ Replay and source evidence
   atomic-review-omission MASTER DIAGNOSTIC REGION ENTRY CONTEXT_BIN OUTPUT --port PORT | --replay DIR
   metrics MANIFEST [--source-plan PLAN] [--checkpoint CHECKPOINT] [--against MANIFEST]
   loss-ledger REFERENCE RUN RECEIPTS OUTPUT [--previous LEDGER] [--reference-receipts DIR]
+ field-clause-witness MASTER OUTPUT
   field-presence-trial MASTER_DIR CONTROLS OUTPUT --port PORT|--replay DIR MODEL SEED CAP [--decision-only]
   field-clause-roles MASTER_DIR CONTROLS FOCI OUTPUT --port PORT|--replay DIR MODEL SEED CAP
   staged-applicability RUN RECEIPTS TURN CANDIDATE FACT_INDEX FOCI CASE OUTPUT
@@ -186,10 +256,43 @@ fn execute() -> Result<()> {
     };
     match command.as_str() {
         "atomic-reference" => atomic_reference::execute(args),
+        "compare-recordings" => recording_comparison::execute(args),
+        "verify-catalogue-receipts" => catalogue_receipts::execute(args),
+        "verify-cargo-results" => cargo_results::execute(args),
+        "verify-batch-fingerprints" => batch_fingerprints::execute(args),
         "record-extraction" => replay::record_extraction(args),
         "atomic-extract" => atomic_experiment::execute(args),
         "structural-binding" => structural_binding::execute(args),
         "structural-contrast" => structural_contrast::execute(args),
+        "paired-properties" => paired_properties::execute(args),
+        "branch-witnesses" => branch_trial::execute(args),
+        "field-review-matrix" => field_review_matrix::execute(args),
+        "field-review-queue" => field_review_queue::execute(args),
+        "field-denial-ledger" => field_review_queue::denial_ledger(args),
+        "field-property-readers" => field_property_readers::execute(args),
+        "field-probe-cases" => field_probe_cases::execute(args),
+        "loss-coverage" => loss_coverage::execute(args),
+        "range-checkpoints" => range_checkpoints::execute(args),
+        "range-publication" => range_publication::execute(args),
+        "loss-controls" => loss_controls::execute(args),
+        "loss-runtime" => loss_runtime::execute(args),
+        "loss-runtime-summary" => runtime_summary::execute(args),
+        "loss-review-pairs" => loss_delta::reviews(args),
+        "loss-delta" => loss_delta::execute(args),
+        "loss-examples" => loss_examples::execute(args),
+        "loss-grid" => loss_grid::execute(args),
+        "loss-passage" => loss_passages::execute(args),
+        "loss-material" => loss_publish::material(args),
+        "verify-loss-material" => material_verification::execute(args),
+        "verify-loss-images" => image_verification::execute(args),
+        "loss-evidence" => loss_publish::evidence(args),
+        "loss-supplement" => loss_publish::supplement(args),
+        "loss-publish" => loss_publish::execute(args),
+        "loss-history" => loss_history::execute(args),
+        "loss-reference" => loss_reference::execute(args),
+        "source-atlas" => source_atlas::execute(args),
+        "owner-state" => owner_state::execute(args),
+        "peer-row-trial" => peer_row_trial::execute(args),
         "structural-score" => structural_score::execute(args),
         "structural-owners" => structural_owners::execute(args),
         "structural-publication" => structural_publication::execute(args, false),
@@ -208,6 +311,7 @@ fn execute() -> Result<()> {
         "historical-checkpoints" => matrix::archived_checkpoints(args),
         "historical-corpus" => corpus::archived(args),
         "historical-consumer" => historical_consumer::execute(args),
+        "legacy-consumers" => legacy_consumers::execute(args),
         "revf-oracle" => revf_oracle::execute(args),
         "historical-master" => historical_snapshot::execute(args),
         "historical-ir" => historical_records::ir_boundary(args),
@@ -227,6 +331,7 @@ fn execute() -> Result<()> {
         "extraction-admission" => extraction_admission::execute(args),
         "extraction-trace" => extraction_trace::execute(args),
         "checkpoint" => checkpoint::execute(args),
+        "production-history" => production_history::execute(args),
         "recover-bnf" => conversion::execute(args),
         "consumer" => consumer::execute(args),
         "inventory" | "guard" => inventory::execute(args, command == "guard"),
@@ -234,6 +339,7 @@ fn execute() -> Result<()> {
         "metrics" => metrics::execute(args),
         "loss-ledger" => ledger::execute(args),
         "field-history" => field_history::execute(args),
+        "field-clause-witness" => field_clause_witness::execute(args),
         "field-presence-trial" => field_presence_trial::execute(args),
         "field-clause-roles" => field_presence_trial::execute_roles(args),
         "staged-applicability" => staged_applicability::execute(args),
@@ -256,6 +362,16 @@ fn execute() -> Result<()> {
 }
 
 fn main() -> ExitCode {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|command| command == "time-tool") {
+        return match tool_timing::execute(args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     match execute() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

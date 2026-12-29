@@ -1,0 +1,4858 @@
+{
+  "revision_f": {
+    "component_independent_properties": {
+      "message_semantic:entity:110123:source_field_property:0bc2dbff6bb82fff:binding": {
+        "record": {
+          "evidence": [
+            "evidence:110123:110124",
+            "evidence:110164:110174",
+            "evidence:110742:110753",
+            "evidence:91463:91482",
+            "evidence:91491:91513"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rfTermType",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:110123",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "reference_properties": [
+          316
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          36
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding"
+          ]
+        },
+        "reference_properties": [
+          37
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "seconds"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding"
+          ]
+        },
+        "reference_properties": [
+          38
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          32
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          34
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "dB"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          35
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          28
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          30
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "dB"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          31
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:8a81822edaa7a98b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73829:73838"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rxDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          92
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73327:73331"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rof",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          88
+        ]
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:74373:74374",
+            "evidence:74423:74433",
+            "evidence:75248:75259"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "modemSwRev",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:74373",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        "reference_properties": [
+          102
+        ]
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:81733:81734",
+            "evidence:82134:82144",
+            "evidence:82826:82844"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "reportingInterval",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:81733",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        "reference_properties": [
+          179
+        ]
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:84157:84158",
+            "evidence:84478:84488",
+            "evidence:84811:84820"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "txDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:84157",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        "reference_properties": [
+          205
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:88627:88640"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "clockStratum",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          226
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87735:87746"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "leapNotify",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          228
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87595:87605"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "utcOffset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          236
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87452:87457"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          234
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        "reference_properties": [
+          238
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "primitive_type",
+                "value": "text"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative",
+            "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding"
+          ]
+        },
+        "reference_properties": [
+          239
+        ]
+      }
+    },
+    "matching_publication_sha256": "1c30f2f85ab8dc60b71e177b306fe7204121113250bb156e19d4f17d2fe38901",
+    "negative_reader_cases": {
+      "message_semantic:entity:110123:source_field_property:0bc2dbff6bb82fff:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:8a81822edaa7a98b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+  },
+  "d8": {
+    "component_independent_properties": {
+      "message_semantic:entity:67679:source_field_property:20d630ef624e82ab:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:67679:67680",
+            "evidence:67905:67915",
+            "evidence:68016:68614"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:67679",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "reference_properties": [
+          26,
+          27
+        ]
+      },
+      "message_semantic:entity:67679:source_field_property:4349d568ac4124a9:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:67679:67680",
+            "evidence:67905:67915",
+            "evidence:68016:68614"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:67679",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "reference_properties": [
+          21,
+          24
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73327:73331"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rof",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          88
+        ]
+      },
+      "message_semantic:entity:77189:source_field_property:156f4f24b1f3e6af:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:77189:77190",
+            "evidence:77199:77740",
+            "evidence:77749:77759",
+            "evidence:77768:77851"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "muteTime",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:77189",
+              "property": {
+                "kind": "unit",
+                "unit": "seconds since the GPS epoch"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:77189",
+            "message_semantic:entity:77189:operative"
+          ]
+        },
+        "reference_properties": [
+          141
+        ]
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:81733:81734",
+            "evidence:82134:82144",
+            "evidence:82826:82844"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "reportingInterval",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:81733",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        "reference_properties": [
+          179
+        ]
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:84157:84158",
+            "evidence:84478:84488",
+            "evidence:84811:84820"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "txDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:84157",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        "reference_properties": [
+          205
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:88627:88640"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "clockStratum",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          226
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87735:87746"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "leapNotify",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          228
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87595:87605"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "utcOffset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          236
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87452:87457"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          234
+        ]
+      }
+    },
+    "matching_publication_sha256": "29d528f3512f41dd1f187364d79a36ae16e8da7717c75fe92a5d885453869361",
+    "negative_reader_cases": {
+      "message_semantic:entity:67679:source_field_property:20d630ef624e82ab:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-first-index": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:67679:source_field_property:4349d568ac4124a9:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-first-index": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:77189:source_field_property:156f4f24b1f3e6af:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+  },
+  "d9": {
+    "component_independent_properties": {
+      "message_semantic:entity:110123:source_field_property:2948ef694c41c9a5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:110123:110124",
+            "evidence:110164:110174",
+            "evidence:111065:111078",
+            "evidence:91463:91482",
+            "evidence:91491:91513"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "antennaSwRev",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:110123",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "reference_properties": [
+          315
+        ]
+      },
+      "message_semantic:entity:110123:source_field_property:c1773581ad03d586:binding": {
+        "record": {
+          "evidence": [
+            "evidence:110123:110124",
+            "evidence:110164:110174",
+            "evidence:110984:111000",
+            "evidence:91463:91482",
+            "evidence:91491:91513"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "antennaSerialNo",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:110123",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "reference_properties": [
+          314
+        ]
+      },
+      "message_semantic:entity:67679:source_field_property:20d630ef624e82ab:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:67679:67680",
+            "evidence:67905:67915",
+            "evidence:68016:68614"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "tx",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:67679",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "reference_properties": [
+          26,
+          27
+        ]
+      },
+      "message_semantic:entity:67679:source_field_property:4349d568ac4124a9:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:67679:67680",
+            "evidence:67905:67915",
+            "evidence:68016:68614"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "domain": {
+                  "maximum": null,
+                  "minimum": 2
+                },
+                "kind": "indexed_key",
+                "prefix": "rx",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:67679",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:67679",
+            "message_semantic:entity:67679:operative"
+          ]
+        },
+        "reference_properties": [
+          21,
+          24
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73327:73331"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rof",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          88
+        ]
+      },
+      "message_semantic:entity:74373:source_field_property:0fb258fd1128bc95:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:74373:74374",
+            "evidence:74423:74433",
+            "evidence:75173:75187"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "modemSerialNo",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:74373",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        "reference_properties": [
+          101
+        ]
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:74373:74374",
+            "evidence:74423:74433",
+            "evidence:75248:75259"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "modemSwRev",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:74373",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        "reference_properties": [
+          102
+        ]
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:81733:81734",
+            "evidence:82134:82144",
+            "evidence:82826:82844"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "reportingInterval",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:81733",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        "reference_properties": [
+          179
+        ]
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:84157:84158",
+            "evidence:84478:84488",
+            "evidence:84811:84820"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "txDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:84157",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        "reference_properties": [
+          205
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:88627:88640"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "clockStratum",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          226
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87735:87746"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "leapNotify",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          228
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87595:87605"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "utcOffset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          236
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87452:87457"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          234
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        "reference_properties": [
+          238
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "primitive_type",
+                "value": "text"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative",
+            "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding"
+          ]
+        },
+        "reference_properties": [
+          239
+        ]
+      }
+    },
+    "matching_publication_sha256": "c32b04b802f3c064161aeaf3656edfa51115d4ddb127807030a74cf61a4c940c",
+    "negative_reader_cases": {
+      "message_semantic:entity:110123:source_field_property:2948ef694c41c9a5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:110123:source_field_property:c1773581ad03d586:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:67679:source_field_property:20d630ef624e82ab:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-first-index": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:67679:source_field_property:4349d568ac4124a9:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-first-index": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:74373:source_field_property:0fb258fd1128bc95:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+  },
+  "thermal_gauge": {
+    "component_independent_properties": {
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:634:662"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative"
+          ]
+        },
+        "reference_properties": [
+          21
+        ]
+      },
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:type": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:634:662"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative",
+            "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          22
+        ]
+      },
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:unit": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:634:662"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "unit",
+                "unit": "amps"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative",
+            "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          23
+        ]
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:584:633"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative"
+          ]
+        },
+        "reference_properties": [
+          18
+        ]
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:type": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:584:633"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative",
+            "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          19
+        ]
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:unit": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:491:495",
+            "evidence:574:575",
+            "evidence:584:633"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:491",
+              "property": {
+                "kind": "unit",
+                "unit": "volts"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:491",
+            "message_semantic:entity:491:operative",
+            "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          20
+        ]
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:764:767",
+            "evidence:811:812",
+            "evidence:821:851"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "offset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:764",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:764",
+            "message_semantic:entity:764:operative"
+          ]
+        },
+        "reference_properties": [
+          12
+        ]
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:range": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:764:767",
+            "evidence:811:812",
+            "evidence:821:851"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "offset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:764",
+              "property": {
+                "kind": "integer_interval",
+                "maximum": 7,
+                "minimum": -4
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:764",
+            "message_semantic:entity:764:operative",
+            "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding"
+          ]
+        },
+        "reference_properties": [
+          13
+        ]
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:type": {
+        "record": {
+          "evidence": [
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:764:767",
+            "evidence:811:812",
+            "evidence:821:851"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "offset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:764",
+              "property": {
+                "kind": "primitive_type",
+                "value": "integer"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:764",
+            "message_semantic:entity:764:operative",
+            "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding"
+          ]
+        },
+        "reference_properties": [
+          14
+        ]
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding": {
+        "record": {
+          "evidence": [
+            "evidence:1054:1082",
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:870:874",
+            "evidence:957:966",
+            "evidence:975:1083",
+            "evidence:995:1045"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "depth",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:870",
+              "property": {
+                "kind": "binding"
+              },
+              "when": "evidence:995:1045"
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:870",
+            "message_semantic:entity:870:operative"
+          ]
+        },
+        "reference_properties": []
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:range": {
+        "record": {
+          "evidence": [
+            "evidence:1054:1082",
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:870:874",
+            "evidence:957:966",
+            "evidence:975:1083",
+            "evidence:995:1045"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "depth",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:870",
+              "property": {
+                "kind": "integer_interval",
+                "maximum": 5,
+                "minimum": 1
+              },
+              "when": "evidence:995:1045"
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:870",
+            "message_semantic:entity:870:operative",
+            "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding"
+          ]
+        },
+        "reference_properties": []
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:type": {
+        "record": {
+          "evidence": [
+            "evidence:1054:1082",
+            "evidence:341:356",
+            "evidence:365:389",
+            "evidence:870:874",
+            "evidence:957:966",
+            "evidence:975:1083",
+            "evidence:995:1045"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "depth",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:870",
+              "property": {
+                "kind": "primitive_type",
+                "value": "integer"
+              },
+              "when": "evidence:995:1045"
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:870",
+            "message_semantic:entity:870:operative",
+            "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding"
+          ]
+        },
+        "reference_properties": []
+      }
+    },
+    "matching_publication_sha256": "ca030557909630a0b836043c2cfa471f02e687ae8d07e3a8f9a86cca8ab54e5f",
+    "negative_reader_cases": {
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:491:source_field_property:c88add7b911dc9f6:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:491:source_field_property:d372a1b5f9724f0b:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:range": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-bound": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:764:source_field_property:a29358a760cdeb2a:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "transplanted-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:range": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-bound": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "transplanted-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:870:source_field_property:925c4a98398fbd82:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "transplanted-condition": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "934e3ec0bda0f3a22d4d3bea729f37928ca99e735d0082cf8506a771f74e427d"
+  },
+  "inventory": {
+    "component_independent_properties": {
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:682:688",
+            "evidence:697:704",
+            "evidence:723:728",
+            "evidence:804:805",
+            "evidence:870:897"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:723",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:723",
+            "message_semantic:entity:723:operative"
+          ]
+        },
+        "reference_properties": [
+          18
+        ]
+      },
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:type": {
+        "record": {
+          "evidence": [
+            "evidence:682:688",
+            "evidence:697:704",
+            "evidence:723:728",
+            "evidence:804:805",
+            "evidence:870:897"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:723",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:723",
+            "message_semantic:entity:723:operative",
+            "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          19
+        ]
+      },
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:unit": {
+        "record": {
+          "evidence": [
+            "evidence:682:688",
+            "evidence:697:704",
+            "evidence:723:728",
+            "evidence:804:805",
+            "evidence:870:897"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:723",
+              "property": {
+                "kind": "unit",
+                "unit": "grams"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:723",
+            "message_semantic:entity:723:operative",
+            "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          20
+        ]
+      }
+    },
+    "matching_publication_sha256": "1b012ee57a518b1c28669a2aa1faa803a760b2720cabf54e77f5bf7a443175af",
+    "negative_reader_cases": {
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:723:source_field_property:c88add7b911dc9f6:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "880f2cea6a2a331540c55e907947b5138b966232040b01468c4f7f3eff6ba59d"
+  },
+  "matched_archived": {
+    "component_independent_properties": {
+      "message_semantic:entity:110123:source_field_property:0bc2dbff6bb82fff:binding": {
+        "record": {
+          "evidence": [
+            "evidence:110123:110124",
+            "evidence:110164:110174",
+            "evidence:110742:110753",
+            "evidence:91463:91482",
+            "evidence:91491:91513"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rfTermType",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:110123",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "reference_properties": [
+          316
+        ]
+      },
+      "message_semantic:entity:110123:source_field_property:2948ef694c41c9a5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:110123:110124",
+            "evidence:110164:110174",
+            "evidence:111065:111078",
+            "evidence:91463:91482",
+            "evidence:91491:91513"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "antennaSwRev",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:110123",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:110123",
+            "message_semantic:entity:110123:operative"
+          ]
+        },
+        "reference_properties": [
+          315
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          36
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding"
+          ]
+        },
+        "reference_properties": [
+          37
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69401:69422"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 2,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "seconds"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding"
+          ]
+        },
+        "reference_properties": [
+          38
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          32
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          34
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69361:69400"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 1,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "dB"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding"
+          ]
+        },
+        "reference_properties": [
+          35
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative"
+          ]
+        },
+        "reference_properties": [
+          28
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "primitive_type",
+                "value": "decimal"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          30
+        ]
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:unit": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:69003:69004",
+            "evidence:69297:69298",
+            "evidence:69307:69360"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "index": 0,
+                "kind": "position"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:69003",
+              "property": {
+                "kind": "unit",
+                "unit": "dB"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:69003",
+            "message_semantic:entity:69003:operative",
+            "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding"
+          ]
+        },
+        "reference_properties": [
+          31
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:8a81822edaa7a98b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73829:73838"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rxDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          92
+        ]
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:72362:72363",
+            "evidence:72483:72494",
+            "evidence:73327:73331"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "rof",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:72362",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:72362",
+            "message_semantic:entity:72362:operative"
+          ]
+        },
+        "reference_properties": [
+          88
+        ]
+      },
+      "message_semantic:entity:74373:source_field_property:0fb258fd1128bc95:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:74373:74374",
+            "evidence:74423:74433",
+            "evidence:75173:75187"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "modemSerialNo",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:74373",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        "reference_properties": [
+          101
+        ]
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:74373:74374",
+            "evidence:74423:74433",
+            "evidence:75248:75259"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "modemSwRev",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:74373",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:74373",
+            "message_semantic:entity:74373:operative"
+          ]
+        },
+        "reference_properties": [
+          102
+        ]
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:81733:81734",
+            "evidence:82134:82144",
+            "evidence:82826:82844"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "reportingInterval",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:81733",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:81733",
+            "message_semantic:entity:81733:operative"
+          ]
+        },
+        "reference_properties": [
+          179
+        ]
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:84157:84158",
+            "evidence:84478:84488",
+            "evidence:84811:84820"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "txDevice",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:84157",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:84157",
+            "message_semantic:entity:84157:operative"
+          ]
+        },
+        "reference_properties": [
+          205
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:88627:88640"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "clockStratum",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          226
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87735:87746"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "leapNotify",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          228
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87595:87605"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "utcOffset",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          236
+        ]
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:86518:86519",
+            "evidence:86676:86686",
+            "evidence:87452:87457"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "key",
+                "name": "time",
+                "separator": "="
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:86518",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:86518",
+            "message_semantic:entity:86518:operative"
+          ]
+        },
+        "reference_properties": [
+          234
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "binding"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative"
+          ]
+        },
+        "reference_properties": [
+          238
+        ]
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "record": {
+          "evidence": [
+            "evidence:67438:67457",
+            "evidence:67466:67488",
+            "evidence:88658:88659",
+            "evidence:89166:89167",
+            "evidence:89176:89182"
+          ],
+          "finding": {
+            "fact": {
+              "binding": {
+                "kind": "payload"
+              },
+              "kind": "documented_field_property",
+              "message": "message_semantic:entity:88658",
+              "property": {
+                "kind": "primitive_type",
+                "value": "text"
+              }
+            },
+            "status": "structural"
+          },
+          "requires": [
+            "message_semantic:entity:88658",
+            "message_semantic:entity:88658:operative",
+            "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding"
+          ]
+        },
+        "reference_properties": [
+          239
+        ]
+      }
+    },
+    "matching_publication_sha256": "8829fa482086831c8dd9f277354801392db1d2546b67a194ac2b29789350d172",
+    "negative_reader_cases": {
+      "message_semantic:entity:110123:source_field_property:0bc2dbff6bb82fff:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:110123:source_field_property:2948ef694c41c9a5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:1b0d794b67058e7d:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:c88add7b911dc9f6:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:69003:source_field_property:d372a1b5f9724f0b:unit": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-unit": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:8a81822edaa7a98b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:72362:source_field_property:e9a3bf6f5b0c32dd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:74373:source_field_property:0fb258fd1128bc95:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:74373:source_field_property:1f5c2434a7142460:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:81733:source_field_property:37f0536383d22b7b:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:84157:source_field_property:4db8ae68404487f5:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:38a217244868c58d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:3be8c6ae4e2b8ed6:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c5e91f8a74fe927d:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:86518:source_field_property:c8ec31adb88a3f8e:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:binding": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      },
+      "message_semantic:entity:88658:source_field_property:6a5fd15d0158edbd:type": {
+        "changed-assurance": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-binding": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-owner": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "changed-type": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "dropped-authority": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        },
+        "foreign-evidence": {
+          "json_master_exit": 1,
+          "raw_ir_exit": 1
+        }
+      }
+    },
+    "reader_sha256": "aede1d03d996d811be292151b512098b4e24e4a3ef2e0399b59fb7235edae895",
+    "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+  }
+}

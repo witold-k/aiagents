@@ -1,0 +1,7 @@
+Kiln service returns
+
+When a chamber report is requested, the kiln operator shall return the two gauge readings. Profile Swing requires the first and second gauges to point in opposite directions. Profile Twin requires the gauges to point in the same direction. Swing and Twin cannot be used together. The chamber report has at least two readings.
+Worked chamber reply: ChamberReport gauges=4 profile=Swing.
+
+When an ornament report is requested, the kiln operator may return kiln-specific observations. The maker chooses which observation keys appear. All reported observations are written as key-value pairs.
+Worked ornament reply: OrnamentReport flecks=7 glaze=amber.

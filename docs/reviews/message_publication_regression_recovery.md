@@ -99,12 +99,11 @@ cargo test --all-targets
 
 For the saved binary input, append
 `--request-status-policy 0 'The worked command uses zero for the reply-status bits.'`
-to the Rust command. For the archived executable checks, use
-`verify-current-artifacts.py` from
-`aiagents12-evaluation/aiagents13-offline.tGHn4R5H` and the oracle sources
-from `aiagents12-evaluation/continuation-saved-qualification`. The harness
-takes a directory containing Rust batches named `amip` and `bmip-matched`,
-followed by the oracle source directory.
+to the Rust command. Use `aifix_qualify historical-consumer` for the
+archived executable checks with the oracle sources from
+`aiagents12-evaluation/continuation-saved-qualification` and the AMIP and
+BMIP batches. The earlier run used the archived `verify-current-artifacts.py`
+driver. [Current command and input paths](rust_qualification.md#reproduce-the-migrated-checks)
 
 The schema-36 path uses the
 `fresh_partial_receive_contract_generates_and_replays_a_text_encoder`
