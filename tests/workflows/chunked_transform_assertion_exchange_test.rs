@@ -3185,7 +3185,7 @@ fn exercise_catalogue_precedence(cli_limit: bool) {
                 || prompt.contains("Verify the proposed current message catalogue")
             {
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
-            } else if prompt.contains("Independently classify each candidate in this admitted") {
+            } else if prompt.contains("Independently determine what each candidate names") {
                 r#"{"role":"row_declarations","rows":[{"row":2,"name":"GET-V2"},{"row":3,"name":"get-v2"}]}"#.into()
             } else if prompt.contains("identify which one column defines the unconditional on-wire")
             {
