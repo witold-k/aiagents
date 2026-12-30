@@ -1,0 +1,58 @@
+{
+  "actual_archived_choice": "{\"declarations\":[459],\"evidence_quote\":\"| SEAL | The drawer is secure. |\"}",
+  "candidate_declaration": [
+    459,
+    463
+  ],
+  "cases": [
+    {
+      "arm": "archived_request",
+      "choice": "{\"declarations\":[459],\"evidence_quote\":\"| SEAL | The drawer is secure. |\"}",
+      "seconds": 0.171791766,
+      "usage": {
+        "completion_tokens": 23,
+        "prompt_tokens": 338,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 361
+      }
+    },
+    {
+      "arm": "add_original_introduction",
+      "choice": "{\"declarations\":[459],\"evidence_quote\":\"| SEAL | The drawer is secure. |\"}",
+      "seconds": 0.146426124,
+      "usage": {
+        "completion_tokens": 23,
+        "prompt_tokens": 360,
+        "prompt_tokens_details": {
+          "cached_tokens": 273
+        },
+        "total_tokens": 383
+      }
+    },
+    {
+      "arm": "add_independent_role_question",
+      "choice": "{\"declarations\":[459],\"evidence_quote\":\"| SEAL | The drawer is secure. |\"}",
+      "seconds": 0.13732804,
+      "usage": {
+        "completion_tokens": 23,
+        "prompt_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 354
+        },
+        "total_tokens": 424
+      }
+    }
+  ],
+  "live_calls": 3,
+  "operative_row": [
+    871,
+    904
+  ],
+  "original_introduction": [
+    772,
+    830
+  ],
+  "turn": 55
+}

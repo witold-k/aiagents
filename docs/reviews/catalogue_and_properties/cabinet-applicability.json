@@ -1,0 +1,79 @@
+{
+  "applicability_issue": null,
+  "checkpoint_sha256": "a1836dcc5b199601d2fc34d0f30f79da84310bbe4a018ed69cf66b606172b066",
+  "citation": [
+    871,
+    904
+  ],
+  "clauses": [
+    {
+      "id": "source identifies enclosing owner",
+      "in_operative_excerpt": false,
+      "in_returned_proof": false,
+      "in_staged_assertion": false,
+      "original_spans": [
+        [
+          772,
+          830
+        ]
+      ]
+    },
+    {
+      "id": "field value statement in operative row",
+      "in_operative_excerpt": true,
+      "in_returned_proof": true,
+      "in_staged_assertion": true,
+      "original_spans": [
+        [
+          880,
+          901
+        ]
+      ]
+    },
+    {
+      "id": "independently declared request action",
+      "in_operative_excerpt": false,
+      "in_returned_proof": false,
+      "in_staged_assertion": false,
+      "original_spans": [
+        [
+          466,
+          503
+        ]
+      ]
+    }
+  ],
+  "eligible": true,
+  "mentions": [
+    {
+      "declarations": [
+        459
+      ],
+      "inside_selected_quote": true,
+      "registered_cell": null,
+      "span": [
+        873,
+        877
+      ],
+      "text": "SEAL"
+    }
+  ],
+  "reply_sha256": "904b260a5bc9c9ea4389c85e3dbd9dbb7999ae1baf2b375e0bdfed4cbde3795b",
+  "request_sha256": "c7c0b366f5c0b04242b6bc76702a2d15cd0eeefa6de920d6ddecf60a3c601227",
+  "retrieval": "retrieved",
+  "returned_declarations": [
+    459
+  ],
+  "returned_proof_original_spans": [
+    [
+      871,
+      903
+    ]
+  ],
+  "review_outcome": "accepted",
+  "separate_owner_quote": null,
+  "source_sha256": "5e49690add2fc471828d09d572f59ea8aecfcbd0d268862165cd78ca254bf51e",
+  "staged": "staged:window-0-candidate-6:0",
+  "status": "applicability_resolved",
+  "turn": 55
+}

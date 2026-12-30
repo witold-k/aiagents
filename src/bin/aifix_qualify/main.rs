@@ -220,6 +220,7 @@ loss-publish REFERENCE COVERAGE DIRECTORY NAME=HISTORY...
 loss-reference SOURCE GUIDE_DIR OUTPUT [--additional FACETS]
 source-atlas SOURCE OUTPUT
 owner-state DOCUMENT OWNER SPELLING OUTPUT [--expect SNAPSHOT]
+owner-evidence-at DOCUMENT OWNER START END OUTPUT [--expect-no-attachment]
  peer-row-trial SOURCE RECEIPTS CASES OUTPUT --port PORT|--replay DIR
  compare-recordings CONTROL CANDIDATE OUTPUT
  compare-replay-publication ORDINARY_RUN EXACT_REPLAY OUTPUT
@@ -312,6 +313,7 @@ fn execute() -> Result<()> {
         "loss-reference" => loss_reference::execute(args),
         "source-atlas" => source_atlas::execute(args),
         "owner-state" => owner_state::execute(args),
+        "owner-evidence-at" => owner_state::evidence_at(args),
         "peer-row-trial" => peer_row_trial::execute(args),
         "structural-score" => structural_score::execute(args),
         "structural-owners" => structural_owners::execute(args),
