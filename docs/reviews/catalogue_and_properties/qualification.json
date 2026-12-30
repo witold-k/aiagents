@@ -324,6 +324,38 @@
       "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1"
     }
   },
+  "field_only": {
+    "matched_readers": {
+      "accepted_partial_records": 26,
+      "negative_cases_by_kind": {
+        "changed-assurance": 26,
+        "changed-binding": 26,
+        "changed-owner": 26,
+        "changed-type": 5,
+        "changed-unit": 3,
+        "dropped-authority": 26,
+        "foreign-evidence": 26
+      },
+      "reader_sha256": "7975c7658fa03b13cc8c5c47e4d7f9fa116c87cea84296b6bf9e2f9b7675e70d",
+      "rejections_per_reader": 138,
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+    },
+    "printer_readers": {
+      "accepted_partial_records": 3,
+      "negative_cases_by_kind": {
+        "changed-assurance": 3,
+        "changed-binding": 3,
+        "changed-owner": 3,
+        "changed-type": 1,
+        "dropped-authority": 3,
+        "foreign-evidence": 3
+      },
+      "reader_sha256": "7975c7658fa03b13cc8c5c47e4d7f9fa116c87cea84296b6bf9e2f9b7675e70d",
+      "rejections_per_reader": 16,
+      "source_sha256": "f4a9128328df4f851a3ed970e85bebd08a3858dfd68a6a13b83c892fa1e5aca5"
+    },
+    "replays_and_gains": "isolated-field-only.json"
+  },
   "guarded_sources_and_public_apis": {
     "e_accessor": "tests/qualification/fixtures/catalogue-authority/e-accessor.rs",
     "field_queue": "merged-field-queue.json",
@@ -7295,7 +7327,7 @@
       "explicit_roots": [
         "/data/codex-workspace/catalogue-qualification-20261230"
       ],
-      "files_considered": 82557,
+      "files_considered": 88757,
       "interpreter_dependencies": [],
       "interpreter_source_details": [],
       "interpreter_sources": []
@@ -7440,5 +7472,13 @@
     "repository_recipes": "workshop-recipes.json"
   },
   "source_and_qualification_revision": "e8c8d3f",
+  "timing": {
+    "consolidation_minutes_approximate": 21,
+    "consolidation_start_utc_approximate": "2026-12-30 09:47",
+    "development_minutes_approximate": 100,
+    "measured_at_unix_seconds": 1798625306,
+    "start_utc_approximate": "2026-12-30 08:07",
+    "total_minutes_approximate": 121
+  },
   "unpromoted_trial": "unpromoted-attachment.patch"
 }
