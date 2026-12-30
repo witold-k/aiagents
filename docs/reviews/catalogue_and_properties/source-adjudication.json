@@ -1,0 +1,34 @@
+{
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+  "primary_properties_requiring_independent_interpretation": 305,
+  "source_interpretations_checked": 3,
+  "additional_uncontested_publication_gains": 0,
+  "rows": [
+    {
+      "property": 549,
+      "owner": ["y", 123964, 123965],
+      "binding": "replyTo",
+      "finding": "Two original cells under y print different first members of the selector list.",
+      "witnesses": [[124636, 124738], [125780, 125882], [125817, 125827]],
+      "publication": "Binding alone is independently established. Keep the two printed lists and their disagreement."
+    },
+    {
+      "property": 623,
+      "owner": ["y", 123964, 123965],
+      "branch": "getExtAntStatus",
+      "binding": "antStatus",
+      "finding": "The original appendix describes this field as a suggested metric for this response. The declaring text leaves metric selection to the vendor.",
+      "witnesses": [[128783, 128915], [156554, 156586], [158915, 158957], [159180, 159189]],
+      "publication": "Exact data occurrence retained. Its suggested status supplies neither an operative message nor required field presence."
+    },
+    {
+      "property": 686,
+      "owner": ["y", 123964, 123965],
+      "branch": "getExtAntStatus",
+      "binding": "trkMD",
+      "finding": "The same introduction, response section and physical table establish this occurrence as another suggested metric.",
+      "witnesses": [[128783, 128915], [156554, 156586], [158915, 158957], [159031, 159036]],
+      "publication": "Exact data occurrence retained. Independently verified executable scope and required presence are both absent."
+    }
+  ]
+}

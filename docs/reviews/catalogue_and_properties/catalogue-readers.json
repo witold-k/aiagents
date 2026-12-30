@@ -1,0 +1,26 @@
+{
+  "at": 965,
+  "baseline_sha256": "e2c07ad02cf42de8fc41ef1a2d824c8198ce48cb34a59104fe42b2636f43c4f7",
+  "borrowed_row": "evidence:518:620",
+  "candidate_sha256": "570a434b9c19e03f49e39a7afdc6404473ffeca13970e5e31c4898e26fc0d6ed",
+  "ir_sha256": "3992f1e5f66fe9195aed9073ffba27a1c04e2025e8ba05f51bfe4ea9347443e4",
+  "moved_baseline_exits": [
+    1,
+    1
+  ],
+  "moved_candidate_exits": [
+    1,
+    1
+  ],
+  "name": "STATE",
+  "original_candidate_exits": [
+    0,
+    0
+  ],
+  "original_row": "evidence:957:1058",
+  "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+  "stale_candidate_exits": [
+    1,
+    1
+  ]
+}

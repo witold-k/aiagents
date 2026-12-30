@@ -1,0 +1,230 @@
+{
+  "catalogue": {
+    "ambiguous_shared_selector_families": 0,
+    "canonical_single_entity_families": 0,
+    "canonical_wire_identities": 0,
+    "declaration_occurrences": 4,
+    "distinct_typed_selectors": 0,
+    "entries_blocked_by_declaration_authority": 1,
+    "entries_with_repeated_spellings": 0,
+    "fragmented_source_occurrences": [],
+    "identity_ambiguities": 0,
+    "illustrative_occurrences": 0,
+    "locally_resolved_entries": 4,
+    "missing_reference_entries": null,
+    "operative_entries": 3,
+    "projected_entries": 4,
+    "reference_catalogue_size": null,
+    "resolved_variants": 0,
+    "source_coverage": {
+      "suspicious_regions": [
+        {
+          "anchored_body_rows": 2,
+          "body_rows": 3,
+          "signals": [
+            "table_contains_message_anchors"
+          ],
+          "table_span": {
+            "end": 688,
+            "start": 277
+          },
+          "unanchored_rows": [
+            3
+          ]
+        },
+        {
+          "anchored_body_rows": 0,
+          "body_rows": 2,
+          "signals": [
+            "section_contains_message_anchors"
+          ],
+          "table_span": {
+            "end": 1159,
+            "start": 828
+          },
+          "unanchored_rows": [
+            1,
+            2
+          ]
+        }
+      ],
+      "tables_examined": 3,
+      "tables_with_message_anchors": 2
+    },
+    "supplemental_source_occurrences": [],
+    "unresolved_variants": 0
+  },
+  "occurrences": [
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:427:517",
+          "name": "READ",
+          "name_evidence": "evidence:435:439",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:435:439",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:435",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "declaration",
+      "span": [
+        435,
+        439
+      ],
+      "spelling": "READ"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:518:620",
+          "name": "STATE",
+          "name_evidence": "evidence:526:531",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:526:531",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:526",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "declaration",
+      "span": [
+        526,
+        531
+      ],
+      "spelling": "STATE"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:621:679",
+          "name": "SPARE",
+          "name_evidence": "evidence:629:634",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:629:634",
+      "expected": "nonoperative",
+      "outcome": "nonoperative",
+      "owners": [
+        {
+          "id": "entity:629",
+          "operative": {
+            "outgoing": false,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "reserved",
+      "span": [
+        629,
+        634
+      ],
+      "spelling": "SPARE"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "field",
+          "declaration_evidence": "evidence:957:1058",
+          "name": "STATE",
+          "name_evidence": "evidence:965:970",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:965:970",
+      "expected": "nonoperative",
+      "outcome": "nonoperative",
+      "owners": [],
+      "source_role": "payload dictionary field",
+      "span": [
+        965,
+        970
+      ],
+      "spelling": "STATE"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "field",
+          "declaration_evidence": "evidence:1059:1150",
+          "name": "ALARM",
+          "name_evidence": "evidence:1067:1072",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:1067:1072",
+      "expected": "nonoperative",
+      "outcome": "nonoperative",
+      "owners": [],
+      "source_role": "payload dictionary field",
+      "span": [
+        1067,
+        1072
+      ],
+      "spelling": "ALARM"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:1453:1574",
+          "name": "REPORT",
+          "name_evidence": "evidence:1461:1467",
+          "origin": "extracted_assertion"
+        }
+      ],
+      "exact_graph_evidence": "evidence:1461:1467",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:1461",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "declaration",
+      "span": [
+        1461,
+        1467
+      ],
+      "spelling": "REPORT"
+    }
+  ],
+  "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+  "totals": {
+    "nonoperative": 3,
+    "true operative": 3
+  },
+  "ungraded_operative_owners": [],
+  "verified_scopes": 0
+}

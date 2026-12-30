@@ -1,0 +1,249 @@
+{
+  "catalogue": {
+    "ambiguous_shared_selector_families": 0,
+    "canonical_single_entity_families": 0,
+    "canonical_wire_identities": 0,
+    "declaration_occurrences": 6,
+    "distinct_typed_selectors": 5,
+    "entries_blocked_by_declaration_authority": 0,
+    "entries_with_repeated_spellings": 2,
+    "fragmented_source_occurrences": [],
+    "identity_ambiguities": 2,
+    "illustrative_occurrences": 0,
+    "locally_resolved_entries": 6,
+    "missing_reference_entries": null,
+    "operative_entries": 6,
+    "projected_entries": 6,
+    "reference_catalogue_size": null,
+    "resolved_variants": 0,
+    "source_coverage": {
+      "suspicious_regions": [],
+      "tables_examined": 5,
+      "tables_with_message_anchors": 5
+    },
+    "supplemental_source_occurrences": [],
+    "unresolved_variants": 0
+  },
+  "occurrences": [
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "request_identifier",
+          "declaration_evidence": "evidence:311:364",
+          "name": "UNLATCH",
+          "name_evidence": "evidence:313:320",
+          "origin": "extracted_assertion"
+        },
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:311:364",
+          "name": "UNLATCH",
+          "name_evidence": "evidence:313:320",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:313:320",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:313",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "desk_request",
+      "span": [
+        313,
+        320
+      ],
+      "spelling": "UNLATCH"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "request_identifier",
+          "declaration_evidence": "evidence:457:506",
+          "name": "SEAL",
+          "name_evidence": "evidence:459:463",
+          "origin": "extracted_assertion"
+        },
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:457:506",
+          "name": "SEAL",
+          "name_evidence": "evidence:459:463",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:459:463",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:459",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "desk_request",
+      "span": [
+        459,
+        463
+      ],
+      "spelling": "SEAL"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message_identifier",
+          "declaration_evidence": "evidence:721:771",
+          "name": "NOTICE",
+          "name_evidence": "evidence:723:729",
+          "origin": "extracted_assertion"
+        },
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:721:771",
+          "name": "NOTICE",
+          "name_evidence": "evidence:723:729",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:723:729",
+      "expected": "operative",
+      "outcome": "true operative",
+      "owners": [
+        {
+          "id": "entity:723",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "cabinet_message",
+      "span": [
+        723,
+        729
+      ],
+      "spelling": "NOTICE"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:871:904",
+          "name": "SEAL",
+          "name_evidence": "evidence:873:877",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:873:877",
+      "expected": "nonoperative",
+      "outcome": "false operative",
+      "owners": [
+        {
+          "id": "entity:873",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "field_value",
+      "span": [
+        873,
+        877
+      ],
+      "spelling": "SEAL"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:904:935",
+          "name": "AJAR",
+          "name_evidence": "evidence:906:910",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:906:910",
+      "expected": "nonoperative",
+      "outcome": "false operative",
+      "owners": [
+        {
+          "id": "entity:906",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "field_value",
+      "span": [
+        906,
+        910
+      ],
+      "spelling": "AJAR"
+    },
+    {
+      "alternatives": [
+        {
+          "aliases": [],
+          "category": "label_value",
+          "declaration_evidence": "evidence:1055:1069",
+          "name": "SLIP",
+          "name_evidence": "evidence:1057:1061",
+          "origin": "extracted_assertion"
+        },
+        {
+          "aliases": [],
+          "category": "message",
+          "declaration_evidence": "evidence:1055:1069",
+          "name": "SLIP",
+          "name_evidence": "evidence:1057:1061",
+          "origin": "reviewed_original_catalogue"
+        }
+      ],
+      "exact_graph_evidence": "evidence:1057:1061",
+      "expected": "unresolved",
+      "outcome": "unresolved operative",
+      "owners": [
+        {
+          "id": "entity:1057",
+          "operative": {
+            "outgoing": true,
+            "response": false
+          }
+        }
+      ],
+      "source_role": "unresolved",
+      "span": [
+        1057,
+        1061
+      ],
+      "spelling": "SLIP"
+    }
+  ],
+  "source_sha256": "5e49690add2fc471828d09d572f59ea8aecfcbd0d268862165cd78ca254bf51e",
+  "totals": {
+    "false operative": 2,
+    "true operative": 3,
+    "unresolved operative": 1
+  },
+  "ungraded_operative_owners": [],
+  "verified_scopes": 0
+}
