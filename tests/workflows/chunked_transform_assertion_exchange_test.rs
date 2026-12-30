@@ -17,6 +17,8 @@ use std::{
 #[path = "../../src/bin/aifix_qualify/provider.rs"]
 mod qualification_provider;
 
+const SINGLE_ROW_REVIEW: &str = "Decide what the candidate cell denotes";
+
 const SOURCE: &str = concat!(
     "# Mixer link\n",
     "ReadV2 is the studio's request form.\n",
@@ -3348,7 +3350,7 @@ fn an_owned_numeric_family_can_complete_without_an_indexed_proposal_call() {
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -3947,7 +3949,7 @@ fn check_fixed_named_html_slot(
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -4311,7 +4313,7 @@ fn check_named_enum_review(affirmed: bool) {
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -4429,7 +4431,7 @@ fn a_positional_omission_default_is_recovered_by_the_original_label() {
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -4510,7 +4512,7 @@ fn a_counted_type_list_reopens_an_exhaustive_contract_with_an_omitted_position()
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -4614,7 +4616,7 @@ fn check_partial_publication_after_provider_disconnect(during_catalogue: bool) {
             {
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
             } else {
-                assert!(prompt.contains("Classify the candidate cell"));
+                assert!(prompt.contains(SINGLE_ROW_REVIEW));
                 r#"{"role":"declaration"}"#.into()
             }
         },
@@ -4698,7 +4700,7 @@ fn catalogue_resumes_a_malformed_review_without_classifying_it_as_negative() {
             "Verify the proposed current message catalogue",
             r#"{"role":"catalogue","identifier_column":0}"#,
         ),
-        ("Classify the candidate cell", r#"{"role":"declaration"}"#),
+        (SINGLE_ROW_REVIEW, r#"{"role":"declaration"}"#),
     ] {
         let (endpoint, server) = serve_fixture(1, move |_, prompt| {
             assert!(prompt.contains(expected), "{prompt}");
@@ -4744,7 +4746,7 @@ fn catalogue_resumes_after_budget_without_replaying_negative_or_completed_review
                 assert!(prompt.contains("Pressure commands"));
                 r#"{"role":"catalogue","identifier_column":0}"#.into()
             } else {
-                assert!(prompt.contains("Classify the candidate cell"));
+                assert!(prompt.contains(SINGLE_ROW_REVIEW));
                 assert!(prompt.contains("SetP"));
                 r#"{"role":"declaration"}"#.into()
             }
@@ -4803,7 +4805,7 @@ fn catalogue_resumes_after_budget_without_replaying_negative_or_completed_review
     status("inference_budget", 1, 1);
 
     let (endpoint, server) = serve_fixture(1, |_, prompt| {
-        assert!(prompt.contains("Classify the candidate cell"));
+        assert!(prompt.contains(SINGLE_ROW_REVIEW));
         assert!(prompt.contains("GetFlow"));
         r#"{"role":"declaration"}"#.into()
     });
@@ -4855,7 +4857,7 @@ fn grounded_reference_prioritizes_an_exact_case_catalogue_without_admitting_the_
                 r#"{"facts":[]}"#.into()
             } else if prompt.contains("Classify the single source excerpt") {
                 scope_review("current_rule", false)
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 assert!(prompt.contains("ReadGauge"));
                 r#"{"role":"declaration"}"#.into()
             } else {
@@ -4913,7 +4915,7 @@ fn default_discovery_reaches_a_late_catalogue_within_the_inference_budget() {
                 && !prompt.contains(r##""local_heading":"# Commands""##)
             {
                 r#"{"role":"other"}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 assert!(prompt.contains("ReadGauge"));
                 r#"{"role":"declaration"}"#.into()
             } else {
@@ -4963,7 +4965,7 @@ fn conflicting_resumed_catalogue_reviews_remain_source_backed_in_the_json_master
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"named_declaration","name":"Read"}"#.into()
             } else {
                 assert!(prompt.contains("Read commands"));
@@ -4981,7 +4983,7 @@ fn conflicting_resumed_catalogue_reviews_remain_source_backed_in_the_json_master
     let config_file = dir.join("config/config.json");
     let (endpoint, server) = serve_fixture(3, move |_, prompt| {
         assert!(prompt.contains("Read commands"));
-        if prompt.contains("Classify the candidate cell") {
+        if prompt.contains(SINGLE_ROW_REVIEW) {
             r#"{"role":"declaration"}"#.into()
         } else {
             catalogue.into()
@@ -5052,7 +5054,7 @@ fn repeated_leading_row_requires_occurrence_specific_operative_review() {
                     r#"{"role":"other"}"#.into()
                 }
             } else {
-                assert!(prompt.contains("Classify the candidate cell"), "{prompt}");
+                assert!(prompt.contains(SINGLE_ROW_REVIEW), "{prompt}");
                 r#"{"role":"declaration"}"#.into()
             }
         },
@@ -5502,7 +5504,7 @@ fn default_catalogue_reviews_continuation_rows_independently() {
                 assert!(prompt.contains("Stop the pump."));
                 r#"{"role":"declaration"}"#.into()
             } else {
-                assert!(prompt.contains("Classify the candidate cell"), "{prompt}");
+                assert!(prompt.contains(SINGLE_ROW_REVIEW), "{prompt}");
                 assert!(prompt.contains("Start the pump."));
                 r#"{"role":"declaration"}"#.into()
             }
@@ -5599,7 +5601,7 @@ fn check_tuple_reaudit(affirmed: bool, default_known: bool, epochal: bool, focus
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -5901,7 +5903,7 @@ fn check_catalogue_text_codec(
                 assert!(prompt.contains("Measure report with no parameters"));
                 assert!(prompt.contains(r#""proposed_name":"M""#));
                 r#"{"role":"operative_row","name":"M"}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -6197,7 +6199,7 @@ fn check_epoch_recovery(complete: bool, accepted: bool) {
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -6423,7 +6425,7 @@ fn check_required_payload_count(case: PresenceCase) {
                 || prompt.contains("Find relevant atomic assertions missing")
             {
                 r#"{"facts":[]}"#.into()
-            } else if prompt.contains("Classify the candidate cell") {
+            } else if prompt.contains(SINGLE_ROW_REVIEW) {
                 r#"{"role":"declaration"}"#.into()
             } else if prompt.contains("identifier_column")
                 && prompt.contains("catalogue")
@@ -6757,7 +6759,7 @@ fn archived_label_instead_of_key_and_flattened_binding_are_recoverable_without_w
                 {
                     return r#"{"facts":[]}"#.into();
                 }
-                if prompt.contains("Classify the candidate cell") {
+                if prompt.contains(SINGLE_ROW_REVIEW) {
                     return r#"{"role":"declaration"}"#.into();
                 }
                 if prompt.contains("identifier_column")
@@ -7196,7 +7198,7 @@ fn counted_catalogue_review(name: &str, accept_open: bool) -> (PathBuf, String, 
             {
                 return r#"{"facts":[]}"#.into();
             }
-            if prompt.contains("Classify the candidate cell") {
+            if prompt.contains(SINGLE_ROW_REVIEW) {
                 return r#"{"role":"declaration"}"#.into();
             }
             if prompt.contains("identifier_column")
