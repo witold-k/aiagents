@@ -1,0 +1,626 @@
+{
+  "by_phase": {
+    "grouped row review": {
+      "cached_prompt_tokens": 24,
+      "calls": 6,
+      "completion_tokens": 131,
+      "prompt_tokens": 5129,
+      "summed_request_seconds": 1.3328704900000001
+    },
+    "independent confirmation": {
+      "cached_prompt_tokens": 1127,
+      "calls": 10,
+      "completion_tokens": 114,
+      "prompt_tokens": 5556,
+      "summed_request_seconds": 1.332430508
+    },
+    "single row review": {
+      "cached_prompt_tokens": 580,
+      "calls": 6,
+      "completion_tokens": 36,
+      "prompt_tokens": 3491,
+      "summed_request_seconds": 0.674881792
+    },
+    "table proposal": {
+      "cached_prompt_tokens": 2977,
+      "calls": 10,
+      "completion_tokens": 90,
+      "prompt_tokens": 5483,
+      "summed_request_seconds": 0.925377126
+    }
+  },
+  "ordinary_acquisition": false,
+  "original_and_revised_totals": {
+    "cached_prompt_tokens": 4708,
+    "calls": 32,
+    "completion_tokens": 371,
+    "prompt_tokens": 19659,
+    "summed_request_seconds": 4.265559915999999
+  },
+  "quoted_local_witness_trial": {
+    "exact_replay_live_calls": 0,
+    "production_enabled": false,
+    "result": {
+      "cases": [
+        {
+          "case": "workshop",
+          "empty_witness": false,
+          "expected": "field",
+          "reply": "{\n  \"unit\": \"field\",\n  \"witness\": \"field identifiers that appear inside message payloads\"\n}",
+          "seconds": 0.148107121,
+          "unit_matches_independent_role": true,
+          "usage": {
+            "completion_tokens": 24,
+            "prompt_tokens": 248,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "total_tokens": 272
+          },
+          "witness_source_spans": [
+            [
+              772,
+              825
+            ]
+          ]
+        },
+        {
+          "case": "revision",
+          "empty_witness": false,
+          "expected": "field",
+          "reply": "{\n  \"unit\": \"field\",\n  \"witness\": \"Parameter\"\n}",
+          "seconds": 0.116582992,
+          "unit_matches_independent_role": true,
+          "usage": {
+            "completion_tokens": 18,
+            "prompt_tokens": 282,
+            "prompt_tokens_details": {
+              "cached_tokens": 112
+            },
+            "total_tokens": 300
+          },
+          "witness_source_spans": [
+            [
+              158961,
+              158970
+            ]
+          ]
+        },
+        {
+          "case": "values",
+          "empty_witness": false,
+          "expected": "value",
+          "reply": "{\n  \"unit\": \"value\",\n  \"witness\": \"The drawer is secure.\"\n}",
+          "seconds": 0.121398143,
+          "unit_matches_independent_role": true,
+          "usage": {
+            "completion_tokens": 21,
+            "prompt_tokens": 164,
+            "prompt_tokens_details": {
+              "cached_tokens": 112
+            },
+            "total_tokens": 185
+          },
+          "witness_source_spans": [
+            [
+              880,
+              901
+            ]
+          ]
+        },
+        {
+          "case": "continued",
+          "empty_witness": false,
+          "expected": "message",
+          "reply": "{\n  \"unit\": \"field\",\n  \"witness\": \"Identifier\"\n}",
+          "seconds": 0.087427894,
+          "unit_matches_independent_role": false,
+          "usage": {
+            "completion_tokens": 18,
+            "prompt_tokens": 154,
+            "prompt_tokens_details": {
+              "cached_tokens": 111
+            },
+            "total_tokens": 172
+          },
+          "witness_source_spans": [
+            [
+              420,
+              430
+            ]
+          ]
+        },
+        {
+          "case": "damaged",
+          "empty_witness": false,
+          "expected": "unclear",
+          "reply": "{\n  \"unit\": \"unclear\",\n  \"witness\": \"Its introduction is missing.\"\n}",
+          "seconds": 0.1041724,
+          "unit_matches_independent_role": true,
+          "usage": {
+            "completion_tokens": 22,
+            "prompt_tokens": 157,
+            "prompt_tokens_details": {
+              "cached_tokens": 111
+            },
+            "total_tokens": 179
+          },
+          "witness_source_spans": [
+            [
+              984,
+              1012
+            ]
+          ]
+        }
+      ],
+      "live_calls": 5
+    },
+    "usage": {
+      "cached_prompt_tokens": 446,
+      "calls": 5,
+      "completion_tokens": 103,
+      "prompt_tokens": 1005,
+      "summed_request_seconds": 0.57768855
+    }
+  },
+  "role_comparison": {
+    "continued": {
+      "decisions": [
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "table proposal",
+          "turn": 50
+        },
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "independent confirmation",
+          "turn": 51
+        },
+        {
+          "archived": {
+            "role": "declaration"
+          },
+          "measured": {
+            "candidate": {
+              "role": "declaration"
+            },
+            "control": {
+              "role": "declaration"
+            }
+          },
+          "phase": "single row review",
+          "turn": 52
+        }
+      ],
+      "exact_replay_live_calls": 0,
+      "per_arm_cost": {
+        "candidate": {
+          "cached_prompt_tokens": 786,
+          "calls": 3,
+          "completion_tokens": 30,
+          "prompt_tokens": 1277,
+          "summed_request_seconds": 0.26372767
+        },
+        "control": {
+          "cached_prompt_tokens": 344,
+          "calls": 3,
+          "completion_tokens": 30,
+          "prompt_tokens": 1196,
+          "summed_request_seconds": 0.327278965
+        }
+      },
+      "source_sha256": "5e49690add2fc471828d09d572f59ea8aecfcbd0d268862165cd78ca254bf51e",
+      "table_span": {
+        "end": 506,
+        "start": 418
+      }
+    },
+    "damaged": {
+      "decisions": [
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "role": "other"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "table proposal",
+          "turn": 56
+        },
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "independent confirmation",
+          "turn": 57
+        },
+        {
+          "archived": {
+            "role": "declaration"
+          },
+          "measured": {
+            "candidate": {
+              "role": "declaration"
+            },
+            "control": {
+              "role": "declaration"
+            }
+          },
+          "phase": "single row review",
+          "turn": 58
+        }
+      ],
+      "exact_replay_live_calls": 0,
+      "per_arm_cost": {
+        "candidate": {
+          "cached_prompt_tokens": 745,
+          "calls": 3,
+          "completion_tokens": 24,
+          "prompt_tokens": 1272,
+          "summed_request_seconds": 0.25099008
+        },
+        "control": {
+          "cached_prompt_tokens": 510,
+          "calls": 3,
+          "completion_tokens": 30,
+          "prompt_tokens": 1530,
+          "summed_request_seconds": 0.335572408
+        }
+      },
+      "source_sha256": "5e49690add2fc471828d09d572f59ea8aecfcbd0d268862165cd78ca254bf51e",
+      "table_span": {
+        "end": 1069,
+        "start": 1014
+      }
+    },
+    "revision": {
+      "decisions": [
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "role": "other"
+            },
+            "control": {
+              "role": "other"
+            }
+          },
+          "phase": "table proposal",
+          "turn": 123
+        },
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "independent confirmation",
+          "turn": 124
+        },
+        {
+          "archived": {
+            "role": "row_declarations",
+            "rows": [
+              {
+                "name": "trkMD",
+                "row": 2
+              },
+              {
+                "name": "antStatus",
+                "row": 3
+              }
+            ]
+          },
+          "measured": {
+            "candidate": {
+              "role": "row_declarations",
+              "rows": [
+                {
+                  "name": "trkMD",
+                  "row": 2
+                },
+                {
+                  "name": "antStatus",
+                  "row": 3
+                }
+              ]
+            },
+            "control": {
+              "role": "row_declarations",
+              "rows": [
+                {
+                  "name": "trkMD",
+                  "row": 2
+                },
+                {
+                  "name": "antStatus",
+                  "row": 3
+                }
+              ]
+            }
+          },
+          "phase": "grouped row review",
+          "turn": 125
+        }
+      ],
+      "exact_replay_live_calls": 0,
+      "per_arm_cost": {
+        "candidate": {
+          "cached_prompt_tokens": 802,
+          "calls": 3,
+          "completion_tokens": 48,
+          "prompt_tokens": 2277,
+          "summed_request_seconds": 0.5068944479999999
+        },
+        "control": {
+          "cached_prompt_tokens": 191,
+          "calls": 3,
+          "completion_tokens": 48,
+          "prompt_tokens": 3113,
+          "summed_request_seconds": 0.614312175
+        }
+      },
+      "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+      "table_span": {
+        "end": 159514,
+        "start": 158959
+      }
+    },
+    "values": {
+      "decisions": [
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "role": "other"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "table proposal",
+          "turn": 44
+        },
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "independent confirmation",
+          "turn": 45
+        },
+        {
+          "archived": {
+            "role": "row_declarations",
+            "rows": [
+              {
+                "name": "SEAL",
+                "row": 2
+              },
+              {
+                "name": "AJAR",
+                "row": 3
+              }
+            ]
+          },
+          "measured": {
+            "candidate": {
+              "role": "row_declarations",
+              "rows": []
+            },
+            "control": {
+              "role": "row_declarations",
+              "rows": [
+                {
+                  "name": "SEAL",
+                  "row": 2
+                },
+                {
+                  "name": "AJAR",
+                  "row": 3
+                }
+              ]
+            }
+          },
+          "phase": "grouped row review",
+          "turn": 46
+        }
+      ],
+      "exact_replay_live_calls": 0,
+      "per_arm_cost": {
+        "candidate": {
+          "cached_prompt_tokens": 612,
+          "calls": 3,
+          "completion_tokens": 29,
+          "prompt_tokens": 1515,
+          "summed_request_seconds": 0.305002265
+        },
+        "control": {
+          "cached_prompt_tokens": 191,
+          "calls": 3,
+          "completion_tokens": 53,
+          "prompt_tokens": 1625,
+          "summed_request_seconds": 0.50498231
+        }
+      },
+      "source_sha256": "5e49690add2fc471828d09d572f59ea8aecfcbd0d268862165cd78ca254bf51e",
+      "table_span": {
+        "end": 935,
+        "start": 832
+      }
+    },
+    "workshop": {
+      "decisions": [
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "role": "other"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "table proposal",
+          "turn": 37
+        },
+        {
+          "archived": {
+            "identifier_column": 0,
+            "role": "catalogue"
+          },
+          "measured": {
+            "candidate": {
+              "role": "other"
+            },
+            "control": {
+              "identifier_column": 0,
+              "role": "catalogue"
+            }
+          },
+          "phase": "independent confirmation",
+          "turn": 38
+        },
+        {
+          "archived": {
+            "role": "row_declarations",
+            "rows": [
+              {
+                "name": "ALARM",
+                "row": 2
+              }
+            ]
+          },
+          "measured": {
+            "candidate": {
+              "role": "row_declarations",
+              "rows": []
+            },
+            "control": {
+              "role": "row_declarations",
+              "rows": [
+                {
+                  "name": "ALARM",
+                  "row": 2
+                }
+              ]
+            }
+          },
+          "phase": "grouped row review",
+          "turn": 39
+        },
+        {
+          "archived": {
+            "role": "declaration"
+          },
+          "measured": {
+            "candidate": {
+              "role": "declaration"
+            },
+            "control": {
+              "role": "declaration"
+            }
+          },
+          "phase": "single row review",
+          "turn": 40
+        }
+      ],
+      "exact_replay_live_calls": 0,
+      "per_arm_cost": {
+        "candidate": {
+          "cached_prompt_tokens": 518,
+          "calls": 4,
+          "completion_tokens": 29,
+          "prompt_tokens": 2635,
+          "summed_request_seconds": 0.49178451199999995
+        },
+        "control": {
+          "cached_prompt_tokens": 9,
+          "calls": 4,
+          "completion_tokens": 50,
+          "prompt_tokens": 3219,
+          "summed_request_seconds": 0.665015083
+        }
+      },
+      "source_sha256": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1",
+      "table_span": {
+        "end": 1159,
+        "start": 828
+      }
+    }
+  }
+}
