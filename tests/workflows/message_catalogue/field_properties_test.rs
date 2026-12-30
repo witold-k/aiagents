@@ -353,6 +353,21 @@ fn separate_labels_disambiguate_adjacent_placeholders_only_in_their_own_row() {
 }
 
 #[test]
+fn an_inherited_qualifier_needs_a_separate_conditional_field_proof() {
+    let source = r#"<table><tr><th>Message</th><th>Count</th><th>Condition</th><th>Description</th><th>Fields</th></tr>
+<tr><td rowspan="2">MARK</td><td rowspan="2">0 minimum</td><td rowspan="2">If a proof sheet is installed</td><td>First row.</td><td>page=</td></tr>
+<tr><td>Margin (edge) and length (run)</td><td>edge=run=</td></tr></table>"#;
+    let (graph, _) = super::super::tests::graph(source, &["MARK"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let owner = &catalogue.rows[1].cells[0];
+    let count = &catalogue.rows[1].cells[1];
+    let row = &catalogue.rows[2];
+    let field = &row.cells[1];
+    assert!(labelled_placeholders(row, field).is_some());
+    assert!(!catalogue.self_contained_field_row(row, owner, count, field));
+}
+
+#[test]
 fn comma_separated_typed_labels_need_a_matching_count_and_distinct_names() {
     let source = "decimal depth, integer count, text label";
     let witnesses = typed_position_list(&(20..20 + source.len()), source, 3).unwrap();

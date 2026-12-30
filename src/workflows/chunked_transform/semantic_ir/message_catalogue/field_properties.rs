@@ -198,7 +198,7 @@ fn labelled_placeholders(row: &Row<'_>, field: &Cell<'_>) -> Option<Vec<Witness>
         return None;
     }
     let mut descriptions = row.cells.iter().filter(|c| {
-        if c.column == field.column || c.header || c.colspan != 1 {
+        if c.column == field.column || c.header || c.colspan != 1 || c.rowspan != 1 {
             return false;
         }
         let labels = message_formalization::parenthesized_keys(c.quote);
@@ -710,6 +710,29 @@ fn physical_alternative(node: &NodeData) -> Option<&DeclarationAlternative> {
 }
 
 impl Catalogue<'_> {
+    /// An owner and count may explicitly span several field rows. An
+    /// additional inherited cell can qualify the fields on the current row.
+    fn self_contained_field_row(
+        &self,
+        row: &Row<'_>,
+        owner: &Cell<'_>,
+        count: &Cell<'_>,
+        field: &Cell<'_>,
+    ) -> bool {
+        field.rowspan == 1
+            && !self
+                .rows
+                .iter()
+                .filter(|earlier| earlier.table == row.table && earlier.grid_row < row.grid_row)
+                .any(|earlier| {
+                    earlier.cells.iter().any(|cell| {
+                        cell.span != owner.span
+                            && cell.span != count.span
+                            && row.grid_row < earlier.grid_row.saturating_add(cell.rowspan)
+                    })
+                })
+    }
+
     pub(in super::super) fn field_properties(
         &self,
         projection: &MessageProjection,
@@ -769,7 +792,7 @@ impl Catalogue<'_> {
             (n, false)
         };
         let mut proposals = positional_witnesses(column.span, column.quote, size, exact);
-        if !examples(row) {
+        if !examples(row) && self.self_contained_field_row(row, owner, count, column) {
             proposals.extend(selector_binding(subject, row, column, records));
             if proposals.is_empty()
                 && let Some(ordered) = typed_position_list(column.span, column.quote, size)
@@ -805,7 +828,9 @@ impl Catalogue<'_> {
         for (row, fields) in field_cells.filter(|(r, _)| !examples(r)) {
             proposals.extend(keyed_witnesses(fields.span, fields.quote));
             proposals.extend(guarded_key_witnesses(fields.span, fields.quote));
-            if let Some(placeholders) = labelled_placeholders(row, fields) {
+            if self.self_contained_field_row(row, owner, count, fields)
+                && let Some(placeholders) = labelled_placeholders(row, fields)
+            {
                 proposals.extend(placeholders);
             }
             for cell in row.cells.iter().filter(|cell| cell.span != owner.span) {
