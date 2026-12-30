@@ -267,3 +267,53 @@ fn classification_disagreement_only_preserves_the_identical_reviewed_owner() {
         assert!(physical_alternative(&rejected).is_none());
     }
 }
+
+#[test]
+fn fused_selector_spelling_requires_the_declaration_and_a_separate_frame() {
+    let source = "<table><tr><th>Label</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>Reply</td><td>mode identifies the requested layout.</td><td>1</td><td>Textmode=, where id is one of {fast,slow}</td></tr></table>";
+    let (graph, _) = super::super::tests::graph(source, &["Reply"]);
+    let catalogue = Catalogue::from_graph(&graph);
+    let row = catalogue.rows.last().unwrap();
+    let field = &row.cells[3];
+    let subject = "message_semantic:entity:123";
+    let frame = |owner: &str, key: &str, value: &str, at: &Range<usize>| {
+        BTreeMap::from([(
+            format!("{owner}:source_frame_selector:800"),
+            Record {
+                requires: BTreeSet::new(),
+                evidence: [message_formalization::evidence_id(at)].into(),
+                finding: Finding::Structural {
+                    fact: Fact::DocumentedFrameSelector {
+                        message: owner.into(),
+                        key: key.into(),
+                        value: value.into(),
+                    },
+                },
+            },
+        )])
+    };
+    let found = selector_binding(
+        subject,
+        row,
+        field,
+        &frame(subject, "mode", "fast", field.span),
+    )
+    .unwrap();
+    assert_eq!(found.property, FieldProperty::Binding {});
+    assert!(matches!(found.binding, Binding::Key { name, .. } if name=="mode"));
+    assert!(
+        found
+            .corroboration
+            .contains(&message_formalization::evidence_id(row.cells[1].span))
+    );
+    for changed in [
+        frame("another owner", "mode", "fast", field.span),
+        frame(subject, "Mode", "fast", field.span),
+        frame(subject, "ode", "fast", field.span),
+        frame(subject, "mode", "FAST", field.span),
+        frame(subject, "mode", "fast", row.cells[1].span),
+        BTreeMap::new(),
+    ] {
+        assert!(selector_binding(subject, row, field, &changed).is_none());
+    }
+}

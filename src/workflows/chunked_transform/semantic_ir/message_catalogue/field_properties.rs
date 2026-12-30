@@ -176,6 +176,81 @@ fn keyed_witnesses(span: &Range<usize>, text: &str) -> impl Iterator<Item = Witn
         })
 }
 
+/// A conversion can join a type label directly to a selector assignment.
+/// The assignment alone cannot tell us where the key starts. Require the
+/// separately named key in this declaration and the independently checked
+/// frame using that spelling. Neither agreement settles the complete domain.
+fn selector_binding(
+    subject: &str,
+    row: &Row<'_>,
+    field: &Cell<'_>,
+    records: &BTreeMap<String, Record>,
+) -> Option<Witness> {
+    let (prefix, values) = super::selector_lists::listing(field.quote)?;
+    if exact_key_template(field.quote).is_some() {
+        return None;
+    }
+    let (printed, _) = prefix.split_once('=')?;
+    let field_evidence = message_formalization::evidence_id(field.span);
+    let mut keys = BTreeMap::<&str, BTreeSet<String>>::new();
+    for record in records.values() {
+        let Finding::Structural {
+            fact:
+                Fact::DocumentedFrameSelector {
+                    message,
+                    key,
+                    value,
+                },
+        } = &record.finding
+        else {
+            continue;
+        };
+        if message != subject
+            || !values.contains(value.as_str())
+            || !record.evidence.contains(&field_evidence)
+        {
+            continue;
+        }
+        let Some(label) = printed.strip_suffix(key) else {
+            continue;
+        };
+        if !label.is_empty() && primitive(&label.to_ascii_lowercase()).is_none() {
+            continue;
+        }
+        let mut definitions = row.cells.iter().filter(|cell| {
+            cell.column != field.column
+                && !cell.header
+                && cell.colspan == 1
+                && cell.quote.match_indices(key).any(|(start, _)| {
+                    let before = cell.quote[..start].trim_end();
+                    (before.is_empty() || before.ends_with(['.', ';', ')']))
+                        && [" is the ", " identifies ", " specifies "]
+                            .iter()
+                            .any(|cue| cell.quote[start + key.len()..].starts_with(cue))
+                })
+        });
+        if let Some(definition) = definitions.next().filter(|_| definitions.next().is_none()) {
+            let proof = keys.entry(key).or_default();
+            proof.insert(message_formalization::evidence_id(definition.span));
+            proof.extend(record.evidence.iter().cloned());
+        }
+    }
+    if keys.len() != 1 {
+        return None;
+    }
+    let (name, corroboration) = keys.pop_first()?;
+    Some(Witness {
+        binding: Binding::Key {
+            name: name.into(),
+            separator: "=".into(),
+        },
+        property: FieldProperty::Binding {},
+        span: field.span.clone(),
+        corroboration,
+        condition: None,
+    })
+}
+
 fn guarded_key_witnesses(span: &Range<usize>, text: &str) -> Vec<Witness> {
     let mut witnesses = Vec::new();
     let (rendered, locations) = crate::utils::stringutils::decoded_entity_view(text);
@@ -584,6 +659,9 @@ impl Catalogue<'_> {
             (n, false)
         };
         let mut proposals = positional_witnesses(column.span, column.quote, size, exact);
+        if !examples(row) {
+            proposals.extend(selector_binding(subject, row, column, records));
+        }
         let field_cells = std::iter::once((row, column)).chain(
             self.rows
                 .iter()
