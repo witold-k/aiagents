@@ -232,6 +232,8 @@ decisions and separately supported properties. Both standalone readers check
 the original proof again. Generation still requires a verified contract.
 [Field property verification and Qwen qualification](docs/reviews/field_property_verification.md)
 
+The paired catalogue qualification recovered five additional supported field facets and measured a remaining cross-occurrence citation error on independent inputs. [Catalogue and property results](docs/reviews/catalogue_and_properties.md)
+
 The initial extraction qualification compares source-fragment citations,
 paragraph and table context, and structured response layouts using isolated
 model receipts. It measures extraction, grounding, production admission and

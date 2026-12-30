@@ -1,5 +1,7 @@
 # Catalogue authority and field-property qualification
 
+**Manual merge recommendation: hold the combined branch.** The matched ordinary run recovered five supported field properties across three real owners. The catalogue change removed two false message owners on each adverse document, but it also attached foreign field and value evidence to genuine messages. The reproduced workshop and cabinet failures below block integration. [Qualification ledger](catalogue_and_properties/qualification.json) · [Attachment failures](catalogue_and_properties/attachment-blocker.json)
+
 The control is b343d678f8c56acbf8196f094d9d1668c068f2d2. Its executable source matches merged revision 6eda192. This investigation stores fresh private outputs in `../catalogue-qualification-20261230`. The two Revision F acquisitions have distinct request histories.
 
 | Original capture regraded with loss-history | Requests | Primary properties retained | Directional contracts | Verified scopes / identities |
@@ -31,6 +33,8 @@ The matched 697-call checkpoint gained five uncontested primary properties in th
 These are component-level property IDs in the frozen 756-property reference. The 138-binding inventory and the 371 field-facet denominator remain intact. Property 78 had a matching denied field, 80 had a proposed binding, 535 and 542 stopped at owner context, and 547 had a matching proposal without typed publication. The two pre-existing y records keep their distinct bindings. The additional record carries the operative declaration and original selector evidence. A neighboring declaration, different case, removed condition or different type cannot supply that proof. A field row with an inherited qualifier also needs separate review. [Original and resulting records](catalogue_and_properties/matched-field-delta.json)
 
 The field-only comparison reproduced the full source-only 693- and 697-request histories with unchanged acquisition and zero inference. Rebuilding the completed 682-request checkpoint produced 201/756, up from 196. Its original raw receipt directory did not survive the earlier target cleanup. Repeated publication from these three checkpoints gave 149, 151 and 147 retained field facets for the cold, matched and 682 histories respectively. The 305 primary properties awaiting interpretation remain ungraded. The merged queue of 27 denials and 44 matching unpublished proposals now has 26 and 43 respectively on the matched history. The queue retains its original entry IDs, evidence, receipts and first failed boundary. [Frozen queue and dispositions](catalogue_and_properties/merged-field-queue.json)
+
+A separate locked release build started from an archive of b343d67 and applied only the two source and test files changed by 89bc876, ed026c2 and cbe43bd. It consumed the exact 693 cold, 697 matched and 109 label-printer control requests without inference, producing 195 → 199, 199 → 204 and 10 → 13 uncontested properties. The complete property deltas contained four, five and three changes respectively. Every change was a gain and every verified artifact comparison matched. The independent field tranche therefore reproduces its gains on the original catalogue behavior. It retains the control’s false catalogue owners. [Isolated build digest, replay results and field record IDs](catalogue_and_properties/isolated-field-only.json)
 
 ## Independent source and reader checks
 
@@ -88,6 +92,7 @@ The original continuation checkpoint had accumulated 24 later diagnostic receipt
 | Verified scopes / identities | 13 / 12 | 13 / 12 | 13 / 12 | 13 / 12 |
 | Prompt / completion tokens | 774,141 / 142,041 | 734,805 / 140,529 | 788,373 / 148,143 | 774,708 / 148,199 |
 | Cached prompt tokens | 213,444 | 207,178 | 214,864 | 215,335 |
+| Requests with a positive prompt cache count | 692 | 660 | 697 | 693 |
 | Ordinary extraction, seconds | 902.29 | 864.77 | 887.50 | 898.60 |
 
 The matched comparison retained every projected owner, declaration/role, operative direction, selector and canonical wire identity. Only the five listed field record IDs changed. The 693-request matched candidate published the same entire JSON collection as rebuilding the archived 697-request checkpoint with the final property logic. All verified scope sources and persistent tests matched in both fresh comparisons. The first changed request/choice was 107/110 cold and 110/119 matched. The frozen matched field reviews yielded 102 identical answers to the same proposition and one ambiguous pairing. Full per-property outcomes, joined records and by-owner results follow the history order `cold_candidate, cold_control, matched_candidate, matched_control`. [Primary properties](catalogue_and_properties/properties.jsonl.xz) · [Owners](catalogue_and_properties/owners.jsonl) · [All 138 bindings](catalogue_and_properties/live-bindings.json.xz) · [Fresh matched record delta](catalogue_and_properties/live-matched-delta.json)
@@ -106,4 +111,57 @@ The fresh native recorder ran the ordinary `extract_message_tables` entry point 
 
 The repository’s `just rcleantest` and `just rreplay` also ran sequentially on a separate workshop copy with a private XDG configuration and the matching release binary. The clean recipe made 75 calls. The replay recipe deliberately ran enabled diagnostics and made 16 calls. Both retained the same three operative declarations and reserved SPARE, with 18 typed records and three complete contracts. Actual prompt evaluation and completion counts came from the managed server log. In contrast, the ten exact request-replay publications used zero inference. They matched the entire JSON master, generated files and report after excluding the two measured duration fields. [Recipe measurements](catalogue_and_properties/workshop-recipes.json)
 
-The new profiles passed 1,144 tests each in debug, release and forced-color LCOV, with 60,251 of 87,128 instrumented lines covered (69.15%). The merged baseline passed 1,131 tests per profile at 68.97%. Formatting, strict all-targets Clippy and the locked offline release build passed. Generated cold and matched crates passed formatting, checking, strict Clippy and debug/release tests. Independent wire checks preserved M’s outgoing numeric state and time unit, L’s conditional presence, c’s four epochal values without invented units, shared receive behavior and the empty-comment guard. Hosted CI was not run on the feature branch.
+The new profiles passed 1,145 tests each in debug, release and forced-color LCOV, with 60,318 of 87,232 instrumented lines covered (69.15%). The merged baseline passed 1,131 tests per profile at 68.97%. Formatting, strict all-targets Clippy and the locked offline release build passed. Generated cold and matched crates passed formatting, checking, strict Clippy and debug/release tests. Independent wire checks preserved M’s outgoing numeric state and time unit, L’s conditional presence, c’s four epochal values without invented units, shared receive behavior and the empty-comment guard. Hosted CI was not run on the feature branch.
+
+## Provenance regression and rejected repair
+
+The declaration census passed on both independent documents. Tracing the operative facts to original source exposed a separate regression. On the workshop document, the genuine STATE at [526,531) acquired the dictionary cell [965,970) as evidence for its operative definition, cardinality and complete payload contract. The original state parameter still has its correct [592,610) witness and prerequisites. One associated source range widened from [518,620) to [277,688). The corrected role classification removed the two incorrect owners and their parameter records. In the cabinet, withholding AJAR and SLIP removed the false complete AJAR contract and a parameter on each incorrect owner. The genuine SEAL at [459,463) acquired both the status row [871,904) and its identifier cell [873,877). The structural row and cell citations are correct in both documents. Both merged controls pass the narrower check for foreign evidence on the genuine declaration. Both ordinary candidates fail it. [Per-record and per-edge results](catalogue_and_properties/attachment-blocker.json)
+
+The cabinet has two routes for false evidence. A repeated spelling can separately anchor retrieval. In addition, at turn 55 the model attached the assertion “The field value SEAL in a NOTICE message means 'The drawer is secure.'” to declaration 459. The verified applicability edge runs from assertion:1:1, staged as window-0-candidate-6 fact 0, to entity:459. The returned proof includes the status-value row. The original sentence at [772,830) identifying its enclosing owner is absent from that proof. Three additional native calls examined the original prompt, a variant with the actual table introduction, and a variant with an explicit role question. All three returned the same incorrect declaration. The calls used 338, 360 and 401 prompt tokens respectively and 23 completion tokens each. Exact replay made zero calls. [Checkpoint and original evidence](catalogue_and_properties/cabinet-applicability.json) · [Exact diagnostic choices](catalogue_and_properties/cabinet-context-probes.json)
+
+A private trial restricted a name-only retrieval anchor to the declaration's physical table and preserved separately verified applicability anchors. Workshop made 75 live calls in 39.68 seconds and passed the adverse check. Cabinet made 82 calls in 36.38 seconds and lost its foreign identifier-cell proof, but retained the foreign value row through the applicability edge. The cold and matched Revision F and label-printer candidate masters reproduced exactly from their receipts. The 19 checkpoint and D8/D9 results also held. The original OpenBMIP snapshot snapshot_master_v2_19af4ddc842d0274, which produced 40 verified artifacts, now failed its saved-master reader on message_semantic:entity:331350:cardinality. Its allocation at [331311,331361), distinct detail code at [739799,739816), exact GPAPOWER name at [739831,739839) and empty command-data entry at [739854,739876) document a legitimate cross-table relationship. The raw 40-scope and default 18-scope OpenBMIP publications also failed. The recovered ten, controlled seven and historical AMIP nine still passed. This experiment is excluded from production. [Unpromoted source diff](catalogue_and_properties/unpromoted-attachment.patch) · [Independent results](catalogue_and_properties/attachment-blocker.json)
+
+## Reproduction and handoff
+
+From the repository root, the initial audit needs **CLEAN REQUIRED: NO**. Both listed adverse commands produce a JSON report and exit 1 on the qualified candidate. The same calls against field-directory-control and continued-register-control exit 0. The independent catalogue grades must also be checked because the old controls incorrectly promote other occurrences.
+
+```sh
+out=$(realpath ../catalogue-qualification-20261230)
+root=$(realpath ../production-codec-recovery.U5TqtcR4)
+q="$out/cargo-target/debug/aifix_qualify"
+"$q" owner-evidence-at "$out/continued-register-fields/document" entity:459 871 904 \
+  "$out/next-cabinet-attachment.json" --expect-no-attachment
+"$q" owner-evidence-at "$out/field-directory-fields/document" entity:526 957 1058 \
+  "$out/next-workshop-attachment.json" --expect-no-attachment
+```
+
+For a new ordinary recording, **CLEAN REQUIRED: YES**. Run the following sequentially with unused output names. Each invocation starts a separate server and uses a pristine input copy. The last argument reproduces the matched 24-call prelude from the preserved 73 input members. The live recorder runs the normal extract_message_tables action. Exact replay has a separate entry point and uses the frozen provider name and cache model. The ledger records the binary hash for every arm. The original live cold candidate used reader-bin, the workshop and cabinet used fields-bin, the printer used scoped-bin, and the matched candidate used final-bin. The ledger indexes all ten ordinary arms and their exact publication replays.
+
+```sh
+doc="$root/D9/OpenAMIP-Standard-Version-1-17-Revision-F.md"
+bash "$out/record.sh" "$out/control-bin" "$doc" rerun-control-cold
+bash "$out/record.sh" "$out/reader-bin" "$doc" rerun-candidate-cold
+bash "$out/record.sh" "$out/control-bin" "$doc" rerun-control-matched "$out/restored-prelude-input"
+bash "$out/record.sh" "$out/final-bin" "$doc" rerun-candidate-matched "$out/restored-prelude-input"
+run="$out/revision-matched-candidate"
+bin="$out/final-bin"
+"$bin/aifix_qualify" replay "$bin/aifix" "$doc" "$run/receipts" "$out/rerun-matched-exact" 1 693 \
+  --fresh --provider-name atomic-native --cache-model Atomic-Qwen3-4B-Instruct-2507-Q4_K_M-b11632-seed1
+"$q" compare-replay-publication "$run" "$out/rerun-matched-exact" "$out/rerun-matched-comparison.json"
+```
+
+The next active assignment is to correct applicability and proof consumption while preserving the original OpenBMIP cross-table evidence. The separately committed field proofs can be assessed independently on the merged control. The next field tranche covers I/i identification and empty-query branches, followed by conditional w coordinates. Those cases and the outstanding denials and unpublished proposals are in the backlog. [Active task](../../NEXT_AGENT_TASK.md) · [Backlog](../../BACKLOG_AGENT_TASK.md)
+
+## Local change history
+
+| Commits in order | Work preserved |
+| --- | --- |
+| 55fc9c5, 5579d03, 1fbe7cd | Captured the original catalogue failure, tested source-local introduction and row review, froze positive continued and adverse damaged cases. |
+| 89bc876, ed026c2 | Separated named selector identity and established exact witnesses for labelled optional bindings and positional types. |
+| f106b44, c88e343, 7523e16 | Rechecked the reviewed row and source name, exercised independent single-row decisions and isolated persisted allocation review. |
+| cbe43bd, 97f234e | Withheld new proof across unresolved spanning qualifiers and froze source occurrence grades and held-out controls. |
+| 048fb9c, f55a37e | Reconstructed continuation inputs and preserved cold and matched proof changes and negative controls. |
+| 675ec5c, 38c96de | Verified every physical source cell and generated accessor, recorded cold record changes, prelude and 682 comparison. |
+| a87ffa0, e8c8d3f | Preserved full ordinary grades and diagnostic failures, then traced borrowed evidence to individual supported facts and applicability edges. |
+
+The full source and qualifier are pinned at e8c8d3f. Later branch commits package measured results and the handoff. No changes were pushed and no pull request or merge was made.

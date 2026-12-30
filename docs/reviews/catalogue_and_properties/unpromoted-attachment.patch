@@ -1,0 +1,14 @@
+--- a/src/workflows/chunked_transform/semantic_ir/message_formalization.rs
++++ b/src/workflows/chunked_transform/semantic_ir/message_formalization.rs
+@@ -1574,6 +1574,11 @@
+                     && names.contains(quote.trim())
+                     && !competing_names.contains(quote.trim())
+                     && quote.trim().chars().count() > 1
++                    && ir.graph.nodes.iter().any(|node| {
++                        matches!(&node.data, NodeData::Table { span: table, .. }
++                        if span_contains(table, span) && declaration_proof.iter().any(|id|
++                            evidence_span(id).is_some_and(|own| span_contains(table, own))))
++                    })
+                 {
+                     anchors.push(span.clone());
+                 }

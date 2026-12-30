@@ -1,29 +1,18 @@
 # Agent task backlog
 
-Follow the handoff rules in AGENTS.md. Priority runs from top to bottom. When the current assignment is complete or blocked, move the first actionable package into NEXT_AGENT_TASK.md with its acceptance checks. Keep blocked work here with a concrete resume condition.
+Follow the handoff rules in AGENTS.md. Keep a single active assignment in NEXT_AGENT_TASK.md. Reuse the standard Rust qualification tools and preserve the original evidence outside Cargo target directories.
 
-For each package, preserve the default production workflow and evidence requirements in AGENTS.md. Add positive, negative and ambiguous regression cases, compare matched inputs, document remaining limitations and provide reproducible validation steps. Keep the production code protocol-independent.
+## Active after the catalogue and field-property qualification
 
-## Current assignment advanced after the Rust cleanup
+[The current assignment](NEXT_AGENT_TASK.md) is the source-occurrence attachment correction. The unmerged branch fixed the two false cold appendix owners and gained five matched ordinary properties across H, w and y. A newly demonstrated cross-occurrence citation regression prevents merging the combined branch. The measured native runs, historic controls and rejected private trial are in [the review](docs/reviews/catalogue_and_properties.md). The frozen original task is at `git show b343d67:NEXT_AGENT_TASK.md`.
 
-The user merged the production-codec-recovery branch into master at
-`6eda1920ab6a732d613e29cbc226ecd6df36b244`. Hosted Rust CI passed on the merge.
-The completed cleanup is recorded in [the review](docs/reviews/rust_only_cleanup.md).
-It retained the 199/756 uncontested primary property count and 13
-verified Revision F scopes, with 1,131 tests per validation profile.
-The former deferred catalogue-admission package and the first bounded
-field-property tranche are now the single active assignment in
-[NEXT_AGENT_TASK.md](NEXT_AGENT_TASK.md). Its original catalogue instructions
-remain pinned at `git show 7862a7b:NEXT_AGENT_TASK.md`. Do not repeat that
-assignment from the backlog while it is active.
+## Next field tranche after the attachment correction
 
-The old 123 archived interpreter findings and missing target-only
-qualification material are distinct from the completed active-tooling
-cleanup. Resume private archive disposition or restore the exact lost
-evidence only if the corresponding original files become available;
-preserve provenance and use Rust for all new tooling. New experiment
-evidence belongs outside Cargo target directories. This is not a reason
-to defer source-semantic work.
+Start with the identification and empty-query forms of I at [74373,74374) and i at [110123,110124). The eight frozen denials are IDs 105–108 and 320–323. Identification has two strings in wire order. The zero-operand clauses at [74705,74956) and [110432,110586) establish independent counterexamples to a universal minimum. The field cells are [74442,74468), [74473,74492), [110183,110203) and [110208,110221). The prior whole-field reviews are 354, 640, 656, 465, 694 and 695. Test generic branch-specific binding/type proofs on an unrelated dual-form fixture, including wrong direction, wrong branch and omitted guard. Keep all 306 branch-scoped primary claims separately graded.
+
+Then review w latitude/longitude properties 496, 498, 499, 503, 506 and 507. Its validity operand, possible zero substitution, shared cells, units and optional extensions need separate original witnesses. Keep the full [26-denial and 43-unpublished matched queues](docs/reviews/catalogue_and_properties/merged-field-queue.json) and 305 source-interpretation cases visible. The printer's pre-existing incorrect SIZE count and the palette attribution and guard on LOAD/PROOF are independent controls for future work. Preserve M's worked-frame discrepancy and y's conflicting selector lists.
+
+The [isolated field changes](docs/reviews/catalogue_and_properties/isolated-field-only.json) in 89bc876, ed026c2 and cbe43bd reproduced the five matched, four cold and three printer gains on the merged source. Apply the review to the actual integration candidate before any manual integration. The missing raw 682 receipts and original Devstral provider require the original archive or endpoint to qualify those histories live. Resume disposition of the 123 previously reported interpreter findings in private archives only if the corresponding original files become available. The [completed Rust cleanup](docs/reviews/rust_only_cleanup.md) records the merged starting point.
 
 ## Current handoff after field property verification
 
@@ -36,8 +25,8 @@ independently held-out inventory gained three. Both standalone readers
 recheck the original property proofs. The earlier full-source audit is
 pinned at `d6c3167:NEXT_AGENT_TASK.md`.
 
-- **Catalogue.** The active assignment now owns the correction and its workshop held-out tests; retain additional unresolved owner decisions after that qualification in the queue below.
-- **A.** After the active property-recovery tranche, advance the remaining frozen queue: the previously measured 27 matched whole-field denials, 44 matching proposals without typed publication and 305 ungraded primary properties must be reconciled against actual results. Keep property IDs, ownership, conditions and first-loss boundaries. The two turn-611 `y.replyTo` facets are handled in the active assignment; remaining response clauses stay queued until their specific bindings are independently established.
+- **Catalogue.** The active assignment now owns the workshop and cabinet cross-occurrence proofs, including legitimate historical cross-table evidence.
+- **A.** The updated field recovery order and remaining queues are above. The published replyTo binding and its conflicting lists remain the source control for later response-branch work.
 - **C.** Extend the independently witnessed field coverage where exact
   sources establish branch applicability, field conditions, enumeration
   meanings or decimal representation. Keep the existing primitive type

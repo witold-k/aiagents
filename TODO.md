@@ -8,7 +8,8 @@ work after a pause.
 
 - [x] Publish the source-derived Revision F message and field census, per-history loss traces and independent wire counterexamples. [Results](docs/reviews/revision_f_document_loss.md)
 - [x] Qualify property-specific retention across all 138 Revision F field bindings and independent neutral sources. Keep whole-field denials and incomplete contracts visible. [Results](docs/reviews/field_property_verification.md)
-- [ ] Qualify the exact table-role and declaration boundary for payload dictionaries, including a field that shares a spelling with a genuine message. Preserve the cold and matched owner inventories. [Deferred experiment](BACKLOG_AGENT_TASK.md)
+- [x] Qualify physical table-role and declaration decisions on paired native inputs and recover five independently witnessed field facets. [Measured results](docs/reviews/catalogue_and_properties.md)
+- [ ] Prevent already-declared owners from citing same-spelling data in a different table, while retaining independently witnessed cross-table details. [Active assignment](NEXT_AGENT_TASK.md)
 
 - [x] Run build and qualification through Rust, preserve the original regression
   oracles, and enforce the interpreter dependency guard in CI. See the
