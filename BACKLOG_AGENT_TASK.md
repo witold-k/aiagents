@@ -4,27 +4,26 @@ Follow the handoff rules in AGENTS.md. Priority runs from top to bottom. When th
 
 For each package, preserve the default production workflow and evidence requirements in AGENTS.md. Add positive, negative and ambiguous regression cases, compare matched inputs, document remaining limitations and provide reproducible validation steps. Keep the production code protocol-independent.
 
-## Deferred catalogue admission correction — resume after Rust cleanup
+## Current assignment advanced after the Rust cleanup
 
-The complete previously active assignment is preserved at
-`git show 7862a7b:NEXT_AGENT_TASK.md`. Restore it with all acceptance checks
-when the user next requests semantic development. Today's assignment is
-limited to Rust-only cleanup. Do not start catalogue or other semantic
-work during that session.
+The user merged the production-codec-recovery branch into master at
+`6eda1920ab6a732d613e29cbc226ecd6df36b244`. Hosted Rust CI passed on the merge.
+The completed cleanup is recorded in [the review](docs/reviews/rust_only_cleanup.md).
+It retained the 199/756 uncontested primary property count and 13
+verified Revision F scopes, with 1,131 tests per validation profile.
+The former deferred catalogue-admission package and the first bounded
+field-property tranche are now the single active assignment in
+[NEXT_AGENT_TASK.md](NEXT_AGENT_TASK.md). Its original catalogue instructions
+remain pinned at `git show 7862a7b:NEXT_AGENT_TASK.md`. Do not repeat that
+assignment from the backlog while it is active.
 
-The cold 693-receipt Revision F run misclassified the appendix fields
-trkMD and antStatus as operative messages. The 697-receipt path had neither
-false owner. Start at table-role turns 123 and 124 and row admission turn
-125. The independent workshop fixture reproduces two false operative
-entries and has distinct legitimate and field-directory occurrences named
-STATE. Preserve both occurrences and all ordinary field facts. The prior
-context contrast and all positive, negative, held-out and full-production
-checks remain in the pinned assignment and
-[field property review](docs/reviews/field_property_verification.md#catalogue-backlog-started).
-
-CLEAN REQUIRED: NO for investigation of archived receipts. Paired fresh
-ordinary Qwen runs will be needed to qualify a changed acquisition path.
-The original Devstral continuation and hosted CI remain separate gates.
+The old 123 archived interpreter findings and missing target-only
+qualification material are distinct from the completed active-tooling
+cleanup. Resume private archive disposition or restore the exact lost
+evidence only if the corresponding original files become available;
+preserve provenance and use Rust for all new tooling. New experiment
+evidence belongs outside Cargo target directories. This is not a reason
+to defer source-semantic work.
 
 ## Current handoff after field property verification
 
@@ -37,18 +36,8 @@ independently held-out inventory gained three. Both standalone readers
 recheck the original property proofs. The earlier full-source audit is
 pinned at `d6c3167:NEXT_AGENT_TASK.md`.
 
-- **Catalogue.** The deferred catalogue assignment pinned above starts at cold
-  turns 123 through 125 and the independent workshop counter run. The latter
-  reproduced two false operative projections, including a field that
-  shares the exact spelling of a valid message. Trace the original
-  table introduction, field row and message role before changing admission.
-- **A.** Continue with the remaining 27 matched whole-field denials, the
-  44 matching proposals without typed publication and the 305 ungraded
-  primary properties. At turn 611, `y.replyTo` has an affirmative named
-  proposal that shares its record ID with the persisted positional field.
-  The original source also prints two competing selector lists. Preserve
-  the independently supported minimum-frame selector and both conflicts
-  while establishing a source-bound named binding.
+- **Catalogue.** The active assignment now owns the correction and its workshop held-out tests; retain additional unresolved owner decisions after that qualification in the queue below.
+- **A.** After the active property-recovery tranche, advance the remaining frozen queue: the previously measured 27 matched whole-field denials, 44 matching proposals without typed publication and 305 ungraded primary properties must be reconciled against actual results. Keep property IDs, ownership, conditions and first-loss boundaries. The two turn-611 `y.replyTo` facets are handled in the active assignment; remaining response clauses stay queued until their specific bindings are independently established.
 - **C.** Extend the independently witnessed field coverage where exact
   sources establish branch applicability, field conditions, enumeration
   meanings or decimal representation. Keep the existing primitive type
@@ -119,12 +108,15 @@ The latest [native qualification review](docs/reviews/native_production_codec_re
 records the model discovery, exact Qwen grades, partial-acceptance resume,
 wire counterexample and executable historical regressions. Resume native
 qualification with the original loopback profile and pinned weights.
+This comparison is still unmeasured, but is no longer a blanket veto on
+unrelated qualified improvements after the user's merge. Skip the blocked
+comparison until the provider is available; preserve the D8/D9 controls.
 
 The claim-specific positional review and complete regression assignment at `git show fc6c9d6:NEXT_AGENT_TASK.md` was qualified. Each ordinary history retained four review decisions and all 13 verified scopes. The exact rejected unconditional field now fails on both public boundaries. At that revision, adding the omission consequence to its evidence admitted an unsupported standalone copy. The controlled register independently accepted opposing uniform presence policies on requests differing by one word. The correction at `b5954e3` refuses both previously admitted copies through both public readers. The live review records the distinct original and revised dispositions. [Qualification and reproduction](docs/reviews/partial_field_regression_qualification.md) · [Measured interpretation and source controls](docs/reviews/partial_field_review_binding.md)
 
 The [structural binding qualification](docs/reviews/research_guided_structural_binding.md) is complete. Its assignment is preserved at `git show 7e34bc2:NEXT_AGENT_TASK.md`. The archived y minimum reply now carries its documented named selector and two explicit conflicts, with 13 wire scopes retained. The source consumer independently checks short receives and outgoing omission for B and P alongside the earlier M/A/F checks. The bounded shared-rule transfer now also covers lowercase r in native, field and selected-only packages. The prior two-stage diagnostic and the later occurrence-menu and owner-grammar results have distinct reference denominators.
 
-- The remaining y replies moved to NEXT_AGENT_TASK.md with their source-specific acceptance checks.
+- The active assignment starts with the two turn-611 y selector facets. Keep other response clauses queued, including their original applicability and conflicts; use the ordinary source coverage and independent property checks before any full response or codec promotion.
 - Directional w timestamp presence remains blocked on a separately affirmed, occurrence-specific sender and predicate with an implementation binding. The neutral attribution classifier had three false positives, and Qwen invented an inactive prohibition. The register failed ordinary catalogue acquisition on two matched releases and a broadened classifier prompt. Preserve the inactive unknown, independently affirmed alternative occurrences and existing Measure keyed equality. Resume once a candidate can distinguish the held-out sender and issuer controls. See `git show c086be6:NEXT_AGENT_TASK.md` for the complete original qualification.
 - W's conditional reporting interval and decimal spelling remain open. Preserve rate, prior knowledge, vendor agreement, applicability and the separate named epoch key. The owner-restricted decoder still reversed a spelling exception. Resume when an independently checked clause binds the condition to the correct property and the representation can express it.
 - Broader source-first promotion remains blocked on attributable ordinary publication. Restricted owner choices gained 12/23 grounded positives over the full-menu control across seven owners. A zero-inference single-owner assignment reproduced eight of them. The diagnostic added no ordinary records. The multi-owner binary window still attached response claims to an empty request cell. Qualify semantic role and a genuinely new ordinary record before proposing broad production changes. The historical two-stage P locator remains unresolved in its original receipts. [Measured comparisons](docs/reviews/research_guided_structural_binding.md)
