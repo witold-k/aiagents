@@ -1,0 +1,7 @@
+start	end	spelling	role
+313	320	UNLATCH	desk_request
+459	463	SEAL	desk_request
+723	729	NOTICE	cabinet_message
+873	877	SEAL	field_value
+906	910	AJAR	field_value
+1057	1061	SLIP	unresolved
