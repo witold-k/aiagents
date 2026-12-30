@@ -24,11 +24,13 @@ use std::path::Path;
 #[path = "message_discovery/inventory.rs"]
 pub(super) mod inventory;
 
+#[path = "message_discovery/catalogue_questions.rs"]
+mod catalogue_questions;
+pub(super) use catalogue_questions::TABLE_AUTHORITY;
+use catalogue_questions::{ROW_AUTHORITY, ROW_GROUP_AUTHORITY, TABLE_CONFIRMATION};
+
 const REVIEW_MISSING_OCCURRENCE: &str = r#"Independently review this original occurrence. Does its declaration row in its actual section, caption and headers explicitly define the proposed case-sensitive identifier as a current, independently sent or received message? For a continued table, distinguish its printed catalogue caption and original column headings from intervening document headings. Read the selected row together with its own continuation cells. A combined first column may print both the identifier and its description. An example can corroborate an identifier but cannot authorize a declaration. Reject a parameter of another message, reserved value, header, example, historical entry, unresolved direction, ambiguous name boundary or conflict. Return {"role":"operative_row","name":"exact identifier"} only when the declaration itself establishes that role, otherwise {"role":"other"}."#;
 
-pub(super) const TABLE_AUTHORITY: &str = r#"Classify the purpose of this exact table, using its introduction and data. A current catalogue identifies entire application messages, commands or response types. A continued or damaged catalogue can mix parameter continuations with new declarations. Use the actual rows and caption to decide whether this table contains any rows for whole messages. An enumeration used inside a message, including status, error, state or flag codes, is a parameter value table even if its values are called codes or identifiers. A packet header layout, example frame and revision log also have role other. The nearest heading provides context. Allow an identifier column selected from a combined identifier-and-description column. Return exactly {"role":"catalogue","identifier_column":0} with the actual zero-based grid column containing independent message names or labels, or {"role":"other"}. Use other if uncertain."#;
-const ROW_AUTHORITY: &str = r#"Decide what the candidate cell denotes in this exact row. Compare its heading, column labels, introduction and neighboring entries. If it names a data element or a value carried inside a message, return {"role":"other"}. Only an independently sent or received whole message is a declaration. A prior table decision supplies no authority for this row. Treat a row of column labels as a header even when its cells are formatted as body cells. Do not copy a heading, descriptive text, reserved label or reference as a command name. Return exactly {"role":"declaration"} if the entire candidate cell is the identifier, or {"role":"named_declaration","name":"exact leading identifier"} if the same cell begins with an identifier followed by separately spaced description. Return {"role":"reserved"} for reserved or unassigned identifiers, {"role":"reference"} for a reference to a different message, and {"role":"other"} for headers, continuations, examples or uncertainty."#;
-pub(super) const ROW_GROUP_AUTHORITY: &str = r#"Independently determine what each candidate names in its own row. A table proposal or matching spelling elsewhere supplies no authority. A candidate that names a field inside a payload, a value that the field takes, or a component of a record must be left out. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
 const ROW_NAME_RECOVERY: &str = r#"Review only the numbered name options from the selected original cell of this exact row. Decide whether one option names the entire current application message. Exclude neighboring columns, descriptions, parameter rows, examples, references and reserved entries. Select the whole identifier even when it contains spaces. Return only {"role":"name_choice","choice":1} with the actual option number, or {"role":"other"} if the identifier or operative role is uncertain."#;
 const ROW_NAME_JSON: &str = r#"
 root ::= ws "{" ws "\"role\"" ws ":" ws ("\"other\"" | "\"name_choice\"" ws "," ws "\"choice\"" ws ":" ws [1-9] [0-9]*) ws "}" ws
@@ -37,7 +39,6 @@ ws ::= [ \t\r\n]*
 const ALLOCATED_IDENTIFIER: &str = r#"Independently identify the allocated message identifier in this operative table row. Two different strings occur in the supplied original cells. One may describe what the message does. Using the table caption, selector-column position, identifiers in the comparison context and original row, choose the exact identifier that a sender transmits. Return {"role":"name_choice","choice":1} using the actual option number, or {"role":"other"} if the row or selector is ambiguous. A descriptive name alone is insufficient."#;
 const ADJUDICATE_ALLOCATED_ROW: &str = r#"Independently assess the selected row on its own original evidence. The neighboring control is included only to distinguish an allocation from a reserved entry. Does the current table and sender context directly assign the selected identifier to a message with an operative instruction or defined payload? Inspect the exact selected cell, its count, fields and description. Exclude an example, revision, reserved value, reference, or field within another message. Return {"role":"operative_row","name":"exact selected identifier"} if established, otherwise {"role":"other"}."#;
 const CONTINUATION_ROW_AUTHORITY: &str = r#"Independently decide whether the selected cell in this exact row names a current application message. The column was retrieved using a matching heading layout or repeated caption elsewhere. That match alone does not establish this table's purpose. Use the actual table caption, row and neighboring rows. A current row may start with a short identifier followed by its description. An example, status or parameter field, revision entry, reserved row or continuation of a previous message's payload is not a declaration. Return exactly {"role":"declaration"} for a full-cell identifier, {"role":"named_declaration","name":"exact leading identifier"} for a separately spaced leading identifier, or {"role":"other"} if uncertain."#;
-const TABLE_CONFIRMATION: &str = r#"Verify the proposed current message catalogue classification by first deciding what one body row represents. If the proposed column names measurements, data elements, or allowed values inside another message, return {"role":"other"}. A direction heading applies to both messages and their payloads. Read this table definition independently of the earlier proposal. Its rows must enumerate entire application messages that can be independently sent or received, not data elements carried by another command or report. A catalogue may include reserved rows or parameter continuations as well as definitions. Reject worked examples, filled-in packet layouts, historical lists and tables of status, telemetry or error fields included within an application message. Confirm that the proposed column holds identifiers of entire messages. Return exactly {"role":"catalogue","identifier_column":0} using the actual proposed grid column, or {"role":"other"} if it is unsupported."#;
 const DETAIL_AUTHORITY: &str = r#"Determine whether this key/value table directly defines a current individual application command or message. The cited name and numeric field labels also occur as column headings in an independently classified catalogue. Review the local heading, preceding source, full row structure and both exact selected cells. A worked example, reserved code, vendor range, historical record, field value or reference to an implementation elsewhere is insufficient. Return exactly {"role":"declaration"} if this table directly defines a current message whose identifier is all of the selected name cell, otherwise {"role":"other"}."#;
 const OPERATIVE_ROW: &str = r#"Independently review this repeated leading row at the selected original occurrence. Other occurrences have identical cells and can be copied headers, examples, or continuations. Compare the selected section, neighbouring rows, heading and table introduction to the other occurrences. Confirm only if the selected occurrence is explicitly a current whole-message declaration and the proposed case-sensitive name occurs in its original identifier cell. Do not equate any two messages based on matching rows. Return {"role":"operative_row","name":"exact proposed name"} only for the selected operative declaration, otherwise {"role":"other"}."#;
 pub(super) const ALLOCATION_ROLES: &str = r#"Classify the three original rows in the order supplied. Use the actual table caption, selected identifier column, count and description cells. For each row decide whether the source allocates a current message, marks its identifier reserved, or gives an example, reference or ambiguous entry. Reply with a JSON array, one role per row in source order. The roles are "allocated", "reserved", "other" or "unclear". Do not reproduce the identifiers or append any text."#;
@@ -77,11 +78,13 @@ fn review_authority(
     context: &str,
     repair: bool,
 ) -> Result<Authority, LlmCallResult> {
-    let tokens = llm.max_tokens().min(if prompt == ROW_GROUP_AUTHORITY {
-        420
-    } else {
-        160
-    });
+    let tokens = llm.max_tokens().min(
+        if matches!(prompt, ROW_GROUP_AUTHORITY | ALLOCATION_CROSSCHECK) {
+            420
+        } else {
+            160
+        },
+    );
     let request = if repair {
         std::borrow::Cow::Owned(format!(
             "{prompt}\nReturn a single valid JSON object matching the requested fields, with no prose or Markdown. Base the decision on the original evidence."
@@ -122,6 +125,7 @@ fn review_authority(
                 prompt,
                 ROW_AUTHORITY
                     | ROW_GROUP_AUTHORITY
+                    | ALLOCATION_CROSSCHECK
                     | TABLE_CONFIRMATION
                     | CONTINUATION_ROW_AUTHORITY
                     | CONFIRM_CAPTION_ROW
@@ -139,12 +143,16 @@ fn review_authority(
     }
 }
 
+// Completion rechecks an already identified catalogue against independent
+// peer rows. Its persisted review fingerprint includes this exact question.
+pub(super) const ALLOCATION_CROSSCHECK: &str = r#"Independently classify each candidate in this admitted current message catalogue. Use the heading, table introduction, headers, nearby rows and the exact cell at identifier_grid_column. A row is operative only if it declares an entire message or lists its command name in an operative catalogue. Do not list headers, reserved or unassigned codes, examples, references, parameter rows, continuations or ambiguous rows. The name must be the exact full identifier cell, or its separately spaced leading identifier when the cell combines a label and description. Return JSON only: {"role":"row_declarations","rows":[{"row":7,"name":"exact identifier"}]}. Use original row numbers, and an empty array if none qualify."#;
+
 pub(super) fn row_allocations(
     llm: &LlmCall<'_>,
     context: &str,
 ) -> Result<Option<BTreeMap<usize, String>>, LlmCallResult> {
     let Authority::RowDeclarations { rows } =
-        review_authority(llm, ROW_GROUP_AUTHORITY, context, false)?
+        review_authority(llm, ALLOCATION_CROSSCHECK, context, false)?
     else {
         return Ok(None);
     };

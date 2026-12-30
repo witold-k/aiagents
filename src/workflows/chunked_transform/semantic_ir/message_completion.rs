@@ -1210,11 +1210,11 @@ impl<'document> Completion<'document, '_> {
         context: &str,
         expected: &BTreeMap<usize, String>,
     ) -> Result<bool, super::super::WorkflowResult> {
-        use super::super::message_discovery::{ROW_GROUP_AUTHORITY, row_allocations};
+        use super::super::message_discovery::{ALLOCATION_CROSSCHECK, row_allocations};
         let target = format!("catalogue_allocation_crosscheck:{entity}");
         let fingerprint = extraction_fingerprint(
             context,
-            &[ROW_GROUP_AUTHORITY, &json!(expected).to_string()],
+            &[ALLOCATION_CROSSCHECK, &json!(expected).to_string()],
         );
         if self.refinement_finished(&target, &fingerprint) {
             if self.exhausted_reason(&target, &fingerprint).as_deref()
