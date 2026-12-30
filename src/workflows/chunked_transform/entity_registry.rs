@@ -438,27 +438,7 @@ impl EntityRegistry {
             let end = at
                 .checked_add(name.len())
                 .ok_or("Invalid declaration name range")?;
-            let (_, row) = source
-                .analysis
-                .source_row_at(at)
-                .ok_or("Missing original declaration row")?;
-            let exact = row.kind == RowKind::Body
-                && row.span.start == declaration.row.start
-                && row.span.end == declaration.row.end
-                && row.cells.iter().any(|cell| {
-                    cell.colspan == 1
-                        && cell.span.start <= at
-                        && cell.span.end >= end
-                        && source
-                            .analysis
-                            .source
-                            .get(cell.span.start..cell.span.end)
-                            .is_some_and(|text| {
-                                catalogue_name_offset(text, name) == Some(at - cell.span.start)
-                                    && catalogue_name_offset(cell.text, name).is_some()
-                            })
-                });
-            if !exact || name.is_empty() || source.analysis.source.get(at..end) != Some(name) {
+            if !catalogue_row_binds(source.analysis, &declaration.row, &(at..end), name) {
                 return Err(format!(
                     "Invalid exact original message declaration at {at}"
                 ));
@@ -897,6 +877,33 @@ pub(super) fn catalogue_name_offset(text: &str, name: &str) -> Option<usize> {
         && !name.chars().any(char::is_control)
         && (rest.is_empty() || rest.starts_with(char::is_whitespace)))
     .then_some(text.len() - trimmed.len())
+}
+
+pub(super) fn catalogue_row_binds(
+    analysis: &DocumentAnalysis<'_>,
+    evidence: &Range<usize>,
+    token: &Range<usize>,
+    name: &str,
+) -> bool {
+    let Some((_, row)) = analysis.source_row_at(token.start) else {
+        return false;
+    };
+    row.kind == RowKind::Body
+        && row.span.start == evidence.start
+        && row.span.end == evidence.end
+        && analysis.source.get(token.clone()) == Some(name)
+        && row.cells.iter().any(|cell| {
+            cell.colspan == 1
+                && cell.span.start <= token.start
+                && token.end <= cell.span.end
+                && analysis
+                    .source
+                    .get(cell.span.start..cell.span.end)
+                    .is_some_and(|text| {
+                        catalogue_name_offset(text, name) == Some(token.start - cell.span.start)
+                            && catalogue_name_offset(cell.text, name).is_some()
+                    })
+        })
 }
 
 #[cfg(test)]

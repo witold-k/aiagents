@@ -1486,6 +1486,7 @@ impl SemanticIr {
             Some(NodeData::Evidence { span, quote }) => Some((span, quote)),
             _ => None,
         };
+        let original_tables = std::cell::OnceCell::new();
         for (&id, data) in &nodes {
             if matches!(
                 data,
@@ -1548,7 +1549,29 @@ impl SemanticIr {
                     {
                         return Err(format!("Invalid declaration evidence for {id}"));
                     }
-                    let Some(registry) = registry else { continue };
+                    let Some(registry) = registry else {
+                        for alternative in alternatives
+                            .iter()
+                            .filter(|a| a.origin.is_reviewed_catalogue())
+                        {
+                            let analysis = original_tables.get_or_init(|| {
+                                simplelexer::tablelexer::DocumentAnalysis::parse(source)
+                            });
+                            let (name, _) = proof_at(&alternative.name_evidence).unwrap();
+                            let (row, _) = proof_at(&alternative.declaration_evidence).unwrap();
+                            if !super::entity_registry::catalogue_row_binds(
+                                analysis,
+                                row,
+                                name,
+                                &alternative.name,
+                            ) {
+                                return Err(format!(
+                                    "Reviewed catalogue evidence does not bind {id} to its original row"
+                                ));
+                            }
+                        }
+                        continue;
+                    };
                     let expected_owner = registry
                         .entity_for(declaration)
                         .map(|id| format!("entity:{}", id.0));

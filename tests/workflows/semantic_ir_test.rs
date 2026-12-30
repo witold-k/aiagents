@@ -442,3 +442,86 @@ fn field_property_report_preserves_runtime_binding_and_conditional_scope() {
         "payload"
     );
 }
+
+#[test]
+fn standalone_catalogue_validation_rechecks_the_physical_row_of_a_repeated_spelling() {
+    use super::super::entity_registry::{EntityLocator, RegistrySource, TableDeclaration};
+    use simplelexer::tablelexer::normalize_table_text;
+
+    let source = include_str!("../qualification/fixtures/catalogue-authority/field-directory.md");
+    let analysis = DocumentAnalysis::parse(source);
+    let normalized = normalize_table_text(source);
+    let at = source.find("<td>STATE").unwrap() + 4;
+    let second = source.rfind("<td>STATE").unwrap() + 4;
+    let row_at = |offset| {
+        let span = analysis.source_row_at(offset).unwrap().1.span;
+        span.start..span.end
+    };
+    let mut registry = EntityRegistry::default();
+    registry
+        .register_original_table_messages(
+            &[TableDeclaration {
+                row: row_at(at),
+                name: EntityLocator {
+                    name: "STATE".into(),
+                    offset: at,
+                },
+                category: "message".into(),
+                operative_row_review: true,
+            }],
+            &RegistrySource {
+                analysis: &analysis,
+                normalized: &normalized,
+                pre_normalized: source,
+            },
+        )
+        .unwrap();
+    let mut builder = Builder::default();
+    builder
+        .structure(
+            &SourceTree::from_analysis(&analysis),
+            &super::super::logical_rows::reconstruct(&analysis),
+            source,
+        )
+        .unwrap();
+    builder.registry(&registry, source).unwrap();
+    let mut ir = structural_fixture();
+    ir.document.source_bytes = source.len();
+    ir.document.source_fingerprint = extraction_fingerprint(source, &[]);
+    ir.graph = builder.finish();
+    ir.validate_graph(source, None).unwrap();
+
+    let id = declaration_id(DeclarationId(at));
+    let moved = message_formalization::evidence_id(&row_at(second));
+    let NodeData::Declaration { alternatives, .. } = &mut ir
+        .graph
+        .nodes
+        .iter_mut()
+        .find(|node| node.id == id)
+        .unwrap()
+        .data
+    else {
+        unreachable!()
+    };
+    alternatives[0].declaration_evidence.clone_from(&moved);
+    ir.graph
+        .edges
+        .iter_mut()
+        .find(|edge| {
+            edge.from == id
+                && matches!(
+                    edge.relation,
+                    EdgeKind::Evidence {
+                        role: EvidenceRole::Declaration,
+                        ..
+                    }
+                )
+        })
+        .unwrap()
+        .to = moved;
+    assert!(
+        ir.validate_graph(source, None)
+            .unwrap_err()
+            .contains("original row")
+    );
+}
