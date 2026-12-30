@@ -1,0 +1,14 @@
+{
+  "revision": "b343d678f8c56acbf8196f094d9d1668c068f2d2",
+  "qualification": "regraded original ordinary captures with loss-history",
+  "live_calls_during_regrade": 0,
+  "source_sha256": {
+    "revision_f": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81",
+    "workshop": "3a0868521d597911b148bd8695f6698bd9a1ebfda8737183cd2607effa53f3e1"
+  },
+  "captures": [
+    {"name":"revision-transfer-cold","requests":693,"retained":195,"denominator":756,"contracts":13,"verified_scopes":13,"identities":12,"false_operative_offsets":[159031,159180],"first_table_error":123,"confirmation":124,"row_admissions":[125]},
+    {"name":"revision-transfer","requests":697,"retained":199,"denominator":756,"contracts":12,"verified_scopes":13,"identities":12,"matching_denials":27,"matching_unpublished":44,"independent_review_queue":305},
+    {"name":"catalogue-control","requests":87,"retained":10,"denominator":13,"contracts":3,"verified_scopes":0,"identities":0,"true_operative_offsets":[435,526,1461],"false_operative_offsets":[965,1067],"missed_declarations":0,"reservation_offset":629,"first_table_error":37,"confirmation":38,"row_admissions":[39,40]}
+  ]
+}

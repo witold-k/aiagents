@@ -1618,3 +1618,29 @@ fn a_large_owned_continuation_does_not_hide_an_independently_reviewable_declarat
     let target = plan.occurrences.iter().find(|o| o.token == "Mx.Z").unwrap();
     assert!(target.context(&huge_declaration).is_none());
 }
+
+#[test]
+fn catalogue_introduction_ends_at_the_local_table_and_preserves_its_caption() {
+    let source = include_str!("../qualification/fixtures/catalogue-authority/field-directory.md");
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let (_, introduction) = table_context(&tables[1], &analysis);
+    assert!(introduction.contains("parameter directory below"));
+    assert!(introduction.contains("Table 2. Field directory for payloads"));
+    assert!(!introduction.contains("current messages listed in Table 1"));
+    assert!(!introduction.contains("SPARE"));
+    assert!(!introduction.contains("<td>STATE"));
+}
+
+#[test]
+fn continued_catalogue_keeps_local_caption_after_a_separate_table() {
+    let source = "# Control\n\nTable 1. Transactions\n\n| Key | Action |\n| --- | --- |\n| ASK | Poll |\n\nTable 2. Flags\n\n| Code | Meaning |\n| --- | --- |\n| IDLE | Sleeping |\n\nTable 1. Transactions (continued)\n\n| Key | Action |\n| --- | --- |\n| ACK | Confirm receipt |\n";
+    let analysis = DocumentAnalysis::parse(source);
+    let tables = logical_rows::reconstruct(&analysis);
+    let (_, introduction) = table_context(&tables[2], &analysis);
+    assert_eq!(introduction.trim(), "Table 1. Transactions (continued)");
+    let (original, _) = caption_key(&analysis, &tables[0]).unwrap();
+    let (linked, continued) = caption_key(&analysis, &tables[2]).unwrap();
+    assert!(continued);
+    assert_eq!(linked, original);
+}
