@@ -1,173 +1,310 @@
-# Rust-only cleanup and migration
+# Source-backed catalogue and property completeness
 
-## Today's assignment — cleanup only
+## Assignment and baseline
 
-Read AGENTS.md first, including its strengthened Rust-only rule. Continue on
-`feature/production-codec-recovery`. Begin from the latest pushed commit
-and record the exact revision. Local incremental commits are authorized and
-required. Do not push without explicit permission. Do not create a PR,
-merge or commit to master.
+Read AGENTS.md first, then this file and BACKLOG_AGENT_TASK.md. Work on
+`feature/catalogue-and-property-completeness`, created from merged master
+`6eda1920ab6a732d613e29cbc226ecd6df36b244`. The user has merged the previous branch.
+Record the actual starting revision. Local incremental commits on this
+branch are authorized and required; do not push, merge, create a PR or
+commit to master. Use Rust for all implementation, analysis, test helpers,
+recorders and temporary experiments, including private and ignored paths.
+Use ordinary shell only for inspection and orchestration. Follow the
+120-minute active-work plan in AGENTS.md (approximately 100 minutes for
+investigation/development and 20 minutes for consolidation), not a
+120-minute sleep or an artificial call budget.
 
-The user has observed Python helpers during earlier agent execution.
-Today's sole engineering assignment is to locate all project-owned Python
-implementation and tooling, including temporary and private helpers,
-replace required functionality with Rust and prevent recurrence.
-The latest pushed repository had no tracked .py files. This is not evidence
-that the user's private qualification workspace is clean.
+**Primary objective:** improve the correctness and completeness of the
+ordinary published JSON master, not merely the number of generated Rust
+modules, model proposals or successful tests. The previous branch already
+established property-by-property proof admission; extend that capability
+on actual remaining semantic losses. Fix the demonstrable catalogue
+authority error first, then recover independently witnessed field facets
+within the session. Do not start another broad extraction architecture
+redesign.
 
-The catalogue-admission correction is deferred in BACKLOG_AGENT_TASK.md.
-Its complete assignment is pinned at `git show 7862a7b:NEXT_AGENT_TASK.md`.
-Do not undertake semantic extraction changes, code-generation redesign,
-model comparisons or unrelated backlog work today. Continue autonomously
-through the remaining independent cleanup items if one is blocked.
+Read the [field property review](docs/reviews/field_property_verification.md),
+its [frozen queues](docs/reviews/field_property_verification/frozen-queues.json),
+the [full property inventory](docs/reviews/field_property_verification/properties.jsonl),
+the [binding matrix](docs/reviews/field_property_verification/bindings.jsonl)
+and the [Rust-only closure](docs/reviews/rust_only_cleanup.md).
+Reuse the existing aifix_qualify Rust commands.
+The previous catalogue assignment was deferred for the cleanup and is
+pinned at `git show 7862a7b:NEXT_AGENT_TASK.md`; its requirements are
+carried forward below. Do not repeat the completed interpreter migration.
+The old target-only evidence loss is documented; first locate surviving
+original receipts and snapshots using the reviews and check hashes. Store
+new evidence outside Cargo target directories. Do not overwrite or delete
+the frozen source, private recordings, checkpoints or masters.
 
-**CLEAN REQUIRED: NO** for document extraction. Do not delete checkpoints,
-re-extract production inputs or run fresh model inference just for this
-cleanup. Use preserved receipts and existing test inputs.
+### Frozen reference points (different histories, not interchangeable)
 
-## 1. Inventory all project-owned executable tooling
+| Measure | Merged reference |
+| --- | ---: |
+| Revision F primary properties, matched 697-call ordinary run | 199 uncontested / 756; 1 competing |
+| Same reference: graded field facets | 146 / 371; 138 reference bindings covered by inventory |
+| Revision F paired cold 693-call run | 195 / 756 |
+| Revision F field 682-receipt replay | 196 / 756 |
+| Ordinary Revision F verified scopes / identities | 13 / 12 |
+| Complete directional contracts, matched 697-call run | 12 |
+| D8 / D9 verified codecs (offline) | 8 / 9 |
+| Recovered historical raw IR scopes | 10 |
+| Historical OpenBMIP verified scopes / identities | 40 / 16; 3 wire pairs, 2 transport scopes |
+| Saved masters / compatible checkpoints | 38 accepted + 2 expected rejections / 19 |
+| Independent historical consumer checks | 107 |
+| Tests per debug, release and forced-color coverage profile | 1,131 |
+| Line coverage | 68.97% |
 
-- Read repository instructions and the existing Rust interpreter guard,
-  CI and build recipes. Inspect tracked, untracked and ignored task-owned
-  files, Rust subprocess launches, executable examples in documentation,
-  shell heredocs and launcher/configuration references. Find Python
-  launchers even when the file has no .py suffix. Inspect notebooks and
-  inline interpreter invocations. Use ordinary shell inspection and Rust
-  tools. Do not use Python even to search, convert, test or report.
-- Inspect the actual local aiagents development workspace, relevant private
-  qualification directories, agent-created fixture servers, recorders,
-  comparison scripts, generated temporary helpers and previous task-specific
-  temporary paths where accessible. Use the reproduction guides to locate
-  saved experiments. Do not indiscriminately inspect or modify unrelated
-  user projects, third-party packages, virtual environments or OS tools.
-- Distinguish active project-owned code, obsolete helpers, executable
-  references, third-party tools, inert negative test data, archived logs
-  and documents mentioning Python. AIAGENTS may analyze source files that
-  use Python. Do not remove its ability to handle such input.
-- Record each finding by location, role, caller, required behavior,
-  ownership, whether reachable and proposed migration. Record inaccessible
-  directories and uncertainties. Preserve the user's uncommitted changes,
-  original raw responses, input hashes and existing result artifacts.
-  Do not hide violations through ignore patterns, file extensions or
-  deleting evidence.
+The 199/756 is a conservative property-grade count, not a fraction of
+all message codecs. The 305 primary properties still needing independent
+interpretation must remain ungraded until a source-grounded reference is
+established. Do not change the frozen denominator or count unresolved,
+competing, inferred-only or duplicate properties as uncontested gains.
+Preserve separate supplementary and branch-scoped grades. The Rust-only
+cleanup preserved these results and the merged master passed hosted Rust
+CI. New branch CI is not yet a measured result.
 
-## 2. Migrate required functionality to Rust
+## Phase 1 — catalogue authority (first actionable backlog item)
 
-Use existing Rust modules, tests, examples and aifix_qualify subcommands
-where they implement the same behavior. Extend them for the functionality
-that is still missing. Prefer shared typed parsing, source hashing,
-receipt/replay and metric-reporting code over duplicate one-off programs.
+Start with the exact cold Revision F capture. The appendix fields
+`trkMD` at [159031,159036) and `antStatus` at [159180,159189) are
+ordinary data elements. Turn 123 classified their table as a message
+catalogue. Turn 124 confirmed the classification and turn 125 admitted
+both field rows as message declarations.
+The request already carried the original Parameter, Description and
+Units (Type/Format) headers and the appendix context. The erroneous
+owners reached both discriminator and payload stages and lacked executable
+scopes. The matched 697-request history has neither operative addition.
+Distinguish cold acquisition from the continuation-assisted comparison.
 
-For each project-owned Python helper:
+The [independent workshop counter fixture](tests/qualification/fixtures/catalogue-authority/field-directory.md)
+has three valid messages, a reservation and two field-directory entries.
+`STATE` is printed twice in different tables. One occurrence defines an
+operative message and the other names data inside a payload. Both original
+occurrences must remain visible. Exact expected roles, source spans and
+property witnesses are frozen beside the fixture. The 87-request ordinary
+Qwen control acquired all three messages and incorrectly marked both
+dictionary rows operative. Turns 37 and 38 classified the dictionary as a
+catalogue. Turns 39 and 40 admitted the two rows. The requests included the
+preceding real message catalogue inside the dictionary's introduction.
+Use the [measured control](docs/reviews/field_property_verification/catalogue-control.json)
+and distinguish its earlier table-role error from its later row decisions.
+The [context contrast](docs/reviews/field_property_verification/catalogue-introduction-contrast.json)
+corrected the neutral proposal when it used only the local introduction.
+Both catalogue confirmations still accepted the dictionary. Qualify the
+table and row checks together before activating an acquisition change.
 
-1. Inspect its actual inputs, outputs, error and exit-code behavior,
-   determinism, data format and call sites. Pin existing output artifacts
-   as the comparison baseline. Use independently specified fixtures where
-   prior outputs are absent. Do not execute legacy Python to create a
-   baseline.
-2. Implement the supported behavior in Rust with positive, negative,
-   boundary and malformed-input tests. Reproduce relevant saved outputs
-   and review invariants. Preserve CLI compatibility where used or update
-   every relevant caller and document the new command.
-3. Switch callers, documentation and reproduction instructions to Rust.
-   Preserve test coverage, review evidence and existing qualification
-   denominators. Do not replace Python with JavaScript, Perl, a shell
-   implementation of project logic or another scripting language.
-4. Remove obsolete executable copies and Python-only project dependencies
-   after the replacement is verified. For private user-owned artifacts,
-   preserve unique work and provenance. Do not discard unrelated files,
-   raw data or original experimental evidence. If removing a file would
-   destroy unique evidence or requires permission, report it and finish
-   independent migrations.
-5. Keep fixtures and historical mentions inert. Never remove a test just
-   because it exposes interpreter usage. Commit task-owned Rust replacements
-   and regression tests in logical increments. Do not commit credentials,
-   private source archives, large unapproved data or transient outputs.
+## Diagnose the boundary
 
-## 3. Prevent recurrence and verify
+**CLEAN REQUIRED: NO** for recorded diagnosis. Use original source bytes,
+isolated outputs and the existing checkpoint and receipt readers. Extract
+the original table header, caption, context, row cells and source
+coordinates. Compare what reached the table and group reviewers with the
+expected evidence. Identify the first excessive admission and the later
+admission, publisher and readiness checks that consumed it.
 
-- Reuse the repository's existing interpreter guard. Assess whether it
-  correctly detects executable scripts, nonstandard filenames, inline
-  interpreter commands, indirect subprocess calls and active dependency or
-  CI references. Extend it in Rust where an actual gap is found. Provide
-  an explicit scoped scan for task-owned external qualification roots if
-  needed. Do not make ordinary CI depend on a user's private paths.
-- Regression-test detection with inert fixture strings or deliberately
-  non-executed files, including untracked/ignored helpers, shebangs and
-  inline invocation forms. Include false-positive controls for historical
-  reports, Python text analyzed as input, negative test data and existing
-  third-party dependencies. Never run the Python samples.
-- Check every migrated command through Rust unit/integration tests and
-  representative saved qualification artifacts. Compare actual content,
-  hashes, structural outputs and failure status as appropriate.
-- Verify formatting, strict Clippy, release build, existing interpreter
-  guard, complete debug and release test suites, and forced-color LCOV.
-  Preserve existing independent tests. Use the available offline
-  checkpoint/master/IR and historical consumer matrices to establish
-  semantic neutrality where changed tools affect their boundaries.
-- Keep the latest semantic baseline: 138 field bindings, 199 uncontested
-  primary properties out of 756 in the matched 697-call Revision F
-  publication, 13 verified scopes across 12 identities, original competing
-  interval retained, D8 eight and D9 nine verified codecs. Preserve
-  38 successful and two expected rejected saved masters, 19 checkpoints,
-  107 historical consumer cases, OpenBMIP's 40 policy-qualified scopes,
-  three wire pairs and both transports. No extra inference for publication,
-  generation or replay. Record unavailable archives honestly.
-- Run a final inventory of the same scoped roots. Confirm that required
-  project-owned tooling is Rust. State what was actually checked and which
-  external paths were inaccessible. The absence of tracked scripts alone
-  does not prove compliance.
+Start with `table_context` in
+`src/workflows/chunked_transform/message_discovery.rs`. It selects up
+to 1,000 bytes before the table within the current section. Both table
+checks reuse that excerpt. Test using the preceding physical table boundary
+to select the local introduction. Preserve explicitly linked continuation
+context when comparing the results.
 
-## 4. Deliverables and statistics
+Reproduce the earliest wrong classification and all affected property
+records before changing behavior. Check for legitimate continued tables
+with misleading adjacent headings, lookup tables whose values are called
+codes, messages using a generic identifier header, and field tables that
+share a spelling with a message. Preserve catalogue authority that has an
+independent source witness and preserve every original dictionary fact in
+the evidence graph.
 
-Commit implementations, tests, guard corrections if needed and updated
-reproduction documentation. Write a review and machine-readable cleanup
-ledger under docs/reviews. Include a compact before/after table in the
-final report covering:
+## Implement and qualify a generic correction
 
-- Checked roots, tracked/untracked/ignored task-owned executable findings,
-  active interpreter references and dependencies.
-- For each finding, migration, removal, already-existing Rust equivalent,
-  inert historical reference or unresolved blocker. List Rust command and
-  tests. Give totals by disposition and remaining executable Python files.
-- Baseline versus candidate regression outcomes, verified scope and semantic
-  counts where affected, byte/content comparisons, real provider requests
-  (expected zero), tests per build profile and line coverage (latest
-  baseline 1,119 tests per profile and 69.53% line coverage).
-- Exact revisions, local commits, commands, actual elapsed work and
-  consolidation time, remaining gaps, CLEAN REQUIRED YES/NO and CI status.
-  Separate local validation from hosted CI. Do not claim inaccessible
-  locations were checked.
+1. Bind whole-message authority to the specific original table and row.
+   A field name, value dictionary or status code needs a separate operative
+   declaration before becoming a message. When the evidence does not
+   resolve that role, retain the original occurrence and its uncertainty.
+2. Keep the existing identity model and original source citations. Reject
+   stale and moved proofs through both standalone readers. Do not
+   specialize behavior to Revision F, table names, expected owners or
+   byte offsets. Preserve a documented distinction between a field
+   directory and an operative catalogue even when the visible values match.
+3. Exercise positive, negative and ambiguous neutral inputs. The frozen
+   workshop case provides opposite roles for the same spelling. Add a
+   held-out continued or damaged catalogue. Check the exact source
+   occurrence and the resulting JSON, review receipts, unresolved gates and
+   any executable artifacts.
+4. **CLEAN REQUIRED: YES** for paired new ordinary Qwen acquisition.
+   Reuse the pinned local profile and original bytes. Compare actual
+   request bodies, choices, cache behavior, semantic records and generated
+   output for cold and continuation-assisted histories separately. Replay
+   matching receipts with zero inference. Record the first divergence
+   and every unrelated source, API or verification change.
+5. The cold native output must stop promoting the two appendix fields
+   while retaining the genuine cold scopes and typed field support.
+   Preserve the 0/O dispute, q authority gap and the cold absence of v and
+   y unless a new independent source-bound decision explicitly establishes
+   one of them. The 697-request path must preserve its owner inventory,
+   13 verified scopes and independently retained field properties.
+   Keep the D8 and D9 scope sets, the recovered ten-scope raw IR,
+   the 19 checkpoint evaluations, 40 saved-master outcomes and the
+   107 independent historical checks reproducible.
+6. Run formatting, strict Clippy, release builds, the interpreter guard,
+   full debug and release testing, and forced-color LCOV. Exercise the
+   qualification through both publication paths. Record counts, elapsed
+   time, any unsupported admissions, and coverage against the field
+   property qualification.
 
-Follow AGENTS.md's autonomous execution and incremental commit rules. Use
-the available time productively for inventory, migration and verification.
-If one helper is blocked, continue cleaning the other accessible helpers.
-When all independent cleanup is complete, consolidate and stop. If cleanup
-finishes before the ordinary 120-minute plan, report why. Do not pad the
-session and do not advance to semantic tasks today. Keep the next semantic
-assignment in the backlog until the user resumes it. Manual merge remains
-on hold pending the outstanding production qualification and hosted CI.
+## Phase 2 — independently recover lost field properties
 
-## Local cleanup progress
+After a qualified catalogue fix (or bounded diagnosis and a documented
+blocker), prioritize the remaining **27 matching whole-field denials**
+and **44 matching proposals without typed publication**. These refer to
+the existing frozen queue; do not assume disjoint sets or treat the
+numbers as gains. The 305 ungraded primary facets are the subsequent
+reference-review queue, not evidence that they are already recoverable.
 
-Started from `787f1cb`. Local Rust commits extend interpreter detection to
-scoped private tooling and migrate offline verification of saved denial,
-material, image and catalogue evidence, recorder aggregates and Cargo logs.
-The private denial wrapper now uses Rust. The retired denial and image
-helpers are preserved byte for byte as provenance in the private session.
-No model inference was performed.
+1. Reproduce the baseline field census and source-to-publication grades
+   on available matched native and field histories. Preserve the full
+   138-binding inventory, all 756 primary and 52 supplementary reference
+   IDs, all applicable branches, and existing assurance. For every
+   selected item identify its first failed boundary: retrieval/context,
+   interpretation, owner binding, review, projection, serialization,
+   readiness, or unsupported IR. Record exact owner occurrence, direction,
+   field, property, condition, evidence spans, prior proposal/review and
+   actual publication evidence. Rank actionable items by source evidence
+   and dependency impact; do not spend the whole session auditing again.
+2. Start with the two facets of `y.replyTo` at turn 611. An affirmed
+   named binding shares its persisted ID with a positional field. Trace
+   identity/merge/admission and both competing printed selector lists.
+   Recover only separately supported semantic properties. Preserve the
+   minimum-frame selector, the conflicting clauses, original evidence and
+   incomplete full contract. Do not arbitrarily select one list, collapse
+   positional and named identities, or grant full codec readiness.
+3. Generalize the existing property-witness mechanism where the original
+   declaration supplies a uniquely scoped binding and property. Retain
+   independently supported type, domain, range, units, enum meanings,
+   presence, defaults, omission, direction and guarded applicability
+   separately, even after a broader field denial. Do not overrule an
+   explicit rejection with the same unsupported claim; record individual
+   reviews and conflicts and recheck modified bindings and evidence at
+   both standalone readers. Do not infer a required field, unconditional
+   rule or domain from a type marker or example. Check M's illustrative
+   `enable` versus normative `0`/`1` disagreement in the worked-frame
+   inventory, with an independent source assertion.
+4. Choose the most promising remaining source-backed class across
+   several owners, including a neutral held-out input. Prefer deterministic
+   reuse/verification of exact witnesses over broad retries. If necessary
+   compare small scoped property proposals and independently reviewed
+   clauses on a real pinned local Qwen endpoint. Include negative and
+   ambiguous controls (opposite direction, adjacent occurrence, wrong
+   units/bounds, omitted condition, required vs recommended, case
+   differences, conflicting enumerations). Verify binding and property
+   separately; test tampered value, owner, guard and citations. Don't
+   change the reference grade according to the candidate's output.
+5. Aim for at least five *net new uncontested ordinary published* primary
+   properties across at least three owners, with no lost supported
+   properties, as a time-boxed development target, not a reason to weaken
+   acceptance, cherry-pick or fabricate results. A generic correction
+   that exposes a genuine previous conflict is useful, but report it
+   separately. Document the concrete cause if the target is missed.
+   Keep the full remaining queue in the handoff; do not stop after y or
+   extrapolate one fixture to all fields. A wholly diagnostic gain does
+   not meet the publication target.
 
-Continue from the [review](docs/reviews/rust_only_cleanup.md) and
-[machine-readable ledger](docs/reviews/rust_only_cleanup.json). Remaining
-work is limited to private archive disposition and final acceptance evidence.
-Keep saved artifacts intact and leave the deferred semantic assignment in
-the backlog. **CLEAN REQUIRED: NO.**
+## Phase 3 — experimental and regression discipline
 
-During final verification the checkout's existing ignored `target/`
-directory became unavailable. Continue the inventory of surviving scopes
-and clean Rust build checks under `../rust-only-cleanup-recovery.6H4zeVnC`.
-The recovery checks passed for the accessible scope. The original
-target-only archives and final full-scope comparison require restoring
-those exact files. The locally simulated fast-forward into `master` is
-recorded in `../rust-only-cleanup-recovery.6H4zeVnC/merge-preparation.md`.
-Hosted CI and the manual merge remain pending.
+- No extra LLM calls for JSON publication, standalone readers, code
+  generation or offline replay. Default production extraction and
+  publication stay enabled; no new feature-enabling switches.
+- Use the existing pinned Qwen3 4B Instruct 2507 Q4_K_M setup and native
+  launcher/recording tooling described in the reviews. Verify endpoint,
+  exact weights, engine build, template, seed, context, temperature,
+  inference budgets and app/cache profile. Compare merged control and
+  candidate using identical inputs/settings within each history. Keep
+  cold and continuation-assisted histories separate, and record actual
+  provider calls and tokens. A scripted or replayed success is not a
+  real model-backed production gain. If the original Devstral provider
+  becomes accessible, run the backlog's paired comparisons on D8/D9
+  copies; otherwise record the blocker once and continue real Qwen and
+  available offline work. Never substitute Qwen receipts for Devstral.
+- **CLEAN REQUIRED: NO** for baseline analysis, compatible checkpoint
+  continuation and saved IR/JSON or exact receipt replay. **CLEAN
+  REQUIRED: YES** (isolated new workspaces only) for paired fresh ordinary
+  qualification of a changed catalogue acquisition path. Use the standard
+  default invocation and existing documented `just rcleantest` /
+  `just rreplay` recipes from AGENTS.md where applicable. Keep snapshots
+  untouched, preserve sidecars, and do not migrate checkpoints. Record the
+  exact commands and non-secret settings. Reject incompatible inputs.
+- For each promoted fix, demonstrate the regression against the merged
+  baseline when feasible, add mirrored Rust unit/integration tests, and
+  qualify ordinary publication, saved IR and self-contained JSON
+  generation. Demonstrate that blocked/partial fields are still published
+  without enabling unsupported codecs. Check unchanged source-backed
+  facts at property-ID/occurrence level, not just totals. Check exact
+  generated module, persistent test and public API parity for unaffected
+  scopes (including E's accessor, B/P indexing and r). An intentionally
+  removed incorrect owner or blocked unsound contract is a documented
+  semantic correction, not a silent regression.
+- Recheck the D8/D9 original scope sets, both native historical recordings
+  and their original field grades, the 19 checkpoint and 40 saved-master
+  matrices, recovered raw IR if available, 107 independent wire checks,
+  OpenBMIP wire-pair and transport support and the independent Cargo
+  consumer. Preserve previous M transmit cardinality and unit, L
+  conditional-presence, c epoch-time, shared receive policy and empty
+  comment guards. Exercise interruption/resume, repeated publication and
+  zero-call offline replay. Run repository formatting, strict Clippy,
+  release build, debug/release suites, forced-color coverage, and Rust
+  interpreter guard including task-owned temporary scopes. Run generated
+  library checks if output changes. Report lost/inaccessible original
+  archives without silently replacing them.
+- Use a measured initial time box of roughly 30–40 minutes for catalogue
+  diagnosis/implementation, then reassess real runs and the property queue.
+  Reserve final 20 minutes for verification and handoff. If blocked after
+  bounded investigation, commit the reproducible state, move the blocked
+  remainder to BACKLOG_AGENT_TASK.md with its resume condition, and pursue
+  the next actionable part (property review, then source coverage or
+  independent worked-frame checks). Continue autonomously under AGENTS.md;
+  do not sit idle waiting for an unavailable model or archive. If all
+  appropriately scoped work is exhausted, report why. Keep a single active
+  assignment and move backlog entries consistently. Do not widen to Rust
+  ergonomics or broad multi-owner extraction experiments prematurely.
+
+## Deliverables and mandatory results statistics
+
+Write a review and machine-readable result ledger under docs/reviews,
+using Rust for custom measurement. Report results against a pinned
+control, with separate rows for cold Qwen, continuation-assisted Qwen,
+ordinary acquisition, diagnostic probes, exact replay, D8/D9, independent
+fixture and other archive inputs. Mark unavailable/not measured explicitly.
+
+- Catalogue: exact true/false/missed operative declarations, ambiguous
+  and illustrative occurrences, preserved field-directory entries,
+  projected identities, canonical wire identities, and changed owner
+  evidence. Include the adverse workshop and held-out control.
+- Property quality: per-owner and per-property before/after, binding
+  count, total supported primary properties / 756 and field facets / 371,
+  supplementary / 52 separately, new/lost/conflicting/unknown properties,
+  untouched original reference IDs, adjudicated subset of the 305
+  ungraded items, remaining queue and first-loss boundary. Include source
+  witnesses and JSON record IDs for every claimed gain; distinguish
+  regained field information from complete contracts and verified facts.
+- Production: complete directional contracts, typed records and fields,
+  indexed/conditional families, relationships, open operative obligations,
+  termination reason, verified scopes and identities by kind, failures,
+  blocked scopes and public API/output byte deltas. Keep source-semantic
+  assurance and independent executable verification distinct.
+- Efficiency: actual calls by stage, cache hits, prompt/completion tokens,
+  wall time, requests per newly admitted property (or not applicable),
+  live vs replay counts, input hashes and pinned binaries/provider profile.
+- Regression: actual test counts by profile, coverage, guard results,
+  archive comparison outcomes, independent wire results, generated crate
+  and hosted CI status. List all intentional changes and regressions.
+- Report actual elapsed development and consolidation time, incremental
+  commit IDs, remaining blockers, updated task/backlog handoff, explicit
+  CLEAN REQUIRED YES/NO with next local command and manual merge
+  recommendation. Preserve the acknowledged Devstral/archive limitations
+  as separate qualification remainders, not blanket vetoes of unrelated
+  proven improvements. A real semantic regression or failed CI is a
+  merge blocker. No merge or PR.
+
