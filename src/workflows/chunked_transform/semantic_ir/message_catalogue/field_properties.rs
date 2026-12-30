@@ -28,13 +28,16 @@ fn primitive(word: &str) -> Option<PrimitiveType> {
     }
 }
 
+fn optional_template(text: &str) -> &str {
+    let text = text.trim();
+    text.get(..10)
+        .filter(|s| s.eq_ignore_ascii_case("(optional)"))
+        .map_or(text, |_| text[10..].trim_start())
+}
+
 fn exact_key_template(cell: &str) -> Option<(Binding, Vec<FieldProperty>)> {
     let (decoded, _) = crate::utils::stringutils::decoded_entity_view(cell);
-    let text = decoded.trim();
-    let text = text
-        .get(..10)
-        .filter(|s| s.eq_ignore_ascii_case("(optional)"))
-        .map_or(text, |_| text[10..].trim_start());
+    let text = optional_template(&decoded);
     let (name, body) = text.split_once('=')?;
     if !name.as_bytes().first()?.is_ascii_alphabetic()
         || !name
@@ -174,6 +177,75 @@ fn keyed_witnesses(span: &Range<usize>, text: &str) -> impl Iterator<Item = Witn
                 condition: None,
             })
         })
+}
+
+/// Recover a column of empty assignments only when each printed name is
+/// separately labelled in the same row. An equals sign inside a value or a
+/// description alone cannot allocate a key.
+fn labelled_placeholders(row: &Row<'_>, field: &Cell<'_>) -> Option<Vec<Witness>> {
+    let text = optional_template(field.quote);
+    let names = text
+        .strip_suffix('=')?
+        .split('=')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    if names.len() < 2
+        || names.iter().collect::<BTreeSet<_>>().len() != names.len()
+        || names
+            .iter()
+            .any(|name| message_formalization::assigned_key(name, name.len()) != Some(name))
+    {
+        return None;
+    }
+    let mut descriptions = row.cells.iter().filter(|c| {
+        if c.column == field.column || c.header || c.colspan != 1 {
+            return false;
+        }
+        let labels = message_formalization::parenthesized_keys(c.quote);
+        names.iter().all(|name| labels.contains(name))
+    });
+    let description = descriptions
+        .next()
+        .filter(|_| descriptions.next().is_none())?;
+    if row.cells.iter().any(|c| {
+        c.quote.split(|ch: char| !ch.is_alphabetic()).any(|word| {
+            [
+                "if",
+                "when",
+                "unless",
+                "except",
+                "example",
+                "historical",
+                "formerly",
+                "only",
+            ]
+            .iter()
+            .any(|cue| word.eq_ignore_ascii_case(cue))
+        })
+    }) {
+        return None;
+    }
+    Some(
+        names
+            .into_iter()
+            .map(|name| {
+                let at = field.span.start + (name.as_ptr().addr() - field.quote.as_ptr().addr());
+                Witness {
+                    binding: Binding::Key {
+                        name: name.into(),
+                        separator: "=".into(),
+                    },
+                    property: FieldProperty::Binding {},
+                    // The complete column establishes the placeholder boundaries.
+                    span: at..at + name.len(),
+                    corroboration: [description.span, field.span]
+                        .map(message_formalization::evidence_id)
+                        .into(),
+                    condition: None,
+                }
+            })
+            .collect(),
+    )
 }
 
 /// A conversion can join a type label directly to a selector assignment.
@@ -437,6 +509,44 @@ fn covers(span: &Range<usize>, contained: &Range<usize>) -> bool {
     span.start <= contained.start && contained.end <= span.end
 }
 
+/// A comma-delimited list of single typed names in a counted field column.
+/// Its first position also has to agree with a source-bound parameter record.
+fn typed_position_list(span: &Range<usize>, text: &str, count: usize) -> Option<Vec<Witness>> {
+    let mut names = BTreeSet::new();
+    let mut witnesses = Vec::new();
+    for (index, item) in text.split(',').enumerate() {
+        let item = item.trim();
+        let mut words = item.split_whitespace();
+        let value = primitive(words.next()?)?;
+        let name = words.next()?;
+        if words.next().is_some()
+            || !names.insert(name)
+            || message_formalization::assigned_key(name, name.len()) != Some(name)
+            || [
+                "if", "when", "unless", "or", "optional", "required", "example", "only", "and",
+            ]
+            .iter()
+            .any(|cue| name.eq_ignore_ascii_case(cue))
+        {
+            return None;
+        }
+        let start = span.start + (item.as_ptr().addr() - text.as_ptr().addr());
+        for property in [
+            FieldProperty::Binding {},
+            FieldProperty::PrimitiveType { value },
+        ] {
+            witnesses.push(Witness {
+                binding: Binding::Position { index },
+                property,
+                span: start..start + item.len(),
+                corroboration: [message_formalization::evidence_id(span)].into(),
+                condition: None,
+            });
+        }
+    }
+    (count >= 2 && names.len() == count).then_some(witnesses)
+}
+
 fn already_verified(
     catalogue: &Catalogue<'_>,
     records: &BTreeMap<String, Record>,
@@ -661,6 +771,16 @@ impl Catalogue<'_> {
         let mut proposals = positional_witnesses(column.span, column.quote, size, exact);
         if !examples(row) {
             proposals.extend(selector_binding(subject, row, column, records));
+            if proposals.is_empty()
+                && let Some(ordered) = typed_position_list(column.span, column.quote, size)
+                && ordered.iter().any(|w| {
+                    matches!(w.binding, Binding::Position { index: 0 })
+                        && matches!(w.property, FieldProperty::PrimitiveType { .. })
+                        && already_verified(self, records, subject, w)
+                })
+            {
+                proposals.extend(ordered);
+            }
         }
         let field_cells = std::iter::once((row, column)).chain(
             self.rows
@@ -685,6 +805,9 @@ impl Catalogue<'_> {
         for (row, fields) in field_cells.filter(|(r, _)| !examples(r)) {
             proposals.extend(keyed_witnesses(fields.span, fields.quote));
             proposals.extend(guarded_key_witnesses(fields.span, fields.quote));
+            if let Some(placeholders) = labelled_placeholders(row, fields) {
+                proposals.extend(placeholders);
+            }
             for cell in row.cells.iter().filter(|cell| cell.span != owner.span) {
                 proposals.extend(indexed_witnesses(cell.span, cell.quote));
             }

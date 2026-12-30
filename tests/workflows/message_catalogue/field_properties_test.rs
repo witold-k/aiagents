@@ -317,3 +317,68 @@ fn fused_selector_spelling_requires_the_declaration_and_a_separate_frame() {
         assert!(selector_binding(subject, row, field, &changed).is_none());
     }
 }
+
+#[test]
+fn separate_labels_disambiguate_adjacent_placeholders_only_in_their_own_row() {
+    fn found(description: &str, fields: &str) -> Vec<String> {
+        let source = format!(
+            "<table><tr><th>Label</th><th>Description</th><th>Count</th><th>Fields</th></tr><tr><td>Report</td><td>{description}</td><td>0</td><td>{fields}</td></tr><tr><td>Peer</td><td>Material (stock) and drawer (bin)</td><td>1</td><td>stock=</td></tr></table>"
+        );
+        let (graph, _) = super::super::tests::graph(&source, &["Report", "Peer"]);
+        let catalogue = Catalogue::from_graph(&graph);
+        let row = &catalogue.rows[1];
+        labelled_placeholders(row, &row.cells[3])
+            .into_iter()
+            .flatten()
+            .map(|w| {
+                assert_eq!(w.property, FieldProperty::Binding {});
+                source[w.span].to_owned()
+            })
+            .collect()
+    }
+    let labels = "Material (stock) and drawer (bin)";
+    assert_eq!(found(labels, "(Optional)stock=bin="), ["stock", "bin"]);
+    for (description, fields) in [
+        ("Material (stock)", "stock=bin="),
+        (
+            "If enabled, material (stock) and drawer (bin)",
+            "stock=bin=",
+        ),
+        (labels, "stock=Bin="),
+        (labels, "stock=bin=1"),
+        (labels, "stock=stock="),
+    ] {
+        assert!(found(description, fields).is_empty());
+    }
+}
+
+#[test]
+fn comma_separated_typed_labels_need_a_matching_count_and_distinct_names() {
+    let source = "decimal depth, integer count, text label";
+    let witnesses = typed_position_list(&(20..20 + source.len()), source, 3).unwrap();
+    assert_eq!(witnesses.len(), 6);
+    assert_eq!(
+        &source[witnesses[2].span.start - 20..witnesses[2].span.end - 20],
+        "integer count"
+    );
+    assert!(matches!(
+        witnesses[3].property,
+        FieldProperty::PrimitiveType {
+            value: PrimitiveType::Integer
+        }
+    ));
+    assert!(matches!(
+        witnesses[5].binding,
+        Binding::Position { index: 2 }
+    ));
+    for (text, count) in [
+        (source, 2),
+        ("decimal depth, integer depth", 2),
+        ("decimal depth, integer count if selected", 2),
+        ("decimal depth, or count", 2),
+        ("example depth, integer count", 2),
+        ("decimal depth, count=3", 2),
+    ] {
+        assert!(typed_position_list(&(0..text.len()), text, count).is_none());
+    }
+}
