@@ -1,0 +1,1846 @@
+{
+  "histories": {
+    "candidate_682": {
+      "owner_branches": [
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "0",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "A",
+          "properties": 7,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 16,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "B",
+          "properties": 17,
+          "uncontested": 16
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 10,
+            "unobservable acquisition to typed IR": 9
+          },
+          "owner": "C",
+          "properties": 21,
+          "uncontested": 10
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "C",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "E",
+          "properties": 6,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "F",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 8,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "G",
+          "properties": 10,
+          "uncontested": 8
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 8
+          },
+          "owner": "H",
+          "properties": 22,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 3
+          },
+          "owner": "I",
+          "properties": 8,
+          "uncontested": 3
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "I",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "I",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "K",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 8
+          },
+          "owner": "L",
+          "properties": 14,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 11,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "M",
+          "properties": 13,
+          "uncontested": 11
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 10
+          },
+          "owner": "N",
+          "properties": 11,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "matching typed value without this witness": 1,
+            "property requires independent interpretation": 1,
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "P",
+          "properties": 13,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "R",
+          "properties": 11,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "S",
+          "properties": 14,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "T",
+          "properties": 11,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "V",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "V",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "branch-specific interpretation unresolved": 2
+          },
+          "owner": "V",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "V",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 7
+          },
+          "owner": "W",
+          "properties": 19,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "X",
+          "properties": 5,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 7
+          },
+          "owner": "Y",
+          "properties": 14,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 6
+          },
+          "owner": "a",
+          "properties": 7,
+          "uncontested": 6
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 5,
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "c",
+          "properties": 20,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "retained with competing typed value": 1,
+            "unobservable acquisition to typed IR": 22
+          },
+          "owner": "g",
+          "properties": 26,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 10,
+          "uncontested": 4
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "i",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 29
+          },
+          "owner": "q",
+          "properties": 30,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "r",
+          "properties": 10,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 24
+          },
+          "owner": "s",
+          "properties": 27,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 12,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "shared",
+          "properties": 20,
+          "uncontested": 7
+        },
+        {
+          "branch": "TCP",
+          "outcomes": {
+            "property requires independent interpretation": 3
+          },
+          "owner": "shared",
+          "properties": 3,
+          "uncontested": 0
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "antenna status",
+          "outcomes": {
+            "property requires independent interpretation": 62
+          },
+          "owner": "shared",
+          "properties": 62,
+          "uncontested": 0
+        },
+        {
+          "branch": "extension",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "serial",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "startup",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "v",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "v",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "retained in typed master": 10,
+            "unobservable acquisition to typed IR": 36
+          },
+          "owner": "w",
+          "properties": 50,
+          "uncontested": 10
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "y",
+          "properties": 6,
+          "uncontested": 3
+        },
+        {
+          "branch": "extended status",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigB",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "unobservable acquisition to typed IR": 15
+          },
+          "owner": "y",
+          "properties": 16,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigP",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "y",
+          "properties": 10,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtAntStatus",
+          "outcomes": {
+            "property requires independent interpretation": 113,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 114,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtTransceiverStatus",
+          "outcomes": {
+            "property requires independent interpretation": 61,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 62,
+          "uncontested": 0
+        }
+      ],
+      "primary_outcomes": {
+        "branch-specific interpretation unresolved": 2,
+        "matching typed value without this witness": 1,
+        "property requires independent interpretation": 305,
+        "retained in typed master": 201,
+        "retained with competing typed value": 1,
+        "unobservable acquisition to typed IR": 246
+      },
+      "production": {
+        "complete_directional_payload_contracts": 12,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 3,
+        "conflicting_findings": 3,
+        "derived_configuration_relationships": 1,
+        "derived_immediate_response_relationships": 1,
+        "derived_periodic_report_relationships": 4,
+        "epoch_time_parameters_without_unit": 4,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 13,
+        "generated_message_artifacts_by_scope": {
+          "text_frame_codec": 12,
+          "wire": 1
+        },
+        "generated_message_identities": 12,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 13,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 12,
+        "independently_verified_scopes": 13,
+        "indexed_parameter_families": 4,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 146,
+        "prepared_message_scopes": 13,
+        "ready_generated_message_scopes": 13,
+        "source_cardinality_conflicts": 1,
+        "source_named_omission_defaults": 3,
+        "source_ready_message_scopes": 13,
+        "source_time_quantities": 4,
+        "structural_facts": 88,
+        "typed_parameter_records": 46,
+        "typed_semantic_records": 291,
+        "typed_wire_discriminators": 30,
+        "unresolved_findings": 54,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 2,
+        "unresolved_source_named_enumerations": 1,
+        "unresolved_source_named_presence": 2,
+        "unresolved_source_named_slots": 18,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 7,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 4,
+        "verification_by_status": {
+          "verified": 13
+        },
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 293,
+        "blocked": 95,
+        "not_applicable": 92,
+        "ready": 32
+      }
+    },
+    "control_682": {
+      "owner_branches": [
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "0",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "A",
+          "properties": 7,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 16,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "B",
+          "properties": 17,
+          "uncontested": 16
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 10,
+            "unobservable acquisition to typed IR": 9
+          },
+          "owner": "C",
+          "properties": 21,
+          "uncontested": 10
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "C",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "E",
+          "properties": 6,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "F",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 8,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "G",
+          "properties": 10,
+          "uncontested": 8
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 11,
+            "unobservable acquisition to typed IR": 10
+          },
+          "owner": "H",
+          "properties": 22,
+          "uncontested": 11
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 3
+          },
+          "owner": "I",
+          "properties": 8,
+          "uncontested": 3
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "I",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "I",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "K",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 8
+          },
+          "owner": "L",
+          "properties": 14,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 11,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "M",
+          "properties": 13,
+          "uncontested": 11
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 10
+          },
+          "owner": "N",
+          "properties": 11,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "matching typed value without this witness": 1,
+            "property requires independent interpretation": 1,
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "P",
+          "properties": 13,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "R",
+          "properties": 11,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "S",
+          "properties": 14,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "T",
+          "properties": 11,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "V",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "V",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "branch-specific interpretation unresolved": 2
+          },
+          "owner": "V",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "V",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 7
+          },
+          "owner": "W",
+          "properties": 19,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "X",
+          "properties": 5,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 7
+          },
+          "owner": "Y",
+          "properties": 14,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 6
+          },
+          "owner": "a",
+          "properties": 7,
+          "uncontested": 6
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 5,
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "c",
+          "properties": 20,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "retained with competing typed value": 1,
+            "unobservable acquisition to typed IR": 22
+          },
+          "owner": "g",
+          "properties": 26,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 10,
+          "uncontested": 4
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "i",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 29
+          },
+          "owner": "q",
+          "properties": 30,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "r",
+          "properties": 10,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 24
+          },
+          "owner": "s",
+          "properties": 27,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 12,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "shared",
+          "properties": 20,
+          "uncontested": 7
+        },
+        {
+          "branch": "TCP",
+          "outcomes": {
+            "property requires independent interpretation": 3
+          },
+          "owner": "shared",
+          "properties": 3,
+          "uncontested": 0
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "antenna status",
+          "outcomes": {
+            "property requires independent interpretation": 62
+          },
+          "owner": "shared",
+          "properties": 62,
+          "uncontested": 0
+        },
+        {
+          "branch": "extension",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "serial",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "startup",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "v",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "v",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "retained in typed master": 8,
+            "unobservable acquisition to typed IR": 38
+          },
+          "owner": "w",
+          "properties": 50,
+          "uncontested": 8
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 2,
+            "unobservable acquisition to typed IR": 3
+          },
+          "owner": "y",
+          "properties": 6,
+          "uncontested": 2
+        },
+        {
+          "branch": "extended status",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigB",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "unobservable acquisition to typed IR": 15
+          },
+          "owner": "y",
+          "properties": 16,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigP",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "y",
+          "properties": 10,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtAntStatus",
+          "outcomes": {
+            "property requires independent interpretation": 113,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 114,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtTransceiverStatus",
+          "outcomes": {
+            "property requires independent interpretation": 61,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 62,
+          "uncontested": 0
+        }
+      ],
+      "primary_outcomes": {
+        "branch-specific interpretation unresolved": 2,
+        "matching typed value without this witness": 1,
+        "property requires independent interpretation": 305,
+        "retained in typed master": 196,
+        "retained with competing typed value": 1,
+        "unobservable acquisition to typed IR": 251
+      },
+      "production": {
+        "complete_directional_payload_contracts": 12,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 3,
+        "conflicting_findings": 3,
+        "derived_configuration_relationships": 1,
+        "derived_immediate_response_relationships": 1,
+        "derived_periodic_report_relationships": 4,
+        "epoch_time_parameters_without_unit": 4,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 13,
+        "generated_message_artifacts_by_scope": {
+          "text_frame_codec": 12,
+          "wire": 1
+        },
+        "generated_message_identities": 12,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 13,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 12,
+        "independently_verified_scopes": 13,
+        "indexed_parameter_families": 4,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 146,
+        "prepared_message_scopes": 13,
+        "ready_generated_message_scopes": 13,
+        "source_cardinality_conflicts": 1,
+        "source_named_omission_defaults": 3,
+        "source_ready_message_scopes": 13,
+        "source_time_quantities": 4,
+        "structural_facts": 83,
+        "typed_parameter_records": 46,
+        "typed_semantic_records": 286,
+        "typed_wire_discriminators": 30,
+        "unresolved_findings": 54,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 2,
+        "unresolved_source_named_enumerations": 1,
+        "unresolved_source_named_presence": 2,
+        "unresolved_source_named_slots": 18,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 7,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 4,
+        "verification_by_status": {
+          "verified": 13
+        },
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 293,
+        "blocked": 95,
+        "not_applicable": 92,
+        "ready": 32
+      }
+    },
+    "frozen_unrepublished_682": {
+      "owner_branches": [
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "0",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "A",
+          "properties": 7,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 16,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "B",
+          "properties": 17,
+          "uncontested": 16
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 10,
+            "unobservable acquisition to typed IR": 9
+          },
+          "owner": "C",
+          "properties": 21,
+          "uncontested": 10
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "C",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "E",
+          "properties": 6,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "F",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 8,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "G",
+          "properties": 10,
+          "uncontested": 8
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 11,
+            "unobservable acquisition to typed IR": 10
+          },
+          "owner": "H",
+          "properties": 22,
+          "uncontested": 11
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 3
+          },
+          "owner": "I",
+          "properties": 8,
+          "uncontested": 3
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "I",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "I",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "K",
+          "properties": 9,
+          "uncontested": 7
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 8
+          },
+          "owner": "L",
+          "properties": 14,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 11,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "M",
+          "properties": 13,
+          "uncontested": 11
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 10
+          },
+          "owner": "N",
+          "properties": 11,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "matching typed value without this witness": 1,
+            "property requires independent interpretation": 1,
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "P",
+          "properties": 13,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "R",
+          "properties": 11,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "S",
+          "properties": 14,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "T",
+          "properties": 11,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "V",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "V",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "branch-specific interpretation unresolved": 2
+          },
+          "owner": "V",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "V",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 5,
+            "unobservable acquisition to typed IR": 11
+          },
+          "owner": "W",
+          "properties": 19,
+          "uncontested": 5
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "X",
+          "properties": 5,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 7
+          },
+          "owner": "Y",
+          "properties": 14,
+          "uncontested": 4
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 6
+          },
+          "owner": "a",
+          "properties": 7,
+          "uncontested": 6
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 5,
+            "retained in typed master": 13,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "c",
+          "properties": 20,
+          "uncontested": 13
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 3,
+            "retained with competing typed value": 1,
+            "unobservable acquisition to typed IR": 22
+          },
+          "owner": "g",
+          "properties": 26,
+          "uncontested": 3
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 4,
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 10,
+          "uncontested": 4
+        },
+        {
+          "branch": "identification",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 4
+          },
+          "owner": "i",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 2
+          },
+          "owner": "i",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 29
+          },
+          "owner": "q",
+          "properties": 30,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 9,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "r",
+          "properties": 10,
+          "uncontested": 9
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 2,
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 24
+          },
+          "owner": "s",
+          "properties": 27,
+          "uncontested": 1
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 12,
+            "retained in typed master": 7,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "shared",
+          "properties": 20,
+          "uncontested": 7
+        },
+        {
+          "branch": "TCP",
+          "outcomes": {
+            "property requires independent interpretation": 3
+          },
+          "owner": "shared",
+          "properties": 3,
+          "uncontested": 0
+        },
+        {
+          "branch": "UDP",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "antenna status",
+          "outcomes": {
+            "property requires independent interpretation": 62
+          },
+          "owner": "shared",
+          "properties": 62,
+          "uncontested": 0
+        },
+        {
+          "branch": "extension",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "serial",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "startup",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "shared",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "retained in typed master": 1,
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 3,
+          "uncontested": 1
+        },
+        {
+          "branch": "announcement",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "v",
+          "properties": 6,
+          "uncontested": 0
+        },
+        {
+          "branch": "end",
+          "outcomes": {
+            "unobservable acquisition to typed IR": 2
+          },
+          "owner": "v",
+          "properties": 2,
+          "uncontested": 0
+        },
+        {
+          "branch": "solicitation",
+          "outcomes": {
+            "property requires independent interpretation": 1
+          },
+          "owner": "v",
+          "properties": 1,
+          "uncontested": 0
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "retained in typed master": 8,
+            "unobservable acquisition to typed IR": 38
+          },
+          "owner": "w",
+          "properties": 50,
+          "uncontested": 8
+        },
+        {
+          "branch": "-",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "retained in typed master": 2,
+            "unobservable acquisition to typed IR": 3
+          },
+          "owner": "y",
+          "properties": 6,
+          "uncontested": 2
+        },
+        {
+          "branch": "extended status",
+          "outcomes": {
+            "property requires independent interpretation": 3,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 4,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigB",
+          "outcomes": {
+            "property requires independent interpretation": 1,
+            "unobservable acquisition to typed IR": 15
+          },
+          "owner": "y",
+          "properties": 16,
+          "uncontested": 0
+        },
+        {
+          "branch": "getConfigP",
+          "outcomes": {
+            "property requires independent interpretation": 4,
+            "unobservable acquisition to typed IR": 6
+          },
+          "owner": "y",
+          "properties": 10,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtAntStatus",
+          "outcomes": {
+            "property requires independent interpretation": 113,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 114,
+          "uncontested": 0
+        },
+        {
+          "branch": "getExtTransceiverStatus",
+          "outcomes": {
+            "property requires independent interpretation": 61,
+            "unobservable acquisition to typed IR": 1
+          },
+          "owner": "y",
+          "properties": 62,
+          "uncontested": 0
+        }
+      ],
+      "primary_outcomes": {
+        "branch-specific interpretation unresolved": 2,
+        "matching typed value without this witness": 1,
+        "property requires independent interpretation": 305,
+        "retained in typed master": 192,
+        "retained with competing typed value": 1,
+        "unobservable acquisition to typed IR": 255
+      },
+      "production": {
+        "complete_directional_payload_contracts": 12,
+        "conditional_payload_contracts": 0,
+        "confirmed_relationships": 3,
+        "conflicting_findings": 3,
+        "derived_configuration_relationships": 1,
+        "derived_immediate_response_relationships": 1,
+        "derived_periodic_report_relationships": 4,
+        "epoch_time_parameters_without_unit": 4,
+        "failed_verification_scopes": 0,
+        "generated_artifacts": 13,
+        "generated_message_artifacts_by_scope": {
+          "text_frame_codec": 12,
+          "wire": 1
+        },
+        "generated_message_identities": 12,
+        "generated_successful_wire_pairs": 0,
+        "generation_ready_message_scopes": 13,
+        "independently_reviewed_facts": 0,
+        "independently_verified_message_identities": 12,
+        "independently_verified_scopes": 13,
+        "indexed_parameter_families": 4,
+        "llm_code_generation_calls": 0,
+        "model_supported_facts": 146,
+        "prepared_message_scopes": 13,
+        "ready_generated_message_scopes": 13,
+        "source_cardinality_conflicts": 1,
+        "source_named_omission_defaults": 3,
+        "source_ready_message_scopes": 13,
+        "source_time_quantities": 4,
+        "structural_facts": 79,
+        "typed_parameter_records": 46,
+        "typed_semantic_records": 282,
+        "typed_wire_discriminators": 30,
+        "unresolved_findings": 54,
+        "unresolved_source_fixed_values": 0,
+        "unresolved_source_indexed_families": 0,
+        "unresolved_source_named_defaults": 2,
+        "unresolved_source_named_enumerations": 1,
+        "unresolved_source_named_presence": 2,
+        "unresolved_source_named_slots": 18,
+        "unresolved_source_numeric_positions": 0,
+        "unresolved_source_optional_positions": 7,
+        "unresolved_source_positional_defaults": 0,
+        "unresolved_source_units": 0,
+        "unsupported_open_key_extension_contracts": 4,
+        "verification_by_status": {
+          "verified": 13
+        },
+        "verification_incomplete_scopes": 0,
+        "verification_unavailable_scopes": 0
+      },
+      "scope_status_counts": {
+        "applicability_unknown": 293,
+        "blocked": 95,
+        "not_applicable": 92,
+        "ready": 32
+      }
+    }
+  },
+  "properties": 756,
+  "reference_sha256": "ecefc6f74a54ed5e268bf57517efd9c750e57e6620e4200c276c088efbacc755",
+  "source_sha256": "03391fd81c1ba2f8684a81b2279a639d3c451eabdfc178d43d0e65ea67f63c81"
+}
