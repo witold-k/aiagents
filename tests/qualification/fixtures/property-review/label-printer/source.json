@@ -1,0 +1,9 @@
+{
+  "source_sha256": "f4a9128328df4f851a3ed970e85bebd08a3858dfd68a6a13b83c892fa1e5aca5",
+  "declaration_tables": [[257, "desk to printer"], [898, "printer to desk"]],
+  "branch_keys": [],
+  "disputed": [],
+  "other_occurrences": [],
+  "dictionary_tables": [],
+  "sections": [[0, "frame syntax"], [186, "desk messages"], [824, "printer messages"]]
+}

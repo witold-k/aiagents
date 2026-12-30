@@ -8,6 +8,7 @@ mod batch_fingerprints;
 mod boundaries;
 mod branch_trial;
 mod cargo_results;
+mod catalogue_occurrences;
 mod catalogue_readers;
 mod catalogue_receipts;
 mod catalogue_role_trial;
@@ -219,6 +220,7 @@ owner-state DOCUMENT OWNER SPELLING OUTPUT [--expect SNAPSHOT]
  compare-recordings CONTROL CANDIDATE OUTPUT
  catalogue-role-trial CONTROL_RUN CANDIDATE_RUN FIRST LAST OUTPUT --port PORT|--replay DIR
  catalogue-readers DOCUMENT IR BASE_READER CANDIDATE_READER REVIEWED_OFFSET OTHER_OFFSET OUTPUT
+ catalogue-occurrences DOCUMENT REFERENCE|- EXTRA_TSV|- OUTPUT
  verify-catalogue-receipts RECEIPTS OUTPUT
   record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL [--resume-run RUN]
   structural-owners SOURCE MASTER_DIR WINDOWS ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR MODEL SEED CAP
@@ -263,6 +265,7 @@ fn execute() -> Result<()> {
         "compare-recordings" => recording_comparison::execute(args),
         "catalogue-role-trial" => catalogue_role_trial::execute(args),
         "catalogue-readers" => catalogue_readers::execute(args),
+        "catalogue-occurrences" => catalogue_occurrences::execute(args),
         "verify-catalogue-receipts" => catalogue_receipts::execute(args),
         "verify-cargo-results" => cargo_results::execute(args),
         "verify-batch-fingerprints" => batch_fingerprints::execute(args),

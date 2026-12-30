@@ -1,0 +1,4 @@
+SIZE|-|#0|453|float width|binding=present;type=decimal
+SIZE|-|#1|453|integer copies|binding=present;type=integer
+LOAD|-|tray|631|tray|binding=present
+LOAD|-|stock|631|stock|binding=present
