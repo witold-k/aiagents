@@ -396,6 +396,89 @@ fn unmatched_ambiguous_and_different_publisher_text_never_writes_a_conversion() 
 }
 
 #[test]
+fn original_workshop_rows_survive_publication_and_reject_borrowed_authority() {
+    let fixture = Fixture::new();
+    let guide = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/qualification/fixtures/catalogue-authority");
+    let source = fixture.0.join("field-directory.md");
+    fs::copy(guide.join("field-directory.md"), &source).unwrap();
+    let unpack = Command::new("xz")
+        .arg("-dc")
+        .arg(guide.join("field-directory-control-ir.json.xz"))
+        .output()
+        .unwrap();
+    assert!(unpack.status.success());
+    let ir = fixture.0.join("original.json");
+    fs::write(&ir, unpack.stdout).unwrap();
+    let reader = env!("CARGO_BIN_EXE_aifix_message_context");
+    let qualify = env!("CARGO_BIN_EXE_aifix_qualify");
+    let command = |cmd: &mut Command| {
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    let master = fixture.0.join("field-directory_messages-json-ir");
+    command(
+        Command::new(reader)
+            .arg("--batch-json")
+            .args([&source, &ir, &master]),
+    );
+    command(
+        Command::new(reader)
+            .arg("--generate-from-json")
+            .arg(master.join("manifest.json"))
+            .arg("--output")
+            .arg(fixture.0.join("generated")),
+    );
+    let reference = fixture.0.join("reference.json");
+    command(
+        Command::new(qualify)
+            .arg("loss-reference")
+            .arg(&source)
+            .arg(guide.join("field-directory"))
+            .arg(&reference),
+    );
+    let result = fixture.0.join("occurrences.json");
+    command(
+        Command::new(qualify)
+            .arg("catalogue-occurrences")
+            .arg(&fixture.0)
+            .arg(&reference)
+            .arg("-")
+            .arg(&result),
+    );
+    let observed: Value = serde_json::from_slice(&fs::read(result).unwrap()).unwrap();
+    assert_eq!(observed["totals"]["true operative"], 3);
+    assert_eq!(observed["totals"]["false operative"], 2);
+    assert_eq!(observed["ungraded_operative_owners"], json!([]));
+    let rows = observed["occurrences"].as_array().unwrap();
+    let state: Vec<_> = rows.iter().filter(|v| v["spelling"] == "STATE").collect();
+    assert_eq!(state.len(), 2);
+    assert_ne!(state[0]["owners"], state[1]["owners"]);
+    assert_ne!(
+        state[0]["exact_graph_evidence"],
+        state[1]["exact_graph_evidence"]
+    );
+    let checks = fixture.0.join("checks");
+    command(
+        Command::new(qualify)
+            .arg("catalogue-readers")
+            .arg(&fixture.0)
+            .arg(&ir)
+            .args([reader, reader, "965", "526"])
+            .arg(&checks),
+    );
+    let checked: Value =
+        serde_json::from_slice(&fs::read(checks.join("results.json")).unwrap()).unwrap();
+    assert_eq!(checked["original_candidate_exits"], json!([0, 0]));
+    assert_eq!(checked["moved_candidate_exits"], json!([1, 1]));
+    assert_eq!(checked["stale_candidate_exits"], json!([1, 1]));
+}
+
+#[test]
 fn archived_replay_matches_each_receipt_once_and_forwards_only_the_new_request() {
     let fixture = Fixture::new();
     let archive = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

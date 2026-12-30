@@ -15,6 +15,7 @@ mod catalogue_role_trial;
 mod checkpoint;
 mod condition_probes;
 mod consumer;
+mod continuation_input;
 mod conversion;
 mod corpus;
 mod cost;
@@ -36,6 +37,7 @@ mod field_review_matrix;
 mod field_review_queue;
 mod fixtures;
 mod gauge;
+mod grade_totals;
 mod historical_consumer;
 mod historical_records;
 mod historical_snapshot;
@@ -197,6 +199,7 @@ field-property-readers REFERENCE DOCUMENT IR READER OUTPUT
 field-probe-cases SOURCE REFERENCE OUTPUT [--denials FIELD_DENIAL_LEDGER]
 loss-coverage SOURCE REFERENCE GUIDE_DIR OUTPUT
 loss-history REFERENCE DOCUMENT AUDIT_PREFIX|- RECEIPTS|- OUTPUT [--publication MASTER GENERATED]
+loss-grade-totals REFERENCE OUTPUT NAME=HISTORY...
 range-checkpoints MATRIX_DIRECTORY REFERENCE OUTPUT
 range-publication REFERENCE DOCUMENT IR READER OWNER KEY OUTPUT
 loss-controls REFERENCE COVERAGE HISTORY MASTER OUTPUT
@@ -218,6 +221,8 @@ source-atlas SOURCE OUTPUT
 owner-state DOCUMENT OWNER SPELLING OUTPUT [--expect SNAPSHOT]
  peer-row-trial SOURCE RECEIPTS CASES OUTPUT --port PORT|--replay DIR
  compare-recordings CONTROL CANDIDATE OUTPUT
+ compare-replay-publication ORDINARY_RUN EXACT_REPLAY OUTPUT
+ restore-continuation-input COMPLETED_RUN PINNED_RUN OUTPUT
  catalogue-role-trial CONTROL_RUN CANDIDATE_RUN FIRST LAST OUTPUT --port PORT|--replay DIR
  catalogue-readers DOCUMENT IR BASE_READER CANDIDATE_READER REVIEWED_OFFSET OTHER_OFFSET OUTPUT
  catalogue-occurrences DOCUMENT REFERENCE|- EXTRA_TSV|- OUTPUT
@@ -263,6 +268,8 @@ fn execute() -> Result<()> {
     match command.as_str() {
         "atomic-reference" => atomic_reference::execute(args),
         "compare-recordings" => recording_comparison::execute(args),
+        "compare-replay-publication" => recording_comparison::replay_publication(args),
+        "restore-continuation-input" => continuation_input::execute(args),
         "catalogue-role-trial" => catalogue_role_trial::execute(args),
         "catalogue-readers" => catalogue_readers::execute(args),
         "catalogue-occurrences" => catalogue_occurrences::execute(args),
@@ -276,6 +283,7 @@ fn execute() -> Result<()> {
         "paired-properties" => paired_properties::execute(args),
         "branch-witnesses" => branch_trial::execute(args),
         "field-review-matrix" => field_review_matrix::execute(args),
+        "loss-grade-totals" => grade_totals::execute(args),
         "field-review-queue" => field_review_queue::execute(args),
         "field-denial-ledger" => field_review_queue::denial_ledger(args),
         "field-property-readers" => field_property_readers::execute(args),

@@ -4,7 +4,8 @@
 //! where either the submitted request or the model's completion first differs.
 
 use super::{
-    fixtures::{Result, document, output_directory, read, sha, write},
+    field_history::master_folder,
+    fixtures::{Result, document, inventory, output_directory, read, sha, write},
     metrics::{integer, sha_bytes},
 };
 use serde_json::{Value, json};
@@ -156,6 +157,53 @@ pub(super) fn execute(args: &[String]) -> Result<()> {
         "candidate_request_temperatures":candidate_temperatures,
         "changed_choices_on_identical_requests":answer_changed_on_same_request,
         "first_changed_request":request,"first_changed_choice":answer}),
+    )
+}
+
+pub(super) fn replay_publication(args: &[String]) -> Result<()> {
+    let [ordinary, replay, out] = args else {
+        return Err("Usage: compare-replay-publication ORDINARY_RUN EXACT_REPLAY OUTPUT".into());
+    };
+    let (ordinary, replay) = (Path::new(ordinary), Path::new(replay));
+    let live = load_run(ordinary)?;
+    let receipt = read(&replay.join("result.json"))?;
+    let count = integer(&live["requests"])?;
+    if count == 0
+        || receipt["first"] != 1
+        || receipt["last"] != count
+        || receipt["replayed"] != count
+        || receipt["exit"] != 0
+        || receipt["inference_calls"] != 0
+        || receipt["mismatches"] != json!([])
+    {
+        return Err("Expected complete, zero-inference exact receipt replay".into());
+    }
+    let (a, b) = (ordinary.join("document"), replay.join("document"));
+    let source = sha(&document(&b)?)?;
+    if source != live["source_sha256"] || source != sha(&document(&a)?)? {
+        return Err("Replay source differs from the original recording".into());
+    }
+    let master = inventory(&master_folder(&a)?)?;
+    if master != inventory(&master_folder(&b)?)? {
+        return Err("Replayed JSON master differs".into());
+    }
+    let (a, b) = (a.join("generated"), b.join("generated"));
+    let mut before = inventory(&a)?;
+    let mut after = inventory(&b)?;
+    let reports = [
+        before.remove("manifest.json"),
+        after.remove("manifest.json"),
+    ];
+    if before != after {
+        return Err("Replayed generated files differ".into());
+    }
+    super::field_publication::check_generation(&a, &b, 0)?;
+    write(
+        Path::new(out),
+        &json!({"source_sha256":source,"recorded_requests":count,
+        "replay_inference_calls":0,"master_files":master.len(),"master_inventory_sha256":sha_bytes(&serde_json::to_vec(&master)?)?,
+        "generated_files_excluding_report":before.len(),"generated_inventory_sha256":sha_bytes(&serde_json::to_vec(&before)?)?,
+        "generation_report_sha256":reports,"report_comparison":"original catalogue and formalization elapsed milliseconds can differ"}),
     )
 }
 
