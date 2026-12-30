@@ -89,6 +89,7 @@ mod structural_contrast;
 mod structural_owners;
 mod structural_publication;
 mod structural_score;
+mod table_cell_witnesses;
 mod tool_timing;
 mod typed_codegen;
 mod wire_history;
@@ -226,6 +227,7 @@ owner-state DOCUMENT OWNER SPELLING OUTPUT [--expect SNAPSHOT]
  catalogue-role-trial CONTROL_RUN CANDIDATE_RUN FIRST LAST OUTPUT --port PORT|--replay DIR
  catalogue-readers DOCUMENT IR BASE_READER CANDIDATE_READER REVIEWED_OFFSET OTHER_OFFSET OUTPUT
  catalogue-occurrences DOCUMENT REFERENCE|- EXTRA_TSV|- OUTPUT
+table-cell-witnesses DOCUMENT OUTPUT
  verify-catalogue-receipts RECEIPTS OUTPUT
   record-extraction TOOL SOURCE OUTPUT PORT MODEL CACHE_MODEL [--resume-run RUN]
   structural-owners SOURCE MASTER_DIR WINDOWS ORIGINAL_RECEIPTS OUTPUT --port PORT|--replay DIR MODEL SEED CAP
@@ -273,6 +275,7 @@ fn execute() -> Result<()> {
         "catalogue-role-trial" => catalogue_role_trial::execute(args),
         "catalogue-readers" => catalogue_readers::execute(args),
         "catalogue-occurrences" => catalogue_occurrences::execute(args),
+        "table-cell-witnesses" => table_cell_witnesses::execute(args),
         "verify-catalogue-receipts" => catalogue_receipts::execute(args),
         "verify-cargo-results" => cargo_results::execute(args),
         "verify-batch-fingerprints" => batch_fingerprints::execute(args),
