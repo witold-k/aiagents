@@ -22,7 +22,7 @@ required-features = ["runtest"]
 
 [dependencies]
 # -- standalone deterministic build/lint/test engine (pinned to merged master)
-build-wrapper = { git = "https://github.com/witold-k/build-wrapper", rev = "a0ef247630c6e6a2c824991409b9b18c418491ec" }
+build-wrapper = { git = "https://github.com/witold-k/build-wrapper", rev = "0671373ef04242b30ffad5f322f15924fbefd51e" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["raw_value"] }
 phf =  { version = "0.14", features = ["macros"] }
@@ -37,8 +37,8 @@ llmhttpclient = { git = "https://github.com/witold-k/llmhttpclient", rev = "4498
 struct_extractors = { version = "0.1.0", git = "https://github.com/witold-k/struct_extractors", rev = "8e769e7ee7dfbf447ef5e3a768bd6b666d09334b" }
 fsscanner = { version = "0.4.0", git = "https://github.com/witold-k/fsscanner", rev = "cb034d15865d20b5102c6ec5a12f8944e2e11058" }
 
-# -- symbol lookup
-symbol_to_source_resolver = { git = "https://github.com/witold-k/symbol_to_source_resolver", rev = "24781cb7f1b5c0b26101ce50c8921311efd8e385" }
+# -- direct project-level symbol lookup (same revision as build-wrapper)
+symbol_to_source_resolver = { git = "https://github.com/witold-k/symbol_to_source_resolver", rev = "9bd71ea41b08c02883ae6267011a3ac856bde7e2" }
 
 # -- process
 ctrlc = { version = "3.5.2", optional = true }

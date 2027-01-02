@@ -8,14 +8,14 @@ use crate::generated_workflowsteps::WorkflowSteps;
 use crate::runtimetools::{
     buildresult::Buildresult,
     buildsystem::Buildsystem,
-    generic_work_step::from_stage_result,
+    generic_work_step::run_validation,
     llmcall::{LlmCall, LlmCallResult},
 };
 use crate::utils::stringutils::{
     extract_standalone_choice, extract_standalone_keyword, strip_ansi_sgr,
 };
 use crate::workflows::{workflow::Workflow, workflow::WorkflowResult};
-use build_wrapper::{BltRunner, BuildCommands};
+use build_wrapper::BuildCommands;
 use std::cell::RefCell;
 use std::path::Path;
 
@@ -55,28 +55,9 @@ impl<'a> BLTWorkflow<'a> {
 
     /// One external BLT validation pass. aiagents only owns repair policy.
     pub fn build(&self) -> Buildresult {
-        let mut runner = BltRunner::new(self.projdir, self.bc.clone());
-        // Setup remains a separate aiagents task, as before migration.
-        runner.run_setup = false;
-        match runner.run_with_observer(|stage| {
+        run_validation(self.projdir, self.bc.clone(), |stage| {
             println!("## [BLT] {}", format!("{stage:?}").to_uppercase());
-        }) {
-            Ok(report) => match report.first_failure() {
-                Some(failure) => from_stage_result(self.projdir, failure),
-                None => Buildresult::new(
-                    0,
-                    self.projdir.to_path_buf(),
-                    self.projdir.to_path_buf(),
-                    vec![],
-                ),
-            },
-            Err(err) => Buildresult::new(
-                -1,
-                self.projdir.to_path_buf(),
-                self.projdir.to_path_buf(),
-                vec![format!("BLT configuration error: {err}")],
-            ),
-        }
+        })
     }
 }
 

@@ -5,7 +5,7 @@
 
 use crate::config::Config;
 use crate::runtimetools::{
-    buildresult::Buildresult, buildsystem::Buildsystem, generic_work_step::run_cmd,
+    buildresult::Buildresult, buildsystem::Buildsystem, generic_work_step::run_validation,
     llmcall::LlmCall,
 };
 use crate::workflows::{workflow::Workflow, workflow::WorkflowResult};
@@ -43,23 +43,9 @@ impl<'a> WorkspaceWorkflow<'a> {
 
     /// returns build error, if any
     pub fn build(&self) -> Buildresult {
-        println!("## [WS] BUILD");
-        let br = run_cmd(self.projdir, &self.bc.build);
-        if br.has_error() {
-            return br;
-        }
-        println!("## [WS] LINT");
-        let br = run_cmd(self.projdir, &self.bc.lint);
-        if br.has_error() {
-            return br;
-        }
-        println!("## [WS] TEST");
-        let br = run_cmd(self.projdir, &self.bc.test);
-        if br.has_error() {
-            return br;
-        }
-
-        br
+        run_validation(self.projdir, self.bc.clone(), |stage| {
+            println!("## [WS] {}", format!("{stage:?}").to_uppercase());
+        })
     }
 }
 

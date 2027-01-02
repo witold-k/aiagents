@@ -109,9 +109,28 @@ impl Buildsystem {
     }
 
     pub fn from_dir(dir: &Path) -> Self {
-        BuildSystem::detect(dir)
-            .map(Self::from)
-            .unwrap_or(Self::None)
+        match BuildSystem::detect(dir) {
+            Some(BuildSystem::Autotools | BuildSystem::Bitbake | BuildSystem::Conan) => {
+                // These profiles need additional orchestration or configuration
+                // that the legacy aiagents workflow does not supply. Preserve
+                // its existing detection when a supported native profile coexists.
+                [
+                    ("Cargo.toml", Self::Cargo),
+                    ("lakefile.lean", Self::Lake),
+                    ("lakefile.toml", Self::Lake),
+                    ("meson.build", Self::Meson),
+                    ("CMakeLists.txt", Self::Cmake),
+                    ("pom.xml", Self::Maven),
+                    ("Justfile", Self::Just),
+                    ("Makefile", Self::Make),
+                ]
+                .into_iter()
+                .find_map(|(marker, system)| dir.join(marker).is_file().then_some(system))
+                .unwrap_or(Self::None)
+            }
+            Some(system) => Self::from(system),
+            None => Self::None,
+        }
     }
 
     pub fn from_current_dir() -> Self {
@@ -160,6 +179,7 @@ impl From<BuildSystem> for Buildsystem {
             BuildSystem::Make => Self::Make,
             BuildSystem::Maven => Self::Maven,
             BuildSystem::Meson => Self::Meson,
+            BuildSystem::Autotools | BuildSystem::Bitbake | BuildSystem::Conan => Self::None,
         }
     }
 }

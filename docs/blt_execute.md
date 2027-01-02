@@ -62,7 +62,15 @@ The external crate also supplies the built-in Cargo, CMake, Just, Make,
 Maven and Meson command definitions; any future profile corrections should
 be made there, not copied back into `aiagents`.
 
-The `build-wrapper` dependency is currently pinned to a reviewable commit.
+The `build-wrapper` dependency is pinned to merged master in `Cargo.toml`.
+The direct `symbol_to_source_resolver` dependency uses the same revision as
+the wrapper's transitive dependency, with project discovery enabled for
+AIAGENTS' independent symbol lookup tool.
+The adapter retains its existing supported profiles; Autotools, BitBake and
+Conan require additional integration before AIAGENTS can drive them, so an
+existing supported native profile takes precedence over those unsupported
+profiles. Workspace and documentation validation also use the wrapper runner
+to respect conditional lint and test commands (documentation omits tests).
 Because the destination repository is private, a local Cargo build requires
 GitHub SSH access to that repository.
 

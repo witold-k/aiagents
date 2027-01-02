@@ -4,7 +4,7 @@
 //! Compatibility conversion from build-wrapper execution to aiagents diagnostics.
 
 use crate::runtimetools::buildresult::Buildresult;
-use build_wrapper::{CommandSpec, StageResult};
+use build_wrapper::{BltRunner, BuildCommands, CommandSpec, Stage, StageResult};
 use std::path::Path;
 
 pub fn run_cmd(path: &Path, cmd: &Option<CommandSpec>) -> Buildresult {
@@ -34,6 +34,29 @@ pub fn run_cmd(path: &Path, cmd: &Option<CommandSpec>) -> Buildresult {
             path.to_path_buf(),
             path.to_path_buf(),
             vec![format!("process error: {err}")],
+        ),
+    }
+}
+
+/// Run configured validation stages through the wrapper so optional targets
+/// are checked after the build rather than executed unconditionally.
+pub fn run_validation(
+    path: &Path,
+    commands: BuildCommands,
+    before_stage: impl FnMut(Stage),
+) -> Buildresult {
+    let mut runner = BltRunner::new(path, commands);
+    runner.run_setup = false;
+    match runner.run_with_observer(before_stage) {
+        Ok(report) => match report.first_failure() {
+            Some(failure) => from_stage_result(path, failure),
+            None => Buildresult::new(0, path.to_path_buf(), path.to_path_buf(), vec![]),
+        },
+        Err(err) => Buildresult::new(
+            -1,
+            path.to_path_buf(),
+            path.to_path_buf(),
+            vec![format!("BLT configuration error: {err}")],
         ),
     }
 }

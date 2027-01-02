@@ -7,7 +7,7 @@ use crate::config::Config;
 use crate::repostate::{RepoState, gitstate::GitState};
 use crate::runtimetools::{
     buildsystem::Buildsystem,
-    generic_work_step::run_cmd,
+    generic_work_step::run_validation,
     llmcall::{LlmCall, LlmCallResult},
 };
 use crate::workflows::{workflow::Workflow, workflow::WorkflowResult};
@@ -45,14 +45,15 @@ impl<'a> DocWorkflow<'a> {
 
 impl<'a> Workflow for DocWorkflow<'a> {
     fn execute(&self) -> WorkflowResult {
-        // first check: is it building at all
-        let br = run_cmd(self.projdir, &self.bc.build);
-        if br.has_error() {
-            self.state.restore();
-        }
-        let br = run_cmd(self.projdir, &self.bc.lint);
-        if br.has_error() {
-            self.state.restore();
+        // Check build and lint, but don't add a test stage to documentation.
+        // Documents without a configured build system remain supported.
+        if self.bc.build.is_some() {
+            let mut commands = self.bc.clone();
+            commands.test = None;
+            let br = run_validation(self.projdir, commands, |_| {});
+            if br.has_error() {
+                self.state.restore();
+            }
         }
 
         // no errors occured => commit current state
